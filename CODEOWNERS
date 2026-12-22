@@ -1,0 +1,7 @@
+# Canonical CODEOWNERS for brettdavies/* repos.
+# GitHub requests the owner's review on every pull request. The main ruleset sets
+# `require_code_owner_review: false`, so no merge waits on that review.
+#
+# Replace @brettdavies with your account or team handle before committing.
+
+* @brettdavies
