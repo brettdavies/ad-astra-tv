@@ -47,8 +47,8 @@ class LaunchTogetherUITestCase: MultiviewUITestCase {
     XCTAssertTrue(wait { Set(tiles.map(\.id)) == ["sample-1", "sample-3"] }, "the second video was not added: \(tiles.map(\.id))")
   }
 
-  /// With the controls open, moves down to `id` and presses Select on it.
-  func press(_ id: String) {
+  /// Opens the controls if they are closed and moves focus onto `id`.
+  func focus(_ id: String) {
     if !controlsAreOpen {
       XCUIRemote.shared.press(.down)
       XCTAssertTrue(wait { controlsAreOpen }, "Down did not open the controls")
@@ -58,6 +58,10 @@ class LaunchTogetherUITestCase: MultiviewUITestCase {
     if !element(id).hasFocus { moveFocus(to: id, pressing: .right, upTo: 6) }
     if !element(id).hasFocus { moveFocus(to: id, pressing: .left, upTo: 6) }
     XCTAssertTrue(element(id).hasFocus, "focus did not reach \(id)")
+  }
+
+  func press(_ id: String) {
+    focus(id)
     XCUIRemote.shared.press(.select)
   }
 }

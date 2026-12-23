@@ -40,9 +40,15 @@ final class LaunchTogetherTests: LaunchTogetherUITestCase {
     }
     XCTAssertFalse(sharedClock.exists, "the clock stayed over the open controls")
 
-    press("control-nextMoment")
+    focus("control-nextMoment")
+    let before = try XCTUnwrap(clocks.values.min())
+    let target = nextMomentTarget(after: before)
+    XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait { !controlsAreOpen }, "Next Moment left the controls open")
-    XCTAssertTrue(wait(upTo: 30) { (clocks.values.min() ?? 0) > 40 }, "Next Moment did not move the clocks: \(clocks)")
+    XCTAssertTrue(
+      wait(upTo: 30) { clocks.count == 2 && clocks.values.allSatisfy { abs($0 - target) < 4 } },
+      "Next Moment did not go to \(target): \(clocks)"
+    )
 
     press("control-liftoff")
     XCTAssertTrue(wait { !controlsAreOpen }, "Liftoff left the controls open")
@@ -60,5 +66,11 @@ final class LaunchTogetherTests: LaunchTogetherUITestCase {
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(wait { !controlsAreOpen }, "Back did not close the controls")
     XCTAssertTrue(readout.exists, "Back left the split")
+  }
+
+  /// Liftoff and the two listed moments of the development scenario, ten seconds before the next one that is far enough ahead.
+  private func nextMomentTarget(after clock: Double) -> Double {
+    let moments: [Double] = [0, 58, 389]
+    return moments.first { $0 - clock > 11 }.map { $0 - 10 } ?? clock
   }
 }
