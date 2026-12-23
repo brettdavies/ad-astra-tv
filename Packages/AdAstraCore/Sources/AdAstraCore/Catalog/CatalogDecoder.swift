@@ -39,8 +39,8 @@ public struct CatalogDecoder: Sendable {
     return Catalog(
       generatedAt: raw.generatedAt,
       refreshSeconds: raw.refreshSeconds,
-      videos: firstOfEachID(raw.videos.prefix(Self.maxVideos).compactMap { $0.value.flatMap(video) }),
-      launches: firstOfEachID(raw.launches.prefix(Self.maxLaunches).compactMap { $0.value.flatMap(launch) })
+      videos: firstOfEachID(raw.videos.compactMap { $0.value.flatMap(video) }),
+      launches: firstOfEachID(raw.launches.compactMap { $0.value.flatMap(launch) })
     )
   }
 
@@ -131,53 +131,4 @@ public struct CatalogDecoder: Sendable {
       return "catalog"
     }
   }
-}
-
-private struct RawVersion: Decodable {
-  let schemaVersion: Int
-}
-
-struct Lossy<Value: Decodable>: Decodable {
-  let value: Value?
-
-  init(from decoder: any Decoder) {
-    value = try? decoder.singleValueContainer().decode(Value.self)
-  }
-}
-
-private struct RawCatalog: Decodable {
-  let generatedAt: Date
-  let refreshSeconds: Int
-  let videos: [Lossy<RawVideo>]
-  let launches: [Lossy<RawLaunch>]
-}
-
-private struct RawVideo: Decodable {
-  struct Images: Decodable {
-    let wide: String?
-    let small: String?
-  }
-
-  let id: String
-  let kind: String
-  let title: String
-  let shortTitle: String?
-  let description: String
-  let date: Date
-  let state: String?
-  let streamUrl: String?
-  let durationSeconds: Int?
-  let launchId: String?
-  let images: Images?
-  let momentsUrl: String?
-  let captionedStreamUrl: String?
-}
-
-private struct RawLaunch: Decodable {
-  let id: String
-  let title: String
-  let shortTitle: String?
-  let url: String?
-  let plannedLiftoffAt: Date?
-  let plannedPrecision: String?
 }

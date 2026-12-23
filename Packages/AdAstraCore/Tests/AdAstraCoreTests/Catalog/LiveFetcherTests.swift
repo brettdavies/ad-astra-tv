@@ -85,4 +85,25 @@ final class LiveFetcherTests: XCTestCase {
     XCTAssertFalse(allows(origin, "https://data.example.org.evil.test/v1/catalog.json"))
     XCTAssertFalse(allows(origin, "file:///etc/hosts"))
   }
+
+  func testTheSessionRefusesARedirectToAnotherOriginAndFollowsOneWithinTheOrigin() async throws {
+    let origin = URL(string: "https://data.example.org/v1/catalog.json")!
+    let same = URL(string: "https://data.example.org/v1/moved.json")!
+    let other = URL(string: "https://other.example.org/v1/catalog.json")!
+    let away = URL(string: "https://data.example.org/v1/away.json")!
+    StubURLProtocol.serve([
+      origin: .redirect(to: same), same: .body(Data("ok".utf8)),
+      away: .redirect(to: other), other: .body(Data("elsewhere".utf8)),
+    ])
+    let fetcher = URLSessionFetcher(maxBytes: 100, protocolClasses: [StubURLProtocol.self])
+    let followed = try await fetcher.fetch(origin)
+    XCTAssertEqual(followed.data, Data("ok".utf8))
+    do {
+      _ = try await fetcher.fetch(away)
+      XCTFail("expected the redirect to be refused")
+    } catch {
+      XCTAssertEqual(error as? FetchError, .badStatus(302))
+    }
+    XCTAssertFalse(StubURLProtocol.requested.contains(other))
+  }
 }

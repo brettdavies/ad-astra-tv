@@ -26,8 +26,13 @@ public struct URLSessionFetcher: Fetcher {
   private let session: URLSession
 
   public init(maxBytes: Int = CatalogDecoder.maxBytes) {
+    self.init(maxBytes: maxBytes, protocolClasses: [])
+  }
+
+  init(maxBytes: Int, protocolClasses: [AnyClass]) {
     self.maxBytes = maxBytes
     let configuration = URLSessionConfiguration.ephemeral
+    configuration.protocolClasses = protocolClasses + (configuration.protocolClasses ?? [])
     configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
     configuration.urlCache = nil
     configuration.timeoutIntervalForRequest = Self.timeoutSeconds
