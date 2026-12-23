@@ -1,0 +1,117 @@
+import XCTest
+
+@MainActor
+final class LinkTests: XCTestCase {
+  private let app = XCUIApplication()
+  private var gallery: XCUIElement { app.descendants(matching: .any)["gallery"] }
+  private var allVideos: XCUIElement { app.descendants(matching: .any)["allVideosScreen"] }
+  private var countdown: XCUIElement { app.descendants(matching: .any)["countdown"] }
+  private var position: XCUIElement { app.otherElements["playerPosition"] }
+  private var readout: XCUIElement { app.otherElements["multiviewState"] }
+
+  override func setUp() async throws {
+    continueAfterFailure = false
+    app.launchArguments = ["-AATReset", "YES"]
+  }
+
+  private func launch(scenario: String) async throws {
+    try await DevServer.control(["scenario": scenario])
+    app.launch()
+  }
+
+  private func open(_ link: String) {
+    app.open(URL(string: "adastratv://\(link)")!)
+  }
+
+  private func field(_ name: String) -> String? {
+    (readout.value as? String)?.split(separator: " ").first { $0.hasPrefix(name) }.map { String($0.dropFirst(name.count)) }
+  }
+
+  private var tileIDs: [String] {
+    field("tiles=")?.split(separator: ",").compactMap { $0.split(separator: ":").first.map(String.init) } ?? []
+  }
+
+  private func openGallery(scenario: String = "nothing-live") async throws {
+    try await launch(scenario: scenario)
+    XCTAssertTrue(gallery.waitForExistence(timeout: 15), "the Gallery did not appear")
+    XCTAssertTrue(app.buttons["sample-1"].waitForExistence(timeout: 10), "the first still did not appear")
+    XCTAssertTrue(eventually(5) { app.buttons["sample-1"].hasFocus }, "the first still has no focus")
+  }
+
+  func testPlayWithSeveralLiveOpensTheSplitWithThatOneHeard() async throws {
+    try await launch(scenario: "two-live")
+    XCTAssertTrue(readout.waitForExistence(timeout: 20), "the split did not open")
+    XCTAssertTrue(eventually(10) { field("sound=") == "sample-3" }, "the newest did not have the sound")
+    open("play/sample-1")
+    XCTAssertTrue(eventually(10) { field("sound=") == "sample-1" }, "the link did not choose the sound")
+    XCTAssertEqual(Set(tileIDs), ["sample-1", "sample-3"])
+  }
+
+  func testPlayWithMoreLiveThanFitGivesTheNamedVideoAPictureAndTheSound() async throws {
+    try await launch(scenario: "five-live")
+    XCTAssertTrue(readout.waitForExistence(timeout: 20), "the split did not open")
+    XCTAssertTrue(eventually(10) { tileIDs.count == 4 }, "four pictures did not show")
+    XCTAssertFalse(tileIDs.contains("sample-6"), "the oldest was among the newest four")
+    open("play/sample-6")
+    XCTAssertTrue(eventually(10) { field("sound=") == "sample-6" }, "the named video did not get the sound")
+    XCTAssertEqual(tileIDs.count, 4)
+    XCTAssertTrue(tileIDs.contains("sample-6"))
+  }
+
+  func testACountdownLinkOpensTheCountdownAndBackReturnsToTheGallery() async throws {
+    try await openGallery()
+    open("countdown/launch-2")
+    XCTAssertTrue(countdown.waitForExistence(timeout: 10), "the countdown did not open")
+    XCTAssertTrue(app.buttons["goToGallery"].waitForExistence(timeout: 5))
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(gallery.waitForExistence(timeout: 10), "Back did not return to the Gallery")
+    XCTAssertTrue(eventually(5) { app.buttons["nextLaunchButton"].hasFocus }, "focus is not on the button")
+  }
+
+  func testAVideoLinkMovesFocusToThatVideoSelectPlaysItAndBackReturns() async throws {
+    try await openGallery()
+    open("video/sample-4")
+    XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "focus did not reach the video")
+    XCTAssertFalse(position.exists, "the link started the video")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(position.waitForExistence(timeout: 15), "Select did not play the video")
+    for _ in 0 ..< 3 where !gallery.exists {
+      XCUIRemote.shared.press(.menu)
+      _ = gallery.waitForExistence(timeout: 4)
+    }
+    XCTAssertTrue(gallery.exists, "Back did not return to the Gallery")
+    XCTAssertTrue(eventually(5) { app.buttons["sample-4"].hasFocus }, "focus did not return to the video")
+  }
+
+  func testTheSameLinkAskedAgainAfterLeavingAndMovingBringsFocusBack() async throws {
+    try await openGallery()
+    open("video/sample-4")
+    XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "focus did not reach the video")
+    XCUIRemote.shared.press(.right)
+    XCTAssertTrue(eventually(5) { app.buttons["sample-5"].hasFocus }, "Right did not move focus")
+    XCUIRemote.shared.press(.home)
+    open("video/sample-4")
+    XCTAssertTrue(gallery.waitForExistence(timeout: 15), "the Gallery did not come back")
+    XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "the same link did not move focus again")
+  }
+
+  func testTheSameLinkAskedAgainWhileShownBringsFocusBack() async throws {
+    try await openGallery()
+    open("video/sample-4")
+    XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "focus did not reach the video")
+    XCUIRemote.shared.press(.right)
+    XCTAssertTrue(eventually(5) { app.buttons["sample-5"].hasFocus }, "Right did not move focus")
+    open("video/sample-4")
+    XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "the same link did not move focus again")
+  }
+
+  func testAVideoBeyondTheRowOpensAllVideosOnItAndBackReachesTheGallery() async throws {
+    try await openGallery()
+    XCTAssertFalse(app.buttons["sample-24"].exists, "the video is in the row")
+    open("video/sample-24")
+    XCTAssertTrue(allVideos.waitForExistence(timeout: 10), "All Videos did not open")
+    XCTAssertTrue(eventually(10) { app.buttons["sample-24"].hasFocus }, "focus did not reach the video")
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(gallery.waitForExistence(timeout: 10), "Back did not return to the Gallery")
+  }
+}

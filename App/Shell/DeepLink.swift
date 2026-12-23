@@ -7,7 +7,7 @@ enum DeepLink: Equatable {
   case video(String)
   case countdown(String)
 
-  static let scheme = "adastratv"
+  static let scheme = ShelfPlan.linkScheme
 
   /// An identifier is only ever looked up, never used as an address.
   init?(url: URL) {
