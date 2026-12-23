@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-23T06:00:00Z",
+  "refreshSeconds": 60,
+  "videos": [
+    {
+      "id": "short07",
+      "kind": "posted-video",
+      "title": "Short Film",
+      "description": "A short film about bringing a rocket back.",
+      "date": "2026-12-19T18:00:00Z",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+      "durationSeconds": 120,
+      "images": {
+        "wide": "https://catalog.example/v1/images/short07-wide.jpg",
+        "small": "https://catalog.example/v1/images/short07-small.jpg"
+      },
+      "momentsUrl": "https://catalog.example/v1/videos/short07/moments.json",
+      "captionedStreamUrl": "https://catalog.example/v1/videos/short07/captions/master.m3u8"
+    }
+  ],
+  "launches": []
+}

@@ -1,0 +1,32 @@
+import Foundation
+
+public struct VideoFilters: Sendable, Equatable {
+  public var showsBroadcasts: Bool
+  public var showsVideos: Bool
+
+  public init(showsBroadcasts: Bool = true, showsVideos: Bool = true) {
+    self.showsBroadcasts = showsBroadcasts
+    self.showsVideos = showsVideos
+  }
+}
+
+public enum VideoList {
+  public static let liveEntryLifetime: Double = 600
+
+  public static func videos(in catalog: Catalog, filters: VideoFilters, now: Date) -> [Video] {
+    let liveIsTrusted = now.timeIntervalSince(catalog.generatedAt) < liveEntryLifetime
+    let shown = catalog.videos.filter { video in
+      switch video.state {
+      case .live: liveIsTrusted
+      case .upcoming: false
+      case .ended where video.streamURL == nil: false
+      default: video.kind == .postedVideo ? filters.showsVideos : filters.showsBroadcasts
+      }
+    }
+    return shown.sorted { lhs, rhs in
+      if lhs.isLive != rhs.isLive { return lhs.isLive }
+      if lhs.date != rhs.date { return lhs.date > rhs.date }
+      return lhs.id < rhs.id
+    }
+  }
+}

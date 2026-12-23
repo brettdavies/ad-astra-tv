@@ -11,11 +11,16 @@ let package = Package(
     .library(name: "AdAstraTestSupport", targets: ["AdAstraTestSupport"]),
   ],
   targets: [
-    .target(name: "AdAstraCore", swiftSettings: strict),
+    .target(
+      name: "AdAstraCore",
+      resources: [.copy("Resources/Sample")],
+      swiftSettings: strict
+    ),
     .target(name: "AdAstraTestSupport", dependencies: ["AdAstraCore"], swiftSettings: strict),
     .testTarget(
       name: "AdAstraCoreTests",
       dependencies: ["AdAstraCore", "AdAstraTestSupport"],
+      resources: [.copy("Catalog/Fixtures")],
       swiftSettings: strict
     ),
   ],

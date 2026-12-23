@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "videoId": "short07",
+  "moments": [
+    {
+      "title": "Opening",
+      "at": 0
+    },
+    {
+      "title": "The Return",
+      "at": 65,
+      "clipAfter": 20
+    }
+  ]
+}

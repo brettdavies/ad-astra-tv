@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-23T20:05:00Z",
+  "refreshSeconds": 30,
+  "videos": [
+    {
+      "id": "alpha01",
+      "kind": "broadcast",
+      "title": "Relay Mission",
+      "description": "A rocket launch carrying relay satellites.",
+      "date": "2026-12-23T19:52:00Z",
+      "state": "live",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+      "launchId": "mission-a",
+      "images": {
+        "wide": "https://catalog.example/v1/images/alpha01-wide.jpg",
+        "small": "https://catalog.example/v1/images/alpha01-small.jpg"
+      }
+    },
+    {
+      "id": "echo05",
+      "kind": "broadcast",
+      "title": "Survey Mission",
+      "description": "A rocket launch for a survey satellite.",
+      "date": "2026-12-23T19:58:00Z",
+      "state": "live",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+      "launchId": "mission-e",
+      "images": {
+        "wide": "https://catalog.example/v1/images/echo05-wide.jpg",
+        "small": "https://catalog.example/v1/images/echo05-small.jpg"
+      }
+    },
+    {
+      "id": "delta04",
+      "kind": "broadcast",
+      "title": "Orbital Test 4",
+      "description": "A test flight of a reusable rocket.",
+      "date": "2026-12-23T19:40:00Z",
+      "state": "live",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+      "launchId": "mission-d",
+      "images": {
+        "wide": "https://catalog.example/v1/images/delta04-wide.jpg",
+        "small": "https://catalog.example/v1/images/delta04-small.jpg"
+      }
+    },
+    {
+      "id": "charlie03",
+      "kind": "broadcast",
+      "title": "Orbital Test 3",
+      "description": "A test flight of a reusable rocket.",
+      "date": "2026-12-21T20:27:04Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+      "durationSeconds": 84280,
+      "launchId": "mission-c",
+      "images": {
+        "wide": "https://catalog.example/v1/images/charlie03-wide.jpg",
+        "small": "https://catalog.example/v1/images/charlie03-small.jpg"
+      }
+    },
+    {
+      "id": "short07",
+      "kind": "posted-video",
+      "title": "Short Film",
+      "description": "A short film about bringing a rocket back.",
+      "date": "2026-12-19T18:00:00Z",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+      "durationSeconds": 120,
+      "images": {
+        "wide": "https://catalog.example/v1/images/short07-wide.jpg",
+        "small": "https://catalog.example/v1/images/short07-small.jpg"
+      }
+    },
+    {
+      "id": "bravo02",
+      "kind": "broadcast",
+      "title": "Orbital Test 2",
+      "description": "A test flight of a reusable rocket.",
+      "date": "2026-11-13T21:58:04Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+      "durationSeconds": 84483,
+      "launchId": "mission-b",
+      "images": {
+        "wide": "https://catalog.example/v1/images/bravo02-wide.jpg",
+        "small": "https://catalog.example/v1/images/bravo02-small.jpg"
+      }
+    },
+    {
+      "id": "foxtrot06",
+      "kind": "broadcast",
+      "title": "Crew Mission",
+      "description": "A rocket launch taking astronauts to a space station.",
+      "date": "2026-10-01T14:19:59Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+      "durationSeconds": 4942,
+      "images": {
+        "wide": "https://catalog.example/v1/images/foxtrot06-wide.jpg",
+        "small": "https://catalog.example/v1/images/foxtrot06-small.jpg"
+      }
+    }
+  ],
+  "launches": [
+    {
+      "id": "mission-a",
+      "title": "Relay Mission",
+      "url": "https://catalog.example/v1/launches/mission-a.json"
+    },
+    {
+      "id": "mission-e",
+      "title": "Survey Mission",
+      "url": "https://catalog.example/v1/launches/mission-e.json",
+      "plannedLiftoffAt": "2026-12-23T20:09:00Z",
+      "plannedPrecision": "minute"
+    },
+    {
+      "id": "mission-d",
+      "title": "Orbital Test 4",
+      "url": "https://catalog.example/v1/launches/mission-d.json",
+      "plannedLiftoffAt": "2026-12-23T20:40:00Z",
+      "plannedPrecision": "minute"
+    },
+    {
+      "id": "mission-c",
+      "title": "Orbital Test 3",
+      "url": "https://catalog.example/v1/launches/mission-c.json"
+    },
+    {
+      "id": "mission-b",
+      "title": "Orbital Test 2",
+      "url": "https://catalog.example/v1/launches/mission-b.json"
+    }
+  ]
+}

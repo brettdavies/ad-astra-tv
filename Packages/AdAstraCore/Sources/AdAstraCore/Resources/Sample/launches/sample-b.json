@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "sample-b",
+  "generatedAt": "2026-12-23T06:00:00Z",
+  "refreshSeconds": 3600,
+  "status": "lifted-off",
+  "liftoffAt": "2026-10-18T10:55:00Z",
+  "events": [
+    {
+      "kind": "other",
+      "title": "Maximum Pressure",
+      "at": 62
+    },
+    {
+      "kind": "stage-separation",
+      "title": "Stage Separation",
+      "at": 150
+    },
+    {
+      "kind": "deploy",
+      "title": "Payload Deploy",
+      "at": 540,
+      "clipAfter": 60
+    },
+    {
+      "kind": "land-catch",
+      "title": "Booster Landing",
+      "at": 540,
+      "confirmed": true
+    }
+  ]
+}

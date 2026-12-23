@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-23T06:00:00Z",
+  "refreshSeconds": 60,
+  "videos": [
+    {
+      "id": "bravo02",
+      "kind": "broadcast",
+      "title": "Orbital Test 2",
+      "description": "A test flight of a reusable rocket.",
+      "date": "2026-11-13T21:58:04Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+      "durationSeconds": 84483,
+      "launchId": "mission-b",
+      "images": {
+        "wide": "https://catalog.example/v1/images/bravo02-wide.jpg",
+        "small": "https://catalog.example/v1/images/bravo02-small.jpg"
+      }
+    }
+  ],
+  "launches": [
+    {
+      "id": "mission-b",
+      "title": "Orbital Test 2",
+      "url": "https://catalog.example/v1/launches/mission-b.json"
+    }
+  ]
+}
