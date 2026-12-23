@@ -32,6 +32,8 @@ final class ControlRulesTests: XCTestCase {
 
   func testAPictureThatWontPlayOffersOnlyTryAgainAndRemove() {
     XCTAssertEqual(buttons(.cannotPlay), [.two, .upToFour, .tryAgain, .remove])
+    XCTAssertEqual(buttons(.addressClosed), [.two, .upToFour, .remove])
+    XCTAssertEqual(buttons(.addressClosed, of: 1), [])
   }
 
   func testAReconnectingPictureOffersNoActionOfItsOwn() {
@@ -74,6 +76,7 @@ final class ControlRulesTests: XCTestCase {
     XCTAssertFalse(ControlRules.replaces(.live, ofPictures: 3))
     XCTAssertTrue(ControlRules.replaces(.ended(canPlayFromStart: true), ofPictures: 2))
     XCTAssertTrue(ControlRules.replaces(.cannotPlay, ofPictures: 3))
+    XCTAssertTrue(ControlRules.replaces(.addressClosed, ofPictures: 3))
     XCTAssertFalse(ControlRules.replaces(.reconnecting, ofPictures: 2))
   }
 

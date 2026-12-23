@@ -151,6 +151,17 @@ final class MultiviewControlsTests: XCTestCase {
     XCTAssertEqual(rig.model.focusRequest?.target, .button(.tryAgain))
   }
 
+  func testAPictureWhoseAddressTheRedirectCheckClosedOffersNoTryAgain() async throws {
+    let recording = MultiviewVideos.video("rec", minutesAgo: 600, live: false)
+    let rig = try MultiviewRig(live: MultiviewVideos.live(2), first: recording, test: self)
+    rig.start()
+    rig.fake("rec").fail(StreamPlayer.redirectFailure)
+    await settle()
+    XCTAssertEqual(rig.tile("rec").phase, .cannotPlay)
+    XCTAssertFalse(rig.model.pressed("rec"))
+    XCTAssertEqual(rig.model.controls.buttons, [.two, .upToFour, .remove])
+  }
+
   func testALivePictureBehindTheEdgeOffersWatchLiveBeforeWatchFromStart() async throws {
     let rig = try await started(2)
     rig.model.downPressed(on: "v2")

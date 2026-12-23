@@ -34,11 +34,11 @@ public enum ControlButton: String, Sendable, Hashable, CaseIterable {
 }
 
 public enum SoundPicture: Sendable, Equatable {
-  case live, behind, recording, reconnecting, ended(canPlayFromStart: Bool), cannotPlay
+  case live, behind, recording, reconnecting, ended(canPlayFromStart: Bool), cannotPlay, addressClosed
 
   public var isOver: Bool {
     switch self {
-    case .ended, .cannotPlay: true
+    case .ended, .cannotPlay, .addressClosed: true
     case .live, .behind, .recording, .reconnecting: false
     }
   }
@@ -64,7 +64,7 @@ public enum ControlRules {
     case .recording: offered.insert(.playFromStart)
     case let .ended(canPlayFromStart): if canPlayFromStart { offered.insert(.playFromStart) }
     case .cannotPlay: offered.insert(.tryAgain)
-    case .reconnecting: break
+    case .reconnecting, .addressClosed: break
     }
     return ControlButton.allCases.filter(offered.contains)
   }

@@ -6,7 +6,7 @@ extension TileModel {
     case .opening, .playing: video.isLive ? (isBehind ? .behind : .live) : .recording
     case .reconnecting: .reconnecting
     case .ended: .ended(canPlayFromStart: canPlayFromStart)
-    case .cannotPlay: .cannotPlay
+    case .cannotPlay: playback.address.isClosed(for: newestVideo()) ? .addressClosed : .cannotPlay
     }
   }
 
