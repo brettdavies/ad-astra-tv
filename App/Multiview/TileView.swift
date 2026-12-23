@@ -55,6 +55,7 @@ struct TileView: View {
           Text(words)
             .typeStyle(.callout)
             .foregroundStyle(Palette.coolWhite)
+            .heldToTileTextSize()
         }
       }
       .transition(.opacity)

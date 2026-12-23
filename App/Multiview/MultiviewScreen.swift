@@ -62,6 +62,7 @@ private struct MultiviewStage: View {
     Text(line)
       .typeStyle(.caption)
       .foregroundStyle(Palette.coolWhite.opacity(0.8))
+      .heldToTileTextSize()
       .lineLimit(1)
       .frame(width: 900, height: 32)
       .offset(x: 510, y: 522)

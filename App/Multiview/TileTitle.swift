@@ -15,6 +15,7 @@ struct TileTitle: View {
       accessories
     }
     .foregroundStyle(Palette.text(hasSound ? .primary : .unheard, increaseContrast: assistive.increaseContrast))
+    .heldToTileTextSize()
     .frame(width: width, height: TileLayout.titleHeight, alignment: .leading)
   }
 
@@ -26,5 +27,13 @@ struct TileTitle: View {
       if showsBadge { LiveBadge() }
       if let behind = tile.behind, tile.phase == .playing { Text(behind).typeStyle(.label) }
     }
+  }
+}
+
+extension View {
+  /// The strips between pictures are 34 high and the pictures stay put at every text size, so larger text would
+  /// overrun the badge, the neighbouring picture and the "more live" line.
+  func heldToTileTextSize() -> some View {
+    dynamicTypeSize(...DynamicTypeSize.large)
   }
 }
