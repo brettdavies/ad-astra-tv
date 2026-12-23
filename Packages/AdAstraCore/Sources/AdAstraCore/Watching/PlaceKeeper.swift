@@ -12,6 +12,7 @@ public final class PlaceKeeper {
   public static let edgeSeconds: Double = 5
 
   public private(set) var policy: PlacePolicy = .save
+  public var isHeld = false
 
   private let places: SavedPlaces
   private let videoID: String
@@ -32,6 +33,7 @@ public final class PlaceKeeper {
   }
 
   public func tick(elapsed: Double, position: Double, duration: Double?) {
+    guard !isHeld else { return }
     watched += elapsed
     guard mayChangePlace else { return }
     sinceSave += elapsed
@@ -42,7 +44,7 @@ public final class PlaceKeeper {
   }
 
   public func saveNow(position: Double, duration: Double?) {
-    guard mayChangePlace else { return }
+    guard !isHeld, mayChangePlace else { return }
     record(position: position, duration: duration)
   }
 

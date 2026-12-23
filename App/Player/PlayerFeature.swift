@@ -19,6 +19,7 @@ enum PlayerSignal: Sendable {
   func swapPlayer(to new: any PlayerControlling)
   func request(_ request: AppRequest)
   func setPlacePolicy(_ policy: PlacePolicy)
+  func holdPlaceSaves(_ held: Bool)
 }
 
 enum InfoAction: Hashable { case watchLive, catchUp, shortVersion, stopShortVersion, fromStart }
