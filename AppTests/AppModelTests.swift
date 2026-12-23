@@ -48,14 +48,15 @@ final class AppModelTests: XCTestCase {
     }
   }
 
-  func testTwoOrMoreLiveOpenTheNewestInThePlayerUntilTheSplitExists() async throws {
+  func testTwoOrMoreLiveOpenTheSplitWithTheNewestHeard() async throws {
     let fixture = try AppFixture(test: self)
     fixture.serve(Feed.data((1 ... 5).map { Feed.live("v\($0)", minutesAgo: Double($0) * 10) }))
     fixture.model.start()
-    let ok = await waitUntil { fixture.model.screen.name == "player" }
+    let ok = await waitUntil { fixture.model.screen.name == "multiview" }
     XCTAssertTrue(ok)
-    XCTAssertEqual(fixture.model.openingStill?.id, "v1")
-    XCTAssertEqual(fixture.bin.players.count, 1)
+    XCTAssertEqual(fixture.model.multiview?.tiles.map(\.id), ["v1", "v2", "v3", "v4"])
+    XCTAssertEqual(fixture.model.multiview?.soundID, "v1")
+    XCTAssertEqual(fixture.bin.players.count, 4)
   }
 
   func testAnAnswerAtFiveSecondsStartsTheLiveVideoWhenNothingWasPressed() async throws {
@@ -164,16 +165,6 @@ final class AppModelTests: XCTestCase {
     guard case let .gallery(focus) = fixture.model.screen else { return XCTFail("not in the list") }
     XCTAssertEqual(focus, .video(Video.recorded.id))
     XCTAssertTrue(fixture.bin.players.allSatisfy(\.isClosed), "a player stayed open in the list")
-  }
-
-  func testLeavingFromABorrowedPlayerReturnsToTheSplit() async throws {
-    let fixture = try await AppFixture.inTheList(test: self)
-    fixture.model.show(.multiview(.live(soundOn: nil)))
-    fixture.model.handle(.watch(.recorded, WatchOptions()))
-    guard case let .player(_, origin) = fixture.model.screen else { return XCTFail("not playing") }
-    XCTAssertEqual(origin, .multiview)
-    fixture.model.handle(.leavePlayer(alert: nil))
-    XCTAssertEqual(fixture.model.screen.name, "multiview")
   }
 
   func testAnAlertShowsOverTheScreenTheViewerLandsOn() async throws {

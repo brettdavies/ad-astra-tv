@@ -1,0 +1,211 @@
+import AdAstraCore
+import Foundation
+import Observation
+
+enum TileReport {
+  case stalled
+  case outcome(TileOutcome)
+  case replaced
+}
+
+@MainActor @Observable
+final class TileModel: Identifiable {
+  static let spinnerAfterSeconds: Double = 2
+  static let returnedPlaceDelay: Double = 300
+
+  let video: Video
+  private(set) var player: any PlayerControlling
+  var playback: TilePlayback
+  private(set) var showsPicture = false
+  private(set) var showsSpinner = false
+  private(set) var isAttached = true
+  private(set) var swaps = 0
+  private(set) var headsUp: String?
+  private(set) var behind: String?
+  private(set) var holdsTitle = false
+
+  nonisolated var id: String { video.id }
+  var phase: TilePhase { playback.phase }
+  var isLent: Bool { playback.isLent }
+  var wakeReason: String { "multiview.\(video.id)" }
+
+  @ObservationIgnored let services: AppServices
+  @ObservationIgnored var opened: Video
+  @ObservationIgnored var spot: ResumeSpot
+  @ObservationIgnored var attempt: Task<Void, Never>?
+  @ObservationIgnored var candidate: (any PlayerControlling)?
+  @ObservationIgnored var attemptID = 0
+  @ObservationIgnored var attemptAge = 0
+  @ObservationIgnored var isFirstTry = true
+  @ObservationIgnored var isClosed = false
+  @ObservationIgnored var wasPlayingBeforeBackground = false
+  @ObservationIgnored let report: @MainActor (TileModel, TileReport) -> Void
+  @ObservationIgnored let keeper: PlaceKeeper?
+  @ObservationIgnored private var events: Task<Void, Never>?
+  @ObservationIgnored private var spinner: Task<Void, Never>?
+  @ObservationIgnored private var requestedLaunch: String?
+
+  init(
+    video: Video, player: any PlayerControlling, services: AppServices,
+    report: @escaping @MainActor (TileModel, TileReport) -> Void
+  ) {
+    self.video = video
+    self.player = player
+    self.services = services
+    self.report = report
+    opened = video
+    playback = TilePlayback(isLive: video.isLive)
+    var firstSpot = ResumeSpot(sampling: player, isLive: video.isLive)
+    firstSpot.wantsToPlay = true
+    spot = firstSpot
+    keeper = video.isLive ? nil : PlaceKeeper(places: services.savedPlaces, videoID: video.id)
+  }
+
+  func start() {
+    guard let url = playback.address.url(for: video) else { return apply(playback.addressClosed()) }
+    watchEvents()
+    requestLaunchFile()
+    player.load(url, isLive: video.isLive)
+    player.play()
+    if !video.isLive, let place = services.savedPlaces.place(for: video.id), place > 0 {
+      spot.position = place
+      Task { _ = await player.seek(to: place, tolerance: 0) }
+    }
+    spinner = Task { [weak self] in
+      guard let time = self?.services.time else { return }
+      do { try await time.sleep(for: Self.spinnerAfterSeconds) } catch { return }
+      self?.spinnerDue()
+    }
+  }
+
+  func close() {
+    guard !isClosed else { return }
+    isClosed = true
+    saveNow()
+    cancelAttempt()
+    events?.cancel()
+    spinner?.cancel()
+    WakeLock.shared.remove(wakeReason)
+    if let requestedLaunch { services.launches.release(launch: requestedLaunch) }
+    requestedLaunch = nil
+    player.close()
+  }
+
+  func configure(hasSound: Bool, maximumHeight: Int?, buffer: Double) {
+    player.isMuted = !hasSound
+    player.hasHighNetworkPriority = hasSound
+    player.maximumHeight = maximumHeight
+    player.forwardBuffer = buffer
+  }
+
+  func pictureChanged(_ isReady: Bool) {
+    showsPicture = isReady && isAttached
+    if showsPicture { showsSpinner = false }
+  }
+
+  func setAttached(_ attached: Bool) {
+    isAttached = attached
+    if !attached { showsPicture = false }
+  }
+
+  func togglePlayPause() {
+    guard phase == .playing || phase == .opening else { return }
+    if player.wantsToPlay { player.pause() } else { player.play() }
+  }
+
+  func tick(now: Date) {
+    guard !isClosed, !playback.isOver else { return }
+    if !playback.isLent, playback.phase != .reconnecting, player.state != .waiting {
+      spot = ResumeSpot(sampling: player, isLive: video.isLive)
+    }
+    apply(playback.tick(isWaiting: player.state == .waiting))
+    if playback.phase == .reconnecting { attemptAge += 1 }
+    if !playback.isLent, player.state == .playing {
+      keeper?.tick(elapsed: 1, position: player.position, duration: player.duration)
+    }
+    refreshWords(now: now)
+  }
+
+  func catalogEnded() {
+    apply(playback.catalogEnded(isStopped: player.state == .waiting && behind == nil))
+  }
+
+  func saveNow() {
+    keeper?.saveNow(position: player.position, duration: player.duration)
+  }
+
+  func apply(_ outcome: TileOutcome) {
+    guard !isClosed else { return }
+    switch outcome {
+    case .none:
+      return
+    case .attempt:
+      WakeLock.shared.add(wakeReason)
+      startAttempt()
+    case .recovered, .ended, .cannotPlay:
+      cancelAttempt()
+      WakeLock.shared.remove(wakeReason)
+      if !playback.isRelapsing { isFirstTry = true }
+      if outcome != .recovered { showsSpinner = false }
+    }
+    report(self, .outcome(outcome))
+  }
+
+  func watchEvents() {
+    events?.cancel()
+    let stream = player.events()
+    let watched = player
+    events = Task { [weak self] in
+      for await event in stream { self?.handle(event, from: watched) }
+    }
+  }
+
+  func adopt(_ new: any PlayerControlling) {
+    let old = player
+    player = new
+    swaps += 1
+    playback.replaced()
+    watchEvents()
+    old.close()
+  }
+
+  private func handle(_ event: PlaybackEvent, from watched: any PlayerControlling) {
+    guard !isClosed, watched === player else { return }
+    switch event {
+    case .firstFrame, .state(.playing):
+      apply(playback.started())
+    case let .failed(message):
+      apply(playback.failed(on: opened, closedByRedirect: message == StreamPlayer.redirectFailure))
+    case .stalled:
+      if !playback.isLent { report(self, .stalled) }
+    case .ended:
+      apply(playback.ended())
+    case .ready, .resumed, .state:
+      break
+    }
+  }
+
+  private func spinnerDue() {
+    guard !showsPicture, !playback.isOver else { return }
+    showsSpinner = true
+  }
+
+  private func requestLaunchFile() {
+    guard let id = video.launchID,
+          let entry = services.catalog.state.catalog?.launches.first(where: { $0.id == id }),
+          let url = entry.url
+    else { return }
+    services.launches.request(launch: id, at: url)
+    requestedLaunch = id
+  }
+
+  private func refreshWords(now: Date) {
+    guard video.isLive else { return }
+    let seconds = LiveEdge.secondsBehind(position: player.position, seekable: player.seekableRange)
+    behind = LiveEdge.label(secondsBehind: seconds)
+    let file = video.launchID.flatMap { services.launches.launchFile($0) }
+    let picture = player.currentDate ?? now
+    headsUp = HeadsUp.label(file: file, pictureDate: picture, now: now)
+    holdsTitle = TitleHold.holds(file: file, pictureDate: picture, now: now)
+  }
+}

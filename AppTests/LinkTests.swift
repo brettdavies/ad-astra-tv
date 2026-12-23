@@ -46,11 +46,22 @@ final class LinkTests: XCTestCase {
     XCTAssertEqual(fixture.bin.players.count, 2, "the link did not open the video")
   }
 
-  func testPlayWithSeveralLiveOpensThatOneUntilTheSplitExists() async throws {
+  func testPlayWithSeveralLiveOpensTheSplitWithThatOneHeard() async throws {
     let fixture = try await linked(
       "adastratv://play/older", [Feed.live("newer", minutesAgo: 1), Feed.live("older", minutesAgo: 30)]
     )
-    XCTAssertEqual(playing(fixture)?.id, "older")
+    XCTAssertEqual(fixture.model.screen.name, "multiview")
+    XCTAssertEqual(fixture.model.multiview?.soundID, "older")
+    XCTAssertEqual(Set(fixture.model.multiview?.tiles.map(\.id) ?? []), ["newer", "older"])
+  }
+
+  func testPlayWithMoreLiveThanFitGivesTheNamedVideoAPictureAndTheSound() async throws {
+    let live = (1 ... 6).map { Feed.live("v\($0)", minutesAgo: Double($0)) }
+    let fixture = try await linked("adastratv://play/v6", live)
+    let tiles = fixture.model.multiview?.tiles.map(\.id) ?? []
+    XCTAssertEqual(tiles.count, 4)
+    XCTAssertTrue(tiles.contains("v6"))
+    XCTAssertEqual(fixture.model.multiview?.soundID, "v6")
   }
 
   func testAnUnknownOrUnplayableIdOrAWebAddressBehavesLikeOpen() async throws {

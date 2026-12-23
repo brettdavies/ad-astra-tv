@@ -1,0 +1,192 @@
+import AdAstraCore
+import AdAstraTestSupport
+@testable import AdAstraTV
+import SwiftUI
+import XCTest
+
+@MainActor
+final class AppModelMultiviewTests: XCTestCase {
+  typealias Feed = ManifestFeed
+
+  private func inTheSplit(_ count: Int = 3) async throws -> AppFixture {
+    let fixture = try AppFixture(test: self)
+    fixture.serve(Feed.data((1 ... count).map { Feed.live("v\($0)", minutesAgo: Double($0) * 10) }))
+    fixture.model.start()
+    let ok = await waitUntil { fixture.model.screen.name == "multiview" }
+    XCTAssertTrue(ok, "the split did not open")
+    return fixture
+  }
+
+  private func openPlayers(_ fixture: AppFixture) -> Int {
+    fixture.bin.players.filter { !$0.isClosed }.count
+  }
+
+  private func fake(_ fixture: AppFixture, _ id: String) throws -> FakePlayer {
+    try XCTUnwrap(fixture.model.multiview?.tile(id)?.player as? FakePlayer)
+  }
+
+  func testAPressOpensThatTilesOwnPlayerFullScreenAndBackReturnsToTheSplit() async throws {
+    let fixture = try await inTheSplit()
+    fixture.model.openTile("v2")
+    guard case let .player(player, origin) = fixture.model.screen else { return XCTFail("not full screen") }
+    XCTAssertEqual(origin, .multiview)
+    XCTAssertEqual(player.video.id, "v2")
+    XCTAssertTrue(player.player === fixture.model.multiview?.tile("v2")?.player, "a new player was made")
+    XCTAssertEqual(fixture.bin.players.count, 3)
+    fixture.model.handle(.leavePlayer(alert: nil))
+    XCTAssertEqual(fixture.model.screen.name, "multiview")
+    XCTAssertNil(fixture.model.multiview?.fullScreenID)
+    XCTAssertNil(fixture.model.alert)
+    XCTAssertEqual(openPlayers(fixture), 3, "a player closed on the way back")
+  }
+
+  func testChoosingAnotherVideoFromAFullScreenTileClosesTheSplitAndLeavesOnePlayer() async throws {
+    let fixture = try await inTheSplit()
+    fixture.model.openTile("v1")
+    fixture.model.handle(.watch(.recorded, WatchOptions()))
+    XCTAssertNil(fixture.model.multiview)
+    XCTAssertEqual(openPlayers(fixture), 1)
+    XCTAssertEqual(fixture.bin.closedBeforeEachNewPlayer.last, true, "the new player started before the old ones closed")
+    guard case let .player(_, origin) = fixture.model.screen else { return XCTFail("not playing") }
+    XCTAssertEqual(origin, .gallery, "leaving the new player would return to a split that is gone")
+  }
+
+  func testTenRoundsOfOpeningFullScreenAndBackNeverHoldMoreThanFourPlayersAndLeaveNone() async throws {
+    let fixture = try await inTheSplit(5)
+    var most = openPlayers(fixture)
+    for round in 1 ... 10 {
+      fixture.model.handle(.multiview(.live(soundOn: nil)))
+      fixture.model.openTile("v\(round % 4 + 1)")
+      most = max(most, openPlayers(fixture))
+      fixture.model.handle(.leavePlayer(alert: nil))
+      most = max(most, openPlayers(fixture))
+      fixture.model.handle(.gallery(focus: nil))
+      XCTAssertEqual(openPlayers(fixture), 0, "round \(round) left a player open in the list")
+    }
+    XCTAssertEqual(most, 4)
+  }
+
+  func testBackReachingTheSplitsHandlerWhileATileIsFullScreenReturnsToTheSplit() async throws {
+    let fixture = try await inTheSplit()
+    fixture.model.openTile("v2")
+    fixture.model.exitPressedOnSplit()
+    XCTAssertEqual(fixture.model.screen.name, "multiview", "Back from full screen left the split")
+    XCTAssertEqual(fixture.model.multiview?.soundID, "v2")
+    XCTAssertEqual(openPlayers(fixture), 3)
+    fixture.model.exitPressedOnSplit()
+    XCTAssertEqual(fixture.model.screen.name, "gallery", "Back from the split did not show the list")
+    XCTAssertEqual(openPlayers(fixture), 0)
+  }
+
+  func testAPressOnATileCountsAsTheViewerActing() async throws {
+    let fixture = try await inTheSplit()
+    fixture.model.viewerActed = false
+    fixture.model.openTile("v1")
+    XCTAssertTrue(fixture.model.viewerActed)
+  }
+
+  func testThePlayersButtonStartsTheSplitWithThatVideoFirst() async throws {
+    let fixture = try await inTheSplit()
+    fixture.model.handle(.watch(.recorded, WatchOptions()))
+    fixture.model.handle(.multiview(.with(.recorded)))
+    XCTAssertEqual(fixture.model.screen.name, "multiview")
+    XCTAssertEqual(fixture.model.multiview?.tiles.first?.id, Video.recorded.id)
+    XCTAssertEqual(fixture.model.multiview?.soundID, Video.recorded.id)
+    XCTAssertEqual(openPlayers(fixture), fixture.model.multiview?.tiles.count)
+  }
+
+  func testNothingLiveAndNoVideoGoesToTheList() async throws {
+    let fixture = try await AppFixture.inTheList(test: self)
+    fixture.model.handle(.multiview(.live(soundOn: nil)))
+    XCTAssertEqual(fixture.model.screen.name, "gallery")
+    XCTAssertNil(fixture.model.multiview)
+  }
+
+  func testReturningKeepsTheSplitWhileSomethingIsStillLive() async throws {
+    let fixture = try await inTheSplit(2)
+    let players = fixture.bin.players
+    fixture.model.scenePhaseChanged(.background)
+    XCTAssertTrue(players.allSatisfy { !$0.wantsToPlay }, "a picture kept playing in the background")
+    fixture.model.scenePhaseChanged(.active)
+    let ok = await waitUntil { players.allSatisfy(\.wantsToPlay) }
+    XCTAssertTrue(ok, "the pictures did not start again")
+    XCTAssertEqual(fixture.model.screen.name, "multiview")
+    XCTAssertEqual(fixture.bin.players.count, 2)
+  }
+
+  func testReturningWithNothingLiveLeavesTheSplitForTheList() async throws {
+    let fixture = try await inTheSplit(2)
+    fixture.model.scenePhaseChanged(.background)
+    fixture.serve(Feed.data([Feed.video("v1"), Feed.video("v2")]))
+    fixture.model.scenePhaseChanged(.active)
+    let ok = await waitUntil { fixture.model.screen.name == "gallery" }
+    XCTAssertTrue(ok)
+    XCTAssertNil(fixture.model.multiview)
+    XCTAssertEqual(openPlayers(fixture), 0)
+  }
+
+  func testBackFromFullScreenWhileTheReturnWaitsStillStartsEveryPicture() async throws {
+    let fixture = try await inTheSplit(2)
+    let players = fixture.bin.players
+    fixture.model.openTile("v1")
+    guard case let .player(player, _) = fixture.model.screen else { return XCTFail("not full screen") }
+    fixture.model.scenePhaseChanged(.background)
+    player.scenePhaseChanged(.background)
+    XCTAssertFalse(players[0].wantsToPlay, "the full screen video kept playing in the background")
+    fixture.fetcher.reply(.hang)
+    fixture.model.scenePhaseChanged(.active)
+    fixture.model.handle(.leavePlayer(alert: nil))
+    fixture.answer(Feed.data((1 ... 2).map { Feed.live("v\($0)", minutesAgo: Double($0) * 10) }))
+    let ok = await waitUntil { players.allSatisfy(\.wantsToPlay) }
+    XCTAssertTrue(ok, "a picture stayed paused")
+    XCTAssertEqual(fixture.model.screen.name, "multiview")
+  }
+
+  func testTheLastPictureEndingWhileFullScreenLeavesForTheListAndNotForADeadSplit() async throws {
+    let fixture = try await inTheSplit(2)
+    try fake(fixture, "v2").send(.ended)
+    await settle()
+    fixture.model.openTile("v1")
+    try fake(fixture, "v1").send(.ended)
+    await settle()
+    fixture.model.handle(.leavePlayer(alert: nil))
+    await settle()
+    XCTAssertEqual(fixture.model.screen.name, "gallery")
+    XCTAssertNil(fixture.model.multiview)
+    XCTAssertEqual(openPlayers(fixture), 0)
+  }
+
+  func testAFullScreenLiveVideoPlaysAtTheLiveEdgeAgainAfterTheBackground() async throws {
+    let fixture = try await inTheSplit(2)
+    let lent = try fake(fixture, "v1")
+    lent.seekableRange = 100 ... 300
+    fixture.model.openTile("v1")
+    guard case let .player(player, _) = fixture.model.screen else { return XCTFail("not full screen") }
+    fixture.model.scenePhaseChanged(.background)
+    player.scenePhaseChanged(.background)
+    XCTAssertFalse(lent.wantsToPlay, "the full screen video kept playing in the background")
+    fixture.model.scenePhaseChanged(.active)
+    player.scenePhaseChanged(.active)
+    let ok = await waitUntil { lent.seekTargets.last == 300 && lent.wantsToPlay }
+    XCTAssertTrue(ok, "the full screen video stayed paused")
+    XCTAssertTrue(try fake(fixture, "v2").wantsToPlay)
+    XCTAssertEqual(fixture.model.screen.name, "player")
+  }
+
+  func testAPressDuringTheReturnStillStartsTheSplitWhenNothingIsLiveAfterward() async throws {
+    let fixture = try await AppFixture.inTheList(test: self)
+    fixture.model.handle(.multiview(.with(.recorded)))
+    XCTAssertEqual(fixture.model.screen.name, "multiview")
+    fixture.model.scenePhaseChanged(.background)
+    XCTAssertEqual(fixture.model.multiview?.isInBackground, true)
+    fixture.fetcher.reply(.hang)
+    fixture.model.scenePhaseChanged(.active)
+    fixture.model.openTile(Video.recorded.id)
+    XCTAssertTrue(try XCTUnwrap(fixture.bin.players.first).wantsToPlay, "the pressed video stayed paused")
+    fixture.answer(Feed.data([Feed.video("old")]))
+    let ok = await waitUntil { fixture.model.multiview?.isInBackground == false }
+    XCTAssertTrue(ok, "the split stayed paused")
+    fixture.model.handle(.leavePlayer(alert: nil))
+    XCTAssertTrue(try XCTUnwrap(fixture.bin.players.first).wantsToPlay, "the video stayed paused after Back")
+  }
+}

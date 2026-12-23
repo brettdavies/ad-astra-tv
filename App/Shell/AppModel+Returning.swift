@@ -6,10 +6,10 @@ extension AppModel {
     let state = services.catalog.state
     let now = services.time.now
     if pendingLink != nil {
-      if let catalog = state.catalog { decide(catalog) } else { pendingLink = nil }
+      finishLink(in: state)
       return
     }
-    if actedWhileReturning { return }
+    if keepsScreenAfterReturn() { return }
     var liveOnScreen: PlayerModel?
     if case let .player(model, _) = screen, model.video.isLive { liveOnScreen = model }
     guard case let .ready(catalog, _) = state else {
@@ -24,6 +24,25 @@ extension AppModel {
     case .gallery: leaveForGallery()
     case let opening: perform(.rules(opening))
     }
+  }
+
+  private func finishLink(in state: CatalogState) {
+    if let catalog = state.catalog {
+      decide(catalog)
+    } else {
+      pendingLink = nil
+      _ = resumeHeldMultiview()
+    }
+  }
+
+  private func keepsScreenAfterReturn() -> Bool {
+    if resumeHeldMultiview() {
+      if case let .player(model, _) = screen, model.fromMultiview, model.video.isLive { jumpToLive(model) }
+      return true
+    }
+    guard actedWhileReturning else { return false }
+    multiview?.resume()
+    return true
   }
 
   private func leaveForGallery() {
