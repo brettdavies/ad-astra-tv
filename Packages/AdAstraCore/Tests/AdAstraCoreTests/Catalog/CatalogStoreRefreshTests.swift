@@ -77,15 +77,164 @@ final class CatalogStoreRefreshTests: XCTestCase {
     harness.store.start()
     var ok = await harness.waitForRequests(1)
     XCTAssertTrue(ok)
-    harness.store.refresh()
+    await harness.store.refresh()
     ok = await harness.waitForRequests(2)
     XCTAssertTrue(ok)
     harness.reachability.set(isOnline: false)
     ok = await harness.waitForSleepers(0)
     XCTAssertTrue(ok)
-    harness.store.refresh()
-    await settle()
+    await harness.store.refresh()
     XCTAssertEqual(harness.fetcher.requests.count, 2)
+  }
+
+  func testRefreshReturnsOnceTheRequestHasSucceeded() async throws {
+    let harness = try await startedWithOneCopy()
+    let next = B.listing(["a", "b"])
+    harness.fetcher.reply(.hang)
+    let refreshing = refresh(harness)
+    var ok = await harness.waitForRequests(2)
+    XCTAssertTrue(ok)
+    await settle()
+    XCTAssertFalse(refreshing.returned.value, "returned before the request ended")
+    harness.fetcher.answer(.file(next))
+    ok = await waitUntil { refreshing.returned.value }
+    XCTAssertTrue(ok)
+    XCTAssertEqual(harness.store.state, .ready(try harness.catalog(next), .fresh))
+  }
+
+  func testRefreshReturnsOnceTheRequestHasFailed() async throws {
+    let harness = try await startedWithOneCopy()
+    let copy = try harness.catalog(B.listing(["a"]))
+    harness.fetcher.reply(.hang)
+    let refreshing = refresh(harness)
+    var ok = await harness.waitForRequests(2)
+    XCTAssertTrue(ok)
+    XCTAssertFalse(refreshing.returned.value)
+    harness.fetcher.answer(.failure(URLError(.timedOut)))
+    ok = await waitUntil { refreshing.returned.value }
+    XCTAssertTrue(ok)
+    XCTAssertEqual(harness.store.state, .ready(copy, .saved))
+  }
+
+  func testRefreshReturnsWhenTheRequestTimesOut() async throws {
+    let harness = try await startedWithOneCopy()
+    let copy = try harness.catalog(B.listing(["a"]))
+    harness.fetcher.reply(.hang)
+    let refreshing = refresh(harness)
+    var ok = await harness.waitForRequests(2)
+    XCTAssertTrue(ok)
+    await settle()
+    await harness.time.advance(by: 9.9)
+    XCTAssertFalse(refreshing.returned.value, "returned before the limit")
+    await harness.time.advance(by: 0.1)
+    ok = await waitUntil { refreshing.returned.value }
+    XCTAssertTrue(ok)
+    XCTAssertEqual(harness.store.state, .ready(copy, .saved))
+  }
+
+  func testRefreshReturnsAtOnceWhenOfflineOrNotStarted() async throws {
+    let offline = try StoreHarness(online: false, test: self)
+    offline.store.start()
+    let offlineRefresh = refresh(offline)
+    var ok = await waitUntil { offlineRefresh.returned.value }
+    XCTAssertTrue(ok)
+    let idle = try StoreHarness(test: self)
+    let idleRefresh = refresh(idle)
+    ok = await waitUntil { idleRefresh.returned.value }
+    XCTAssertTrue(ok)
+    XCTAssertTrue(offline.fetcher.requests.isEmpty)
+    XCTAssertTrue(idle.fetcher.requests.isEmpty)
+  }
+
+  func testCancellingTheCallerReturnsEarlyAndLeavesTheRequestRunning() async throws {
+    let harness = try await startedWithOneCopy()
+    let next = B.listing(["a", "b"])
+    harness.fetcher.reply(.hang)
+    let refreshing = refresh(harness)
+    var ok = await harness.waitForRequests(2)
+    XCTAssertTrue(ok)
+    refreshing.task.cancel()
+    ok = await waitUntil { refreshing.returned.value }
+    XCTAssertTrue(ok, "a cancelled caller kept waiting")
+    harness.fetcher.answer(.file(next))
+    ok = await harness.waitForState(.ready(try harness.catalog(next), .fresh))
+    XCTAssertTrue(ok, "cancelling the caller stopped the request")
+  }
+
+  func testRefreshReturnsWhenTheNetworkGoesAwayDuringTheRequest() async throws {
+    let harness = try await startedWithOneCopy()
+    let copy = try harness.catalog(B.listing(["a"]))
+    harness.fetcher.reply(.hang)
+    let refreshing = refresh(harness)
+    var ok = await harness.waitForRequests(2)
+    XCTAssertTrue(ok)
+    harness.reachability.set(isOnline: false)
+    ok = await waitUntil { refreshing.returned.value }
+    XCTAssertTrue(ok, "waited on a request that was abandoned")
+    XCTAssertEqual(harness.store.state, .noConnection(copy))
+  }
+
+  func testStoppingTheStoreReturnsAWaitingRefresh() async throws {
+    let harness = try await startedWithOneCopy()
+    harness.fetcher.reply(.hang)
+    let refreshing = refresh(harness)
+    var ok = await harness.waitForRequests(2)
+    XCTAssertTrue(ok)
+    harness.store.stop()
+    ok = await waitUntil { refreshing.returned.value }
+    XCTAssertTrue(ok)
+  }
+
+  func testTwoRefreshesAtOnceBothReturnOnTheAnswer() async throws {
+    let harness = try await startedWithOneCopy()
+    harness.fetcher.reply(.hang)
+    let first = refresh(harness)
+    var ok = await harness.waitForRequests(2)
+    XCTAssertTrue(ok)
+    let second = refresh(harness)
+    ok = await harness.waitForRequests(3)
+    XCTAssertTrue(ok)
+    harness.fetcher.answer(.file(B.listing(["a", "b"])))
+    ok = await waitUntil { first.returned.value && second.returned.value }
+    XCTAssertTrue(ok)
+  }
+
+  func testARefreshReplacedBeforeItsRequestStartsStillReturns() async throws {
+    let harness = try await startedWithOneCopy()
+    harness.fetcher.reply(.hang)
+    let replaced = refresh(harness)
+    let replacing = refresh(harness)
+    var ok = await waitUntil { replaced.returned.value }
+    XCTAssertTrue(ok, "the replaced refresh never returned")
+    ok = await harness.waitForRequests(2)
+    XCTAssertTrue(ok)
+    harness.fetcher.answer(.file(B.listing(["a", "b"])))
+    ok = await waitUntil { replacing.returned.value }
+    XCTAssertTrue(ok)
+  }
+
+  private func startedWithOneCopy() async throws -> StoreHarness {
+    let harness = try StoreHarness(test: self)
+    harness.serve(B.listing(["a"]))
+    harness.store.start()
+    let ok = await harness.waitForState(.ready(try harness.catalog(B.listing(["a"])), .fresh))
+    XCTAssertTrue(ok)
+    return harness
+  }
+
+  private func refresh(_ harness: StoreHarness) -> (task: Task<Void, Never>, returned: Returned) {
+    let returned = Returned()
+    let task = Task { @MainActor in
+      await harness.store.refresh()
+      returned.value = true
+    }
+    addTeardownBlock { task.cancel() }
+    return (task, returned)
+  }
+
+  @MainActor
+  private final class Returned {
+    var value = false
   }
 
   func testTheServersDateCorrectsTheClock() async throws {

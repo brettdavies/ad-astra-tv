@@ -28,7 +28,8 @@ final class CatalogStoreBehaviorTests: XCTestCase {
   func testARefreshDuringTheFirstRequestDoesNotDelayTheSavedCopy() async throws {
     let saved = Build.listing(["saved"])
     let harness = try await hangingStart(saved: saved)
-    harness.store.refresh()
+    let refreshing = Task { await harness.store.refresh() }
+    addTeardownBlock { refreshing.cancel() }
     try await assertSavedCopyAppearsAtThreeSeconds(harness, saved)
   }
 
@@ -71,7 +72,7 @@ final class CatalogStoreBehaviorTests: XCTestCase {
     let harness = try StoreHarness(online: false, test: self)
     harness.serve(Build.listing(["a"]))
     harness.store.start()
-    harness.store.refresh()
+    await harness.store.refresh()
     await settle()
     XCTAssertTrue(harness.fetcher.requests.isEmpty)
     harness.reachability.set(isOnline: true)
