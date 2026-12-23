@@ -6,13 +6,13 @@ enum DevServer {
   static func control(_ body: [String: String]) async throws {
     let value = Bundle(for: BundleMarker.self).object(forInfoDictionaryKey: "CATALOG_URL") as? String ?? ""
     guard let catalog = URL(string: value), catalog.host != nil,
-      var parts = URLComponents(url: catalog, resolvingAgainstBaseURL: false)
+          var parts = URLComponents(url: catalog, resolvingAgainstBaseURL: false)
     else {
       throw XCTSkip("Build with CATALOG_URL set to the development server's catalog address.")
     }
     parts.path = "/control"
     parts.query = nil
-    var request = URLRequest(url: try XCTUnwrap(parts.url))
+    var request = try URLRequest(url: XCTUnwrap(parts.url))
     request.httpMethod = "POST"
     request.httpBody = try JSONSerialization.data(withJSONObject: body)
     let (_, response) = try await URLSession.shared.data(for: request)

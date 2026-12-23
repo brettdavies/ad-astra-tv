@@ -10,8 +10,8 @@ extension AppModel {
       return
     }
     var liveOnScreen: PlayerModel?
-    if case .player(let model, _) = screen, model.video.isLive { liveOnScreen = model }
-    guard case .ready(let catalog, _) = state else {
+    if case let .player(model, _) = screen, model.video.isLive { liveOnScreen = model }
+    guard case let .ready(catalog, _) = state else {
       if let liveOnScreen { jumpToLive(liveOnScreen) }
       return
     }
@@ -27,7 +27,7 @@ extension AppModel {
 
   private func leaveForGallery() {
     switch screen {
-    case .player(let model, _): show(.gallery(focus: .video(model.video.id)))
+    case let .player(model, _): show(.gallery(focus: .video(model.video.id)))
     case .multiview: show(.gallery(focus: nil))
     default: break
     }

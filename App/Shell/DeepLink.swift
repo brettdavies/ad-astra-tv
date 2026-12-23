@@ -13,7 +13,7 @@ enum DeepLink: Equatable {
   init?(url: URL) {
     guard url.scheme?.lowercased() == Self.scheme else { return nil }
     guard url.user == nil, url.password == nil, url.port == nil,
-      let host = url.host(percentEncoded: false)?.lowercased()
+          let host = url.host(percentEncoded: false)?.lowercased()
     else {
       self = .open
       return

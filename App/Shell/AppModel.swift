@@ -39,7 +39,7 @@ final class AppModel {
 
   static func makeLive() -> AppModel? {
     do {
-      return AppModel(services: try AppServices.live())
+      return try AppModel(services: AppServices.live())
     } catch {
       DebugLog.write("services unavailable: \(error)")
       return nil
@@ -58,11 +58,11 @@ final class AppModel {
   func handle(_ request: AppRequest) {
     viewerActed = true
     switch request {
-    case .watch(let video, let options): open(video, options: options, origin: origin(), showsStill: false)
-    case .leavePlayer(let alert): leavePlayer(alert)
-    case .gallery(let focus): show(.gallery(focus: focus))
-    case .multiview(let start): showMultiview(start, showsStill: false)
-    case .countdown(let launchID): show(.countdown(launchID: launchID))
+    case let .watch(video, options): open(video, options: options, origin: origin(), showsStill: false)
+    case let .leavePlayer(alert): leavePlayer(alert)
+    case let .gallery(focus): show(.gallery(focus: focus))
+    case let .multiview(start): showMultiview(start, showsStill: false)
+    case let .countdown(launchID): show(.countdown(launchID: launchID))
     case .settings: show(.settings)
     case .allVideos: show(.allVideos)
     }
@@ -84,7 +84,8 @@ final class AppModel {
     let model = PlayerModel(
       video: video, player: services.makePlayer(), services: services, options: options,
       session: PlaybackSession(), featureTypes: Self.featureTypes,
-      request: { [queue] request in queue.yield(Queued(request: request, ticket: ticket)) })
+      request: { [queue] request in queue.yield(Queued(request: request, ticket: ticket)) }
+    )
     setScreen(.player(model, origin: origin))
     if showsStill { showStill(over: model) }
   }
@@ -93,15 +94,15 @@ final class AppModel {
     let live = services.catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: services.time.now) } ?? []
     let video: Video? =
       switch start {
-      case .with(let video): video
-      case .live(let id): live.first { $0.id == id } ?? live.first
+      case let .with(video): video
+      case let .live(id): live.first { $0.id == id } ?? live.first
       }
     guard let video else { return show(.gallery(focus: nil)) }
     open(video, options: WatchOptions(), origin: .gallery, showsStill: showsStill)
   }
 
   private func leavePlayer(_ alert: AppAlert?) {
-    guard case .player(let model, let origin) = screen else { return }
+    guard case let .player(model, origin) = screen else { return }
     switch origin {
     case .gallery: show(.gallery(focus: .video(model.video.id)))
     case .allVideos: show(.allVideos)
@@ -112,7 +113,7 @@ final class AppModel {
 
   private func origin() -> Origin {
     switch screen {
-    case .player(_, let origin): origin
+    case let .player(_, origin): origin
     case .allVideos: .allVideos
     case .multiview: .multiview
     default: .gallery
@@ -128,7 +129,7 @@ final class AppModel {
 
   private func retirePlayer() {
     ticket = nil
-    if case .player(let model, _) = screen { model.close() }
+    if case let .player(model, _) = screen { model.close() }
   }
 
   private func carryOut(_ item: Queued) {
@@ -159,7 +160,7 @@ final class AppModel {
   }
 
   private func clearStill(of model: PlayerModel?) {
-    guard let model, case .player(let current, _) = screen, current === model else { return }
+    guard let model, case let .player(current, _) = screen, current === model else { return }
     openingStill = nil
   }
 
@@ -173,7 +174,9 @@ final class AppModel {
     DebugLog.write(
       String(
         format: "time to first frame: %.2f s after the opening still, %.2f s after the app opened",
-        Self.seconds(since: started), Self.seconds(since: openedAt)))
+        Self.seconds(since: started), Self.seconds(since: openedAt)
+      )
+    )
   }
 
   private static func seconds(since instant: ContinuousClock.Instant) -> Double {

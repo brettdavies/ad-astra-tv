@@ -8,8 +8,8 @@ extension AppAlert {
 
   var message: String {
     switch self {
-    case .couldNotReconnect(let video): "\(video.title) isn't coming back yet."
-    case .cannotPlay(let video): "\(video.title) can't be played right now."
+    case let .couldNotReconnect(video): "\(video.title) isn't coming back yet."
+    case let .cannotPlay(video): "\(video.title) can't be played right now."
     }
   }
 }

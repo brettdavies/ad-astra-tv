@@ -27,10 +27,10 @@ struct RootView: View {
     switch model.screen {
     case .opening: OpeningView()
     case .trouble: TroubleView()
-    case .gallery(let focus): GalleryScreen(model: model, focus: focus)
-    case .player(let player, _): PlayerStage(player: player, still: model.openingStill, time: model.services.time)
-    case .multiview(let start): MultiviewScreen(model: model, start: start)
-    case .countdown(let launchID): CountdownScreen(model: model, launchID: launchID)
+    case let .gallery(focus): GalleryScreen(model: model, focus: focus)
+    case let .player(player, _): PlayerStage(player: player, still: model.openingStill, time: model.services.time)
+    case let .multiview(start): MultiviewScreen(model: model, start: start)
+    case let .countdown(launchID): CountdownScreen(model: model, launchID: launchID)
     case .settings: SettingsScreen(model: model)
     case .allVideos: AllVideosScreen(model: model)
     }
@@ -42,7 +42,7 @@ struct RootView: View {
 
   @ViewBuilder private func actions(for alert: AppAlert) -> some View {
     switch alert {
-    case .couldNotReconnect(let video):
+    case let .couldNotReconnect(video):
       Button("Try Again") { model.handle(.watch(video, WatchOptions())) }
       Button("Not Now", role: .cancel) {}
     case .cannotPlay:

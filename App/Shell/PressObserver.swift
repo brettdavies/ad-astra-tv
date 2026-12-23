@@ -23,6 +23,7 @@ struct PressObserver: UIViewRepresentable {
       isUserInteractionEnabled = false
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
       fatalError("init(coder:) is not used")
     }

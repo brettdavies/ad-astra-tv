@@ -18,13 +18,15 @@ extension AppModel {
     watchers.append(
       Task { [weak self] in
         for await state in Observations({ catalog.state }) { self?.evaluate(state) }
-      })
+      }
+    )
     let time = services.time
     watchers.append(
       Task { [weak self] in
         do { try await time.sleep(for: Self.lateAnswerSeconds) } catch { return }
         self?.lateWindowEnded()
-      })
+      }
+    )
     catalog.start()
   }
 
@@ -62,7 +64,7 @@ extension AppModel {
   var isReturning: Bool { wasInBackground || returning != nil }
 
   private func forwardWhileUnmounted(_ scenePhase: ScenePhase) {
-    guard openingStill != nil, case .player(let model, _) = screen else { return }
+    guard openingStill != nil, case let .player(model, _) = screen else { return }
     model.scenePhaseChanged(scenePhase)
   }
 
@@ -75,21 +77,21 @@ extension AppModel {
     switch (phase, state) {
     case (_, .waiting):
       break
-    case (.starting, .ready(let catalog, let freshness)):
+    case let (.starting, .ready(catalog, freshness)):
       phase = freshness == .fresh ? .settled : .late
       decide(catalog, waitsForFresh: freshness == .saved, reopens: false)
-    case (.starting, .noConnection(let saved)):
+    case let (.starting, .noConnection(saved)):
       phase = .late
       openOffline(with: saved)
     case (.starting, .unavailable):
       showTrouble()
     case (_, .noConnection), (_, .unavailable):
       pendingLink = nil
-    case (.late, .ready(let catalog, .fresh)):
+    case let (.late, .ready(catalog, .fresh)):
       let reopens = !viewerActed
       phase = .settled
       decide(catalog, waitsForFresh: false, reopens: reopens)
-    case (_, .ready(let catalog, let freshness)):
+    case let (_, .ready(catalog, freshness)):
       guard pendingLink != nil || screen.isTrouble, !isReturning else { break }
       decide(catalog, waitsForFresh: freshness == .saved && phase != .settled, reopens: false)
     default:
@@ -151,13 +153,13 @@ extension AppModel {
     switch link {
     case .open:
       return .rules(openingRules(in: catalog, now: now))
-    case .play(let id):
+    case let .play(id):
       guard let video = playable.first(where: { $0.id == id }) else { return nil }
       guard video.isLive else { return .watch(video, showsStill: false) }
       return playable.filter(\.isLive).count > 1 ? .multiview(soundOn: id) : .watch(video, showsStill: true)
-    case .video(let id):
+    case let .video(id):
       return playable.first { $0.id == id }.map { .watch($0, showsStill: $0.isLive) }
-    case .countdown(let launchID):
+    case let .countdown(launchID):
       return catalog.launches.contains { $0.id == launchID } ? .countdown(launchID) : nil
     }
   }
@@ -167,15 +169,15 @@ extension AppModel {
     case .rules(.gallery):
       if case .gallery = screen { return }
       show(.gallery(focus: nil))
-    case .rules(.player(let video)), .watch(let video, showsStill: true):
+    case let .rules(.player(video)), .watch(let video, showsStill: true):
       open(video, options: WatchOptions(), origin: .gallery, showsStill: true)
     case .watch(let video, showsStill: false):
       open(video, options: WatchOptions(), origin: .gallery, showsStill: false)
-    case .rules(.multiview(let videos)):
+    case let .rules(.multiview(videos)):
       showMultiview(.live(soundOn: videos[0].id), showsStill: true)
-    case .multiview(let id):
+    case let .multiview(id):
       showMultiview(.live(soundOn: id), showsStill: true)
-    case .countdown(let launchID):
+    case let .countdown(launchID):
       show(.countdown(launchID: launchID))
     }
   }

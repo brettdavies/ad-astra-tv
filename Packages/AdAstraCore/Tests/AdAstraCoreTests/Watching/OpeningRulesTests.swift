@@ -1,6 +1,5 @@
-import XCTest
-
 @testable import AdAstraCore
+import XCTest
 
 final class OpeningRulesTests: XCTestCase {
   private let now = Date(timeIntervalSince1970: 1_800_000_000)
@@ -11,19 +10,22 @@ final class OpeningRulesTests: XCTestCase {
     Video(
       id: id, kind: state == nil ? .postedVideo : .broadcast, title: "Title \(id)", description: "",
       date: now.addingTimeInterval(-minutesAgo * 60), state: state,
-      streamURL: stream ? URL(string: "https://video.example/\(id).m3u8") : nil)
+      streamURL: stream ? URL(string: "https://video.example/\(id).m3u8") : nil
+    )
   }
 
   private func catalog(_ videos: [Video], generatedSecondsAgo: Double = 30) -> Catalog {
     Catalog(
-      generatedAt: now.addingTimeInterval(-generatedSecondsAgo), refreshSeconds: 60, videos: videos, launches: [])
+      generatedAt: now.addingTimeInterval(-generatedSecondsAgo), refreshSeconds: 60, videos: videos, launches: []
+    )
   }
 
   private func opening(_ videos: [Video], remembered: MultiviewMode? = nil, generatedSecondsAgo: Double = 30)
     -> Opening
   {
     OpeningRules.opening(
-      in: catalog(videos, generatedSecondsAgo: generatedSecondsAgo), now: now, remembered: remembered)
+      in: catalog(videos, generatedSecondsAgo: generatedSecondsAgo), now: now, remembered: remembered
+    )
   }
 
   func testNothingLiveOpensTheGallery() {
@@ -47,17 +49,17 @@ final class OpeningRulesTests: XCTestCase {
   }
 
   func testFiveLiveTheFirstTimeOpenTheFourNewest() {
-    let all = (1...5).map { video("v\($0)", minutesAgo: Double($0) * 10) }
+    let all = (1 ... 5).map { video("v\($0)", minutesAgo: Double($0) * 10) }
     XCTAssertEqual(opening(all.reversed()), .multiview(Array(all.prefix(4))))
   }
 
   func testFiveLiveWithTwoRememberedOpenTheTwoNewest() {
-    let all = (1...5).map { video("v\($0)", minutesAgo: Double($0) * 10) }
+    let all = (1 ... 5).map { video("v\($0)", minutesAgo: Double($0) * 10) }
     XCTAssertEqual(opening(all, remembered: .two), .multiview(Array(all.prefix(2))))
   }
 
   func testFiveLiveWithFourRememberedOpenTheFourNewest() {
-    let all = (1...5).map { video("v\($0)", minutesAgo: Double($0) * 10) }
+    let all = (1 ... 5).map { video("v\($0)", minutesAgo: Double($0) * 10) }
     XCTAssertEqual(opening(all, remembered: .upToFour), .multiview(Array(all.prefix(4))))
   }
 

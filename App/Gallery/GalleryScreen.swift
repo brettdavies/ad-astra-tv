@@ -7,7 +7,7 @@ struct GalleryScreen: View {
   @FocusState private var focused: String?
 
   private var focusedID: String? {
-    if case .video(let id) = focus { id } else { nil }
+    if case let .video(id) = focus { id } else { nil }
   }
 
   private var videos: [Video] {

@@ -35,8 +35,8 @@ enum Screen {
 extension CatalogState {
   var catalog: Catalog? {
     switch self {
-    case .ready(let catalog, _): catalog
-    case .noConnection(let saved): saved
+    case let .ready(catalog, _): catalog
+    case let .noConnection(saved): saved
     case .waiting, .unavailable: nil
     }
   }

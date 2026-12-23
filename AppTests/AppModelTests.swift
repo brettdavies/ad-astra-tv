@@ -1,9 +1,8 @@
 import AdAstraCore
 import AdAstraTestSupport
+@testable import AdAstraTV
 import SwiftUI
 import XCTest
-
-@testable import AdAstraTV
 
 @MainActor
 final class AppModelTests: XCTestCase {
@@ -51,7 +50,7 @@ final class AppModelTests: XCTestCase {
 
   func testTwoOrMoreLiveOpenTheNewestInThePlayerUntilTheSplitExists() async throws {
     let fixture = try AppFixture(test: self)
-    fixture.serve(Feed.data((1...5).map { Feed.live("v\($0)", minutesAgo: Double($0) * 10) }))
+    fixture.serve(Feed.data((1 ... 5).map { Feed.live("v\($0)", minutesAgo: Double($0) * 10) }))
     fixture.model.start()
     let ok = await waitUntil { fixture.model.screen.name == "player" }
     XCTAssertTrue(ok)
@@ -132,12 +131,12 @@ final class AppModelTests: XCTestCase {
     await fixture.advance(by: 3)
     var ok = await waitUntil { fixture.model.screen.name == "player" }
     XCTAssertTrue(ok)
-    guard case .player(let first, _) = fixture.model.screen else { return XCTFail("not playing") }
+    guard case let .player(first, _) = fixture.model.screen else { return XCTFail("not playing") }
     fixture.answer(Feed.data([Feed.live("now")]))
     ok = await waitUntil { fixture.catalogIsFresh }
     XCTAssertTrue(ok)
     await settle()
-    guard case .player(let second, _) = fixture.model.screen else { return XCTFail("left the player") }
+    guard case let .player(second, _) = fixture.model.screen else { return XCTFail("left the player") }
     XCTAssertTrue(first === second)
     XCTAssertEqual(fixture.bin.players.count, 1)
   }
@@ -158,11 +157,11 @@ final class AppModelTests: XCTestCase {
   func testWatchingFromTheListAndLeavingReturnsToItWithFocusOnThatVideo() async throws {
     let fixture = try await AppFixture.inTheList(test: self)
     fixture.model.handle(.watch(.recorded, WatchOptions()))
-    guard case .player(_, let origin) = fixture.model.screen else { return XCTFail("not playing") }
+    guard case let .player(_, origin) = fixture.model.screen else { return XCTFail("not playing") }
     XCTAssertEqual(origin, .gallery)
     XCTAssertNil(fixture.model.openingStill)
     fixture.model.handle(.leavePlayer(alert: nil))
-    guard case .gallery(let focus) = fixture.model.screen else { return XCTFail("not in the list") }
+    guard case let .gallery(focus) = fixture.model.screen else { return XCTFail("not in the list") }
     XCTAssertEqual(focus, .video(Video.recorded.id))
     XCTAssertTrue(fixture.bin.players.allSatisfy(\.isClosed), "a player stayed open in the list")
   }
@@ -171,7 +170,7 @@ final class AppModelTests: XCTestCase {
     let fixture = try await AppFixture.inTheList(test: self)
     fixture.model.show(.multiview(.live(soundOn: nil)))
     fixture.model.handle(.watch(.recorded, WatchOptions()))
-    guard case .player(_, let origin) = fixture.model.screen else { return XCTFail("not playing") }
+    guard case let .player(_, origin) = fixture.model.screen else { return XCTFail("not playing") }
     XCTAssertEqual(origin, .multiview)
     fixture.model.handle(.leavePlayer(alert: nil))
     XCTAssertEqual(fixture.model.screen.name, "multiview")
@@ -182,7 +181,7 @@ final class AppModelTests: XCTestCase {
     fixture.model.handle(.watch(.recorded, WatchOptions()))
     fixture.model.handle(.leavePlayer(alert: .cannotPlay(.recorded)))
     XCTAssertEqual(fixture.model.screen.name, "gallery")
-    guard case .cannotPlay(let video) = fixture.model.alert else { return XCTFail("no alert") }
+    guard case let .cannotPlay(video) = fixture.model.alert else { return XCTFail("no alert") }
     XCTAssertEqual(video.id, Video.recorded.id)
   }
 
@@ -192,14 +191,14 @@ final class AppModelTests: XCTestCase {
     fixture.model.handle(.watch(.recorded, WatchOptions()))
     fixture.model.handle(.watch(.live, WatchOptions()))
     XCTAssertEqual(fixture.bin.closedBeforeEachNewPlayer, [true, true])
-    guard case .player(_, let origin) = fixture.model.screen else { return XCTFail("not playing") }
+    guard case let .player(_, origin) = fixture.model.screen else { return XCTFail("not playing") }
     XCTAssertEqual(origin, .allVideos)
   }
 
   func testARequestFromThePlayerIsCarriedOutOnALaterTurnAndAStaleOneIsIgnored() async throws {
     let fixture = try await AppFixture.inTheList(test: self)
     fixture.model.handle(.watch(.recorded, WatchOptions()))
-    guard case .player(let first, _) = fixture.model.screen else { return XCTFail("not playing") }
+    guard case let .player(first, _) = fixture.model.screen else { return XCTFail("not playing") }
     first.request(.leavePlayer(alert: nil))
     XCTAssertEqual(fixture.model.screen.name, "player", "the request was carried out inside the caller")
     var ok = await waitUntil { fixture.model.screen.name == "gallery" }
@@ -243,9 +242,9 @@ final class AppModelTests: XCTestCase {
     fixture.model.start()
     var ok = await waitUntil { fixture.model.screen.name == "player" }
     XCTAssertTrue(ok)
-    guard case .player(let before, _) = fixture.model.screen else { return XCTFail("not playing") }
+    guard case let .player(before, _) = fixture.model.screen else { return XCTFail("not playing") }
     let player = fixture.bin.players[0]
-    player.seekableRange = 100...300
+    player.seekableRange = 100 ... 300
     player.state = .playing
     fixture.model.scenePhaseChanged(.background)
     XCTAssertEqual(player.state, .paused, "the video kept playing in the background")
@@ -253,7 +252,7 @@ final class AppModelTests: XCTestCase {
     ok = await waitUntil { player.seekTargets.last == 300 }
     XCTAssertTrue(ok)
     XCTAssertEqual(player.state, .playing)
-    guard case .player(let after, _) = fixture.model.screen else { return XCTFail("left the player") }
+    guard case let .player(after, _) = fixture.model.screen else { return XCTFail("left the player") }
     XCTAssertTrue(before === after)
     XCTAssertEqual(fixture.bin.players.count, 1)
   }
@@ -265,7 +264,7 @@ final class AppModelTests: XCTestCase {
     fixture.model.scenePhaseChanged(.active)
     let ok = await waitUntil { fixture.model.screen.name == "gallery" }
     XCTAssertTrue(ok)
-    guard case .gallery(let focus) = fixture.model.screen else { return XCTFail("not in the list") }
+    guard case let .gallery(focus) = fixture.model.screen else { return XCTFail("not in the list") }
     XCTAssertEqual(focus, .video(Video.recorded.id))
   }
 
@@ -284,12 +283,12 @@ final class AppModelTests: XCTestCase {
     fixture.model.handle(.watch(.recorded, WatchOptions()))
     fixture.model.scenePhaseChanged(.background)
     fixture.serve(Feed.data([Feed.live("now"), Feed.video("old")]))
-    fixture.model.handle(url: URL(string: "adastratv://video/old")!)
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/old")))
     fixture.model.scenePhaseChanged(.active)
     let ok = await waitUntil { fixture.catalogIsFresh }
     XCTAssertTrue(ok)
     let landed = await waitUntil {
-      if case .player(let model, _) = fixture.model.screen { model.video.id == "old" } else { false }
+      if case let .player(model, _) = fixture.model.screen { model.video.id == "old" } else { false }
     }
     XCTAssertTrue(landed)
     XCTAssertNil(fixture.model.openingStill)
@@ -311,7 +310,7 @@ final class AppModelTests: XCTestCase {
   }
 
   private func playing(_ fixture: AppFixture) -> Video? {
-    if case .player(let model, _) = fixture.model.screen { model.video } else { nil }
+    if case let .player(model, _) = fixture.model.screen { model.video } else { nil }
   }
 
   func testEachLinkFormOpensWhatItNames() async throws {
@@ -326,7 +325,7 @@ final class AppModelTests: XCTestCase {
     fixture = try await linked("adastratv://play/now", videos)
     XCTAssertEqual(playing(fixture)?.id, "now")
     fixture = try await linked("adastratv://countdown/launch-1", videos, launches: launches)
-    guard case .countdown(let id) = fixture.model.screen else { return XCTFail(fixture.model.screen.name) }
+    guard case let .countdown(id) = fixture.model.screen else { return XCTFail(fixture.model.screen.name) }
     XCTAssertEqual(id, "launch-1")
     fixture = try await linked("adastratv://open", videos)
     XCTAssertEqual(playing(fixture)?.id, "now")
@@ -334,7 +333,8 @@ final class AppModelTests: XCTestCase {
 
   func testPlayWithSeveralLiveOpensThatOneUntilTheSplitExists() async throws {
     let fixture = try await linked(
-      "adastratv://play/older", [Feed.live("newer", minutesAgo: 1), Feed.live("older", minutesAgo: 30)])
+      "adastratv://play/older", [Feed.live("newer", minutesAgo: 1), Feed.live("older", minutesAgo: 30)]
+    )
     XCTAssertEqual(playing(fixture)?.id, "older")
   }
 
@@ -356,7 +356,7 @@ final class AppModelTests: XCTestCase {
   func testALinkBeforeTheFirstAnswerWaitsForIt() async throws {
     let fixture = try AppFixture(test: self)
     try await fixture.startHanging(sleepers: 2)
-    fixture.model.handle(url: URL(string: "adastratv://video/old")!)
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/old")))
     await fixture.advance(by: 2)
     fixture.answer(Feed.data([Feed.live("now"), Feed.video("old")]))
     let ok = await waitUntil { fixture.model.screen.name == "player" }
@@ -368,7 +368,7 @@ final class AppModelTests: XCTestCase {
   func testAnIdMissingFromTheSavedCopyWaitsForTheFreshOne() async throws {
     let fixture = try AppFixture(saved: Feed.data([Feed.video("old")], generatedAt: "2026-12-23T19:59:00Z"), test: self)
     try await fixture.startHanging(sleepers: 3)
-    fixture.model.handle(url: URL(string: "adastratv://video/new")!)
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/new")))
     await fixture.advance(by: 3)
     await settle()
     XCTAssertEqual(fixture.model.screen.name, "opening", "an id the saved copy lacks was treated as unknown")
@@ -382,7 +382,7 @@ final class AppModelTests: XCTestCase {
   func testAnIdTheSavedCopyLacksIsUnknownOnceTheWindowEndsWithNoFreshCopy() async throws {
     let fixture = try AppFixture(saved: Feed.data([Feed.video("old")], generatedAt: "2026-12-23T19:59:00Z"), test: self)
     try await fixture.startHanging(sleepers: 3)
-    fixture.model.handle(url: URL(string: "adastratv://video/new")!)
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/new")))
     await fixture.advance(by: 3)
     await settle()
     XCTAssertEqual(fixture.model.screen.name, "opening")
@@ -396,7 +396,7 @@ final class AppModelTests: XCTestCase {
     fixture.reachability.set(isOnline: false)
     var ok = await waitUntil { if case .noConnection = fixture.catalog.state { true } else { false } }
     XCTAssertTrue(ok)
-    fixture.model.handle(url: URL(string: "adastratv://video/old")!)
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/old")))
     fixture.reachability.set(isOnline: true)
     fixture.serve(Feed.data([Feed.live("now"), Feed.video("old")]))
     ok = await waitUntil { fixture.catalogIsFresh }
@@ -405,7 +405,7 @@ final class AppModelTests: XCTestCase {
     XCTAssertEqual(fixture.model.screen.name, "gallery", "a link held offline took effect on reconnect")
   }
 
-  func testLinkParsing() {
+  func testLinkParsing() throws {
     let cases: [(String, DeepLink?)] = [
       ("adastratv://open", .open), ("ADASTRATV://OPEN", .open), ("adastratv://play/abc-1", .play("abc-1")),
       ("adastratv://video/x_y-z", .video("x_y-z")), ("adastratv://countdown/launch-2", .countdown("launch-2")),
@@ -419,7 +419,7 @@ final class AppModelTests: XCTestCase {
       ("https://example.com/play/abc", nil), ("other://open", nil),
     ]
     for (text, expected) in cases {
-      XCTAssertEqual(DeepLink(url: URL(string: text)!), expected, text)
+      XCTAssertEqual(try DeepLink(url: XCTUnwrap(URL(string: text))), expected, text)
     }
   }
 }

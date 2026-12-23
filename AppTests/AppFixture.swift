@@ -1,9 +1,8 @@
 import AdAstraCore
 import AdAstraTestSupport
+@testable import AdAstraTV
 import Foundation
 import XCTest
-
-@testable import AdAstraTV
 
 enum ManifestFeed {
   static let root = "http://127.0.0.1:8791"
@@ -28,7 +27,7 @@ enum ManifestFeed {
 
   static func launch(_ id: String) -> [String: Any] {
     ["id": id, "title": "Launch \(id)", "plannedLiftoffAt": now.addingTimeInterval(7200).formatted(.iso8601),
-      "plannedPrecision": "minute"]
+     "plannedPrecision": "minute"]
   }
 
   static func data(
@@ -74,14 +73,16 @@ final class AppFixture {
     let reachability = StubReachability(isOnline: online)
     let corrected = CorrectedTime(base: time)
     let bin = PlayerBin()
-    let catalog = CatalogStore(
-      location: try CatalogLocation(address: "\(ManifestFeed.root)/v1/catalog.json"), isDebug: true,
-      fetcher: fetcher, time: corrected, reachability: reachability, folder: folder)
+    let catalog = try CatalogStore(
+      location: CatalogLocation(address: "\(ManifestFeed.root)/v1/catalog.json"), isDebug: true,
+      fetcher: fetcher, time: corrected, reachability: reachability, folder: folder
+    )
     let preferences = Preferences(defaults: defaults)
     preferences.multiviewMode = remembered
     let services = AppServices(
       time: corrected, fetcher: fetcher, reachability: reachability, makePlayer: { bin.make() },
-      catalog: catalog, savedPlaces: SavedPlaces(defaults: defaults), preferences: preferences)
+      catalog: catalog, savedPlaces: SavedPlaces(defaults: defaults), preferences: preferences
+    )
     self.reachability = reachability
     self.bin = bin
     self.catalog = catalog
