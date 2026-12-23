@@ -10,6 +10,7 @@ final class ShortVersionTests: ShortVersionCase {
     XCTAssertEqual(partName.label, "Liftoff")
     showTheBar()
     XCTAssertTrue(subtitle(containing: "Short Version, 1 of 2").appears(within: 5), "no first subtitle")
+    app.waitForFocus()
     XCUIRemote.shared.press(.right)
     XCTAssertTrue(wait(until: { abs(seconds() - 3175) < 4 }, upTo: 15), "Right did not reach the second part")
     XCTAssertTrue(subtitle(containing: "Short Version, 2 of 2").appears(within: 5), "the subtitle did not change")
@@ -54,6 +55,7 @@ final class ShortVersionTests: ShortVersionCase {
     XCTAssertTrue(partName.appears(within: 10), "no first part name")
     var names = [partName.label]
     for number in 2 ... 3 {
+      app.waitForFocus()
       XCUIRemote.shared.press(.right)
       let previous = names[names.count - 1]
       XCTAssertTrue(wait(until: { partName.exists && partName.label != previous }, upTo: 25), "Right did not reach part \(number)")

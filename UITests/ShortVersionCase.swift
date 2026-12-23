@@ -41,6 +41,7 @@ class ShortVersionCase: XCTestCase, Polling {
     guard wait(until: { offerIsUp }, upTo: 4) else { return }
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(wait(until: { !offerIsUp }, upTo: 5), "Back left the offer up")
+    app.waitForFocus()
   }
 
   func showTheBar() {
@@ -57,7 +58,9 @@ class ShortVersionCase: XCTestCase, Polling {
       _ = panel.appears(within: 4)
     }
     XCTAssertTrue(panel.exists, "the panel did not open")
+    app.waitForFocusInPanel()
     XCUIRemote.shared.press(.down)
+    app.waitForFocus()
     let target = button(title)
     XCTAssertTrue(target.appears(within: 5), "the panel has no \(title) button")
     for _ in 0 ..< 4 where !target.hasFocus { XCUIRemote.shared.press(.right) }

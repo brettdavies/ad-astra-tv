@@ -114,6 +114,8 @@ final class CountdownTests: XCTestCase {
     XCTAssertTrue(screens.goToGallery.hasFocus, "focus moved when something went live")
     XCUIRemote.shared.press(.up)
     XCTAssertTrue(screens.eventually(upTo: 5) { screens.watchLive.hasFocus }, "Up did not reach Watch Live")
+    // A Down sent within a second of arriving on Watch Live is dropped, and focus reports no sign that it is ready.
+    _ = screens.eventually(upTo: 1) { false }
     for _ in 0 ..< 3 where !screens.goToGallery.hasFocus {
       XCUIRemote.shared.press(.down)
       _ = screens.eventually(upTo: 1.5) { screens.goToGallery.hasFocus }
