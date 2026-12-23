@@ -1,11 +1,22 @@
+import AdAstraCore
 import SwiftUI
 
 struct TroubleView: View {
+  var model: AppModel?
+
   var body: some View {
-    Text("Videos aren't available right now.")
-      .typeStyle(.title3)
-      .foregroundStyle(Palette.coolWhite)
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .background(Palette.nearBlack)
+    TroubleNoticeView(
+      notice: notice, wantsFocus: model != nil, onButton: model.map { model in { model.services.perform($0) } }
+    )
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(Palette.nearBlack)
+  }
+
+  private var notice: TroubleNotice {
+    let fallback = TroubleNotice(title: "Videos aren't available right now.", message: nil, button: .tryAgain)
+    guard let model else { return TroubleNotice(title: fallback.title, message: nil, button: nil) }
+    let services = model.services
+    return TroubleRules.notice(for: services.catalog.state, filters: VideoFilters(), now: services.time.now)
+      ?? fallback
   }
 }
