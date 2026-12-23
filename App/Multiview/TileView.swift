@@ -1,0 +1,85 @@
+import AdAstraCore
+import SwiftUI
+import UIKit
+
+struct TileView: View {
+  let multiview: MultiviewModel
+  let tile: TileModel
+  let frame: TileFrame
+
+  @State private var still: UIImage?
+  private let assistive = AssistiveState.shared
+
+  private var hasSound: Bool { multiview.soundID == tile.id }
+  private var fade: Animation { .easeOut(duration: assistive.reduceMotion ? 0.12 : 0.35) }
+
+  var body: some View {
+    picture
+      .frame(width: frame.picture.width, height: frame.picture.height)
+      .overlay { outline }
+      .overlay(alignment: .topLeading) { title }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(multiview.spoken(tile))
+      .accessibilityIdentifier("tile-\(tile.id)")
+      .accessibilityAddTraits(.isButton)
+  }
+
+  private var picture: some View {
+    ZStack {
+      Palette.nearBlack
+      TilePicture(tile: tile, isAttached: tile.isAttached, swaps: tile.swaps)
+      stillImage
+      if tile.showsSpinner, tile.phase != .reconnecting { ProgressView() }
+      trouble
+    }
+    .task(id: tile.id) { await loadStill() }
+  }
+
+  @ViewBuilder private var stillImage: some View {
+    if let still {
+      Image(uiImage: still)
+        .resizable()
+        .scaledToFill()
+        .opacity(tile.showsPicture ? 0 : 1)
+        .animation(fade, value: tile.showsPicture)
+        .clipped()
+    }
+  }
+
+  @ViewBuilder private var trouble: some View {
+    if let words = TileWords.status(tile.phase) {
+      ZStack {
+        Palette.nearBlack.opacity(0.72)
+        VStack(spacing: 16) {
+          if tile.phase == .reconnecting { ProgressView() }
+          Text(words)
+            .typeStyle(.callout)
+            .foregroundStyle(Palette.coolWhite)
+            .heldToTileTextSize()
+        }
+      }
+      .transition(.opacity)
+    }
+  }
+
+  private var outline: some View {
+    let thin = multiview.isIdle && !multiview.holdsTitles && !assistive.increaseContrast
+    return RoundedRectangle(cornerRadius: 6)
+      .strokeBorder(Palette.focusWhite, lineWidth: thin ? 2 : TileLayout.outlineWidth)
+      .opacity(hasSound ? (thin ? 0.5 : 1) : 0)
+      .padding(-(TileLayout.outlineGap + TileLayout.outlineWidth))
+      .animation(fade, value: multiview.isIdle)
+  }
+
+  private var title: some View {
+    TileTitle(tile: tile, hasSound: hasSound, width: frame.picture.width)
+      .offset(y: frame.picture.height + TileLayout.titleGap)
+      .opacity(multiview.holdsTitles || tile.holdsTitle ? 1 : 0)
+      .animation(fade, value: multiview.holdsTitles)
+  }
+
+  private func loadStill() async {
+    guard let url = tile.video.images.wide else { return }
+    still = await ImageStore.shared.image(at: url, maxPixelSize: 960)
+  }
+}

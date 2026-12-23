@@ -152,7 +152,13 @@ final class GalleryTests: XCTestCase {
 
     XCUIRemote.shared.press(.up)
     XCTAssertTrue(
-      wait(until: { self.filter("filterBroadcasts").hasFocus || self.filter("filterVideos").hasFocus }, upTo: 5),
+      wait(
+        until: {
+          self.filter("filterBroadcasts").hasFocus || self.filter("filterVideos").hasFocus
+            || self.app.buttons["galleryMultiview"].hasFocus
+        },
+        upTo: 5
+      ),
       "Up did not reach a button"
     )
     XCUIRemote.shared.press(.down)
