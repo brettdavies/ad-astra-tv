@@ -1,6 +1,7 @@
 import AVKit
 import AdAstraCore
 import AdAstraTestSupport
+import Observation
 import SwiftUI
 import UIKit
 import XCTest
@@ -413,11 +414,17 @@ final class PlayerModelTests: XCTestCase {
     let fixture = try PlayerFixture.make(test: self)
     ProbeFeature.offer.overlay = AnyView(Text("first"))
     fixture.startAndAttach()
-    let before = String(describing: fixture.model.overlay)
+    XCTAssertNotNil(fixture.model.overlay)
 
+    let replaced = Flag(false)
+    withObservationTracking {
+      _ = fixture.model.overlay
+    } onChange: {
+      MainActor.assumeIsolated { replaced.value = true }
+    }
     ProbeFeature.offer.overlay = AnyView(Color.red)
     await fixture.tick()
-    XCTAssertNotEqual(String(describing: fixture.model.overlay), before)
+    XCTAssertTrue(replaced.value, "a changed overlay was not shown")
 
     ProbeFeature.offer.overlay = nil
     await fixture.tick()

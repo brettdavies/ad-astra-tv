@@ -138,13 +138,38 @@ final class StreamPlayerTests: XCTestCase {
     XCTAssertFalse(log.events.contains(.stalled))
   }
 
-  func testPausingEndsTheWaitingState() async throws {
+  func testPausingEndsTheWaitingStateAndPlayingAgainReportsTheResume() async throws {
     let player = makePlayer()
+    let log = EventLog(player.events())
     try await loadAndWaitUntilReady(player)
-    player.play()
+    let item = try XCTUnwrap(player.avPlayer.currentItem)
+
+    NotificationCenter.default.post(name: .AVPlayerItemPlaybackStalled, object: item)
+    let waiting = await eventually { player.state == .waiting }
+    XCTAssertTrue(waiting, "the stall did not put the player in the waiting state")
+    let reported = await eventually { log.events.contains(.stalled) }
+    XCTAssertTrue(reported, "the stall was not reported")
+
     player.pause()
-    let paused = await eventually { player.state == .paused }
-    XCTAssertTrue(paused)
+    XCTAssertEqual(player.state, .paused, "pausing left the player waiting")
+
+    player.play()
+    let resumed = await eventually { log.events.contains(.resumed) }
+    XCTAssertTrue(resumed, "playing again did not report the resume")
+  }
+
+  func testAFailureToPlayToTheEndKeepsTheCauseTheSystemGave() async throws {
+    let player = makePlayer()
+    let log = EventLog(player.events())
+    try await loadAndWaitUntilReady(player)
+    let item = try XCTUnwrap(player.avPlayer.currentItem)
+    let cause = NSError(domain: "Test", code: 7, userInfo: [NSLocalizedDescriptionKey: "The network was lost."])
+
+    NotificationCenter.default.post(
+      name: .AVPlayerItemFailedToPlayToEndTime, object: item,
+      userInfo: [AVPlayerItemFailedToPlayToEndTimeErrorKey: cause])
+    let failed = await eventually { log.events.contains(.failed("The network was lost.")) }
+    XCTAssertTrue(failed, "the failure lost its cause: \(log.events)")
   }
 
   func testPlayerOpenCountReturnsToItsStartAfterClose() {
