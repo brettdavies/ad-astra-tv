@@ -23,4 +23,5 @@ There is no release process yet. The app is meant to ship through TestFlight and
 
 ## License
 
-Apache-2.0; see [LICENSE](LICENSE).
+This project is source available under the [PolyForm Strict License 1.0.0](LICENSE). You may use it for noncommercial
+purposes. You may not use it commercially, distribute it, change it, or make new works based on it.
