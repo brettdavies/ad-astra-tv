@@ -19,6 +19,9 @@ struct GalleryScreen: View {
     )
   }
 
+  private static let bandGap: CGFloat = 16
+  private static let bandRowSpacing: CGFloat = 24
+
   private var services: AppServices { model.services }
 
   private var now: Date {
@@ -73,25 +76,57 @@ struct GalleryScreen: View {
     }
     .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty, arrivedFromTrouble: model.arrivedFromTrouble)
     .movesWithTime(services: services, clock: $clock)
+    .task { await focusRequestedButton() }
   }
 
   private func topBand(live: [Video], hero: Video?, isDimmed: Bool) -> some View {
-    HStack(alignment: .top, spacing: 40) {
-      if !isDimmed {
-        FilterBar(filters: filters, onMultiview: hero.map { video in { model.handle(.multiview(.with(video))) } })
-        Spacer(minLength: 0)
-        if let newest = live.first {
-          LiveNotice(name: newest.shortTitle ?? newest.title, showsWords: words.isShowing) {
-            if let request = AppRequest.watchLive(live) { model.handle(request) }
-          }
-        } else {
-          NextLaunchButton()
-        }
-      }
+    Group {
+      if !isDimmed { band(live: live, hero: hero) }
     }
     .frame(minHeight: GlassMetrics.buttonHeight, alignment: .top)
     .padding(.horizontal, StillRow.margin)
     .focusSection()
+  }
+
+  @ViewBuilder
+  private func band(live: [Video], hero: Video?) -> some View {
+    if let newest = live.first {
+      row(hero) {
+        LiveNotice(name: newest.shortTitle ?? newest.title, showsWords: words.isShowing) {
+          if let request = AppRequest.watchLive(live) { model.handle(request) }
+        }
+      }
+    } else if let text = model.nextLaunchText, let id = model.nextLaunch.launchID {
+      ViewThatFits(in: .horizontal) {
+        row(hero) { nextLaunch(text, id: id, isCapped: true) }
+        VStack(alignment: .leading, spacing: GalleryScreen.bandRowSpacing) {
+          filterBar(hero)
+          nextLaunch(text, id: id, isCapped: false).frame(maxWidth: .infinity, alignment: .trailing)
+        }
+      }
+    } else {
+      filterBar(hero)
+    }
+  }
+
+  private func row(_ hero: Video?, @ViewBuilder trailing: () -> some View) -> some View {
+    HStack(alignment: .top, spacing: 0) {
+      filterBar(hero)
+      Spacer(minLength: GalleryScreen.bandGap)
+      trailing()
+    }
+  }
+
+  private func filterBar(_ hero: Video?) -> some View {
+    FilterBar(
+      filters: filters, onMultiview: hero.map { video in { model.handle(.multiview(.with(video))) } },
+      onSettings: { model.handle(.settings) }, focus: $focused
+    )
+  }
+
+  private func nextLaunch(_ text: String, id: String, isCapped: Bool) -> some View {
+    NextLaunchButton(text: text, isCapped: isCapped) { model.handle(.countdown(launchID: id)) }
+      .focused($focused, equals: .nextLaunch)
   }
 
   private func heroSlot(
@@ -135,5 +170,14 @@ struct GalleryScreen: View {
 
   private static func videoID(_ target: GalleryFocus?) -> String? {
     if case let .video(id)? = target { id } else { nil }
+  }
+
+  private func focusRequestedButton() async {
+    let hasLive = services.galleryRow(at: now).contains(where: \.isLive)
+    switch focus {
+    case .nextLaunch where model.nextLaunchText != nil && !hasLive: await Task.yield(); focused = .nextLaunch
+    case .settings: await Task.yield(); focused = .settings
+    default: break
+    }
   }
 }

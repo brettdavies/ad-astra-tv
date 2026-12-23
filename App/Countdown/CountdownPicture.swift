@@ -1,0 +1,75 @@
+import AdAstraCore
+import SwiftUI
+import UIKit
+
+struct CountdownPicture: View {
+  enum Look {
+    case countdown, settings
+  }
+
+  static let pictureSize = 1920
+
+  let video: Video?
+  let look: Look
+  var isHidden = false
+
+  @State private var image: UIImage?
+  private let assistive = AssistiveState.shared
+
+  var body: some View {
+    ZStack {
+      Palette.restBlack
+      Color.clear
+        .overlay {
+          if let image {
+            Image(uiImage: image)
+              .resizable()
+              .scaledToFill()
+              .opacity(look == .settings ? 0.5 : 1)
+          }
+        }
+        .clipped()
+      veil
+    }
+    .opacity(isHidden ? 0 : 1)
+    .animation(.easeInOut(duration: assistive.reduceMotion ? 0.12 : 1), value: isHidden)
+    .ignoresSafeArea()
+    .accessibilityHidden(true)
+    .task(id: video?.id) { await load() }
+  }
+
+  @ViewBuilder private var veil: some View {
+    let shade = Palette.nearBlack
+    switch look {
+    case .countdown:
+      ZStack {
+        LinearGradient(
+          stops: [
+            .init(color: shade.opacity(0.9), location: 0), .init(color: shade.opacity(0.62), location: 0.45),
+            .init(color: shade.opacity(0.1), location: 0.85),
+          ],
+          startPoint: .leading, endPoint: .trailing
+        )
+        LinearGradient(
+          stops: [.init(color: shade.opacity(0.7), location: 0), .init(color: shade.opacity(0), location: 0.5)],
+          startPoint: .bottom, endPoint: .top
+        )
+      }
+    case .settings:
+      LinearGradient(
+        stops: [.init(color: shade.opacity(0.94), location: 0.4), .init(color: shade.opacity(0.6), location: 1)],
+        startPoint: .leading, endPoint: .trailing
+      )
+    }
+  }
+
+  private func load() async {
+    guard let url = video?.images.wide ?? video?.images.small else {
+      image = nil
+      return
+    }
+    let picture = await ImageStore.shared.image(at: url, maxPixelSize: Self.pictureSize)
+    guard !Task.isCancelled else { return }
+    image = picture
+  }
+}

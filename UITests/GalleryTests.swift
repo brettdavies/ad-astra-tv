@@ -51,6 +51,26 @@ final class GalleryTests: XCTestCase {
     XCTAssertLessThanOrEqual(app.buttons["sample-3"].frame.maxY, 1020.5, "the row is below the safe area")
   }
 
+  func testTheTopBandFitsAtTheLargestTextWithTheNextLaunchButton() async throws {
+    try await openGallery(scenario: "nothing-live", extra: ["-AATTextSize", "largest"])
+
+    let parts = ["filterBroadcasts", "filterVideos", "galleryMultiview", "settingsButton", "nextLaunchButton"]
+    let frames = parts.map { ($0, app.descendants(matching: .any)[$0].frame) }
+    for (name, frame) in frames {
+      XCTAssertFalse(frame.isEmpty, "\(name) has no frame")
+      XCTAssertGreaterThanOrEqual(frame.minX, 79.5, "\(name) is left of the safe area")
+      XCTAssertLessThanOrEqual(frame.maxX, 1840.5, "\(name) is right of the safe area")
+    }
+    XCTAssertEqual(frames[0].1.minX, 80, accuracy: 2, "the filters do not start at the left margin")
+    XCTAssertEqual(frames[4].1.maxX, 1840, accuracy: 2, "the next launch button does not end at the right margin")
+    for (index, first) in frames.enumerated() {
+      for second in frames[(index + 1)...] {
+        XCTAssertFalse(first.1.intersects(second.1), "\(first.0) \(first.1) overlaps \(second.0) \(second.1)")
+      }
+    }
+    XCTAssertGreaterThan(frames[4].1.width, 620, "the next launch text was shortened to the old limit")
+  }
+
   func testAFilterHidesItsKindAndTheChoiceIsKept() async throws {
     try await openGallery(scenario: "nothing-live")
 
@@ -155,12 +175,13 @@ final class GalleryTests: XCTestCase {
       wait(
         until: {
           self.filter("filterBroadcasts").hasFocus || self.filter("filterVideos").hasFocus
-            || self.app.buttons["galleryMultiview"].hasFocus
+            || self.app.buttons["galleryMultiview"].hasFocus || self.app.buttons["nextLaunchButton"].hasFocus
         },
         upTo: 5
       ),
       "Up did not reach a button"
     )
+    _ = wait(until: { false }, upTo: 1)
     XCUIRemote.shared.press(.down)
 
     XCTAssertTrue(wait(until: { self.app.buttons["sample-5"].hasFocus }, upTo: 5), "Down did not return to the same still")
