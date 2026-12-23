@@ -4,7 +4,7 @@ import SwiftUI
 struct MomentsView: View {
   let state: MomentsState
   let choose: (Moment) -> Void
-  @Namespace private var focusScope
+  @FocusState private var focused: String?
   private let assistive = AssistiveState.shared
 
   var body: some View {
@@ -15,18 +15,23 @@ struct MomentsView: View {
           ForEach(state.moments) { moment in
             MomentCard(moment: moment, isWatching: moment.id == state.watchingID, size: size) { choose(moment) }
               .id(moment.id)
-              .prefersDefaultFocus(moment.id == state.focusID, in: focusScope)
+              .focused($focused, equals: moment.id)
           }
         }
         .padding(.horizontal, MomentsLayout.inset.width)
         .padding(.vertical, MomentsLayout.inset.height)
       }
-      .focusScope(focusScope)
       .onAppear { scroll(proxy) }
       .onChange(of: state.moments.isEmpty) { scroll(proxy) }
+      .onChange(of: focused) { previous, current in enter(from: previous, to: current) }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .assistiveSettings()
+  }
+
+  private func enter(from previous: String?, to current: String?) {
+    guard previous == nil, let current, let target = state.focusID, current != target else { return }
+    focused = target
   }
 
   private func scroll(_ proxy: ScrollViewProxy) {

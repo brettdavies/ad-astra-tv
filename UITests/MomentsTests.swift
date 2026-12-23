@@ -114,6 +114,23 @@ final class MomentsTests: XCTestCase {
     _ = bar.waitForExistence(timeout: 3)
   }
 
+  func testThePanelOpensOnTheCardForWhereTheViewerIs() async throws {
+    try await play("sample-1", scenario: "past-launch")
+    openMomentsTab()
+    let deorbit = card("event-other-77727")
+    moveTo(deorbit)
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(wait(until: { seconds() > 80545 }, upTo: 30), "the video did not jump")
+    XCTAssertTrue(wait(until: { !anyCard.exists }, upTo: 15), "the panel stayed open")
+    for _ in 0 ..< 3 where !anyCard.exists {
+      XCUIRemote.shared.press(.down)
+      _ = anyCard.waitForExistence(timeout: 3)
+    }
+    XCTAssertTrue(anyCard.exists, "the panel did not reopen on the Moments tab")
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(wait(until: { deorbit.hasFocus }, upTo: 5), "focus did not start on the card for the current place")
+  }
+
   private func seconds() -> Double {
     Double(position.value as? String ?? "") ?? 0
   }
