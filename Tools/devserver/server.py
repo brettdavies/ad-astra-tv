@@ -1,0 +1,245 @@
+"""The HTTP side: serves /v1/ data, /media/ streams, and POST /control."""
+
+import sys
+
+sys.dont_write_bytecode = True
+
+import json
+import re
+import select
+import socket
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Callable, Optional
+from urllib.parse import urlsplit
+
+import controls
+import hls
+import render
+from model import State, Video
+
+MEDIA = Path(__file__).parent / "media"
+HANG_SECONDS = 60
+MAX_BODY = 65_536
+IMAGE = re.compile(r"^images/[A-Za-z0-9_-]+-(wide|small)\.jpg$")
+SEGMENT = re.compile(r"^(\d+)\.ts$")
+TYPES = {
+    ".json": "application/json",
+    ".m3u8": "application/vnd.apple.mpegurl",
+    ".vtt": "text/vtt",
+}
+
+
+class World:
+    def __init__(self, state: State, clock: Callable[[], float] = time.time):
+        self.state, self.clock, self.lock = state, clock, threading.Lock()
+
+
+def example_post(host: str) -> str:
+    return 'curl -s -X POST http://%s/control -d \'{"golive":"sample-2"}\'' % host
+
+
+class Handler(BaseHTTPRequestHandler):
+    world: World
+
+    def log_request(self, code="-", size="-"):
+        if int(code) >= 400 or self.path == "/control":
+            sys.stderr.write("%s %s -> %s\n" % (self.command, self.path, code))
+
+    def log_message(self, format, *args):
+        sys.stderr.write("%s\n" % (format % args))
+
+    @property
+    def host(self) -> str:
+        return self.headers.get("Host") or "%s:%d" % self.server.server_address[:2]
+
+    def send_bytes(
+        self, status: int, body: bytes, kind: str, headers: Optional[dict] = None
+    ):
+        self.send_response(status)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        for key, value in (headers or {}).items():
+            self.send_header(key, value)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def send_json(self, status: int, body: dict, headers: Optional[dict] = None):
+        self.send_bytes(
+            status,
+            (json.dumps(body, indent=2) + "\n").encode(),
+            "application/json",
+            headers,
+        )
+
+    def fail(
+        self,
+        status: int,
+        reason: str,
+        message: str,
+        value=None,
+        choices=None,
+        headers=None,
+    ):
+        action = "choose-listed-value" if choices else "fix-request"
+        body = {"ok": False, "reason": reason, "message": message, "status": status}
+        if value is not None:
+            body["value"] = value
+        if choices:
+            body["choices"] = choices
+        body["next_step"] = {
+            "action": action,
+            "command": example_post(self.host),
+            "docs": None,
+        }
+        self.send_json(status, body, headers)
+
+    def not_found(self):
+        self.fail(404, "not-found", "Nothing is served at %s." % self.path)
+
+    def do_HEAD(self):
+        self.do_GET()
+
+    def do_GET(self):
+        now, path = self.world.clock(), urlsplit(self.path).path
+        state = self.world.state
+        if path.startswith("/v1/"):
+            self.serve_data(state, path[len("/v1/") :], now)
+        elif path.startswith("/media/"):
+            self.serve_media(state, path[len("/media/") :], now)
+        elif path == "/control":
+            self.fail(
+                405,
+                "method-not-allowed",
+                "POST a JSON object to /control.",
+                headers={"Allow": "POST"},
+            )
+        else:
+            self.not_found()
+
+    def hold_connection(self):
+        deadline = time.monotonic() + HANG_SECONDS
+        while self.world.state.hang and time.monotonic() < deadline:
+            readable = select.select([self.connection], [], [], 0.25)[0]
+            if readable and not self.connection.recv(1, socket.MSG_PEEK):
+                break
+        self.close_connection = True
+
+    def serve_data(self, state: State, rel: str, now: float):
+        if state.hang:
+            return self.hold_connection()
+        if state.down:
+            return self.fail(
+                503, "server-down", "The server is down (the down action is on)."
+            )
+        if IMAGE.match(rel):
+            return self.send_bytes(
+                200,
+                (MEDIA / ("wide.jpg" if "-wide" in rel else "small.jpg")).read_bytes(),
+                "image/jpeg",
+            )
+        if rel.startswith("launches/") and not state.launchfile:
+            return self.not_found()
+        published, at = state.published(int(now))
+        host = self.host
+        doc = render.document(
+            published,
+            rel,
+            at,
+            render.Urls("http://%s/v1" % host, "http://%s/media" % host),
+        )
+        if doc is None:
+            return self.not_found()
+        if isinstance(doc, dict):
+            return self.send_json(200, doc)
+        self.send_bytes(200, doc.encode(), TYPES.get(Path(rel).suffix, "text/plain"))
+
+    def serve_media(self, state: State, rel: str, now: float):
+        parts = rel.split("/")
+        video = state.video(parts[0]) if len(parts) == 3 else None
+        if video is None or parts[1] != stream_folder(video):
+            return self.not_found()
+        name = parts[2]
+        if video.fault == "break":
+            return self.not_found()
+        if video.fault == "drop":
+            return self.fail(
+                503, "stream-dropped", "The stream for %s is dropped." % video.id
+            )
+        if (
+            video.fault == "redirect"
+            and name == "master.m3u8"
+            and not self.host.startswith("localhost")
+        ):
+            location = "http://localhost:%d/media/%s" % (
+                self.server.server_address[1],
+                rel,
+            )
+            return self.send_bytes(302, b"", "text/plain", {"Location": location})
+        segment = SEGMENT.match(name)
+        if segment:
+            data = (MEDIA / hls.segment_file(int(segment.group(1)))).read_bytes()
+            return self.send_bytes(200, data, "video/mp2t")
+        if name == "master.m3u8":
+            return self.send_bytes(200, hls.master_playlist().encode(), TYPES[".m3u8"])
+        if name == "video.m3u8":
+            return self.send_bytes(
+                200, media_playlist(state, video, now).encode(), TYPES[".m3u8"]
+            )
+        self.not_found()
+
+    def do_POST(self):
+        if urlsplit(self.path).path != "/control":
+            return self.not_found()
+        length = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(min(length, MAX_BODY))
+        try:
+            body = json.loads(raw)
+        except ValueError:
+            return self.fail(400, "bad-json", "The body is not JSON.")
+        if not isinstance(body, dict) or not body:
+            return self.fail(
+                400,
+                "bad-body",
+                'Send a JSON object of actions, such as {"golive":"sample-2"}.',
+            )
+        with self.world.lock:
+            try:
+                self.world.state = controls.apply_all(
+                    self.world.state, body, int(self.world.clock())
+                )
+            except controls.ControlError as error:
+                return self.fail(
+                    error.status,
+                    error.reason,
+                    error.message,
+                    error.value,
+                    error.choices,
+                )
+            scenario = self.world.state.scenario
+        self.send_json(200, {"ok": True, "applied": body, "scenario": scenario})
+
+
+def stream_folder(video: Video) -> Optional[str]:
+    if video.state == "live" or video.ended is not None:
+        return "live"
+    return "replay" if video.duration is not None else None
+
+
+def media_playlist(state: State, video: Video, now: float) -> str:
+    start = state.at(video.date)
+    if video.state == "live" or video.ended is not None:
+        ended_at = state.at(video.ended) if video.ended is not None else None
+        return hls.media_playlist(
+            start, hls.live_count(start, now, ended_at), ended_at is not None, "EVENT"
+        )
+    return hls.media_playlist(start, hls.vod_count(video.duration or 0), True, "VOD")
+
+
+def make_server(world: World, bind: str, port: int) -> ThreadingHTTPServer:
+    handler = type("BoundHandler", (Handler,), {"world": world})
+    return ThreadingHTTPServer((bind, port), handler)
