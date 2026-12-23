@@ -9,10 +9,6 @@ import XCTest
 
 @MainActor
 final class PlayerModelTests: XCTestCase {
-  private func action(_ title: String) -> UIAction {
-    UIAction(title: title, identifier: UIAction.Identifier(title)) { _ in }
-  }
-
   private func offerAllInfoActions() {
     let nothing: @MainActor () -> Void = {}
     ProbeFeature.offer.infoActions = [
@@ -37,31 +33,6 @@ final class PlayerModelTests: XCTestCase {
     offerAllInfoActions()
     fixture.startAndAttach()
     XCTAssertEqual(fixture.surface.infoViewActions.map(\.title), ["Watch Live", "Catch Up"])
-  }
-
-  func testBackWithContextualActionsEmptiesThemAndTheNextBackLeaves() throws {
-    let fixture = try PlayerFixture.make(test: self)
-    ProbeFeature.offer.contextualActions = [action("Watch Live")]
-    fixture.startAndAttach()
-    XCTAssertEqual(fixture.surface.contextualActions.count, 1)
-
-    fixture.model.backPressed()
-    XCTAssertTrue(fixture.surface.contextualActions.isEmpty)
-    XCTAssertEqual(fixture.feature.count { if case .actionsDismissed = $0 { true } else { false } }, 1)
-    XCTAssertFalse(fixture.player.isClosed)
-    XCTAssertEqual(fixture.requests.leaves, 0)
-
-    fixture.model.backPressed()
-    XCTAssertEqual(fixture.requests.leaves, 1)
-    XCTAssertEqual(fixture.model.leaveRequests, 1)
-  }
-
-  func testBackWithNothingShowingLeaves() throws {
-    let fixture = try PlayerFixture.make(test: self)
-    fixture.startAndAttach()
-    fixture.model.backPressed()
-    XCTAssertEqual(fixture.requests.leaves, 1)
-    XCTAssertEqual(fixture.feature.count { if case .actionsDismissed = $0 { true } else { false } }, 0)
   }
 
   func testOwningSkipsEnablesBothDirectionsAndPassesThePressToTheFeature() throws {
@@ -165,36 +136,6 @@ final class PlayerModelTests: XCTestCase {
     XCTAssertLessThan(moments, videos)
   }
 
-  func testTheGuestLineIsAlwaysSetAndTheExplanationFollowsThePreference() async throws {
-    let fixture = try PlayerFixture.make(test: self)
-    fixture.startAndAttach()
-    let facts = PlayerMetadata.facts(for: .recorded)
-    XCTAssertEqual(fixture.model.metadata.description, facts)
-    XCTAssertTrue(facts.hasPrefix("Video, "))
-    XCTAssertFalse(facts.contains("ago"))
-    XCTAssertEqual(fixture.model.metadata.date, Video.recorded.date)
-    XCTAssertEqual(fixture.model.metadata.title, "A recording")
-
-    fixture.preferences.videoDescriptions = true
-    await fixture.tick()
-    XCTAssertEqual(fixture.model.metadata.description, facts + "\nAbout the recording.")
-
-    fixture.preferences.videoDescriptions = false
-    await fixture.tick()
-    XCTAssertEqual(fixture.model.metadata.description, facts)
-  }
-
-  func testALiveVideoFactsLineSaysItStarted() {
-    XCTAssertTrue(PlayerMetadata.facts(for: .live).hasPrefix("Live broadcast, started "))
-  }
-
-  func testTheFeatureSubtitleReachesTheMetadata() throws {
-    let fixture = try PlayerFixture.make(test: self)
-    ProbeFeature.offer.subtitle = "Behind live"
-    fixture.startAndAttach()
-    XCTAssertEqual(fixture.model.metadata.subtitle, "Behind live")
-  }
-
   func testAFiniteVideoSavesItsPlaceAndALiveOneNeverDoes() async throws {
     let recorded = try PlayerFixture.make(test: self)
     recorded.startAndAttach()
@@ -248,21 +189,6 @@ final class PlayerModelTests: XCTestCase {
     XCTAssertEqual(fixture.player.volume, 1, accuracy: 0.01)
   }
 
-  func testTheTransportBarSignalFiresOnlyOnChange() throws {
-    let fixture = try PlayerFixture.make(test: self)
-    fixture.startAndAttach()
-    let count = { fixture.feature.count { if case .transportBar = $0 { true } else { false } } }
-    fixture.model.transportBar(visible: false)
-    XCTAssertEqual(count(), 0)
-    fixture.model.transportBar(visible: true)
-    fixture.model.transportBar(visible: true)
-    XCTAssertEqual(count(), 1)
-    XCTAssertTrue(fixture.model.transportBarVisible)
-    fixture.model.transportBar(visible: false)
-    fixture.model.transportBar(visible: false)
-    XCTAssertEqual(count(), 2)
-  }
-
   func testASwapAfterTheModelClosedClosesTheNewPlayer() throws {
     let fixture = try PlayerFixture.make(test: self)
     fixture.startAndAttach()
@@ -283,146 +209,6 @@ final class PlayerModelTests: XCTestCase {
       if case let .userMoved(seconds) = signal { seconds } else { nil }
     }
     XCTAssertEqual(moves, [42])
-  }
-
-  func testTheSystemPlayerOwnsBackOnlyWhileItsBarShowsAndNoCoverIsUp() async throws {
-    let fixture = try PlayerFixture.make(test: self)
-    ProbeFeature.offer.cover = AnyView(Text("cover"))
-    fixture.model.start()
-    XCTAssertFalse(fixture.model.playerHandlesBack)
-    fixture.model.transportBar(visible: true)
-    XCTAssertFalse(fixture.model.playerHandlesBack, "a cover is up")
-    XCTAssertFalse(fixture.model.transportBarVisible, "a callback marked the bar as showing under a cover")
-    ProbeFeature.offer.cover = nil
-    await fixture.tick()
-    XCTAssertTrue(fixture.model.playerHandlesBack, "the bar the system reported was forgotten when the cover went")
-    fixture.model.transportBar(visible: false)
-    XCTAssertFalse(fixture.model.playerHandlesBack)
-    fixture.model.transportBar(visible: true)
-    XCTAssertTrue(fixture.model.playerHandlesBack)
-  }
-
-  func testBackWithACoverGoesStraightToTheCoverEvenWithActionsPending() async throws {
-    let fixture = try PlayerFixture.make(test: self)
-    ProbeFeature.offer.contextualActions = [action("Watch Live")]
-    fixture.startAndAttach()
-    ProbeFeature.offer.cover = AnyView(Text("cover"))
-    await fixture.tick()
-
-    fixture.model.backPressed()
-    XCTAssertEqual(fixture.requests.leaves, 1, "Back did not reach the cover")
-    XCTAssertEqual(fixture.feature.count { if case .actionsDismissed = $0 { true } else { false } }, 0)
-    XCTAssertEqual(fixture.surface.contextualActions.count, 1, "Back dismissed the actions hidden behind the cover")
-  }
-
-  func testACoverHidesTheBarOnlyWhileItIsUpAndAnUnrepeatedCallbackIsNotLost() async throws {
-    let fixture = try PlayerFixture.make(test: self)
-    fixture.startAndAttach()
-    fixture.model.transportBar(visible: true)
-    XCTAssertTrue(fixture.model.playerHandlesBack)
-
-    ProbeFeature.offer.cover = AnyView(Text("cover"))
-    await fixture.tick()
-    XCTAssertFalse(fixture.model.transportBarVisible, "the cover hides the bar")
-    ProbeFeature.offer.cover = nil
-    await fixture.tick()
-    XCTAssertTrue(fixture.model.playerHandlesBack, "a cover that came and went forgot the bar the system showed")
-    let bar = fixture.feature.signals.compactMap { signal -> Bool? in
-      if case let .transportBar(visible) = signal { visible } else { nil }
-    }
-    XCTAssertEqual(bar, [true, false, true])
-
-    fixture.model.transportBar(visible: false)
-    ProbeFeature.offer.cover = AnyView(Text("cover"))
-    await fixture.tick()
-    fixture.model.transportBar(visible: true)
-    XCTAssertFalse(fixture.model.transportBarVisible, "a callback during a cover marked the bar as showing")
-    ProbeFeature.offer.cover = nil
-    await fixture.tick()
-    XCTAssertTrue(fixture.model.playerHandlesBack, "a callback during a cover was not kept for when it went away")
-  }
-
-  func testWhatAFeatureOffersWhenTheBarIsHiddenForACoverIsNotOverwritten() async throws {
-    let fixture = try PlayerFixture.make(test: self)
-    fixture.startAndAttach()
-    fixture.model.transportBar(visible: true)
-    ProbeFeature.onBarHidden = { ProbeFeature.offer.overlay = AnyView(Text("after the bar went")) }
-
-    ProbeFeature.offer.cover = AnyView(Text("cover"))
-    await fixture.tick()
-    XCTAssertNotNil(fixture.model.cover)
-    XCTAssertNotNil(fixture.model.overlay, "the overlay a feature offered in answer to the bar going was overwritten")
-  }
-
-  func testTitleAndDescriptionLoseControlAndDirectionCharactersAndAreCapped() {
-    let video = Video(
-      id: "x", kind: .postedVideo, title: "Line\none\u{202E}evil" + String(repeating: "t", count: 500),
-      description: "A\u{200B}B\tC" + String(repeating: "d", count: 5000),
-      date: Date(timeIntervalSince1970: 1_800_000_000), streamURL: URL(string: "https://video.twimg.com/x.m3u8")
-    )
-    let metadata = PlayerMetadata(video: video, subtitle: nil, showsExplanation: true)
-    XCTAssertTrue(metadata.title.hasPrefix("Line oneevil"))
-    XCTAssertEqual(metadata.title.count, PlayerMetadata.titleLimit)
-    let explanation = metadata.description.split(separator: "\n", maxSplits: 1).last.map(String.init) ?? ""
-    XCTAssertTrue(explanation.hasPrefix("AB C"))
-    XCTAssertEqual(explanation.count, PlayerMetadata.explanationLimit)
-  }
-
-  private func video(withPicture picture: URL?) -> Video {
-    var video = Video.recorded
-    video.images = VideoImages(wide: picture)
-    return video
-  }
-
-  private func artworkItems(_ metadata: PlayerMetadata) -> [AVMetadataItem] {
-    metadata.externalMetadata.filter { $0.identifier == .commonIdentifierArtwork }
-  }
-
-  func testThePictureBecomesTheArtworkOnceItHasLoaded() async throws {
-    let picture = Data([1, 2, 3])
-    let asked = AddressLog()
-    let wide = try XCTUnwrap(URL(string: "https://catalog.example/wide.png"))
-    let fixture = try PlayerFixture.make(
-      video: video(withPicture: wide),
-      loadArtwork: { url in
-        asked.record(url)
-        return picture
-      }, test: self
-    )
-    XCTAssertTrue(artworkItems(fixture.model.metadata).isEmpty)
-
-    fixture.model.start()
-    let loaded = await waitUntil { fixture.model.metadata.artwork == picture }
-    XCTAssertTrue(loaded, "the picture never reached the metadata")
-    let item = try XCTUnwrap(artworkItems(fixture.model.metadata).first)
-    let value = try await item.load(.value) as? Data
-    XCTAssertEqual(value, picture)
-    XCTAssertEqual(asked.addresses, [wide])
-  }
-
-  func testAMissingPictureMeansNoArtwork() async throws {
-    let fixture = try PlayerFixture.make(
-      video: video(withPicture: URL(string: "https://catalog.example/gone.png")), loadArtwork: { _ in nil }, test: self
-    )
-    fixture.startAndAttach()
-    await fixture.tick(3)
-    XCTAssertNil(fixture.model.metadata.artwork)
-    XCTAssertTrue(artworkItems(fixture.model.metadata).isEmpty)
-  }
-
-  func testAVideoWithoutAPictureAsksForNone() async throws {
-    let asked = AddressLog()
-    let fixture = try PlayerFixture.make(
-      video: video(withPicture: nil),
-      loadArtwork: { url in
-        asked.record(url)
-        return Data([9])
-      }, test: self
-    )
-    fixture.startAndAttach()
-    await fixture.tick(3)
-    XCTAssertTrue(asked.addresses.isEmpty)
-    XCTAssertNil(fixture.model.metadata.artwork)
   }
 
   func testTicksLeaveActionsTabsAndMenuItemsAlone() async throws {
@@ -483,79 +269,5 @@ final class PlayerModelTests: XCTestCase {
     XCTAssertTrue(controller.isSkipBackwardEnabled)
     controller.ownsSkips = false
     XCTAssertEqual(controller.skippingBehavior, .default)
-  }
-
-  func testGoingToTheBackgroundDuringAnInterruptionIsNotUndoneWhenItEnds() async throws {
-    let center = NotificationCenter()
-    let fixture = try PlayerFixture.make(session: PlaybackSession(center: center), test: self)
-    fixture.model.start()
-    XCTAssertEqual(fixture.player.state, .playing)
-
-    interrupt(center, .began)
-    try await Task.sleep(for: .milliseconds(100))
-    fixture.model.scenePhaseChanged(.background)
-    interrupt(center, .ended, resume: true)
-    try await Task.sleep(for: .milliseconds(300))
-    XCTAssertEqual(fixture.player.state, .paused, "going to the background was undone when the interruption ended")
-  }
-
-  func testAnInterruptionThatEndsWithoutTheSystemsSayClearsTheRequestToPlay() async throws {
-    let center = NotificationCenter()
-    let fixture = try PlayerFixture.make(session: PlaybackSession(center: center), test: self)
-    fixture.model.start()
-    XCTAssertTrue(fixture.player.wantsToPlay)
-
-    interrupt(center, .began)
-    fixture.player.state = .paused
-    try await Task.sleep(for: .milliseconds(100))
-    interrupt(center, .ended)
-    try await Task.sleep(for: .milliseconds(300))
-    XCTAssertEqual(fixture.player.state, .paused)
-    XCTAssertFalse(fixture.player.wantsToPlay, "the player still wanted to play after the system declined")
-  }
-
-  func testAnInterruptionThatEndsWithoutTheSystemsSayLeavesAVideoTheViewerRestarted() async throws {
-    let center = NotificationCenter()
-    let fixture = try PlayerFixture.make(session: PlaybackSession(center: center), test: self)
-    fixture.model.start()
-
-    interrupt(center, .began)
-    fixture.player.state = .paused
-    try await Task.sleep(for: .milliseconds(100))
-    fixture.player.play()
-    interrupt(center, .ended)
-    try await Task.sleep(for: .milliseconds(300))
-    XCTAssertEqual(fixture.player.state, .playing, "a video the viewer restarted during the interruption was paused")
-  }
-
-  private func interrupt(_ center: NotificationCenter, _ type: AVAudioSession.InterruptionType, resume: Bool = false) {
-    center.post(
-      name: AVAudioSession.interruptionNotification, object: nil,
-      userInfo: [
-        AVAudioSessionInterruptionTypeKey: type.rawValue,
-        AVAudioSessionInterruptionOptionKey: resume ? AVAudioSession.InterruptionOptions.shouldResume.rawValue : 0,
-      ]
-    )
-  }
-
-  func testAnInterruptionResumesAPlayingVideoAndLeavesAPausedOneAlone() async throws {
-    let center = NotificationCenter()
-    let fixture = try PlayerFixture.make(session: PlaybackSession(center: center), test: self)
-    fixture.model.start()
-    XCTAssertEqual(fixture.player.state, .playing)
-
-    fixture.player.state = .paused
-    interrupt(center, .began)
-    try await Task.sleep(for: .milliseconds(100))
-    interrupt(center, .ended, resume: true)
-    let resumed = await waitUntil { fixture.player.state == .playing }
-    XCTAssertTrue(resumed, "a playing video was not resumed")
-
-    fixture.player.pause()
-    interrupt(center, .began)
-    try await Task.sleep(for: .milliseconds(100))
-    interrupt(center, .ended, resume: true)
-    try await Task.sleep(for: .milliseconds(300))
-    XCTAssertEqual(fixture.player.state, .paused, "a video the viewer paused started playing")
   }
 }

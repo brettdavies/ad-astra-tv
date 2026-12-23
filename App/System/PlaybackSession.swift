@@ -23,8 +23,8 @@ final class PlaybackSession {
     pause: @escaping @MainActor () -> Void
   ) {
     stop()
-    observer = center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) {
-      [weak self] note in
+    let name = AVAudioSession.interruptionNotification
+    observer = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
       let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
       let options = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt
       MainActor.assumeIsolated {

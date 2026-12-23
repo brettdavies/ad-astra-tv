@@ -5,10 +5,6 @@ import XCTest
 
 @MainActor
 final class MergedChromeTests: XCTestCase {
-  private func action(_ title: String) -> UIAction {
-    UIAction(title: title, identifier: UIAction.Identifier(title)) { _ in }
-  }
-
   func testListsFollowRegistrationOrder() {
     var first = PlayerChrome()
     first.contextualActions = [action("a"), action("b")]

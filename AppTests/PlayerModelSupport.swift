@@ -198,3 +198,10 @@ extension Video {
     streamURL: URL(string: "https://video.twimg.com/live.m3u8")
   )
 }
+
+@MainActor
+extension XCTestCase {
+  func action(_ title: String) -> UIAction {
+    UIAction(title: title, identifier: UIAction.Identifier(title)) { _ in }
+  }
+}
