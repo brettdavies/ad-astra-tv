@@ -51,6 +51,37 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     XCTAssertTrue(gallery.waitForExistence(timeout: 10), "Back did not leave at once")
   }
 
+  func testBackWithOneVideoOpenedFromThePlayerBarReturnsToThePlayer() async throws {
+    try await DevServer.control(["scenario": "nothing-live"])
+    app.launch()
+    XCTAssertTrue(gallery.waitForExistence(timeout: 15))
+    moveFocus(to: "sample-3", pressing: .down, upTo: 3)
+    moveFocus(to: "sample-3", pressing: .right, upTo: 6)
+    XCTAssertTrue(element("sample-3").hasFocus, "focus did not reach the recording")
+    XCUIRemote.shared.press(.select)
+    let position = app.otherElements["playerPosition"]
+    XCTAssertTrue(position.waitForExistence(timeout: 15), "the player did not open")
+    XCTAssertTrue(wait { (Double(position.value as? String ?? "") ?? 0) > 1 }, "the video did not play")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(wait { barIsUp }, "the player's bar did not show")
+    XCTAssertTrue(wait { anythingHasFocus }, "nothing in the bar has focus")
+    XCTAssertTrue(wait { barItem.exists }, "the bar has no button for it")
+    XCUIRemote.shared.press(.up)
+    _ = wait(upTo: 2) { barItemFocused }
+    for _ in 0 ..< 4 where !barItemFocused {
+      XCUIRemote.shared.press(.left)
+      _ = wait(upTo: 1) { barItemFocused }
+    }
+    XCTAssertTrue(barItemFocused, "focus did not reach the button")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(readout.waitForExistence(timeout: 20), "the split did not open")
+    XCTAssertTrue(wait { tiles.map(\.id) == ["sample-3"] }, "it did not open with the one video: \(tiles.map(\.id))")
+    XCTAssertTrue(wait { focusIsInTheControls }, "focus did not settle in the controls")
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(position.waitForExistence(timeout: 15), "Back did not return to the player")
+    XCTAssertTrue(wait { !readout.exists }, "the split stayed")
+  }
+
   func testBackClosesTheControlsFirstAndThenShowsTheList() async throws {
     try await openSplit(scenario: "two-live")
     XCUIRemote.shared.press(.down)

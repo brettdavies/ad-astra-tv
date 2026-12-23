@@ -17,6 +17,20 @@ class MultiviewUITestCase: XCTestCase {
   var sound: String? { field("sound=").flatMap { $0 == "none" ? nil : $0 } }
   var controlsAreOpen: Bool { field("controls=") == "open" }
 
+  var barIsUp: Bool { (app.otherElements["controlsState"].value as? String ?? "").contains("bar=1") }
+
+  var barItem: XCUIElement {
+    app.descendants(matching: .any).matching(
+      NSPredicate(format: "label == 'Multiview' OR identifier == 'Multiview'")
+    ).firstMatch
+  }
+
+  var barItemFocused: Bool { barItem.exists && barItem.hasFocus }
+
+  var anythingHasFocus: Bool {
+    app.descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).count > 0
+  }
+
   var focusIsInTheControls: Bool {
     let controls = app.descendants(matching: .any).matching(
       NSPredicate(format: "identifier BEGINSWITH 'add-' OR identifier BEGINSWITH 'control-'")
