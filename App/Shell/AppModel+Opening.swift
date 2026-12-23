@@ -94,8 +94,6 @@ extension AppModel {
     case let (_, .ready(catalog, freshness)):
       guard pendingLink != nil || screen.isTrouble, !isReturning else { break }
       decide(catalog, waitsForFresh: freshness == .saved && phase != .settled, reopens: false)
-    default:
-      break
     }
   }
 

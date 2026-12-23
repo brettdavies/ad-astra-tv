@@ -7,7 +7,7 @@ final class OpeningTests: XCTestCase {
   private var position: XCUIElement { app.otherElements["playerPosition"] }
   private var shellState: String { app.otherElements["shellState"].value as? String ?? "" }
 
-  override func setUp() {
+  override func setUp() async throws {
     continueAfterFailure = false
     app.launchArguments = ["-AATReset", "YES"]
   }
@@ -28,7 +28,7 @@ final class OpeningTests: XCTestCase {
     app.launch()
     XCTAssertTrue(gallery.waitForExistence(timeout: 15), "the list did not appear")
     XCTAssertTrue(app.buttons["sample-3"].exists, "the recording has no row")
-    Thread.sleep(forTimeInterval: 3)
+    try await Task.sleep(for: .seconds(3))
     XCTAssertFalse(position.exists, "something is playing")
     XCTAssertTrue(shellState.contains("players=0"), shellState)
     XCTAssertTrue(shellState.contains("screens=opening>gallery "), shellState)
@@ -40,7 +40,7 @@ final class OpeningTests: XCTestCase {
     let launched = Date()
     app.launch()
     let message = app.staticTexts["Videos aren't available right now."]
-    Thread.sleep(forTimeInterval: 6)
+    try await Task.sleep(for: .seconds(6))
     XCTAssertFalse(gallery.exists)
     XCTAssertFalse(position.exists)
     XCTAssertFalse(message.exists, "the message showed before the request gave up")
@@ -54,7 +54,7 @@ final class OpeningTests: XCTestCase {
     try await DevServer.control(["scenario": "one-live"])
     try await DevServer.control(["hang": "on"])
     app.launch()
-    Thread.sleep(forTimeInterval: 2)
+    try await Task.sleep(for: .seconds(2))
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Back did not leave the app")
   }
