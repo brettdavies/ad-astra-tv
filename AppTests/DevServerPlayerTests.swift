@@ -78,6 +78,23 @@ final class DevServerPlayerTests: XCTestCase {
     XCTAssertNotNil(player.seekableRange)
   }
 
+  func testACaptionedStreamPlaysAndItsAccessLogNamesTheVideosPlaylistNotTheCaptionedOne() async throws {
+    try await control(["scenario": "extras"])
+    let all = try await videos()
+    let video = try XCTUnwrap(all.first { $0.captionedStreamURL != nil })
+    let player = makePlayer()
+    player.load(try XCTUnwrap(video.captionedStreamURL), isLive: false)
+    player.play()
+    let moved = await eventually { player.position > 1 }
+    XCTAssertTrue(moved)
+    let addresses = player.avPlayer.currentItem?.accessLog()?.events.compactMap(\.uri) ?? []
+    print("ACCESSLOG \(addresses)")
+    XCTAssertFalse(addresses.isEmpty, "the access log named no address")
+    XCTAssertTrue(
+      addresses.allSatisfy { !$0.contains("/captions/") },
+      "the access log named the captioned playlist: \(addresses)")
+  }
+
   func testARedirectToAnotherHostClosesThePlayer() async throws {
     let all = try await videos()
     let video = try XCTUnwrap(all.first { $0.isLive && $0.streamURL != nil })

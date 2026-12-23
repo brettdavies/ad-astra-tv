@@ -113,7 +113,7 @@ final class StreamPlayer: PlayerControlling {
 
   func load(_ url: URL, isLive: Bool) {
     guard !isClosed else { return }
-    guard allows(url) else {
+    guard mayLoad(url) else {
       pause()
       removeItemObservers()
       avPlayer.replaceCurrentItem(with: nil)
@@ -328,7 +328,7 @@ final class StreamPlayer: PlayerControlling {
     for event in events {
       guard let address = event.uri else { continue }
       let url = URL(string: address)
-      if url.map(allows) != true {
+      if url.map(mayServe) != true {
         DebugLog.write("redirected to \(url?.host ?? "?"), closing")
         fail(Self.redirectFailure)
         close()
@@ -338,8 +338,22 @@ final class StreamPlayer: PlayerControlling {
     return true
   }
 
-  private func allows(_ url: URL) -> Bool {
+  private func mayLoad(_ url: URL) -> Bool {
     guard let hosts else { return true }
-    return hosts.allowsStream(url) || hosts.allowsCatalogFile(url)
+    return Self.mayLoad(url, hosts: hosts)
+  }
+
+  private func mayServe(_ url: URL) -> Bool {
+    guard let hosts else { return true }
+    return Self.mayServe(url, hosts: hosts)
+  }
+
+  // The catalog's host may serve the playlist that is loaded, never what the player is redirected to.
+  static func mayLoad(_ url: URL, hosts: StreamHosts) -> Bool {
+    hosts.allowsStream(url) || hosts.allowsCatalogFile(url)
+  }
+
+  static func mayServe(_ url: URL, hosts: StreamHosts) -> Bool {
+    hosts.allowsStream(url)
   }
 }

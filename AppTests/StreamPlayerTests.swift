@@ -193,6 +193,21 @@ final class StreamPlayerTests: XCTestCase {
     XCTAssertNil(player.avPlayer.currentItem, "a refused address left the earlier item loaded")
   }
 
+  func testOnlyTheLoadedPlaylistMayLiveOnTheCatalogHost() throws {
+    let hosts = StreamHosts(
+      catalogURL: try XCTUnwrap(URL(string: "https://catalog.example/v1/catalog.json")), isDebug: false,
+      allowsSampleStreams: false)
+    let onCatalog = try XCTUnwrap(URL(string: "https://catalog.example/videos/a/captions/master.m3u8"))
+    let onVideoHost = try XCTUnwrap(URL(string: "https://video.pscp.tv/a/master.m3u8"))
+    let elsewhere = try XCTUnwrap(URL(string: "https://stranger.example/a/master.m3u8"))
+    XCTAssertTrue(StreamPlayer.mayLoad(onCatalog, hosts: hosts))
+    XCTAssertFalse(StreamPlayer.mayServe(onCatalog, hosts: hosts), "the catalog host was accepted as a redirect target")
+    XCTAssertTrue(StreamPlayer.mayLoad(onVideoHost, hosts: hosts))
+    XCTAssertTrue(StreamPlayer.mayServe(onVideoHost, hosts: hosts))
+    XCTAssertFalse(StreamPlayer.mayLoad(elsewhere, hosts: hosts))
+    XCTAssertFalse(StreamPlayer.mayServe(elsewhere, hosts: hosts))
+  }
+
   func testEveryPlayerPausesInTheBackground() {
     let player = makePlayer()
     XCTAssertEqual(player.avPlayer.audiovisualBackgroundPlaybackPolicy, .pauses)
