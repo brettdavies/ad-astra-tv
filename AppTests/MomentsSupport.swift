@@ -52,14 +52,14 @@ extension Video {
     Video(
       id: id, kind: .broadcast, title: "Sample Flight", description: "About the flight.",
       date: Date(timeIntervalSince1970: 1_800_000_000), state: live ? .live : .ended,
-      streamURL: URL(string: "https://video.twimg.com/\(id).m3u8"), durationSeconds: live ? nil : 86400, launchID: launch
+      streamURL: URL(string: PlaybackManifest.address(id)), durationSeconds: live ? nil : 86400, launchID: launch
     )
   }
 
   static func listed(momentsURL: URL) -> Video {
     Video(
       id: "sample-3", kind: .postedVideo, title: "A talk", description: "About the talk.",
-      date: Date(timeIntervalSince1970: 1_800_000_000), streamURL: URL(string: "https://video.twimg.com/sample-3.m3u8"),
+      date: Date(timeIntervalSince1970: 1_800_000_000), streamURL: URL(string: PlaybackManifest.address("sample-3")),
       durationSeconds: 600, momentsURL: momentsURL
     )
   }
