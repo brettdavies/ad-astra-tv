@@ -34,8 +34,11 @@ final class VideosTabTests: XCTestCase {
   private func openTheVideosTab() {
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(app.otherElements["AVInfoPanelDescriptionView"].waitForExistence(timeout: 5), "the panel did not open")
-    XCUIRemote.shared.press(.right)
-    XCTAssertTrue(tab.waitForExistence(timeout: 5), "the Videos tab did not show")
+    for _ in 0 ..< 3 where !tab.exists {
+      XCUIRemote.shared.press(.right)
+      _ = tab.waitForExistence(timeout: 2)
+    }
+    XCTAssertTrue(tab.exists, "the Videos tab did not show")
     XCUIRemote.shared.press(.down)
   }
 
