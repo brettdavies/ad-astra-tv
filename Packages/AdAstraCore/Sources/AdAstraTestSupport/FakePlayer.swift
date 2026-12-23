@@ -134,6 +134,7 @@ public final class FakePlayer: PlayerControlling {
 
   public func start(at seconds: Double, hostTime: Double) {
     starts.append(Start(seconds: seconds, hostTime: hostTime, waited: waitsToMinimizeStalling))
+    guard !waitsToMinimizeStalling else { return }
     position = seconds
     wantsToPlay = true
     state = .playing

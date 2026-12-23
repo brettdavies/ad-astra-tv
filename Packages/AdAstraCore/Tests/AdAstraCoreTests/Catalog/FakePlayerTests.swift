@@ -8,6 +8,7 @@ final class FakePlayerTests: XCTestCase {
     let player = FakePlayer()
     try player.load(XCTUnwrap(URL(string: "https://example.com/a.m3u8")), isLive: true)
     player.seekableRange = 0 ... 100
+    player.waitsToMinimizeStalling = false
     player.start(at: 100, hostTime: 5)
     player.advance(by: 10)
     XCTAssertEqual(player.position, 110)
@@ -69,6 +70,16 @@ final class FakePlayerTests: XCTestCase {
     ])
     XCTAssertEqual(player.startedAt?.seconds, 2)
     XCTAssertEqual(player.startedAt?.hostTime, 6)
+  }
+
+  func testAStartWhileWaitingIsOnIsListedButDoesNothing() {
+    let player = FakePlayer()
+    player.waitsToMinimizeStalling = true
+    player.start(at: 10, hostTime: 5)
+    XCTAssertEqual(player.starts.count, 1)
+    XCTAssertEqual(player.position, 0)
+    XCTAssertFalse(player.wantsToPlay)
+    XCTAssertEqual(player.state, .paused)
   }
 
   func testAPrerollCanFailAFewTimesAndThenWork() async {
