@@ -111,11 +111,12 @@ final class CountdownTests: XCTestCase {
     XCTAssertTrue(screens.goToGallery.hasFocus, "focus moved when something went live")
     XCUIRemote.shared.press(.up)
     XCTAssertTrue(screens.eventually(upTo: 5) { screens.watchLive.hasFocus }, "Up did not reach Watch Live")
+    _ = screens.eventually(upTo: 1) { false }
     for _ in 0 ..< 3 where !screens.goToGallery.hasFocus {
       XCUIRemote.shared.press(.down)
       _ = screens.eventually(upTo: 1.5) { screens.goToGallery.hasFocus }
     }
-    XCTAssertTrue(screens.goToGallery.hasFocus, "Down did not return: \(app.debugDescription)")
+    XCTAssertTrue(screens.goToGallery.hasFocus, "Down did not return; focused button \(focusedButtonID(in: app)): \(app.debugDescription)")
 
     try await DevServer.control(["golive": "sample-2"])
     XCTAssertTrue(position.waitForExistence(timeout: 40), "its own broadcast did not start after the other")
