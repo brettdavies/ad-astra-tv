@@ -57,6 +57,17 @@ final class StoreHarness {
     await waitUntil { self.fetcher.requests.count == count }
   }
 
+  func refresh(serving data: Data, after seconds: Double) async throws -> Catalog {
+    let next = try catalog(data)
+    serve(data)
+    var ok = await waitForSleepers(1)
+    XCTAssertTrue(ok)
+    await time.advance(by: seconds)
+    ok = await waitForState(.ready(next, .fresh))
+    XCTAssertTrue(ok)
+    return next
+  }
+
   func catalog(_ data: Data) throws -> Catalog {
     let hosts = StreamHosts(catalogURL: B.server, isDebug: false, allowsSampleStreams: false)
     return try CatalogDecoder(hosts: hosts).decode(data)

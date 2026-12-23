@@ -8,3 +8,9 @@ public func waitUntil(_ condition: @MainActor () -> Bool) async -> Bool {
   }
   return condition()
 }
+
+@MainActor
+public func settle() async {
+  for _ in 0..<50 { await Task.yield() }
+  try? await Task.sleep(for: .milliseconds(20))
+}

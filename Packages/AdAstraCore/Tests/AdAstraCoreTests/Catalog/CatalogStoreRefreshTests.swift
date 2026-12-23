@@ -57,9 +57,10 @@ final class CatalogStoreRefreshTests: XCTestCase {
   func testRefreshSecondsAreHeldBetweenTenAndNineHundred() async throws {
     for (asked, waits) in [(2, 10.0), (5000, 900.0), (45, 45.0)] {
       let harness = try StoreHarness(test: self)
-      harness.serve(B.listing(["a"], refresh: asked))
+      let first = B.listing(["a"], refresh: asked)
+      harness.serve(first)
       harness.store.start()
-      var ok = await harness.waitForRequests(1)
+      var ok = await harness.waitForState(.ready(try harness.catalog(first), .fresh))
       XCTAssertTrue(ok)
       ok = await harness.waitForSleepers(1)
       XCTAssertTrue(ok)
@@ -84,6 +85,7 @@ final class CatalogStoreRefreshTests: XCTestCase {
     ok = await harness.waitForSleepers(0)
     XCTAssertTrue(ok)
     harness.store.refresh()
+    await settle()
     XCTAssertEqual(harness.fetcher.requests.count, 2)
   }
 

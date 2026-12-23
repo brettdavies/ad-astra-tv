@@ -7,64 +7,58 @@ import XCTest
 final class CatalogEventTests: XCTestCase {
   private typealias B = ManifestBuilder
 
+  private var serial = 0
+
   private func manifest(_ videos: [[String: Any]]) -> Data {
-    B.manifest(videos: videos, top: ["refreshSeconds": 30])
+    serial += 1
+    let generatedAt = String(format: "2026-12-23T19:%02d:00Z", serial)
+    return B.manifest(videos: videos, top: ["refreshSeconds": 30, "generatedAt": generatedAt])
   }
 
   private func live(_ id: String, at date: String = "2026-12-23T19:00:00Z") -> [String: Any] {
     B.video(id, ["state": "live", "durationSeconds": nil, "date": date])
   }
 
-  private func refresh(_ harness: StoreHarness, _ data: Data, requests: Int) async throws {
-    harness.serve(data)
-    let slept = await harness.waitForSleepers(1)
-    XCTAssertTrue(slept)
-    await harness.time.advance(by: 30)
-    let asked = await harness.waitForRequests(requests)
-    XCTAssertTrue(asked)
-    let settled = await harness.waitForSleepers(1)
-    XCTAssertTrue(settled)
+  private func started(_ harness: StoreHarness, serving videos: [[String: Any]]) async throws {
+    let first = manifest(videos)
+    harness.serve(first)
+    harness.store.start()
+    let ok = await harness.waitForState(.ready(try harness.catalog(first), .fresh))
+    XCTAssertTrue(ok)
   }
 
   func testAVideoTurningLiveSendsOneEventAndNotAgainAtTheNextRefresh() async throws {
     let harness = try StoreHarness(test: self)
-    harness.serve(manifest([B.video("a")]))
-    harness.store.start()
-    var ok = await harness.waitForRequests(1)
+    try await started(harness, serving: [B.video("a")])
+    _ = try await harness.refresh(serving: manifest([live("a")]), after: 30)
+    var ok = await waitUntil { harness.events.count == 1 }
     XCTAssertTrue(ok)
-    try await refresh(harness, manifest([live("a")]), requests: 2)
-    ok = await waitUntil { harness.events.count == 1 }
-    XCTAssertTrue(ok)
-    try await refresh(harness, manifest([live("a")]), requests: 3)
+    _ = try await harness.refresh(serving: manifest([live("a")]), after: 30)
+    await settle()
     XCTAssertEqual(harness.events.count, 1)
     guard case .wentLive(let videos) = harness.events.first else { return XCTFail("\(harness.events)") }
     XCTAssertEqual(videos.map(\.id), ["a"])
+    ok = harness.fetcher.requests.count == 3
+    XCTAssertTrue(ok)
   }
 
   func testTheFirstCopyAndASavedCopySendNoEvents() async throws {
     let harness = try StoreHarness(test: self)
     try harness.save(manifest([B.video("a")]))
-    harness.serve(manifest([live("a"), live("b")]))
-    harness.store.start()
-    let ok = await harness.waitForRequests(1)
-    XCTAssertTrue(ok)
-    let fresh = await waitUntil { harness.store.state != .waiting }
-    XCTAssertTrue(fresh)
+    try await started(harness, serving: [live("a"), live("b")])
+    await settle()
     XCTAssertTrue(harness.events.isEmpty)
   }
 
   func testSeveralGoingLiveTogetherAreOneEventNewestFirst() async throws {
     let harness = try StoreHarness(test: self)
-    harness.serve(manifest([B.video("a"), B.video("b"), B.video("c")]))
-    harness.store.start()
-    var ok = await harness.waitForRequests(1)
-    XCTAssertTrue(ok)
+    try await started(harness, serving: [B.video("a"), B.video("b"), B.video("c")])
     let now = manifest([
       live("a", at: "2026-12-23T18:00:00Z"), live("b", at: "2026-12-23T19:30:00Z"), B.video("c"),
       live("d", at: "2026-12-23T19:00:00Z"),
     ])
-    try await refresh(harness, now, requests: 2)
-    ok = await waitUntil { harness.events.count == 1 }
+    _ = try await harness.refresh(serving: now, after: 30)
+    let ok = await waitUntil { harness.events.count == 1 }
     XCTAssertTrue(ok)
     guard case .wentLive(let videos) = harness.events.first else { return XCTFail("\(harness.events)") }
     XCTAssertEqual(videos.map(\.id), ["b", "d", "a"])
@@ -72,12 +66,9 @@ final class CatalogEventTests: XCTestCase {
 
   func testAnEndedBroadcastAndARemovedVideoEachSendTheirOwnEvent() async throws {
     let harness = try StoreHarness(test: self)
-    harness.serve(manifest([live("a"), B.video("b"), B.video("c")]))
-    harness.store.start()
-    var ok = await harness.waitForRequests(1)
-    XCTAssertTrue(ok)
-    try await refresh(harness, manifest([B.video("a"), B.video("c")]), requests: 2)
-    ok = await waitUntil { harness.events.count == 2 }
+    try await started(harness, serving: [live("a"), B.video("b"), B.video("c")])
+    _ = try await harness.refresh(serving: manifest([B.video("a"), B.video("c")]), after: 30)
+    let ok = await waitUntil { harness.events.count == 2 }
     XCTAssertTrue(ok)
     XCTAssertEqual(
       harness.events.map { event -> String in
@@ -91,13 +82,11 @@ final class CatalogEventTests: XCTestCase {
 
   func testALiveVideoThatDisappearsIsRemovedNotEnded() async throws {
     let harness = try StoreHarness(test: self)
-    harness.serve(manifest([live("a")]))
-    harness.store.start()
-    var ok = await harness.waitForRequests(1)
+    try await started(harness, serving: [live("a")])
+    _ = try await harness.refresh(serving: manifest([]), after: 30)
+    let ok = await waitUntil { !harness.events.isEmpty }
     XCTAssertTrue(ok)
-    try await refresh(harness, manifest([]), requests: 2)
-    ok = await waitUntil { !harness.events.isEmpty }
-    XCTAssertTrue(ok)
+    await settle()
     guard case .removed(let videos) = harness.events.first, harness.events.count == 1 else {
       return XCTFail("\(harness.events)")
     }

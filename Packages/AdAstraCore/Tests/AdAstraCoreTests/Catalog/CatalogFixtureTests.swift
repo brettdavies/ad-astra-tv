@@ -42,7 +42,8 @@ final class CatalogFixtureTests: XCTestCase {
   func testTheExtrasExampleCarriesItsMomentsAndCaptionedAddresses() throws {
     let catalog = try CatalogDecoder(hosts: sampleHosts).decode(try fixture("extras"))
     let video = try XCTUnwrap(catalog.videos.first)
-    XCTAssertNotNil(video.momentsURL ?? video.captionedStreamURL)
+    XCTAssertEqual(video.momentsURL?.lastPathComponent, "moments.json")
+    XCTAssertEqual(video.captionedStreamURL?.lastPathComponent, "master.m3u8")
     XCTAssertNil(video.launchID)
   }
 

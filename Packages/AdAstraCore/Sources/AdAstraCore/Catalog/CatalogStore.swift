@@ -5,7 +5,6 @@ import Observation
 public final class CatalogStore {
   public static let savedFileName = "catalog.json"
   public static let savedCopyAfterSeconds: Double = 3
-  public static let requestLimitSeconds: Double = 10
   public static let refreshRange: ClosedRange<Int> = 10...900
   public static let retrySeconds: Double = 30
 
@@ -22,6 +21,7 @@ public final class CatalogStore {
   @ObservationIgnored private var lastFresh: Catalog?
   @ObservationIgnored private var loop: Task<Void, Never>?
   @ObservationIgnored private var watcher: Task<Void, Never>?
+  @ObservationIgnored private var savedCopyTimer: Task<Void, Never>?
   @ObservationIgnored private var listeners: [UUID: AsyncStream<CatalogEvent>.Continuation] = [:]
 
   public init(
@@ -44,15 +44,21 @@ public final class CatalogStore {
     watcher = Task { [weak self] in
       for await isOnline in changes {
         guard let self else { return }
-        if isOnline { self.run(startup: false) } else { self.goOffline() }
+        if isOnline { self.run() } else { self.goOffline() }
       }
     }
-    if reachability.isOnline { run(startup: true) } else { goOffline() }
+    if reachability.isOnline {
+      armSavedCopyTimer()
+      run()
+    } else {
+      goOffline()
+    }
   }
 
   public func stop() {
     loop?.cancel()
     watcher?.cancel()
+    savedCopyTimer?.cancel()
     loop = nil
     watcher = nil
     for listener in listeners.values { listener.finish() }
@@ -61,7 +67,7 @@ public final class CatalogStore {
 
   public func refresh() {
     guard watcher != nil, reachability.isOnline else { return }
-    run(startup: false)
+    run()
   }
 
   public func events() -> AsyncStream<CatalogEvent> {
@@ -76,27 +82,24 @@ public final class CatalogStore {
 
   private func goOffline() {
     loop?.cancel()
+    savedCopyTimer?.cancel()
     loop = nil
     state = .noConnection(current)
   }
 
-  private func run(startup: Bool) {
+  private func run() {
     loop?.cancel()
     let time = time
     loop = Task { [weak self] in
-      var isStartup = startup
       while !Task.isCancelled {
-        guard let delay = await self?.attempt(startup: isStartup) else { return }
-        isStartup = false
+        guard let delay = await self?.attempt() else { return }
         do { try await time.sleep(for: delay) } catch { return }
       }
     }
   }
 
-  private func attempt(startup: Bool) async -> Double {
-    let early = startup ? publishSavedCopyAfterWaiting() : nil
+  private func attempt() async -> Double {
     let file = await fetchManifest()
-    early?.cancel()
     guard !Task.isCancelled else { return Self.retrySeconds }
     if let file {
       if let catalog = try? decoder.decode(file.data) {
@@ -109,10 +112,10 @@ public final class CatalogStore {
     return current.map(delay(after:)) ?? Self.retrySeconds
   }
 
-  private func publishSavedCopyAfterWaiting() -> Task<Void, Never>? {
-    guard let saved else { return nil }
+  private func armSavedCopyTimer() {
+    guard let saved else { return }
     let time = time
-    return Task { [weak self] in
+    savedCopyTimer = Task { [weak self] in
       do { try await time.sleep(for: Self.savedCopyAfterSeconds) } catch { return }
       self?.publishSavedCopyIfWaiting(saved)
     }
@@ -129,7 +132,7 @@ public final class CatalogStore {
     return await withTaskGroup(of: FetchedFile?.self) { group in
       group.addTask { try? await fetcher.fetch(url) }
       group.addTask {
-        try? await time.sleep(for: Self.requestLimitSeconds)
+        try? await time.sleep(for: URLSessionFetcher.timeoutSeconds)
         return nil
       }
       let first = await group.next() ?? nil
@@ -139,6 +142,7 @@ public final class CatalogStore {
   }
 
   private func accept(_ catalog: Catalog, from data: Data) {
+    savedCopyTimer?.cancel()
     try? FileManager.default.createDirectory(
       at: savedFile.deletingLastPathComponent(), withIntermediateDirectories: true)
     try? data.write(to: savedFile, options: .atomic)
@@ -153,6 +157,7 @@ public final class CatalogStore {
   }
 
   private func fallBack() {
+    savedCopyTimer?.cancel()
     guard let current else {
       state = .unavailable
       return
