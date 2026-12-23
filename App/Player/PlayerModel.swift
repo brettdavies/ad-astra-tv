@@ -121,6 +121,10 @@ final class PlayerModel: PlayerContext {
     keeper.setPolicy(policy)
   }
 
+  func holdPlaceSaves(_ held: Bool) {
+    keeper.isHeld = held
+  }
+
   func backPressed() {
     guard cover != nil || applied.contextual.isEmpty else {
       applied.contextual = []
