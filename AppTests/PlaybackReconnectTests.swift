@@ -90,6 +90,8 @@ final class PlaybackReconnectTests: XCTestCase {
     XCTAssertEqual(fixture.made.all.count, 13)
     await fixture.tick()
     XCTAssertEqual(fixture.made.all.count, 14)
+    try XCTUnwrap(fixture.made.last).send(.failed("down"))
+    await settle()
     assertNoPlayerLeaked(fixture)
   }
 
@@ -108,10 +110,14 @@ final class PlaybackReconnectTests: XCTestCase {
   func testASecondFailureOfTheSameItemDoesNotRestartTheDrop() async throws {
     let fixture = try await playingLive()
     fixture.player.fail("down")
-    await settle()
-    fixture.player.send(.failed("down again"))
+    let first = await fixture.candidate()
+    first.send(.failed("down"))
     await fixture.tick(3)
-    XCTAssertEqual(fixture.made.all.count, 1)
+    fixture.player.send(.failed("down again"))
+    await settle()
+    XCTAssertEqual(fixture.made.all.count, 1, "a second failure opened a try at once")
+    await fixture.tick(2)
+    XCTAssertEqual(fixture.made.all.count, 2, "the second try did not come at the fifth second")
   }
 
   func testItGivesUpAfterAnHourAndLeavesWithTheAlert() async throws {

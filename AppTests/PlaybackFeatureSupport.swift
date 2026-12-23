@@ -121,7 +121,9 @@ struct PlaybackFixture {
     await settle()
     for _ in 0 ..< seconds {
       _ = await waitUntil { time.pendingSleepers > 0 }
+      let armed = time.pendingSleepers
       await time.advance(by: 1)
+      _ = await waitUntil { time.pendingSleepers >= armed }
     }
     await settle()
   }

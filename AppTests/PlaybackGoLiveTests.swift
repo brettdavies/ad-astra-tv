@@ -95,6 +95,22 @@ final class PlaybackGoLiveTests: XCTestCase {
     XCTAssertEqual(fixture.watched.map(\.video.id), ["other"])
   }
 
+  func testAnOpeningOfferGivesWayWhenAnotherBroadcastGoesLive() async throws {
+    let fixture = try PlaybackFixture.make(
+      video: .live, featureTypes: [LiveOffer.self, GoLiveOffer.self], test: self
+    )
+    let own = PlaybackManifest.Entry(id: "live", state: "live", stream: PlaybackManifest.address("live"))
+    func other(_ state: String) -> PlaybackManifest.Entry {
+      PlaybackManifest.Entry(id: "other", state: state, stream: Self.otherStream, age: 100)
+    }
+    await fixture.publish([own, other("ended")], started: false)
+    fixture.startAndAttach()
+    await fixture.tick()
+    XCTAssertEqual(fixture.contextual, ["Watch from Start", "Keep Watching"])
+    await fixture.publish([own, other("live")], started: true)
+    XCTAssertEqual(fixture.contextual, ["Watch Live", "Keep Watching"])
+  }
+
   func testAHeldBackOfferWaitsForTheVideoToPlay() async throws {
     let fixture = try await openedRecording()
     fixture.player.pause()
