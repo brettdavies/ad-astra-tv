@@ -241,54 +241,6 @@ brings_new_commits() {
   [ -n "$out" ]
 }
 
-# pushed_paths [REMOTE]: prints each path the pushed commits change, one per
-# line, from the ref lines push_only_deletes keeps in HOOK_PUSH_REFS. A delete
-# carries no content, and with REMOTE neither does a ref that brings it no new
-# commit, so a tag pushed beside a branch leaves the scope to the branch. A ref
-# the remote has compares remote..local; a new ref prints what new_ref_paths
-# finds. Returns 1, so the caller checks everything, when there are no ref
-# lines (the hook run by hand), when new_ref_paths finds nothing to read a new
-# ref against, or when a range cannot be read.
-pushed_paths() {
-  local remote="${1:-}" local_sha remote_sha files out=''
-  [ -n "${HOOK_PUSH_REFS:-}" ] || return 1
-  while read -r _ local_sha _ remote_sha; do
-    [ -n "${local_sha:-}" ] || continue
-    [[ "$local_sha" =~ ^0+$ ]] && continue
-    if [ -n "$remote" ] && ! brings_new_commits "$remote" "$local_sha"; then
-      continue
-    fi
-    if [[ "${remote_sha:-}" =~ ^0+$ ]]; then
-      files=$(new_ref_paths "$remote" "$local_sha") || return 1
-    else
-      files=$(git diff --name-only --no-renames "$remote_sha..$local_sha" 2>/dev/null) || return 1
-    fi
-    out+="$files"$'\n'
-  done <<<"$HOOK_PUSH_REFS"
-  printf '%s' "$out" | grep -v '^$' | sort -u
-  return 0
-}
-
-# new_ref_paths REMOTE SHA: prints what each commit SHA reaches changes, for
-# the commits no REMOTE remote-tracking branch reaches, or none HOOK_PUSH_BASE
-# reaches when it is set, so a hotfix branch cut from a squash-merged main is
-# read by its own commits alone. A merge prints what it changes on its first
-# parent: two known lines merged make a tree no check has read.
-# Returns 1 with no REMOTE, with a REMOTE that has no remote-tracking branch (a
-# push to a URL, a first push), and with a HOOK_PUSH_BASE that names no commit.
-new_ref_paths() {
-  local remote=$1 sha=$2 base="${HOOK_PUSH_BASE:-}" known
-  if [ -n "$base" ]; then
-    git rev-parse --verify --quiet "$base^{commit}" >/dev/null || return 1
-    known=("$base")
-  else
-    [ -n "$remote" ] || return 1
-    [ -n "$(git for-each-ref --count=1 "refs/remotes/$remote/")" ] || return 1
-    known=(--remotes="$remote")
-  fi
-  git log --format= --name-only --no-renames --diff-merges=first-parent "$sha" --not "${known[@]}" 2>/dev/null
-}
-
 # needs_cargo: true when the paths in $1 (one per line) can change what cargo
 # builds, tests, documents or packages, by the repo's scripts/cargo-inputs.sh
 # (vendored from the rust-tool-release skill, the classifier CI's change-scope
@@ -642,7 +594,7 @@ check_devserver_tests() {
   note "server tests: ${ran:-?} passed"
 }
 
-# Two builders may push at once, so the port is a variable.
+# Two builders may run the app stage at once, so the port is a variable.
 devserver_port() { printf '%s' "${DEVSERVER_PORT:-8791}"; }
 devserver_url() { printf 'http://127.0.0.1:%s' "$(devserver_port)"; }
 devserver_catalog_url() { printf '%s/v1/catalog.json' "$(devserver_url)"; }
@@ -661,7 +613,7 @@ devserver_start() {
   port=$(devserver_port)
   if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
     printf 'DEVSERVER_PORT=%s is already in use. See what holds it: lsof -nP -iTCP:%s -sTCP:LISTEN\n' "$port" "$port" >&2
-    printf 'Stop it, or pick another port, for example: DEVSERVER_PORT=%s git push (or scripts/check.sh app).\n' "$((port + 1))" >&2
+    printf 'Stop it, or pick another port, for example: DEVSERVER_PORT=%s scripts/check.sh app.\n' "$((port + 1))" >&2
     return 1
   fi
   mkdir -p .build || return 1
