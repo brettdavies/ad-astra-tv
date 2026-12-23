@@ -16,16 +16,16 @@ final class SettingsTests: XCTestCase {
     try await screens.openSettings()
     XCTAssertEqual(descriptions.value as? String, "off")
     XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(screens.gallery.waitForExistence(timeout: 10), "Back did not return to the Gallery")
+    XCTAssertTrue(screens.gallery.appears(within: 10), "Back did not return to the Gallery")
     XCTAssertTrue(screens.eventually(upTo: 5) { screens.settingsButton.hasFocus }, "focus is not on the Settings button")
     let without = hero.label
 
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(descriptions.waitForExistence(timeout: 10))
+    XCTAssertTrue(descriptions.appears(within: 10))
     XCUIRemote.shared.press(.select)
     XCTAssertEqual(descriptions.value as? String, "on")
     XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(screens.gallery.waitForExistence(timeout: 10))
+    XCTAssertTrue(screens.gallery.appears(within: 10))
     XCTAssertGreaterThan(hero.label.count, without.count, "the line did not appear in the Gallery")
 
     app.terminate()

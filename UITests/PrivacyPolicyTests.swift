@@ -26,7 +26,7 @@ final class PrivacyPolicyTests: XCTestCase {
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(screens.eventually(upTo: 5) { row.hasFocus }, "Down did not reach the row")
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(text.waitForExistence(timeout: 10), "the policy did not open")
+    XCTAssertTrue(text.appears(within: 10), "the policy did not open")
   }
 
   private func scroll(_ button: XCUIRemote.Button, until target: String) -> Bool {
@@ -66,7 +66,7 @@ final class PrivacyPolicyTests: XCTestCase {
     }
 
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(text.waitForExistence(timeout: 10))
+    XCTAssertTrue(text.appears(within: 10))
     XCTAssertTrue(scroll(.down, until: "end"), "Down presses did not reach the last line at the largest text")
     XCTAssertTrue(scroll(.up, until: "start"))
     XCUIRemote.shared.press(.menu)
@@ -81,7 +81,7 @@ final class PrivacyPolicyTests: XCTestCase {
 
     try await DevServer.control(["golive": "sample-2"])
 
-    XCTAssertTrue(screens.any("liveNotice").waitForExistence(timeout: 30), "the notice did not show")
+    XCTAssertTrue(screens.any("liveNotice").appears(within: 30), "the notice did not show")
     XCTAssertEqual(edge, "middle", "the text moved when something went live")
     XCTAssertEqual(text.frame, before)
     let notice = screens.any("liveNotice").frame

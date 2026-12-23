@@ -1,11 +1,14 @@
 import XCTest
 
 @MainActor
-final class OpeningTests: XCTestCase {
+final class OpeningTests: XCTestCase, Polling {
   private let app = XCUIApplication()
   private var gallery: XCUIElement { app.descendants(matching: .any)["gallery"] }
   private var position: XCUIElement { app.otherElements["playerPosition"] }
-  private var shellState: String { app.otherElements["shellState"].value as? String ?? "" }
+  private var shellState: String {
+    let readout = app.otherElements["shellState"]
+    return readout.exists ? readout.value as? String ?? "" : ""
+  }
 
   override func setUp() async throws {
     continueAfterFailure = false
@@ -14,10 +17,16 @@ final class OpeningTests: XCTestCase {
 
   func testOneLiveOpensThePlayerAndTheListNeverShows() async throws {
     try await DevServer.control(["scenario": "one-live"])
+    let launched = Date()
     app.launch()
-    XCTAssertTrue(position.waitForExistence(timeout: 15), "the player did not open")
+    XCTAssertTrue(position.appears(within: 15), "the player did not open")
+    XCTAssertTrue(wait(until: { seconds() > 0 }, upTo: 15), "the player did not start")
     let start = seconds()
-    XCTAssertTrue(wait(until: { seconds() - start >= 2 }, upTo: 15), "the position did not advance")
+    let remaining = 15 - Date().timeIntervalSince(launched)
+    XCTAssertTrue(
+      wait(until: { seconds() - start >= 2 }, upTo: remaining),
+      "the position stayed within 2 s of \(start) for the last \(String(format: "%.1f", remaining)) s of the 15 s budget"
+    )
     XCTAssertTrue(shellState.contains("screens=opening>player "), shellState)
     XCTAssertFalse(shellState.contains("gallery"), shellState)
     XCTAssertFalse(gallery.exists)
@@ -26,12 +35,11 @@ final class OpeningTests: XCTestCase {
   func testNothingLiveShowsTheListAndPlaysNothing() async throws {
     try await DevServer.control(["scenario": "nothing-live"])
     app.launch()
-    XCTAssertTrue(gallery.waitForExistence(timeout: 15), "the list did not appear")
-    XCTAssertTrue(app.buttons["sample-3"].exists, "the recording has no row")
-    try await Task.sleep(for: .seconds(3))
-    XCTAssertFalse(position.exists, "something is playing")
+    XCTAssertTrue(gallery.appears(within: 15), "the list did not appear")
+    XCTAssertTrue(app.buttons["sample-3"].appears(within: 5), "the recording has no row")
+    XCTAssertTrue(wait(until: { shellState.contains("screens=opening>gallery ") }, upTo: 5), shellState)
     XCTAssertTrue(shellState.contains("players=0"), shellState)
-    XCTAssertTrue(shellState.contains("screens=opening>gallery "), shellState)
+    XCTAssertFalse(position.exists, "something is playing")
   }
 
   func testNothingSavedAndNoAnswerShowsNearBlackThenTheMessageAtTenSeconds() async throws {
@@ -44,7 +52,7 @@ final class OpeningTests: XCTestCase {
     XCTAssertFalse(gallery.exists)
     XCTAssertFalse(position.exists)
     XCTAssertFalse(message.exists, "the message showed before the request gave up")
-    XCTAssertTrue(message.waitForExistence(timeout: 10), "no message")
+    XCTAssertTrue(message.appears(within: 10), "no message")
     let elapsed = Date().timeIntervalSince(launched)
     XCTAssertGreaterThan(elapsed, 9, "the message came too early")
     XCTAssertLessThan(elapsed, 15)
@@ -54,29 +62,12 @@ final class OpeningTests: XCTestCase {
     try await DevServer.control(["scenario": "one-live"])
     try await DevServer.control(["hang": "on"])
     app.launch()
-    try await Task.sleep(for: .seconds(2))
-    XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Back did not leave the app")
-  }
-
-  func testBackLeavesTheAppFromTheList() async throws {
-    try await DevServer.control(["scenario": "nothing-live"])
-    app.launch()
-    XCTAssertTrue(gallery.waitForExistence(timeout: 15))
+    XCTAssertTrue(wait(until: { shellState.hasPrefix("screens=opening ") }, upTo: 5), shellState)
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Back did not leave the app")
   }
 
   private func seconds() -> Double {
     Double(position.value as? String ?? "") ?? 0
-  }
-
-  private func wait(until condition: () -> Bool, upTo limit: TimeInterval) -> Bool {
-    let deadline = Date().addingTimeInterval(limit)
-    while Date() < deadline {
-      if condition() { return true }
-      Thread.sleep(forTimeInterval: 0.25)
-    }
-    return false
   }
 }

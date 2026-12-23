@@ -23,12 +23,11 @@ final class MultiviewTests: MultiviewUITestCase {
     XCTAssertTrue(wait { shellState.contains(">player") }, "Select did not open the tile full screen")
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(wait { shellState.contains(">player>multiview ") }, "one Back did not return to the split")
-    XCTAssertTrue(readout.waitForExistence(timeout: 10))
+    XCTAssertTrue(readout.appears(within: 10))
+    let tile = app.descendants(matching: .any)["tile-\(chosen)"]
+    XCTAssertTrue(tile.appears(within: 10), "the tile did not return")
+    XCTAssertTrue(wait(until: { tile.hasFocus }, upTo: 5), "focus left the tile")
     XCTAssertEqual(sound, chosen, "the sound moved while full screen")
-    XCTAssertTrue(
-      app.descendants(matching: .any)["tile-\(chosen)"].waitForExistence(timeout: 10), "the tile did not return"
-    )
-    XCTAssertTrue(app.descendants(matching: .any)["tile-\(chosen)"].hasFocus, "focus left the tile")
   }
 
   func testFourTilesPlayWithinTwentySecondsAndOneLineSaysHowManyMoreAreLive() async throws {
@@ -46,8 +45,8 @@ final class MultiviewTests: MultiviewUITestCase {
     try await openSplit(scenario: "two-live")
     XCTAssertTrue(wait { tiles.count == 2 })
     XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(gallery.waitForExistence(timeout: 10), "Back did not show the list")
-    XCTAssertTrue(shellState.contains("players=0"), shellState)
+    XCTAssertTrue(gallery.appears(within: 10), "Back did not show the list")
+    XCTAssertTrue(wait { shellState.contains("players=0") }, shellState)
   }
 
   func testTheListButtonOpensTheSplitWithTheFocusedVideoFirst() async throws {
