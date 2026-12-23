@@ -21,11 +21,13 @@ final class AppModel {
   @ObservationIgnored var watchers: [Task<Void, Never>] = []
   @ObservationIgnored var openedAt = ContinuousClock.now
   @ObservationIgnored private var ticket: Ticket?
-  @ObservationIgnored private var stillWatcher: Task<Void, Never>?
+  @ObservationIgnored private var stillWatch: StillWatch?
   @ObservationIgnored private let queue: AsyncStream<Queued>.Continuation
+  @ObservationIgnored private let featureTypes: [any PlayerFeature.Type]
 
-  init(services: AppServices) {
+  init(services: AppServices, featureTypes: [any PlayerFeature.Type] = AppModel.defaultFeatureTypes) {
     self.services = services
+    self.featureTypes = featureTypes
     let (stream, continuation) = AsyncStream.makeStream(of: Queued.self)
     queue = continuation
     Task { [weak self] in
@@ -50,7 +52,7 @@ final class AppModel {
     returning?.cancel()
     for watcher in watchers { watcher.cancel() }
     watchers = []
-    stillWatcher?.cancel()
+    stillWatch?.cancel()
     retirePlayer()
     services.catalog.stop()
   }
@@ -84,7 +86,7 @@ final class AppModel {
     self.ticket = ticket
     let model = PlayerModel(
       video: video, player: services.makePlayer(), services: services, options: options,
-      session: PlaybackSession(), featureTypes: Self.featureTypes,
+      session: PlaybackSession(), featureTypes: featureTypes,
       request: { [queue] request in queue.yield(Queued(request: request, ticket: ticket)) }
     )
     setScreen(.player(model, origin: origin))
@@ -140,34 +142,24 @@ final class AppModel {
 
   private func showStill(over model: PlayerModel) {
     openingStill = model.video
-    let events = model.player.events()
     let started = ContinuousClock.now
-    stillWatcher = Task { [weak self, weak model] in
-      for await event in events {
-        switch event {
-        case .firstFrame:
-          self?.logFirstFrame(since: started)
-          self?.clearStill(of: model)
-          return
-        case .failed, .ended:
-          self?.clearStill(of: model)
-          return
-        default:
-          break
-        }
-      }
+    let watch = StillWatch(model: model) { [weak self, weak model] ending in
+      if ending == .firstFrame { self?.logFirstFrame(since: started) }
+      self?.clearStill(of: model)
     }
+    stillWatch = watch
+    watch.start()
     model.start()
   }
 
   private func clearStill(of model: PlayerModel?) {
     guard let model, case let .player(current, _) = screen, current === model else { return }
-    openingStill = nil
+    clearStill()
   }
 
   private func clearStill() {
-    stillWatcher?.cancel()
-    stillWatcher = nil
+    stillWatch?.cancel()
+    stillWatch = nil
     openingStill = nil
   }
 
@@ -185,7 +177,7 @@ final class AppModel {
     return Double(parts.seconds) + Double(parts.attoseconds) / 1e18
   }
 
-  private static var featureTypes: [any PlayerFeature.Type] {
+  static var defaultFeatureTypes: [any PlayerFeature.Type] {
     var types = PlayerFeatures.all
     #if DEBUG
     if TestCover.isRequested { types.append(TestCover.self) }

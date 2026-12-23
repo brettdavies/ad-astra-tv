@@ -66,7 +66,10 @@ final class AppFixture {
   let catalog: CatalogStore
   let model: AppModel
 
-  init(online: Bool = true, saved: Data? = nil, test: XCTestCase) throws {
+  init(
+    online: Bool = true, saved: Data? = nil, featureTypes: [any PlayerFeature.Type] = AppModel.defaultFeatureTypes,
+    test: XCTestCase
+  ) throws {
     let folder = FileManager.default.temporaryDirectory.appending(path: "app-\(UUID().uuidString)")
     if let saved {
       try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -91,7 +94,7 @@ final class AppFixture {
     self.reachability = reachability
     self.bin = bin
     self.catalog = catalog
-    model = AppModel(services: services)
+    model = AppModel(services: services, featureTypes: featureTypes)
     test.addTeardownBlock { @MainActor [model] in
       model.stop()
       try? FileManager.default.removeItem(at: folder)
