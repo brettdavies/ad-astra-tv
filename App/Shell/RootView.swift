@@ -32,7 +32,7 @@ struct RootView: View {
     case let .multiview(start): MultiviewScreen(model: model, start: start)
     case let .countdown(launchID): CountdownScreen(model: model, launchID: launchID)
     case .settings: SettingsScreen(model: model)
-    case let .allVideos(focus): AllVideosScreen(model: model, focus: focus).id(model.screenNumber)
+    case let .allVideos(focus): AllVideosScreen(model: model, focus: focus)
     }
   }
 

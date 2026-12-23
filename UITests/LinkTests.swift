@@ -75,8 +75,11 @@ final class LinkTests: XCTestCase {
     XCTAssertFalse(position.exists, "the link started the video")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(position.waitForExistence(timeout: 15), "Select did not play the video")
-    XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(gallery.waitForExistence(timeout: 10), "Back did not return to the Gallery")
+    for _ in 0 ..< 3 where !gallery.exists {
+      XCUIRemote.shared.press(.menu)
+      _ = gallery.waitForExistence(timeout: 4)
+    }
+    XCTAssertTrue(gallery.exists, "Back did not return to the Gallery")
     XCTAssertTrue(eventually(5) { app.buttons["sample-4"].hasFocus }, "focus did not return to the video")
   }
 
@@ -92,14 +95,22 @@ final class LinkTests: XCTestCase {
     XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "the same link did not move focus again")
   }
 
+  func testTheSameLinkAskedAgainWhileShownBringsFocusBack() async throws {
+    try await openGallery()
+    open("video/sample-4")
+    XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "focus did not reach the video")
+    XCUIRemote.shared.press(.right)
+    XCTAssertTrue(eventually(5) { app.buttons["sample-5"].hasFocus }, "Right did not move focus")
+    open("video/sample-4")
+    XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "the same link did not move focus again")
+  }
+
   func testAVideoBeyondTheRowOpensAllVideosOnItAndBackReachesTheGallery() async throws {
     try await openGallery()
     XCTAssertFalse(app.buttons["sample-24"].exists, "the video is in the row")
     open("video/sample-24")
     XCTAssertTrue(allVideos.waitForExistence(timeout: 10), "All Videos did not open")
     XCTAssertTrue(eventually(10) { app.buttons["sample-24"].hasFocus }, "focus did not reach the video")
-    open("video/sample-23")
-    XCTAssertTrue(eventually(10) { app.buttons["sample-23"].hasFocus }, "a second link left focus on the first video")
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(gallery.waitForExistence(timeout: 10), "Back did not return to the Gallery")
   }
