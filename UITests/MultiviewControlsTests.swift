@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 @MainActor
@@ -80,6 +81,31 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(position.waitForExistence(timeout: 15), "Back did not return to the player")
     XCTAssertTrue(wait { !readout.exists }, "the split stayed")
+  }
+
+  func testIncreaseContrastShowsTheHeadingInFullWhite() async throws {
+    app.launchArguments += ["-AATContrast", "YES"]
+    try await openOneVideo()
+    XCTAssertTrue(wait { controlsAreOpen })
+    let heading = element("addVideoHeading")
+    XCTAssertTrue(heading.waitForExistence(timeout: 10), "the heading is missing")
+    let brightest = brightestGreen(in: heading.frame)
+    XCTAssertGreaterThan(brightest, 225, "the heading is not full white: \(brightest)")
+  }
+
+  private func brightestGreen(in frame: CGRect) -> Int {
+    guard let image = XCUIScreen.main.screenshot().image.cgImage, let data = image.dataProvider?.data,
+          let bytes = CFDataGetBytePtr(data)
+    else { return 0 }
+    let scale = CGFloat(image.width) / app.frame.width
+    let step = image.bitsPerPixel / 8
+    var brightest = 0
+    for y in Int(frame.minY * scale) ..< min(image.height, Int(frame.maxY * scale)) {
+      for x in Int(frame.minX * scale) ..< min(image.width, Int(frame.maxX * scale)) {
+        brightest = max(brightest, Int(bytes[y * image.bytesPerRow + x * step + 1]))
+      }
+    }
+    return brightest
   }
 
   func testBackClosesTheControlsFirstAndThenShowsTheList() async throws {

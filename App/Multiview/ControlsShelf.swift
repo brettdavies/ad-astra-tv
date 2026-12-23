@@ -8,6 +8,7 @@ struct ControlsShelf: View {
   let multiview: MultiviewModel
   var focus: FocusState<MultiviewFocus?>.Binding
   @Binding var pending: MultiviewFocus?
+  private let assistive = AssistiveState.shared
 
   var body: some View {
     let controls = multiview.controls
@@ -17,7 +18,7 @@ struct ControlsShelf: View {
         Spacer(minLength: 0)
         Text(controls.heading)
           .typeStyle(.small)
-          .foregroundStyle(Palette.coolWhite.opacity(0.8))
+          .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
           .lineLimit(1)
           .truncationMode(.tail)
           .layoutPriority(1)
@@ -109,6 +110,7 @@ private struct ShelfTitle: View {
 /// The one part of the shelf that changes every second.
 private struct ShelfStatus: View {
   let tile: TileModel
+  private let assistive = AssistiveState.shared
 
   var body: some View {
     HStack(spacing: 20) {
@@ -122,7 +124,7 @@ private struct ShelfStatus: View {
       if tile.phase == .playing, tile.video.isLive, let headsUp = tile.headsUp { Text(headsUp) }
     }
     .typeStyle(.caption)
-    .foregroundStyle(Palette.coolWhite.opacity(0.8))
+    .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
     .lineLimit(1)
     .accessibilityIdentifier("controlsStatus")
   }
