@@ -55,18 +55,21 @@ extension LaunchTogether {
   }
 
   /// A picture that arrives while a start is being prepared is prepared with it; otherwise it follows the others.
-  private func join(_ tile: TileModel) {
+  func join(_ tile: TileModel) {
     endJoin(tile.id)
     tile.isHeldByTogether = true
     tile.player.pause()
     if var current = run {
       current.pending.insert(tile.id)
+      current.placed[tile.id] = nil
+      current.failed.remove(tile.id)
       run = current
       jobs.append(Task { [weak self] in await self?.prepare(tile, serial: current.serial, target: current.target) })
       return
     }
     let mine = serial
     joining.insert(tile.id)
+    if holding == tile.id { release(mine, handsOver: false) }
     joinJobs[tile.id] = [
       Task { [weak self] in await self?.runJoin(tile, serial: mine) },
       deadline(mine) { $0.joinExpired(tile, serial: mine) },
@@ -81,7 +84,7 @@ extension LaunchTogether {
   private func runJoin(_ tile: TileModel, serial mine: Int) async {
     await waitUntilReady(tile.player)
     guard mine == serial, !Task.isCancelled, joining.contains(tile.id) else { return }
-    guard let now = leader(among: members).flatMap(clock(of:)) ?? lastKnownClock() else { return begin(clock: nil) }
+    guard let now = leader(among: members).flatMap(clock(of:)) ?? knownClock else { return finishJoin(tile, place: nil) }
     let target = now + (viewerWantsPlay ? Self.joinLeadSeconds : 0)
     if passesEnd(tile, clock: target) { return finishJoin(tile, place: nil, endsHere: true) }
     let place = await placeAfterJump(of: tile, at: target)
@@ -103,7 +106,8 @@ extension LaunchTogether {
     tile.markStarted()
     pendingCheck = true
     guard viewerWantsPlay else { return }
-    if let lead = leader(among: steady) {
+    if tile.isLent { return tile.player.play() }
+    if let lead = leader(among: steady.filter { $0 !== tile }) {
       let host = lead.player.hostTime
       let plan = StepKeeper.plan(readings(of: [lead, tile]), leader: lead.id, isPlaying: true, hostTime: host, aligns: true)
       if let start = plan.starts.first(where: { $0.id == tile.id }) {
@@ -119,6 +123,7 @@ extension LaunchTogether {
 
   func removed(_ id: String) {
     joining.remove(id)
+    droppedJoins.remove(id)
     endJoin(id)
     if var current = run, current.pending.remove(id) != nil {
       current.placed[id] = nil

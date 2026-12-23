@@ -24,12 +24,15 @@ extension LaunchTogether {
 
   /// Pauses everything, moves each picture to the launch clock `requested` (or the start), and starts all at one host time.
   func begin(clock requested: Double?) {
+    let joiners = joining
     cancelWork()
     let mine = serial
     let group = tiles.filter {
-      !$0.isLent && $0.phase != .reconnecting && $0.phase != .cannotPlay && liftoff(of: $0) != nil
+      !$0.isLent && $0.phase != .cannotPlay && ($0.phase != .reconnecting || joiners.contains($0.id))
+        && liftoff(of: $0) != nil
     }
     let target = requested ?? TogetherRules.startClock(leadIns: group.compactMap(leadIn(of:)))
+    knownClock = target
     var pending: Set<String> = []
     for tile in group {
       if passesEnd(tile, clock: target) {
@@ -73,14 +76,15 @@ extension LaunchTogether {
   }
 
   func prepare(_ tile: TileModel, serial mine: Int, target: Double) async {
-    await waitUntilReady(tile.player)
-    guard mine == serial, !Task.isCancelled else { return }
+    let player = tile.player
+    await waitUntilReady(player)
+    guard mine == serial, !Task.isCancelled, tile.player === player else { return }
     if passesEnd(tile, clock: target) {
       tile.endAtItsEnd()
       return prepared(tile.id, place: nil, endsHere: true, serial: mine)
     }
     let place = await placeAfterJump(of: tile, at: target)
-    guard mine == serial, !Task.isCancelled else { return }
+    guard mine == serial, !Task.isCancelled, tile.player === player else { return }
     prepared(tile.id, place: place, serial: mine)
   }
 
@@ -124,7 +128,12 @@ extension LaunchTogether {
     guard let lead = leader(among: going) else { return }
     let host = lead.player.hostTime
     for tile in going {
-      tile.player.start(at: done.placed[tile.id] ?? 0, hostTime: host + StepKeeper.headStart)
+      if tile.phase == .reconnecting { tile.markStarted() }
+      if tile.isLent {
+        tile.player.play()
+      } else {
+        tile.player.start(at: done.placed[tile.id] ?? 0, hostTime: host + StepKeeper.headStart)
+      }
     }
     keeper.started(at: host)
     pendingCheck = true

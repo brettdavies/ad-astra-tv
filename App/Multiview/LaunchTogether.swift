@@ -29,7 +29,8 @@ final class LaunchTogether {
   @ObservationIgnored var joining: Set<String> = []
   @ObservationIgnored var jobs: [Task<Void, Never>] = []
   @ObservationIgnored var joinJobs: [String: [Task<Void, Never>]] = [:]
-  @ObservationIgnored var lastRead: (clock: Double, at: Date)?
+  @ObservationIgnored var knownClock: Double?
+  @ObservationIgnored var droppedJoins: Set<String> = []
   @ObservationIgnored var rowFiles: Set<String> = []
 
   init(multiview: MultiviewModel) {
@@ -103,6 +104,8 @@ final class LaunchTogether {
     keeper = StepKeeper()
     viewerWantsPlay = true
     pendingCheck = false
+    knownClock = nil
+    droppedJoins = []
     readout.hide()
     releaseRowFiles()
   }
@@ -130,6 +133,7 @@ final class LaunchTogether {
       viewerWantsPlay = false
       for tile in active { tile.player.pause() }
     } else {
+      viewerWantsPlay = true
       resumeAfterPause(steady)
     }
   }
