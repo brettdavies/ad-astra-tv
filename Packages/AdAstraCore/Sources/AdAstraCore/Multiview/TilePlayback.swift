@@ -13,6 +13,8 @@ public enum TileOutcome: Sendable, Equatable {
 }
 
 public struct TilePlayback: Sendable, Equatable {
+  public static let steadySeconds: Double = 30
+
   private enum Held: Equatable {
     case failure(Video, closedByRedirect: Bool)
     case end
@@ -22,8 +24,11 @@ public struct TilePlayback: Sendable, Equatable {
   public private(set) var phase: TilePhase = .opening
   public private(set) var address = StreamAddress()
   public private(set) var isLent = false
+  public private(set) var isRelapsing = false
 
   private var reconnector = Reconnector()
+  private var played: Double?
+  private var waited: Double = 0
   private var hasStarted = false
   private var catalogSaysEnded = false
   private var held: Held?
@@ -39,11 +44,16 @@ public struct TilePlayback: Sendable, Equatable {
   @discardableResult
   public mutating func started() -> TileOutcome {
     guard !isOver else { return .none }
+    if case .failure = held { held = nil }
     hasStarted = true
-    let wasDown = reconnector.isDown
-    reconnector.recovered()
+    let wasReconnecting = phase == .reconnecting
     phase = .playing
-    return wasDown ? .recovered : .none
+    if reconnector.isDown {
+      if wasReconnecting { played = 0 }
+    } else {
+      reconnector.recovered()
+    }
+    return wasReconnecting ? .recovered : .none
   }
 
   @discardableResult
@@ -53,8 +63,11 @@ public struct TilePlayback: Sendable, Equatable {
       held = .failure(video, closedByRedirect: closedByRedirect)
       return .none
     }
+    let wasPlain = address.usesPlain
     address.failed(on: video, beforeStart: !hasStarted, closedByRedirect: closedByRedirect)
-    guard ownsFailures else { return finish(.cannotPlay) }
+    let triesPlain = !wasPlain && address.usesPlain && video.captionedStreamURL != nil
+    guard ownsFailures || triesPlain else { return finish(.cannotPlay) }
+    if played != nil, phase == .playing { return relapse() }
     return outcome(of: reconnector.itemFailed())
   }
 
@@ -79,11 +92,19 @@ public struct TilePlayback: Sendable, Equatable {
   @discardableResult
   public mutating func tick(isWaiting: Bool) -> TileOutcome {
     guard !isOver else { return .none }
+    if let seconds = played, phase == .playing { return watchRecovery(after: seconds, isWaiting: isWaiting) }
     return outcome(of: reconnector.tick(isWaiting: isWaiting && ownsFailures, isHeld: isLent))
   }
 
-  public mutating func attemptFailed(on video: Video, closedByRedirect: Bool) {
+  @discardableResult
+  public mutating func attemptFailed(on video: Video, closedByRedirect: Bool) -> TileOutcome {
     address.failed(on: video, beforeStart: false, closedByRedirect: closedByRedirect)
+    guard !isLive, !hasStarted, !isOver else { return .none }
+    return finish(.cannotPlay)
+  }
+
+  public mutating func replaced() {
+    if case .failure = held { held = nil }
   }
 
   @discardableResult
@@ -106,6 +127,29 @@ public struct TilePlayback: Sendable, Equatable {
     case let .failure(video, closedByRedirect): return failed(on: video, closedByRedirect: closedByRedirect)
     case nil: return isPlaying ? started() : .none
     }
+  }
+
+  private mutating func watchRecovery(after seconds: Double, isWaiting: Bool) -> TileOutcome {
+    guard !isWaiting else {
+      waited += 1
+      return waited >= Reconnector.waitLimit ? relapse() : .none
+    }
+    waited = 0
+    played = seconds + 1
+    if seconds + 1 >= Self.steadySeconds {
+      reconnector.recovered()
+      played = nil
+      isRelapsing = false
+    }
+    return .none
+  }
+
+  private mutating func relapse() -> TileOutcome {
+    played = nil
+    waited = 0
+    isRelapsing = true
+    phase = .reconnecting
+    return .none
   }
 
   private mutating func outcome(of step: Reconnector.Step) -> TileOutcome {

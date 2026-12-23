@@ -164,4 +164,118 @@ final class TilePlaybackTests: XCTestCase {
     XCTAssertEqual(tile.secondsDown, 1)
     XCTAssertEqual(tile.takeBack(isPlaying: true), .recovered)
   }
+
+  func testAStreamThatReturnsAndFailsAgainWithinThirtySecondsStaysOneOutageWithTheSameGaps() {
+    var tile = playing()
+    XCTAssertEqual(tile.failed(on: live, closedByRedirect: false), .attempt(isFirst: true))
+    XCTAssertEqual(tile.started(), .recovered)
+    XCTAssertFalse(tile.isRelapsing)
+    for _ in 0 ..< 5 { tile.tick(isWaiting: false) }
+    XCTAssertEqual(tile.failed(on: live, closedByRedirect: false), .none, "it tried again at once")
+    XCTAssertEqual(tile.phase, .reconnecting)
+    XCTAssertTrue(tile.isRelapsing)
+    var attempts: [Int] = []
+    for second in 1 ... 6 where tile.tick(isWaiting: true) == .attempt(isFirst: false) { attempts.append(second) }
+    XCTAssertEqual(attempts, [5])
+    XCTAssertEqual(tile.started(), .recovered)
+    XCTAssertTrue(tile.isRelapsing)
+  }
+
+  func testThirtySecondsOfPlayAfterARecoveryMakeTheNextDropANewOutage() {
+    var tile = playing()
+    tile.failed(on: live, closedByRedirect: false)
+    tile.started()
+    for _ in 0 ..< 30 { tile.tick(isWaiting: false) }
+    XCTAssertEqual(tile.failed(on: live, closedByRedirect: false), .attempt(isFirst: true))
+    XCTAssertFalse(tile.isRelapsing)
+  }
+
+  func testTwentyNineSecondsOfPlayAfterARecoveryAreNotEnough() {
+    var tile = playing()
+    tile.failed(on: live, closedByRedirect: false)
+    tile.started()
+    for _ in 0 ..< 29 { tile.tick(isWaiting: false) }
+    XCTAssertEqual(tile.failed(on: live, closedByRedirect: false), .none)
+    XCTAssertTrue(tile.isRelapsing)
+  }
+
+  func testAStreamThatKeepsFailingAfterEachRecoveryStillGivesUpAfterAnHourDown() {
+    var tile = playing()
+    tile.failed(on: live, closedByRedirect: false)
+    var secondsDown = 0
+    while tile.phase != .cannotPlay, secondsDown < 20000 {
+      secondsDown += 1
+      if case .attempt = tile.tick(isWaiting: true) {
+        tile.started()
+        tile.tick(isWaiting: false)
+        tile.failed(on: live, closedByRedirect: false)
+      }
+    }
+    XCTAssertEqual(tile.phase, .cannotPlay)
+    XCTAssertEqual(secondsDown, Int(Reconnector.giveUpAfter))
+  }
+
+  func testAStallRightAfterARecoveryIsADropAfterTenSecondsOfWaiting() {
+    var tile = playing()
+    tile.failed(on: live, closedByRedirect: false)
+    tile.started()
+    for _ in 0 ..< 9 {
+      XCTAssertEqual(tile.tick(isWaiting: true), .none)
+      XCTAssertEqual(tile.phase, .playing)
+    }
+    XCTAssertEqual(tile.tick(isWaiting: true), .none)
+    XCTAssertEqual(tile.phase, .reconnecting)
+  }
+
+  func testAFailureHeldWhileLentIsDroppedWhenThePictureStartsAgain() {
+    var tile = playing()
+    tile.lend()
+    XCTAssertEqual(tile.failed(on: live, closedByRedirect: false), .none)
+    tile.started()
+    XCTAssertEqual(tile.takeBack(isPlaying: true), .none)
+    XCTAssertEqual(tile.phase, .playing)
+  }
+
+  func testAFailureHeldWhileLentIsDroppedWhenAnotherPlayerTakesItsPlaceButAnEndIsKept() {
+    var failed = playing()
+    failed.lend()
+    failed.failed(on: live, closedByRedirect: false)
+    failed.replaced()
+    XCTAssertEqual(failed.takeBack(isPlaying: true), .none)
+    XCTAssertEqual(failed.phase, .playing)
+    var ended = playing()
+    ended.lend()
+    ended.ended()
+    ended.replaced()
+    XCTAssertEqual(ended.takeBack(isPlaying: true), .ended)
+  }
+
+  func testACaptionedRecordingThatFailsBeforeItStartsTriesItsPlainAddressThenCannotPlay() {
+    var captioned = recording
+    captioned.captionedStreamURL = URL(string: "https://example.com/r-captioned.m3u8")
+    var tile = TilePlayback(isLive: false)
+    XCTAssertEqual(tile.address.url(for: captioned), captioned.captionedStreamURL)
+    XCTAssertEqual(tile.failed(on: captioned, closedByRedirect: false), .attempt(isFirst: true))
+    XCTAssertEqual(tile.address.url(for: captioned), captioned.streamURL)
+    XCTAssertEqual(tile.attemptFailed(on: captioned, closedByRedirect: false), .cannotPlay)
+    XCTAssertEqual(tile.phase, .cannotPlay)
+  }
+
+  func testACaptionedRecordingWhosePlainAddressFailsAtOnceCannotPlay() {
+    var captioned = recording
+    captioned.captionedStreamURL = URL(string: "https://example.com/r-captioned.m3u8")
+    var tile = TilePlayback(isLive: false)
+    tile.failed(on: captioned, closedByRedirect: false)
+    XCTAssertEqual(tile.failed(on: captioned, closedByRedirect: false), .cannotPlay)
+  }
+
+  func testACatalogEndIsHeldWhileLentAndAppliesToAReconnectingTileEvenIfNotStopped() {
+    var lent = playing()
+    lent.lend()
+    XCTAssertEqual(lent.catalogEnded(isStopped: true), .none)
+    XCTAssertEqual(lent.phase, .playing)
+    var down = playing()
+    down.failed(on: live, closedByRedirect: false)
+    XCTAssertEqual(down.catalogEnded(isStopped: false), .ended)
+  }
 }
