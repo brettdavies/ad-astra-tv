@@ -4,6 +4,7 @@ struct NextLaunchButton: View {
   static let width: CGFloat = 620
 
   let text: String
+  var isCapped = true
   let onOpen: () -> Void
 
   var body: some View {
@@ -14,7 +15,7 @@ struct NextLaunchButton: View {
           .lineLimit(1)
           .truncationMode(.tail)
       }
-      .frame(maxWidth: GlassMetrics.contentWidth(buttonWidth: Self.width))
+      .frame(maxWidth: isCapped ? GlassMetrics.contentWidth(buttonWidth: Self.width) : .infinity)
     }
     .buttonStyle(.capsuleGlass)
     .accessibilityLabel(text)
