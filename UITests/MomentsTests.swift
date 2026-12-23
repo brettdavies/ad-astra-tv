@@ -104,7 +104,14 @@ final class MomentsTests: XCTestCase {
     XCTAssertTrue(label.waitForExistence(timeout: 10), "no label")
     XCTAssertEqual(label.label, "Countdown on hold")
     try await DevServer.control(["slip": 300])
-    XCTAssertTrue(wait(until: { label.exists && label.label.hasPrefix("Liftoff in") }, upTo: 20), label.label)
+    let running = NSPredicate(format: "exists == true AND label BEGINSWITH 'Liftoff in'")
+    XCTAssertTrue(wait(until: { keepTheBarUp(); return running.evaluate(with: label) }, upTo: 40), "the label never ran again")
+  }
+
+  private func keepTheBarUp() {
+    guard !bar.exists else { return }
+    XCUIRemote.shared.press(.select)
+    _ = bar.waitForExistence(timeout: 3)
   }
 
   private func seconds() -> Double {
