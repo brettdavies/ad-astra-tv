@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 import UIKit.UIGestureRecognizerSubclass
 
 struct PressObserver: UIViewRepresentable {

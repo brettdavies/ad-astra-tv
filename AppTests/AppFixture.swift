@@ -6,7 +6,7 @@ import XCTest
 
 enum ManifestFeed {
   static let root = "http://127.0.0.1:8791"
-  static let now = try! Date("2026-12-23T20:00:00Z", strategy: .iso8601)
+  static let now = Date(timeIntervalSince1970: 1_798_056_000)
 
   static func video(
     _ id: String, kind: String = "broadcast", state: String = "ended", minutesAgo: Double = 60, stream: Bool = true
@@ -36,7 +36,11 @@ enum ManifestFeed {
     let root: [String: Any] = [
       "schemaVersion": 1, "generatedAt": generatedAt, "refreshSeconds": 60, "videos": videos, "launches": launches,
     ]
-    return try! JSONSerialization.data(withJSONObject: root)
+    do {
+      return try JSONSerialization.data(withJSONObject: root)
+    } catch {
+      preconditionFailure("the fixture manifest did not encode: \(error)")
+    }
   }
 }
 

@@ -20,9 +20,9 @@ final class OpeningRulesTests: XCTestCase {
     )
   }
 
-  private func opening(_ videos: [Video], remembered: MultiviewMode? = nil, generatedSecondsAgo: Double = 30)
-    -> Opening
-  {
+  private func opening(
+    _ videos: [Video], remembered: MultiviewMode? = nil, generatedSecondsAgo: Double = 30
+  ) -> Opening {
     OpeningRules.opening(
       in: catalog(videos, generatedSecondsAgo: generatedSecondsAgo), now: now, remembered: remembered
     )
