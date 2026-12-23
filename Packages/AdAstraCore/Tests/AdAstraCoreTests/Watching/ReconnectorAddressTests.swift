@@ -2,8 +2,12 @@
 import XCTest
 
 final class ReconnectorAddressTests: XCTestCase {
-  private let plain = URL(string: "https://video.twimg.com/plain.m3u8")!
-  private let captioned = URL(string: "https://video.twimg.com/captioned.m3u8")!
+  private let plain = URL(string: ReconnectorAddressTests.address("plain"))!
+  private let captioned = URL(string: ReconnectorAddressTests.address("captioned"))!
+
+  private static func address(_ name: String) -> String {
+    "https://\(StreamHosts.broadcastHosts[1])/\(name).m3u8"
+  }
 
   private func video(captioned: Bool = true, plain hasPlain: Bool = true) -> Video {
     Video(
@@ -42,7 +46,7 @@ final class ReconnectorAddressTests: XCTestCase {
     var address = StreamAddress()
     address.failed(beforeStart: false, closedByRedirect: true)
     var newer = video()
-    newer.streamURL = URL(string: "https://video.twimg.com/newer.m3u8")
+    newer.streamURL = URL(string: ReconnectorAddressTests.address("newer"))
     XCTAssertEqual(address.url(for: newer), newer.streamURL)
   }
 
