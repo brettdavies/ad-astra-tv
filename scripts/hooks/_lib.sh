@@ -564,3 +564,101 @@ check_markdown() {
   rm -rf "$tree"
   return "$rc"
 }
+
+# ---------------------------------------------------------------------------
+# Swift and project files
+# ---------------------------------------------------------------------------
+
+# The Swift tools read the same tracked set in both hooks, with their caches off:
+# pre-commit checks a new temporary tree each time, so a cache keyed on the path
+# would only grow.
+check_swiftformat() {
+  [ "$#" -gt 0 ] || return "$HOOK_SKIPPED"
+  swiftformat --lint --cache ignore --config .swiftformat "$@" 2>&1
+}
+
+check_swiftlint() {
+  [ "$#" -gt 0 ] || return "$HOOK_SKIPPED"
+  swiftlint lint --strict --no-cache --quiet --force-exclude --config .swiftlint.yml "$@" 2>&1
+}
+
+check_swiftformat_all() {
+  local files
+  mapfile -t files < <(tracked '*.swift')
+  check_swiftformat "${files[@]}"
+}
+
+check_swiftlint_all() {
+  local files
+  mapfile -t files < <(tracked '*.swift')
+  check_swiftlint "${files[@]}"
+}
+
+# CHANGELOG.md is generated; see .markdownlint-cli2.yaml.
+check_markdown_tracked() {
+  local files
+  mapfile -t files < <(tracked '*.md' ':!:CHANGELOG.md')
+  check_markdown "${files[@]}"
+}
+
+check_plists() {
+  local f out rc=0
+  while IFS= read -r f; do
+    out=$(plutil -lint "$f" 2>&1) || {
+      printf '%s\n' "$out"
+      rc=1
+    }
+  done < <(tracked '*.plist' '*.pbxproj')
+  return "$rc"
+}
+
+# One file at a time: json.tool reads a second path as the file to write, and
+# plutil accepts a trailing comma that JSON does not.
+check_json() {
+  local f out rc=0
+  while IFS= read -r f; do
+    out=$(python3 -B -I -m json.tool "$f" 2>&1 >/dev/null) || {
+      printf '%s: %s\n' "$f" "$out"
+      rc=1
+    }
+  done < <(tracked '*.json')
+  return "$rc"
+}
+
+# ---------------------------------------------------------------------------
+# Xcode, package, and app tests
+# ---------------------------------------------------------------------------
+
+# Runs a command and shows its output only when it fails.
+run_captured() {
+  local out
+  out=$("$@" 2>&1) || {
+    printf '%s\n' "$out"
+    return 1
+  }
+}
+
+check_xcode_pin() {
+  local want got
+  [ -f .xcode-version ] || {
+    echo ".xcode-version is missing" >&2
+    return 1
+  }
+  want=$(tr -d '[:space:]' <.xcode-version)
+  got=$(xcodebuild -version 2>/dev/null | awk 'NR == 1 {print $2}')
+  [ "$got" = "$want" ] && return 0
+  printf 'Xcode %s is selected, but .xcode-version pins %s.\n' "${got:-unknown}" "$want"
+  printf 'Select Xcode %s (DEVELOPER_DIR=/Applications/Xcode_%s.app), or bump .xcode-version in a PR.\n' "$want" "$want"
+  return 1
+}
+
+check_package_tests() {
+  run_captured swift test --package-path Packages/AdAstraCore
+}
+
+# DESTINATION names the simulator; a builder sets the one it was given.
+check_app_tests() {
+  run_captured xcodebuild test -quiet -project AdAstraTV.xcodeproj -scheme AdAstraTV \
+    -destination "${DESTINATION:-platform=tvOS Simulator,name=Apple TV 4K (4th generation)}" \
+    -derivedDataPath .build/dd
+}

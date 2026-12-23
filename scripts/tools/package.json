@@ -1,0 +1,9 @@
+{
+  "name": "ad-astra-tv-tools",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Pinned npm tools for the checks",
+  "devDependencies": {
+    "markdownlint-cli2": "0.25.0"
+  }
+}
