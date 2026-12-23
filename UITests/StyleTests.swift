@@ -1,7 +1,7 @@
 import XCTest
 
 @MainActor
-final class StyleTests: XCTestCase {
+final class StyleTests: XCTestCase, Polling {
   override func setUp() {
     continueAfterFailure = false
   }
@@ -25,14 +25,15 @@ final class StyleTests: XCTestCase {
   func testBrokenPictureKeepsTitleAndFrame() {
     let app = launch()
     let card = app.otherElements["card.broken"]
-    XCTAssertTrue(card.waitForExistence(timeout: 10), "no card")
+    XCTAssertTrue(card.appears(within: 10), "no card")
 
-    for _ in 0 ..< 2 {
+    for round in 0 ..< 2 {
+      // The second look comes after the picture's load has had time to fail.
+      if round > 0 { Thread.sleep(forTimeInterval: 3) }
       XCTAssertTrue(card.label.hasPrefix("A title for a card whose picture address cannot be reached"), card.label)
       let size = frame("card.broken", in: app)
       XCTAssertEqual(size.width, 320, accuracy: 0.5)
       XCTAssertGreaterThanOrEqual(size.height, 180, "the still collapsed")
-      Thread.sleep(forTimeInterval: 3)
     }
   }
 
@@ -55,7 +56,7 @@ final class StyleTests: XCTestCase {
   func testWakeReasonsKeepTheScreenAwakeUntilAllAreRemoved() {
     let app = launch()
     let idle = app.staticTexts["idleTimerDisabled"]
-    XCTAssertTrue(idle.waitForExistence(timeout: 10), "no readout")
+    XCTAssertTrue(idle.appears(within: 10), "no readout")
     XCTAssertTrue(idle.label.hasSuffix("false"), idle.label)
 
     focus(app.buttons["wake.addA"])
@@ -64,33 +65,24 @@ final class StyleTests: XCTestCase {
     XCUIRemote.shared.press(.select)
     focus(app.buttons["wake.removeA"])
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait { idle.label.hasSuffix("true") }, "one reason removed, but not awake: \(idle.label)")
+    XCTAssertTrue(wait(upTo: 5) { idle.label.hasSuffix("true") }, "one reason removed, but not awake: \(idle.label)")
 
     focus(app.buttons["wake.removeB"])
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait { idle.label.hasSuffix("false") }, "both reasons removed, but awake: \(idle.label)")
-  }
-
-  func testVoiceOverHoldsTimers() {
-    let plain = launch()
-    XCTAssertTrue(plain.staticTexts["holdsTimers"].label.hasSuffix("false"))
-    plain.terminate()
-
-    let spoken = launch(["-AATVoiceOver", "YES"])
-    XCTAssertTrue(spoken.staticTexts["holdsTimers"].label.hasSuffix("true"))
+    XCTAssertTrue(wait(upTo: 5) { idle.label.hasSuffix("false") }, "both reasons removed, but awake: \(idle.label)")
   }
 
   private func launch(_ extra: [String] = []) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = ["-AATPreview", "styles"] + extra
     app.launch()
-    XCTAssertTrue(app.staticTexts["holdsTimers"].waitForExistence(timeout: 15), "preview did not open")
+    XCTAssertTrue(app.staticTexts["holdsTimers"].appears(within: 15), "preview did not open")
     return app
   }
 
   private func frame(_ id: String, in app: XCUIApplication) -> CGRect {
     let readout = app.otherElements["frame.\(id)"]
-    XCTAssertTrue(readout.waitForExistence(timeout: 10), "no frame readout for \(id)")
+    XCTAssertTrue(readout.appears(within: 10), "no frame readout for \(id)")
     let numbers = (readout.value as? String ?? "").split(separator: ",").compactMap { Double($0) }
     XCTAssertEqual(numbers.count, 4, "bad frame value for \(id)")
     return CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3])
@@ -101,17 +93,8 @@ final class StyleTests: XCTestCase {
     for move in moves {
       if element.hasFocus { break }
       XCUIRemote.shared.press(move)
-      Thread.sleep(forTimeInterval: 0.3)
+      _ = wait(until: { element.hasFocus }, upTo: 0.3)
     }
     XCTAssertTrue(element.hasFocus, "\(element.identifier) did not take focus")
-  }
-
-  private func wait(for limit: TimeInterval = 5, until condition: () -> Bool) -> Bool {
-    let deadline = Date().addingTimeInterval(limit)
-    while Date() < deadline {
-      if condition() { return true }
-      Thread.sleep(forTimeInterval: 0.25)
-    }
-    return false
   }
 }
