@@ -99,7 +99,7 @@ final class BackTests: XCTestCase {
     XCTAssertTrue(wait(until: { leaves() == 1 }, upTo: 3), "Back did not reach the handler")
   }
 
-  func testBackStillReachesTheHandlerAfterACoverShownOverTheBarGoesAway() {
+  func testBackAfterACoverShownOverTheBarGoesAwayFollowsTheBarTheSystemBringsBack() {
     launchAndSettle(coverAt: 9, coverWhen: "bar")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(bar.waitForExistence(timeout: 5), "transport bar missing after Select")
@@ -108,11 +108,15 @@ final class BackTests: XCTestCase {
     XCTAssertTrue(wait(until: { coverButton.hasFocus }, upTo: 3), "cover button has no focus")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(coverButton.waitForNonExistence(timeout: 5), "cover did not go away")
-    XCTAssertTrue(wait(until: { barFlag() == 0 }, upTo: 3), "the model still thinks the bar is up")
-    XCTAssertFalse(bar.exists)
+    XCTAssertTrue(bar.waitForExistence(timeout: 3), "the system did not bring the bar back")
+    XCTAssertTrue(wait(until: { barFlag() == 1 }, upTo: 3), "the model does not know the bar is showing")
     XCTAssertEqual(leaves(), 0)
-    pressBack(case: "cover gone", press: 1)
-    XCTAssertTrue(wait(until: { leaves() == 1 }, upTo: 3), "Back did not reach the handler after the cover went away")
+    pressBack(case: "cover gone, bar back", press: 1)
+    XCTAssertTrue(bar.waitForNonExistence(timeout: 3), "first Back left the bar up")
+    XCTAssertEqual(leaves(), 0, "first Back reached the handler")
+    XCTAssertTrue(wait(until: { barFlag() == 0 }, upTo: 3), "the model still thinks the bar is up")
+    pressBack(case: "cover gone, bar back", press: 2)
+    XCTAssertTrue(wait(until: { leaves() == 1 }, upTo: 3), "second Back did not reach the handler")
   }
 
   func testBackWithActionsShowingRemovesThemBeforeTheNextBackLeaves() {
