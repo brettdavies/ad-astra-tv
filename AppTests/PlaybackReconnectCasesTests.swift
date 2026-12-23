@@ -68,6 +68,18 @@ final class PlaybackReconnectCasesTests: XCTestCase {
     XCTAssertTrue(fixture.made.all.isEmpty)
   }
 
+  func testTheCatalogSayingEndedAfterATryHasOpenedStopsTheTriesAndLeaves() async throws {
+    let fixture = try await catalogLive()
+    fixture.player.fail("down")
+    let first = await fixture.candidate(1)
+    XCTAssertEqual(fixture.requests.leaves, 0)
+    await fixture.publish([liveEntry("ended")], started: true)
+    _ = await waitUntil { fixture.requests.leaves > 0 }
+    XCTAssertTrue(leftWithoutAlert(fixture))
+    XCTAssertTrue(first.isClosed)
+    XCTAssertEqual(fixture.made.all.count, 1)
+  }
+
   func testARemovedEventWhilePlayingChangesNothing() async throws {
     let fixture = try await catalogLive()
     await fixture.publish([], started: true)
