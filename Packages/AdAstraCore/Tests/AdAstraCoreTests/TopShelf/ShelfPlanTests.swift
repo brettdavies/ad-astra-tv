@@ -8,29 +8,45 @@ final class ShelfPlanTests: XCTestCase {
     XCTAssertEqual(Shelf.items(Shelf.catalog()), [])
   }
 
-  func testWithNothingLiveAndNoLaunchTheThreeNewestShow() {
-    let videos = (1 ... 5).map { Shelf.video("v\($0)", minutesAgo: Double(60 * 24 * $0)) }
+  func testWithNothingLiveAndNoLaunchTheFiveNewestShow() {
+    let videos = (1 ... 7).map { Shelf.video("v\($0)", minutesAgo: Double(60 * 24 * $0)) }
     let items = Shelf.items(Shelf.catalog(videos.reversed()))
-    XCTAssertEqual(items.map(\.identifier), ["video-v1", "video-v2", "video-v3"])
-    XCTAssertEqual(items.map(\.contextTitle), ["December 22", "December 21", "December 20"])
-    XCTAssertEqual(items.map(\.title), ["Title v1", "Title v2", "Title v3"])
+    XCTAssertEqual(items.map(\.identifier), ["video-v1", "video-v2", "video-v3", "video-v4", "video-v5"])
+    XCTAssertEqual(items.map(\.contextTitle), ["December 22", "December 21", "December 20", "December 19", "December 18"])
+    XCTAssertEqual(items[0].title, "Title v1")
     XCTAssertEqual(items[0].imageURL, Shelf.link("\(Shelf.root)/v1-wide.jpg"))
     XCTAssertEqual(items[0].playLink, Shelf.link("adastratv://play/v1"))
     XCTAssertEqual(items[0].moreInfoLink, Shelf.link("adastratv://video/v1"))
     XCTAssertNil(items[0].expiration, "a recording does not expire")
   }
 
-  func testALaunchComesFirstThenTheTwoNewest() {
-    let videos = (1 ... 4).map { Shelf.video("v\($0)", minutesAgo: Double(60 * $0)) }
-    let catalog = Shelf.catalog(videos, launches: [Shelf.launch("next", at: "2026-12-23T20:02:00Z")])
-    let items = Shelf.items(catalog)
-    XCTAssertEqual(items.map(\.identifier), ["launch-next", "video-v1", "video-v2"])
-    let launch = items[0]
+  func testALaunchItemHasMoreInfoOnlyAndExpiresAtItsPlannedTime() throws {
+    let catalog = Shelf.catalog(launches: [Shelf.launch("next", at: "2026-12-23T20:02:00Z")])
+    let launch = try XCTUnwrap(Shelf.items(catalog).first)
     XCTAssertEqual(launch.contextTitle, "Next Launch, December 23, 2:02 PM")
     XCTAssertEqual(launch.title, "Launch next")
     XCTAssertEqual(launch.moreInfoLink, Shelf.link("adastratv://countdown/next"))
     XCTAssertNil(launch.playLink, "a launch has More Info only")
     XCTAssertEqual(launch.expiration, Fixture.date("2026-12-23T20:02:00Z"))
+  }
+
+  func testTitlesAreCutToTheContractsLength() {
+    let long = String(repeating: "T", count: 5000)
+    let catalog = Shelf.catalog(
+      [Shelf.video("a", title: long), Shelf.video("b", live: true, title: long)],
+      launches: [LaunchEntry(id: "next", title: long, plannedLiftoffAt: Fixture.date("2026-12-24T20:00:00Z"), plannedPrecision: .minute)]
+    )
+    let items = Shelf.items(catalog)
+    XCTAssertEqual(items.count, 3)
+    XCTAssertEqual(items.map(\.title.count), [ShelfPlan.titleLimit, ShelfPlan.titleLimit, ShelfPlan.titleLimit])
+  }
+
+  func testALaunchMoreThanAYearAheadIsIgnored() {
+    let near = Shelf.launch("near", at: "2027-12-22T20:00:00Z")
+    let far = Shelf.launch("far", at: "2027-12-25T20:00:00Z")
+    let typo = Shelf.launch("typo", at: "9999-12-31T23:59:59Z")
+    XCTAssertEqual(Shelf.items(Shelf.catalog(launches: [typo, far, near])).map(\.identifier), ["launch-near"])
+    XCTAssertEqual(Shelf.items(Shelf.catalog(launches: [typo, far])), [])
   }
 
   func testNoWordOnTheShelfEverSaysTodayOrCountsDown() {

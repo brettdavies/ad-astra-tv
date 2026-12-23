@@ -76,6 +76,18 @@ final class AppModelShelfTests: XCTestCase {
     XCTAssertEqual(calls.count, 3)
   }
 
+  func testAChangeInTheRecentVideosTellsTheSystemAndSoDoesARemoval() async throws {
+    let calls = Calls()
+    let fixture = try await openApp(Feed.data([Feed.video("old")]), calls: calls)
+    let flown = Feed.video("flown", minutesAgo: 30, launchID: "f1")
+    await refresh(fixture, with: Feed.data([Feed.video("old"), flown], generatedAt: "2026-12-23T19:59:40Z"))
+    XCTAssertEqual(calls.count, 2, "a new recording left the shelf as it was")
+    await refresh(fixture, with: Feed.data([Feed.video("old"), flown], generatedAt: "2026-12-23T19:59:50Z"))
+    XCTAssertEqual(calls.count, 2)
+    await refresh(fixture, with: Feed.data([Feed.video("old")], generatedAt: "2026-12-23T19:59:58Z"))
+    XCTAssertEqual(calls.count, 3, "a removed recording stayed on the shelf")
+  }
+
   func testASavedCopyTellsNothingUntilAFreshOneArrives() async throws {
     let calls = Calls()
     let saved = Feed.data([Feed.video("old")], generatedAt: "2026-12-23T19:59:00Z")

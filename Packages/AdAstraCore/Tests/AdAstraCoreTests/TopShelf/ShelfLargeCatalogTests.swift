@@ -35,7 +35,7 @@ final class ShelfLargeCatalogTests: XCTestCase {
     let clock = ContinuousClock()
     var items: [ShelfItem] = []
     let took = await clock.measure { items = await loader.load() }
-    XCTAssertEqual(items.map(\.identifier), ["launch-l1", "video-v1", "video-v2"])
+    XCTAssertEqual(items.map(\.identifier), ["launch-l1", "video-v1", "video-v2", "video-v3", "video-v4"])
     XCTAssertLessThan(took, .seconds(ShelfLoader.limitSeconds), "reading and planning alone used up the limit")
   }
 }

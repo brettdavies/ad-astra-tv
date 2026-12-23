@@ -12,10 +12,10 @@ final class ShelfLiveTests: XCTestCase {
     )
   }
 
-  func testOneLiveShowsAloneWithItsLinksAndExpiry() {
+  func testOneLiveShowsFirstWithItsLinksAndExpiry() {
     let catalog = liveCatalog(1)
     let items = Shelf.items(catalog)
-    XCTAssertEqual(items.map(\.identifier), ["live-live1"])
+    XCTAssertEqual(items.map(\.identifier), ["live-live1", "launch-next", "video-old"])
     XCTAssertEqual(items[0].contextTitle, "Live Now")
     XCTAssertEqual(items[0].title, "Title live1")
     XCTAssertEqual(items[0].playLink, Shelf.link("adastratv://play/live1"))
@@ -24,9 +24,12 @@ final class ShelfLiveTests: XCTestCase {
     XCTAssertEqual(items[0].imageURL, Shelf.link("\(Shelf.root)/live1-wide.jpg"))
   }
 
-  func testEveryLiveBroadcastGetsAnItemNewestFirst() {
-    XCTAssertEqual(Shelf.items(liveCatalog(3)).map(\.identifier), ["live-live1", "live-live2", "live-live3"])
-    XCTAssertEqual(Shelf.items(liveCatalog(5)).count, 5)
+  func testEveryLiveBroadcastGetsAnItemNewestFirstUpToFive() {
+    XCTAssertEqual(
+      Shelf.items(liveCatalog(3)).map(\.identifier), ["live-live1", "live-live2", "live-live3", "launch-next", "video-old"]
+    )
+    XCTAssertEqual(Shelf.items(liveCatalog(5)).map(\.identifier).last, "live-live5")
+    XCTAssertEqual(Shelf.items(liveCatalog(6)).count, 5)
   }
 
   func testLiveEntriesGoWhenTheManifestIsOverTenMinutesOld() {

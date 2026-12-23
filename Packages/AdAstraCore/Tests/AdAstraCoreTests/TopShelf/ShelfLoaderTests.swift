@@ -90,7 +90,7 @@ final class ShelfLoaderTests: XCTestCase {
     time.set(now: ShelfFixture.now.addingTimeInterval(3600))
     fetcher.reply(.file(manifest(live: ["a"], recordings: ["old"]), serverDate: ShelfFixture.now))
     let items = try await loader().load()
-    XCTAssertEqual(items.map(\.identifier), ["live-a"])
+    XCTAssertEqual(items.map(\.identifier), ["live-a", "video-old"])
     XCTAssertEqual(
       items.first?.expiration, Fixture.date("2026-12-23T17:59:30Z").addingTimeInterval(600 + 3600),
       "expiry must be on the device's own clock"
