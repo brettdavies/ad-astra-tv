@@ -5,8 +5,8 @@
 # One ecosystem for now: github-actions for workflow actions, scanned weekly
 # on Monday mornings. Minor and patch updates group into one PR per week, and
 # semver-major updates open no PR: a major is a reviewed bump a maintainer
-# makes by hand. The app's Swift packages get a `swift` block, with a security
-# block of their own, once the Xcode project has a Package.resolved.
+# makes by hand. The app's Swift packages get a `swift` block once the Xcode
+# project has a Package.resolved.
 #
 # For non-Rust projects, swap `cargo` for `npm`, `pip`, `gomod`, etc. A Bun
 # project (bun.lock) uses `bun`, never `npm`, and takes no security block;
@@ -32,23 +32,6 @@
 # still desync from the provisioned browsers. Bumping Playwright means bumping
 # the dotfiles provisioning script first, then the repos.
 #
-# `target-branch: dev` is non-negotiable on every version-update block.
-# Without it, Dependabot defaults to `main` and the PR fails the dev →
-# release/* → main flow that guard-release-branch.yml enforces. Retargeting
-# after the fact orphans-and-closes the PR irreversibly (see
-# references/dependabot.md § "Why target-branch: dev is non-negotiable").
-#
-# Security updates are the exception: Dependabot raises them against the
-# default branch and ignores every option on a block that carries
-# `target-branch`, so without a block of their own each advisory becomes its
-# own ungrouped PR on main. The trailing block for the primary ecosystem has
-# no target-branch, `open-pull-requests-limit: 0` so it never opens version
-# updates there, and a group with `applies-to: security-updates` that batches
-# minor and patch fixes per run. A fix that needs a major stays its own PR.
-# Cooldown, the majors ignore, and lockfile pinning are deliberately absent
-# from it: cooldown is a version-update option, and the other two would
-# suppress a fix that resolves outside the current range.
-#
 # Both version-update blocks batch every minor and patch into one PR per
 # week and ignore semver-major. The github-actions group uses `patterns`
 # rather than `update-types` because a SHA pin's SemVer level comes from a
@@ -58,7 +41,6 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: "/"
-    target-branch: dev
     schedule:
       interval: weekly
       day: monday

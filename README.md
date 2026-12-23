@@ -1,13 +1,14 @@
-# appletv-app
+# Ad Astra TV
 
-An Apple TV app for tvOS. `appletv-app` is a working name until the app is branded.
+An Apple TV app for tvOS.
 
 ## Branches
 
-- `dev` is the integration branch. Work goes on a `feat/…` or `fix/…` branch cut from `dev` and comes back by pull
+- `main` is the only long-lived branch. Work goes on a `feat/…` or `fix/…` branch cut from `main` and comes back by pull
   request, squash-merged.
-- `main` receives releases only, through a `release/…` branch and a pull request. The `Protect main` ruleset requires
-  the guard checks in `.github/workflows/`, signed commits, and a linear history.
+- A release can be cut from `main` at any time.
+- The `Protect main` ruleset requires the `guard-docs / check-forbidden-docs` check, signed commits, and a linear
+  history.
 
 ## Local setup
 
