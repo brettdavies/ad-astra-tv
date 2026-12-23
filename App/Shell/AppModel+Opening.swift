@@ -46,6 +46,7 @@ extension AppModel {
       wasInBackground = true
       returning?.cancel()
       returning = nil
+      multiview?.scenePhaseChanged(scenePhase)
       forwardWhileUnmounted(scenePhase)
     case .active where wasInBackground:
       wasInBackground = false

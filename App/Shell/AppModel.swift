@@ -20,6 +20,7 @@ final class AppModel {
   @ObservationIgnored var isStarted = false
   @ObservationIgnored var watchers: [Task<Void, Never>] = []
   @ObservationIgnored var openedAt = ContinuousClock.now
+  var multiview: MultiviewModel?
   @ObservationIgnored private var ticket: Ticket?
   @ObservationIgnored private var stillWatch: StillWatch?
   @ObservationIgnored private let queue: AsyncStream<Queued>.Continuation
@@ -54,6 +55,7 @@ final class AppModel {
     watchers = []
     stillWatch?.cancel()
     retirePlayer()
+    closeMultiview()
     services.catalog.stop()
   }
 
@@ -77,31 +79,31 @@ final class AppModel {
 
   func show(_ next: Screen) {
     retirePlayer()
+    keepMultiview(for: next)
     setScreen(next)
   }
 
   func open(_ video: Video, options: WatchOptions, origin: Origin, showsStill: Bool) {
     retirePlayer()
-    let ticket = Ticket()
-    self.ticket = ticket
-    let model = PlayerModel(
-      video: video, player: services.makePlayer(), services: services, options: options,
-      session: PlaybackSession(), featureTypes: featureTypes,
-      request: { [queue] request in queue.yield(Queued(request: request, ticket: ticket)) }
+    closeMultiview()
+    let model = makePlayerModel(
+      video, player: services.makePlayer(), options: options, lender: nil, session: PlaybackSession()
     )
     setScreen(.player(model, origin: origin))
     if showsStill { showStill(over: model) }
   }
 
-  func showMultiview(_ start: MultiviewStart, showsStill: Bool) {
-    let live = services.catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: services.time.now) } ?? []
-    let video: Video? =
-      switch start {
-      case let .with(video): video
-      case let .live(id): live.first { $0.id == id } ?? live.first
-      }
-    guard let video else { return show(.gallery(focus: nil)) }
-    open(video, options: WatchOptions(), origin: .gallery, showsStill: showsStill)
+  func makePlayerModel(
+    _ video: Video, player: any PlayerControlling, options: WatchOptions,
+    lender: (any PlayerLender)?, session: PlaybackSession?
+  ) -> PlayerModel {
+    let ticket = Ticket()
+    self.ticket = ticket
+    return PlayerModel(
+      video: video, player: player, services: services, options: options, lender: lender,
+      session: session, featureTypes: featureTypes,
+      request: { [queue] request in queue.yield(Queued(request: request, ticket: ticket)) }
+    )
   }
 
   private func leavePlayer(_ alert: AppAlert?) {
@@ -109,16 +111,15 @@ final class AppModel {
     switch origin {
     case .gallery: show(.gallery(focus: .video(model.video.id)))
     case .allVideos: show(.allVideos)
-    case .multiview: show(.multiview(.live(soundOn: nil)))
+    case .multiview: return returnToMultiview()
     }
     self.alert = alert
   }
 
   private func origin() -> Origin {
     switch screen {
-    case let .player(_, origin): origin
+    case let .player(_, origin): origin == .multiview ? .gallery : origin
     case .allVideos: .allVideos
-    case .multiview: .multiview
     default: .gallery
     }
   }
@@ -130,7 +131,7 @@ final class AppModel {
     DebugLog.write("screen shown: \(next.name)")
   }
 
-  private func retirePlayer() {
+  func retirePlayer() {
     ticket = nil
     if case let .player(model, _) = screen { model.close() }
   }
