@@ -31,6 +31,14 @@ extension AppModel {
     setScreen(.player(model, origin: .multiview))
   }
 
+  func exitPressedOnSplit() {
+    if case .player(_, .multiview) = screen {
+      handle(.leavePlayer(alert: nil))
+    } else {
+      handle(.gallery(focus: nil))
+    }
+  }
+
   func returnToMultiview() {
     guard let multiview else { return show(.gallery(focus: nil)) }
     retirePlayer()

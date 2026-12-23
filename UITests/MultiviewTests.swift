@@ -58,7 +58,7 @@ final class MultiviewTests: XCTestCase {
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait { shellState.contains(">player") }, "Select did not open the tile full screen")
     XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(wait { shellState.contains(">player>multiview ") }, "Back did not return to the split")
+    XCTAssertTrue(wait { shellState.contains(">player>multiview ") }, "one Back did not return to the split")
     XCTAssertTrue(readout.waitForExistence(timeout: 10))
     XCTAssertEqual(sound, chosen, "the sound moved while full screen")
     XCTAssertTrue(

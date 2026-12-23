@@ -66,6 +66,18 @@ final class AppModelMultiviewTests: XCTestCase {
     XCTAssertEqual(most, 4)
   }
 
+  func testBackReachingTheSplitsHandlerWhileATileIsFullScreenReturnsToTheSplit() async throws {
+    let fixture = try await inTheSplit()
+    fixture.model.openTile("v2")
+    fixture.model.exitPressedOnSplit()
+    XCTAssertEqual(fixture.model.screen.name, "multiview", "Back from full screen left the split")
+    XCTAssertEqual(fixture.model.multiview?.soundID, "v2")
+    XCTAssertEqual(openPlayers(fixture), 3)
+    fixture.model.exitPressedOnSplit()
+    XCTAssertEqual(fixture.model.screen.name, "gallery", "Back from the split did not show the list")
+    XCTAssertEqual(openPlayers(fixture), 0)
+  }
+
   func testAPressOnATileCountsAsTheViewerActing() async throws {
     let fixture = try await inTheSplit()
     fixture.model.viewerActed = false
