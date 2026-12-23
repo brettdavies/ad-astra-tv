@@ -83,13 +83,14 @@ unpack_tool() {
 }
 
 install_npm_tools() {
-  local tmp=$1 here name
+  local tmp=$1 here name node_bin
   here=$(tools_scripts_dir)
+  node_bin=$(command -v node)
   mkdir -p "$tmp/npm"
   cp "$here/tools/package.json" "$here/tools/package-lock.json" "$tmp/npm/"
   (cd "$tmp/npm" && npm ci --ignore-scripts --no-audit --no-fund --loglevel=error) || return 1
   for name in "${NPM_TOOLS[@]}"; do
-    printf '#!/bin/sh\nexec "$(dirname "$0")/../npm/node_modules/.bin/%s" "$@"\n' "$name" >"$tmp/bin/$name"
+    printf '#!/bin/sh\nexec "%s" "$(dirname "$0")/../npm/node_modules/.bin/%s" "$@"\n' "$node_bin" "$name" >"$tmp/bin/$name"
     chmod +x "$tmp/bin/$name"
   done
 }
@@ -105,8 +106,8 @@ install_tools() {
     printf 'tools: the pinned downloads are for Apple silicon, and this machine is %s\n' "$(uname -m)" >&2
     return 1
   fi
-  if ! command -v npm >/dev/null 2>&1; then
-    printf 'tools: npm is needed for markdownlint-cli2; install it with: brew install node\n' >&2
+  if ! command -v npm >/dev/null 2>&1 || ! command -v node >/dev/null 2>&1; then
+    printf 'tools: node and npm are needed for markdownlint-cli2; install them with: brew install node\n' >&2
     return 1
   fi
   mkdir -p "$(dirname "$dir")"
@@ -152,9 +153,17 @@ run_tool() {
   "$dir/bin/$tool" "$@"
 }
 
+hooks_path_note() {
+  local value
+  value=$(git -C "$(tools_scripts_dir)" config core.hooksPath 2>/dev/null)
+  [[ "$value" == *scripts/hooks ]] && return 0
+  printf 'note: the git hooks are not on yet; run: git config core.hooksPath scripts/hooks\n'
+}
+
 tools_main() {
   case "${1:-}" in
-    install) install_tools ;;
+    install) install_tools && hooks_path_note ;;
+    -h | --help) printf 'usage: scripts/tools.sh install | run <tool> [arguments]\n' ;;
     run)
       shift
       run_tool "$@"
