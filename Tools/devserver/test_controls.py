@@ -335,6 +335,15 @@ class CodeReviewFixTests(unittest.TestCase):
             )
             self.assertIn("86400", caught.exception.message)
 
+    def test_a_dropped_stream_can_be_restored_after_its_video_is_removed(self):
+        state = fresh("one-live")
+        state = controls.apply_all(
+            state, {"drop": "sample-1", "remove": "sample-1"}, NOW
+        )
+        self.assertEqual(state.video("sample-1").fault, "drop")
+        controls.apply(state, "restore", "sample-1", NOW)
+        self.assertIsNone(state.video("sample-1").fault)
+
     def test_a_video_says_which_folder_holds_its_stream(self):
         state = fresh("one-live")
         self.assertEqual(state.video("sample-1").stream_folder(), "live")

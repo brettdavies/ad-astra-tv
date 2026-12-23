@@ -324,7 +324,7 @@ class ControlRequestTests(ServerCase):
     def test_next_step_is_the_same_read_only_request_unless_a_reason_has_an_inverse(
         self,
     ):
-        catalog = "curl -s http://127.0.0.1:%d/v1/catalog.json" % self.port
+        catalog = "curl -s --max-time 5 http://127.0.0.1:%d/v1/catalog.json" % self.port
         for action, value in (
             ("golive", "sample-1"),
             ("golive", "sample-99"),
@@ -342,7 +342,7 @@ class ControlRequestTests(ServerCase):
         self.assertEqual(json.loads(data)["next_step"]["command"], catalog)
 
     def test_a_down_server_and_a_dropped_stream_suggest_their_own_undo(self):
-        post = "curl -s -X POST http://127.0.0.1:%d/control -d '%s'"
+        post = "curl -s --max-time 5 -X POST http://127.0.0.1:%d/control -d '%s'"
         self.control(down=True)
         _, _, data = self.get("/v1/catalog.json")
         self.assertEqual(
@@ -421,6 +421,24 @@ class ControlRequestTests(ServerCase):
                 while chunk := conn.recv(4096):
                     reply += chunk
             self.assertRegex(reply, rb"\b4(00|14)\b", raw[:20])
+
+    def test_a_control_error_says_whether_the_data_files_are_frozen_down_or_hung(self):
+        _, body = self.control(golive="sample-99")
+        self.assertEqual(
+            (body["frozen"], body["down"], body["hang"]), (False, False, False)
+        )
+        self.control(freeze="on", down="on", hang="on")
+        _, body = self.control(golive="sample-99")
+        self.assertEqual(
+            (body["frozen"], body["down"], body["hang"]), (True, True, True)
+        )
+        self.assertIn("freeze is on", body["message"].lower())
+
+    def test_the_example_in_a_body_message_changes_nothing(self):
+        self.control(golive="sample-2")
+        status, _, _ = self.request("POST", "/control", body=server.BODY_EXAMPLE)
+        self.assertEqual(status, 200)
+        self.assertEqual(self.video("sample-2")["state"], "live")
 
     def test_other_methods_get_a_json_405_with_the_allowed_ones(self):
         for method in ("PUT", "DELETE", "PATCH"):

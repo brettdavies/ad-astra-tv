@@ -24,7 +24,7 @@ MEDIA = Path(__file__).parent / "media"
 HANG_SECONDS = 60
 MAX_BODY = 65_536
 DRAIN_LIMIT = 1_048_576
-BODY_EXAMPLE = '{"scenario":"one-live"}'
+BODY_EXAMPLE = '{"advance":0}'
 SERVED = "GET /v1/..., GET /media/..., POST /control"
 IMAGE = re.compile(r"^images/[A-Za-z0-9_-]+-(wide|small)\.jpg$")
 SEGMENT = re.compile(r"^(\d+)\.ts$")
@@ -40,14 +40,18 @@ class World:
         self.state, self.clock, self.lock = state, clock, threading.Lock()
 
 
+def control_flags(state: State) -> dict:
+    return {"frozen": state.frozen is not None, "down": state.down, "hang": state.hang}
+
+
 def inspect_step(host: str) -> dict:
-    command = "curl -s http://%s/v1/catalog.json" % host
+    command = "curl -s --max-time 5 http://%s/v1/catalog.json" % host
     return {"action": "inspect-state", "command": command, "docs": None}
 
 
 def control_step(host: str, request: dict) -> dict:
     body = json.dumps(request, separators=(",", ":"))
-    command = "curl -s -X POST http://%s/control -d '%s'" % (host, body)
+    command = "curl -s --max-time 5 -X POST http://%s/control -d '%s'" % (host, body)
     return {"action": "send-control", "command": command, "docs": None}
 
 
@@ -104,6 +108,13 @@ class Handler(BaseHTTPRequestHandler):
     ):
         body = {"ok": False, "reason": reason, "message": message, "status": status}
         body.update(extra or {})
+        if urlsplit(self.path).path == "/control":
+            flags = control_flags(self.world.state)
+            body.update(flags)
+            if flags["frozen"]:
+                body["message"] += (
+                    " Freeze is on, so the data files show an earlier state."
+                )
         body["next_step"] = step or inspect_step(self.host)
         self.reason = " " + reason
         self.send_json(status, body, headers)
@@ -303,7 +314,7 @@ class Handler(BaseHTTPRequestHandler):
                 "ok": True,
                 "applied": body,
                 "scenario": state.scenario,
-                "frozen": state.frozen is not None,
+                **control_flags(state),
             },
         )
 

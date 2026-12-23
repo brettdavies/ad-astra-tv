@@ -46,9 +46,9 @@ def switch(value, name: str) -> bool:
     raise ControlError("bad-value", "%s takes on or off." % name, value, 400)
 
 
-def find_video(state: State, value) -> Video:
+def find_video(state: State, value, unlisted: bool = False) -> Video:
     video = state.video(value) if isinstance(value, str) else None
-    if video is None or not video.listed:
+    if video is None or not (video.listed or unlisted):
         ids = [v.id for v in state.videos if v.listed]
         raise ControlError(
             "unknown-video",
@@ -61,7 +61,7 @@ def find_video(state: State, value) -> Video:
 
 
 def stream_video(state: State, value) -> Video:
-    video = find_video(state, value)
+    video = find_video(state, value, unlisted=True)
     if video.external:
         raise ControlError(
             "external-stream",
