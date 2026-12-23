@@ -1,7 +1,7 @@
 import XCTest
 
 @MainActor
-final class MomentsTests: XCTestCase {
+final class MomentsTests: XCTestCase, Polling {
   private let app = XCUIApplication()
   private var position: XCUIElement { app.otherElements["playerPosition"] }
   private var panel: XCUIElement { app.otherElements["AVInfoPanelDescriptionView"] }
@@ -19,9 +19,9 @@ final class MomentsTests: XCTestCase {
   private func play(_ video: String, scenario: String) async throws {
     try await DevServer.control(["scenario": scenario])
     app.launch()
-    XCTAssertTrue(app.descendants(matching: .any)["gallery"].waitForExistence(timeout: 15), "no list")
+    XCTAssertTrue(app.descendants(matching: .any)["gallery"].appears(within: 15), "no list")
     try app.open(XCTUnwrap(URL(string: "adastratv://play/\(video)")))
-    XCTAssertTrue(position.waitForExistence(timeout: 15), "the player did not open")
+    XCTAssertTrue(position.appears(within: 15), "the player did not open")
     waitForTheBarToHide()
   }
 
@@ -41,16 +41,16 @@ final class MomentsTests: XCTestCase {
     }
     for _ in 0 ..< 3 where !bar.exists {
       XCUIRemote.shared.press(.select)
-      _ = bar.waitForExistence(timeout: 3)
+      _ = bar.appears(within: 3)
     }
     XCTAssertTrue(bar.exists, "the transport bar did not come back")
   }
 
   private func openMomentsTab() {
     XCUIRemote.shared.press(.down)
-    XCTAssertTrue(panel.waitForExistence(timeout: 5), "the panel did not open")
+    XCTAssertTrue(panel.appears(within: 5), "the panel did not open")
     XCUIRemote.shared.press(.right)
-    XCTAssertTrue(anyCard.waitForExistence(timeout: 5), "the Moments tab did not open")
+    XCTAssertTrue(anyCard.appears(within: 5), "the Moments tab did not open")
     XCUIRemote.shared.press(.down)
   }
 
@@ -63,7 +63,7 @@ final class MomentsTests: XCTestCase {
     try await play("sample-1", scenario: "past-launch")
     openMomentsTab()
     let liftoff = card("liftoff")
-    XCTAssertTrue(liftoff.waitForExistence(timeout: 5), "the Moments tab has no Liftoff card")
+    XCTAssertTrue(liftoff.appears(within: 5), "the Moments tab has no Liftoff card")
     moveTo(liftoff)
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait(until: { seconds() > 2000 }, upTo: 10), "the video did not jump")
@@ -73,7 +73,7 @@ final class MomentsTests: XCTestCase {
   func testAMomentsFileGivesCardsAndAJumpToTenSecondsBeforeTheChosenOne() async throws {
     try await play("sample-4", scenario: "extras")
     openMomentsTab()
-    XCTAssertTrue(card("moment-0").waitForExistence(timeout: 5), "the Moments tab has no first card")
+    XCTAssertTrue(card("moment-0").appears(within: 5), "the Moments tab has no first card")
     let second = card("moment-1")
     moveTo(second)
     XCUIRemote.shared.press(.select)
@@ -84,12 +84,12 @@ final class MomentsTests: XCTestCase {
   func testTheLabelShowsWithTheControlsAndNotWithoutThem() async throws {
     try await DevServer.control(["scenario": "one-live"])
     app.launch()
-    XCTAssertTrue(position.waitForExistence(timeout: 15), "the player did not open")
+    XCTAssertTrue(position.appears(within: 15), "the player did not open")
     waitForTheBarToHide()
     let label = app.descendants(matching: .any)["headsUp"]
     XCTAssertFalse(label.exists, "the label showed with the controls hidden")
     showTheBar()
-    XCTAssertTrue(label.waitForExistence(timeout: 5), "the label did not show with the controls")
+    XCTAssertTrue(label.appears(within: 5), "the label did not show with the controls")
     XCTAssertTrue(label.label.hasPrefix("Payload Deploy in about"), label.label)
   }
 
@@ -97,11 +97,11 @@ final class MomentsTests: XCTestCase {
     try await DevServer.control(["scenario": "hold"])
     try await DevServer.control(["golive": "sample-2"])
     app.launch()
-    XCTAssertTrue(position.waitForExistence(timeout: 15), "the player did not open")
+    XCTAssertTrue(position.appears(within: 15), "the player did not open")
     waitForTheBarToHide()
     showTheBar()
     let label = app.descendants(matching: .any)["headsUp"]
-    XCTAssertTrue(label.waitForExistence(timeout: 10), "no label")
+    XCTAssertTrue(label.appears(within: 10), "no label")
     XCTAssertEqual(label.label, "Countdown on hold")
     try await DevServer.control(["slip": 300])
     let running = NSPredicate(format: "exists == true AND label BEGINSWITH 'Liftoff in'")
@@ -111,7 +111,7 @@ final class MomentsTests: XCTestCase {
   private func keepTheBarUp() {
     guard !bar.exists else { return }
     XCUIRemote.shared.press(.select)
-    _ = bar.waitForExistence(timeout: 3)
+    _ = bar.appears(within: 3)
   }
 
   func testThePanelOpensOnTheCardForWhereTheViewerIs() async throws {
@@ -124,7 +124,7 @@ final class MomentsTests: XCTestCase {
     XCTAssertTrue(wait(until: { !anyCard.exists }, upTo: 15), "the panel stayed open")
     for _ in 0 ..< 3 where !anyCard.exists {
       XCUIRemote.shared.press(.down)
-      _ = anyCard.waitForExistence(timeout: 3)
+      _ = anyCard.appears(within: 3)
     }
     XCTAssertTrue(anyCard.exists, "the panel did not reopen on the Moments tab")
     XCUIRemote.shared.press(.down)
@@ -133,14 +133,5 @@ final class MomentsTests: XCTestCase {
 
   private func seconds() -> Double {
     Double(position.value as? String ?? "") ?? 0
-  }
-
-  private func wait(until condition: () -> Bool, upTo limit: TimeInterval) -> Bool {
-    let deadline = Date().addingTimeInterval(limit)
-    while Date() < deadline {
-      if condition() { return true }
-      Thread.sleep(forTimeInterval: 0.25)
-    }
-    return false
   }
 }

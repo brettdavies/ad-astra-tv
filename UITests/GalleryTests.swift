@@ -1,7 +1,7 @@
 import XCTest
 
 @MainActor
-final class GalleryTests: XCTestCase {
+final class GalleryTests: XCTestCase, Polling {
   private let app = XCUIApplication()
   private var gallery: XCUIElement { app.descendants(matching: .any)["gallery"] }
   private var position: XCUIElement { app.otherElements["playerPosition"] }
@@ -20,8 +20,9 @@ final class GalleryTests: XCTestCase {
     try await DevServer.control(["scenario": scenario])
     app.launchArguments += extra
     app.launch()
-    XCTAssertTrue(gallery.waitForExistence(timeout: 15), "the Gallery did not appear")
-    XCTAssertTrue(app.buttons["sample-1"].waitForExistence(timeout: 10), "the first still did not appear")
+    XCTAssertTrue(gallery.appears(within: 15), "the Gallery did not appear")
+    XCTAssertTrue(app.buttons["sample-1"].appears(within: 10), "the first still did not appear")
+    XCTAssertTrue(wait(until: { self.app.buttons["sample-1"].hasFocus }, upTo: 5), "the first still did not get focus")
   }
 
   func testTheRowHoldsTwentyStillsNewestFirstAndEachReadsItsKind() async throws {
@@ -66,9 +67,9 @@ final class GalleryTests: XCTestCase {
     app.terminate()
     app.launchArguments = []
     app.launch()
-    XCTAssertTrue(gallery.waitForExistence(timeout: 15))
-    XCTAssertTrue(app.buttons["sample-6"].waitForExistence(timeout: 10))
-    XCTAssertFalse(app.buttons["sample-1"].exists, "the filter was not kept")
+    XCTAssertTrue(gallery.appears(within: 15))
+    XCTAssertTrue(app.buttons["sample-6"].appears(within: 10))
+    XCTAssertTrue(wait(until: { !self.app.buttons["sample-1"].exists }, upTo: 5), "the filter was not kept")
     XCTAssertEqual(filter("filterBroadcasts").value as? String, "off")
   }
 
@@ -82,10 +83,10 @@ final class GalleryTests: XCTestCase {
 
     try await DevServer.control(["golive": "sample-2"])
 
-    XCTAssertTrue(watchLive.waitForExistence(timeout: 30), "the notice did not show")
-    XCTAssertTrue(liveWords.exists, "the notice has no words")
+    XCTAssertTrue(watchLive.appears(within: 30), "the notice did not show")
+    XCTAssertTrue(liveWords.appears(within: 5), "the notice has no words")
     XCTAssertEqual(watchLive.label, "Watch Live, Sample Flight 2")
-    XCTAssertTrue(app.buttons["sample-2"].exists, "the live still was not added")
+    XCTAssertTrue(app.buttons["sample-2"].appears(within: 5), "the live still was not added")
     XCTAssertTrue(fourth.hasFocus, "focus moved when something went live")
     XCTAssertEqual(fourth.frame.minX, before.minX, accuracy: 1, "the row jumped")
     XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'sample-'")).count, 20)
@@ -125,7 +126,7 @@ final class GalleryTests: XCTestCase {
 
     XCUIRemote.shared.press(.playPause)
 
-    XCTAssertTrue(position.waitForExistence(timeout: 15), "the video did not play")
+    XCTAssertTrue(position.appears(within: 15), "the video did not play")
     XCTAssertFalse(gallery.exists)
   }
 
@@ -134,12 +135,9 @@ final class GalleryTests: XCTestCase {
     for _ in 0 ..< 3 { XCUIRemote.shared.press(.right) }
     XCTAssertTrue(wait(until: { self.app.buttons["sample-5"].hasFocus }, upTo: 5), "the fourth still did not get focus")
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(position.waitForExistence(timeout: 15), "the video did not play")
+    XCTAssertTrue(position.appears(within: 15), "the video did not play")
 
-    for _ in 0 ..< 3 where !gallery.exists {
-      XCUIRemote.shared.press(.menu)
-      _ = gallery.waitForExistence(timeout: 4)
-    }
+    pressBackUntilTheGallery()
 
     XCTAssertTrue(gallery.exists, "Back did not return to the Gallery")
     XCTAssertTrue(wait(until: { self.app.buttons["sample-5"].hasFocus }, upTo: 5), "focus did not return to the played still")
@@ -175,19 +173,35 @@ final class GalleryTests: XCTestCase {
     assertLayout(at: "the largest text")
   }
 
+  private func controlsText() -> String {
+    let readout = app.otherElements["controlsState"]
+    return readout.exists ? readout.value as? String ?? "" : ""
+  }
+
+  private func leaves() -> Int {
+    let field = controlsText().split(separator: " ").first { $0.hasPrefix("leaves=") }
+    return Int(field?.dropFirst("leaves=".count) ?? "") ?? -1
+  }
+
+  private func pressBackUntilTheGallery() {
+    for _ in 0 ..< 3 where !gallery.exists {
+      let before = (text: controlsText(), leaves: leaves())
+      XCUIRemote.shared.press(.menu)
+      _ = wait(until: { gallery.exists || controlsText() != before.text }, upTo: 4)
+      if leaves() > before.leaves { _ = gallery.appears(within: 5) }
+    }
+  }
+
   private func reachGalleryWithTheNoticeWords(extra: [String]) async throws {
     try await DevServer.control(["scenario": "long-titles"])
     app.launchArguments = ["-AATReset", "YES"] + extra
     app.launch()
-    XCTAssertTrue(position.waitForExistence(timeout: 20), "the live video did not open")
-    for _ in 0 ..< 3 where !gallery.exists {
-      XCUIRemote.shared.press(.menu)
-      _ = gallery.waitForExistence(timeout: 4)
-    }
+    XCTAssertTrue(position.appears(within: 20), "the live video did not open")
+    pressBackUntilTheGallery()
     XCTAssertTrue(gallery.exists, "Back did not reach the Gallery")
-    XCTAssertTrue(watchLive.waitForExistence(timeout: 10), "the live button is missing")
+    XCTAssertTrue(watchLive.appears(within: 10), "the live button is missing")
     try await DevServer.control(["golive": "sample-4"])
-    XCTAssertTrue(liveWords.waitForExistence(timeout: 30), "the notice has no words")
+    XCTAssertTrue(liveWords.appears(within: 30), "the notice has no words")
   }
 
   private func assertLayout(at setting: String) {
@@ -213,14 +227,5 @@ final class GalleryTests: XCTestCase {
     }
     XCTAssertLessThanOrEqual(frames[2].1.width, 790.5, "the notice is wider than its limit at \(setting)")
     XCTAssertGreaterThan(frames[3].1.height, 300, "the title is cut short at \(setting)")
-  }
-
-  private func wait(until condition: () -> Bool, upTo limit: TimeInterval) -> Bool {
-    let deadline = Date().addingTimeInterval(limit)
-    while Date() < deadline {
-      if condition() { return true }
-      Thread.sleep(forTimeInterval: 0.25)
-    }
-    return condition()
   }
 }
