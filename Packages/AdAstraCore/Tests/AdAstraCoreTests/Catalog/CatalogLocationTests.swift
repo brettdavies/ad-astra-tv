@@ -55,6 +55,8 @@ final class CatalogLocationTests: XCTestCase {
       "https://catalog.example/v1/",
       "https://catalog.example/v1/../../etc/hosts",
       "https://catalog.example/v1/launches/./a.json",
+      "https://catalog.example/v1/launches/x%2F..%2F..%2Fa.json",
+      "https://catalog.example/v1/%2e%2e/%2e%2e/a.json",
       "http://catalog.example/v1/catalog.json",
     ].map { URL(string: $0)! }
     for url in others {

@@ -52,10 +52,15 @@ enum ManifestBuilder {
     for (key, value) in top {
       root[key] = value
     }
-    return try! JSONSerialization.data(withJSONObject: root)
+    return try! JSONSerialization.data(withJSONObject: root, options: [.sortedKeys])
   }
 
   static func date(_ string: String) -> Date {
     try! Date(string, strategy: .iso8601)
+  }
+
+  static func listing(_ ids: [String] = ["a"], generatedAt: String = "2026-12-23T19:59:00Z", refresh: Int = 60, live: [String] = []) -> Data {
+    let videos = ids.map { id in live.contains(id) ? video(id, ["state": "live", "durationSeconds": nil]) : video(id) }
+    return manifest(videos: videos, top: ["generatedAt": generatedAt, "refreshSeconds": refresh])
   }
 }

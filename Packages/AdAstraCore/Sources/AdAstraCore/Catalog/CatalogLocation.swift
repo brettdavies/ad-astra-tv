@@ -49,8 +49,10 @@ public struct CatalogLocation: Sendable, Equatable {
     else { return url }
     let parts = url.pathComponents.filter { $0 != "/" }
     guard parts.starts(with: Self.samplePrefix), parts.count > Self.samplePrefix.count,
-      !parts.contains(where: { $0 == ".." || $0 == "." })
+      !parts.contains(where: { $0 == "." || $0 == ".." || $0.contains("/") })
     else { return url }
-    return parts.dropFirst(Self.samplePrefix.count).reduce(root) { $0.appending(path: $1) }
+    let file = parts.dropFirst(Self.samplePrefix.count).reduce(root) { $0.appending(path: $1) }.standardizedFileURL
+    guard file.path.hasPrefix(root.standardizedFileURL.path + "/") else { return url }
+    return file
   }
 }
