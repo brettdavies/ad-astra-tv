@@ -41,11 +41,19 @@ extension XCUIElement {
 
 @MainActor
 extension XCUIApplication {
+  private var holdsFocus: Bool {
+    descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).firstMatch.exists
+  }
+
   /// A press sent while focus moves between views is dropped, so a press that follows a screen change waits for this first.
   @discardableResult
   func waitForFocus(upTo limit: TimeInterval = 3) -> Bool {
-    Poll.until(upTo: limit) {
-      descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).firstMatch.exists
-    }
+    Poll.until(upTo: limit) { holdsFocus }
+  }
+
+  /// The info panel's own views never report focus, and the player's full-screen view keeps it until the panel has finished opening.
+  @discardableResult
+  func waitForFocusInPanel(upTo limit: TimeInterval = 3) -> Bool {
+    Poll.until(upTo: limit) { !holdsFocus }
   }
 }

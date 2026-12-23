@@ -50,7 +50,7 @@ final class MomentsTests: XCTestCase, Polling {
   private func openMomentsTab() {
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(panel.appears(within: 5), "the panel did not open")
-    app.waitForFocus()
+    app.waitForFocusInPanel()
     XCUIRemote.shared.press(.right)
     XCTAssertTrue(anyCard.appears(within: 5), "the Moments tab did not open")
     XCUIRemote.shared.press(.down)
@@ -125,10 +125,12 @@ final class MomentsTests: XCTestCase, Polling {
     XCTAssertTrue(wait(until: { seconds() > 80545 }, upTo: 30), "the video did not jump")
     XCTAssertTrue(wait(until: { !anyCard.exists }, upTo: 15), "the panel stayed open")
     for _ in 0 ..< 3 where !anyCard.exists {
+      app.waitForFocus()
       XCUIRemote.shared.press(.down)
       _ = anyCard.appears(within: 3)
     }
     XCTAssertTrue(anyCard.exists, "the panel did not reopen on the Moments tab")
+    app.waitForFocusInPanel()
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(wait(until: { deorbit.hasFocus }, upTo: 5), "focus did not start on the card for the current place")
   }

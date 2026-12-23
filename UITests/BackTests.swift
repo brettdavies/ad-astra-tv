@@ -78,6 +78,7 @@ final class BackTests: XCTestCase, Polling {
     try await launchAndSettle()
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(panel.appears(within: 5), "panel did not open")
+    app.waitForFocusInPanel()
     pressBack(case: "panel open", press: 1)
     XCTAssertTrue(panel.vanishes(within: 3), "first Back left the panel open")
     XCTAssertEqual(leaves(), 0, "first Back left the player")
@@ -153,7 +154,7 @@ final class BackTests: XCTestCase, Polling {
   private func pressBack(case name: String, press: Int) {
     let before = (leaves(), bar.exists, panel.exists, controlsText())
     XCTAssertEqual(before.0, 0, "an earlier Back reached the handler")
-    app.waitForFocus()
+    if !panel.exists { app.waitForFocus() }
     XCUIRemote.shared.press(.menu)
     _ = wait(until: { (leaves(), bar.exists, panel.exists, controlsText()) != before }, upTo: 3)
     let after = (leaves(), bar.exists, panel.exists, controlsText())

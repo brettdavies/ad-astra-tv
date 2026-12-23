@@ -34,7 +34,7 @@ final class VideosTabTests: XCTestCase {
   private func openTheVideosTab() {
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(app.otherElements["AVInfoPanelDescriptionView"].appears(within: 5), "the panel did not open")
-    app.waitForFocus()
+    app.waitForFocusInPanel()
     for _ in 0 ..< 3 where !tab.exists {
       XCUIRemote.shared.press(.right)
       _ = tab.appears(within: 2)
