@@ -1,0 +1,9 @@
+# Issue-template routing config.
+#
+# Disables the blank-issue option so all issues funnel through a real template
+# (or get redirected to an outside tracker via contact_links).
+blank_issues_enabled: false
+contact_links:
+  - name: Apple Developer Forums
+    url: https://developer.apple.com/forums/
+    about: For tvOS and Apple platform questions (SDK behavior, App Store Connect, account-level issues), please use Apple's developer forums.
