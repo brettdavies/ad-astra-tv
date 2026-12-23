@@ -9,8 +9,8 @@ final class LaunchDateTextTests: XCTestCase {
     var next = NextLaunch()
     let now = Fixture.date("2026-01-01T00:00:00Z")
     let catalog = { (at: String) in Catalog(generatedAt: now, refreshSeconds: 60, videos: [], launches: [entry(at)]) }
-    if let old { next.update(catalog: catalog(old), file: nil, now: now) }
-    next.update(catalog: catalog(planned), file: nil, now: now)
+    if let old { next.update(catalog: catalog(old), file: nil, now: now, calendar: NextFixture.calendar()) }
+    next.update(catalog: catalog(planned), file: nil, now: now, calendar: NextFixture.calendar())
     return next
   }
 

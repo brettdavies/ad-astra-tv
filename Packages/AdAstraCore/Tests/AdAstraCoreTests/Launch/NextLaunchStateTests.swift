@@ -23,7 +23,7 @@ final class NextLaunchStateTests: XCTestCase {
       generatedAt: now, refreshSeconds: 60, videos: [],
       launches: [LaunchEntry(id: "a", title: "A", plannedLiftoffAt: planned, plannedPrecision: .minute)]
     )
-    next.update(catalog: catalog, file: nil, now: now)
+    next.update(catalog: catalog, file: nil, now: now, calendar: NextFixture.calendar())
     XCTAssertEqual(next.state(now: now, calendar: chicago), .days(3, planned: planned))
   }
 
@@ -37,7 +37,7 @@ final class NextLaunchStateTests: XCTestCase {
       generatedAt: now, refreshSeconds: 60, videos: [],
       launches: [LaunchEntry(id: "a", title: "A", plannedLiftoffAt: planned, plannedPrecision: .minute)]
     )
-    next.update(catalog: catalog, file: nil, now: now)
+    next.update(catalog: catalog, file: nil, now: now, calendar: NextFixture.calendar())
     XCTAssertEqual(next.state(now: now, calendar: chicago), .ticking(remaining: 86400, planned: planned))
   }
 
@@ -56,7 +56,7 @@ final class NextLaunchStateTests: XCTestCase {
     for ahead in [20.0, 0] {
       var next = NextFixture.tracking([NextFixture.entry("a", ahead: 100)])
       let at = planned.addingTimeInterval(-ahead)
-      next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 100)], at: at), file: NextFixture.scheduled(ahead: ahead, at: at), now: at)
+      next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 100)], at: at), file: NextFixture.scheduled(ahead: ahead, at: at), now: at, calendar: NextFixture.calendar())
       XCTAssertEqual(next.state(now: at, calendar: NextFixture.calendar()), .comingUp(planned: planned), "\(ahead)")
     }
   }
@@ -64,7 +64,7 @@ final class NextLaunchStateTests: XCTestCase {
   func testAPlannedTimeThatPassedShowsNothingButTheName() {
     var next = NextFixture.tracking([NextFixture.entry("a", ahead: 100)], file: NextFixture.scheduled(ahead: 100))
     let later = NextFixture.now.addingTimeInterval(101)
-    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 100)], at: later), file: NextFixture.scheduled(ahead: 100), now: later)
+    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 100)], at: later), file: NextFixture.scheduled(ahead: 100), now: later, calendar: NextFixture.calendar())
     XCTAssertEqual(next.state(now: later, calendar: NextFixture.calendar()), .passed)
   }
 
@@ -118,9 +118,9 @@ final class NextLaunchStateTests: XCTestCase {
         id: "a", generatedAt: NextFixture.now, status: .holding, clockCheckedAt: NextFixture.now.addingTimeInterval(-checkedAge)
       )
     }
-    next.update(catalog: NextFixture.catalog(entries), file: hold(checkedAge: 29.9), now: NextFixture.now)
+    next.update(catalog: NextFixture.catalog(entries), file: hold(checkedAge: 29.9), now: NextFixture.now, calendar: NextFixture.calendar())
     XCTAssertEqual(next.state(now: NextFixture.now, calendar: NextFixture.calendar()), .hold)
-    next.update(catalog: NextFixture.catalog(entries), file: hold(checkedAge: 30), now: NextFixture.now)
+    next.update(catalog: NextFixture.catalog(entries), file: hold(checkedAge: 30), now: NextFixture.now, calendar: NextFixture.calendar())
     XCTAssertEqual(next.state(now: NextFixture.now, calendar: NextFixture.calendar()), .clockOld(planned: NextFixture.now.addingTimeInterval(600)))
   }
 
@@ -131,10 +131,10 @@ final class NextLaunchStateTests: XCTestCase {
     XCTAssertEqual(next.state(now: NextFixture.now, calendar: NextFixture.calendar()), .dateOnly(planned))
     var later = next
     let after = planned.addingTimeInterval(1)
-    later.update(catalog: NextFixture.catalog(entries, at: after), file: nil, now: after)
+    later.update(catalog: NextFixture.catalog(entries, at: after), file: nil, now: after, calendar: NextFixture.calendar())
     XCTAssertEqual(later.state(now: after, calendar: NextFixture.calendar()), .dateOnly(planned))
     let nextDay = planned.addingTimeInterval(12 * 3600)
-    later.update(catalog: NextFixture.catalog(entries, at: nextDay), file: nil, now: nextDay)
+    later.update(catalog: NextFixture.catalog(entries, at: nextDay), file: nil, now: nextDay, calendar: NextFixture.calendar())
     XCTAssertEqual(later.state(now: nextDay, calendar: NextFixture.calendar()), .passed)
   }
 

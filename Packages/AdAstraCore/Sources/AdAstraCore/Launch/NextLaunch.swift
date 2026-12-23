@@ -17,37 +17,35 @@ public struct NextLaunch: Sendable, Equatable {
     case passed
   }
 
-  private struct Dismissal: Sendable, Equatable {
-    let entryPlanned: Date?
-    let calledOffAt: Date?
+  private struct Plan: Sendable, Equatable {
+    let time: Date
+    let precision: PlannedPrecision?
   }
 
-  private struct CalledOff: Sendable, Equatable {
-    let entryPlanned: Date?
+  private struct Dismissal: Sendable, Equatable {
+    let times: Set<Date>
+    let calledOffAt: Date?
   }
 
   public private(set) var launchID: String?
   public private(set) var movedFrom: Date?
-  private var planned: Date?
-  private var precision: PlannedPrecision?
+  private var plan: Plan?
   private var file: LaunchFile?
-  private var seenEntryPlanned: Date?
-  private var calledOff: CalledOff?
+  private var seenManifestPlan: Plan?
+  private var calledOffTimes: Set<Date>?
   private var manifestGeneratedAt: Date?
   private var dismissed: [String: Dismissal] = [:]
 
   public init() {}
 
-  public mutating func update(catalog: Catalog, file launchFile: LaunchFile?, now: Date) {
+  public mutating func update(catalog: Catalog, file launchFile: LaunchFile?, now: Date, calendar: Calendar) {
     manifestGeneratedAt = catalog.generatedAt
     dismissed = dismissed.filter { id, _ in catalog.launches.contains { $0.id == id } }
     if let id = launchID { keepOrDismiss(id, catalog: catalog, file: launchFile, now: now) }
-    if launchID == nil { choose(from: catalog, now: now) }
+    if launchID == nil { choose(from: catalog, now: now, calendar: calendar) }
     guard let id = launchID, let entry = catalog.launches.first(where: { $0.id == id }) else { return }
     file = accepted(launchFile, for: id)
-    if file?.status == .scrubbed, calledOff == nil {
-      calledOff = CalledOff(entryPlanned: seenEntryPlanned ?? entry.plannedLiftoffAt)
-    }
+    noteCalledOff(entry)
     follow(entry)
   }
 
@@ -59,9 +57,9 @@ public struct NextLaunch: Sendable, Equatable {
     case .holding where file?.clockIsFresh(now: now) == true: return .hold
     default: break
     }
-    guard let planned else { return .none }
+    guard let planned = plan?.time else { return .none }
     let remaining = planned.timeIntervalSince(now)
-    if precision == .day {
+    if plan?.precision == .day {
       return remaining >= 0 || calendar.isDate(now, inSameDayAs: planned) ? .dateOnly(planned) : .passed
     }
     guard remaining >= 0 else { return .passed }
@@ -72,21 +70,21 @@ public struct NextLaunch: Sendable, Equatable {
   }
 
   public func startsAutomatically(now: Date) -> Bool {
-    guard launchID != nil, precision == .minute, let planned else { return false }
+    guard launchID != nil, plan?.precision == .minute, let planned = plan?.time else { return false }
     if let status = file?.status, status == .scrubbed || status == .liftedOff { return false }
     return now.timeIntervalSince(planned) <= Self.startsUntilAfter
   }
 
   public func buttonText(now: Date, calendar: Calendar) -> String? {
-    guard launchID != nil, let planned else { return nil }
+    guard launchID != nil, let planned = plan?.time else { return nil }
     let when =
-      precision == .day
+      plan?.precision == .day
         ? LaunchDateText.day(planned, calendar: calendar) : LaunchDateText.button(planned, now: now, calendar: calendar)
     return "Next Launch, \(when)"
   }
 
   public func plannedLine(now: Date, calendar: Calendar) -> String? {
-    guard launchID != nil, precision == .minute, let planned else { return nil }
+    guard launchID != nil, plan?.precision == .minute, let planned = plan?.time else { return nil }
     var line = "Planned for \(LaunchDateText.planned(planned, now: now, calendar: calendar))"
     if let movedFrom {
       let was =
@@ -104,20 +102,22 @@ public struct NextLaunch: Sendable, Equatable {
     let liftedOff = current?.status == .liftedOff
     let expired = current.map { $0.status == .scrubbed && !$0.showsCalledOff(now: now) } ?? false
     if liftedOff || expired {
+      let entryTimes = Set([entry?.plannedLiftoffAt].compactMap(\.self))
       dismissed[id] = Dismissal(
-        entryPlanned: expired ? (calledOff?.entryPlanned ?? entry?.plannedLiftoffAt) : entry?.plannedLiftoffAt,
-        calledOffAt: expired ? current?.generatedAt : nil
+        times: expired ? (calledOffTimes ?? entryTimes) : entryTimes,
+        calledOffAt: expired ? current.map { min($0.generatedAt, now) } : nil
       )
     }
     guard entry == nil || liftedOff || expired else { return }
-    (launchID, planned, precision, movedFrom, file) = (nil, nil, nil, nil, nil)
-    (seenEntryPlanned, calledOff) = (nil, nil)
+    (launchID, plan, movedFrom, file) = (nil, nil, nil, nil)
+    (seenManifestPlan, calledOffTimes) = (nil, nil)
   }
 
-  private mutating func choose(from catalog: Catalog, now: Date) {
+  private mutating func choose(from catalog: Catalog, now: Date, calendar: Calendar) {
     let next = catalog.launches.filter { entry in
-      guard let time = entry.plannedLiftoffAt, Self.isAhead(entry, time: time, now: now) else { return false }
-      return dismissed[entry.id]?.entryPlanned != time
+      guard let time = entry.plannedLiftoffAt else { return false }
+      let isAhead = time > now || (entry.plannedPrecision == .day && calendar.isDate(now, inSameDayAs: time))
+      return isAhead && dismissed[entry.id]?.times.contains(time) != true
     }.min { ($0.plannedLiftoffAt ?? .distantFuture) < ($1.plannedLiftoffAt ?? .distantFuture) }
     launchID = next?.id
   }
@@ -128,20 +128,31 @@ public struct NextLaunch: Sendable, Equatable {
     return incoming
   }
 
+  private mutating func noteCalledOff(_ entry: LaunchEntry) {
+    guard file?.status == .scrubbed else {
+      calledOffTimes = nil
+      return
+    }
+    guard calledOffTimes == nil else { return }
+    let known = [seenManifestPlan?.time ?? entry.plannedLiftoffAt, plan?.time]
+    calledOffTimes = Set(known.compactMap(\.self))
+  }
+
   private mutating func follow(_ entry: LaunchEntry) {
-    defer { seenEntryPlanned = entry.plannedLiftoffAt }
-    let next: (time: Date, precision: PlannedPrecision?)? = if let time = file?.plannedLiftoffAt {
-      (time, file?.plannedPrecision)
-    } else if let planned, entry.plannedLiftoffAt == seenEntryPlanned {
-      (planned, precision)
+    let manifest = entry.plannedLiftoffAt.map { Plan(time: $0, precision: entry.plannedPrecision) }
+    defer { seenManifestPlan = manifest }
+    let next: Plan? = if let time = file?.plannedLiftoffAt {
+      Plan(time: time, precision: file?.plannedPrecision)
+    } else if let plan, manifest == seenManifestPlan {
+      plan
     } else {
-      entry.plannedLiftoffAt.map { ($0, entry.plannedPrecision) }
+      manifest
     }
     guard let next else { return }
-    if let old = planned, precision == .minute, next.precision == .minute, !Self.sameMinute(old, next.time) {
-      movedFrom = old
+    if let old = plan, old.precision == .minute, next.precision == .minute, !Self.sameMinute(old.time, next.time) {
+      movedFrom = old.time
     }
-    (planned, precision) = (next.time, next.precision)
+    plan = next
   }
 
   private func isClockTrusted(now: Date, remaining: Double) -> Bool {
@@ -152,10 +163,6 @@ public struct NextLaunch: Sendable, Equatable {
     guard remaining <= LaunchFile.countdownWindow else { return true }
     guard let file else { return false }
     return file.isUpdated(within: LaunchFile.freshSeconds, now: now) && file.clockIsFresh(now: now)
-  }
-
-  private static func isAhead(_ entry: LaunchEntry, time: Date, now: Date) -> Bool {
-    time > now || (entry.plannedPrecision == .day && now.timeIntervalSince(time) < daysFrom)
   }
 
   private static func sameMinute(_ lhs: Date, _ rhs: Date) -> Bool {

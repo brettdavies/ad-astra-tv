@@ -36,7 +36,7 @@ enum NextFixture {
 
   static func tracking(_ entries: [LaunchEntry], file: LaunchFile? = nil, age: Double = 30) -> NextLaunch {
     var next = NextLaunch()
-    next.update(catalog: catalog(entries, age: age), file: file, now: now)
+    next.update(catalog: catalog(entries, age: age), file: file, now: now, calendar: NextFixture.calendar())
     return next
   }
 }

@@ -17,26 +17,26 @@ final class NextLaunchRescheduleTests: XCTestCase {
     var next = NextFixture.tracking([NextFixture.entry("a", ahead: 600)], file: NextFixture.scheduled(ahead: 600))
     let moved = [NextFixture.entry("a", ahead: 7200)]
     let planned = now.addingTimeInterval(7200)
-    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 600)]), file: calledOff(), now: now)
+    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 600)]), file: calledOff(), now: now, calendar: NextFixture.calendar())
     XCTAssertEqual(plan(next, now), .calledOff)
     let later = now.addingTimeInterval(10)
-    next.update(catalog: NextFixture.catalog(moved, at: later), file: calledOff(), now: later)
+    next.update(catalog: NextFixture.catalog(moved, at: later), file: calledOff(), now: later, calendar: NextFixture.calendar())
     XCTAssertEqual(plan(next, later), .calledOff)
     let expired = now.addingTimeInterval(31)
-    next.update(catalog: NextFixture.catalog(moved, at: expired), file: calledOff(), now: expired)
+    next.update(catalog: NextFixture.catalog(moved, at: expired), file: calledOff(), now: expired, calendar: NextFixture.calendar())
     XCTAssertEqual(next.launchID, "a")
     XCTAssertEqual(plan(next, expired), .ticking(remaining: 7169, planned: planned))
     let fresh = NextFixture.scheduled(ahead: 7169, at: expired)
-    next.update(catalog: NextFixture.catalog(moved, at: expired), file: fresh, now: expired)
+    next.update(catalog: NextFixture.catalog(moved, at: expired), file: fresh, now: expired, calendar: NextFixture.calendar())
     XCTAssertEqual(plan(next, expired), .ticking(remaining: 7169, planned: planned))
     XCTAssertTrue(next.startsAutomatically(now: expired))
   }
 
   func testANewDateAndTheEndOfTheCalledOffMessageArrivingTogetherKeepTheLaunch() {
     var next = NextFixture.tracking([NextFixture.entry("a", ahead: 600)])
-    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 600)]), file: calledOff(), now: now)
+    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 600)]), file: calledOff(), now: now, calendar: NextFixture.calendar())
     let expired = now.addingTimeInterval(31)
-    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 7200)], at: expired), file: calledOff(), now: expired)
+    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 7200)], at: expired), file: calledOff(), now: expired, calendar: NextFixture.calendar())
     XCTAssertEqual(next.launchID, "a")
     XCTAssertEqual(plan(next, expired), .ticking(remaining: 7169, planned: now.addingTimeInterval(7200)))
   }
@@ -45,11 +45,11 @@ final class NextLaunchRescheduleTests: XCTestCase {
     let entries = [NextFixture.entry("a", ahead: 600)]
     var next = NextFixture.tracking(entries, file: calledOff())
     let expired = now.addingTimeInterval(31)
-    next.update(catalog: NextFixture.catalog(entries, at: expired), file: calledOff(), now: expired)
+    next.update(catalog: NextFixture.catalog(entries, at: expired), file: calledOff(), now: expired, calendar: NextFixture.calendar())
     XCTAssertNil(next.launchID)
-    next.update(catalog: NextFixture.catalog(entries, at: expired), file: nil, now: expired)
+    next.update(catalog: NextFixture.catalog(entries, at: expired), file: nil, now: expired, calendar: NextFixture.calendar())
     XCTAssertNil(next.launchID)
-    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 900)], at: expired), file: nil, now: expired)
+    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 900)], at: expired), file: nil, now: expired, calendar: NextFixture.calendar())
     XCTAssertEqual(next.launchID, "a")
   }
 
@@ -58,45 +58,45 @@ final class NextLaunchRescheduleTests: XCTestCase {
     var next = NextFixture.tracking(entries, file: calledOff("a"))
     var date = now
     for (finished, following) in [("a", "b"), ("b", "c")] {
-      next.update(catalog: NextFixture.catalog(entries, at: date), file: calledOff(finished, at: date), now: date)
+      next.update(catalog: NextFixture.catalog(entries, at: date), file: calledOff(finished, at: date), now: date, calendar: NextFixture.calendar())
       XCTAssertEqual(next.launchID, finished)
       date = date.addingTimeInterval(31)
-      next.update(catalog: NextFixture.catalog(entries, at: date), file: calledOff(finished, at: date.addingTimeInterval(-31)), now: date)
+      next.update(catalog: NextFixture.catalog(entries, at: date), file: calledOff(finished, at: date.addingTimeInterval(-31)), now: date, calendar: NextFixture.calendar())
       XCTAssertEqual(next.launchID, following)
     }
-    next.update(catalog: NextFixture.catalog(entries, at: date), file: nil, now: date)
+    next.update(catalog: NextFixture.catalog(entries, at: date), file: nil, now: date, calendar: NextFixture.calendar())
     XCTAssertEqual(next.launchID, "c")
   }
 
   func testACalledOffLaunchStaysCalledOffWhenItsFileGoesAwayAndExpiresAsUsual() {
     var next = NextFixture.tracking([NextFixture.entry("a", ahead: 600)], file: calledOff())
-    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 600)]), file: nil, now: now)
+    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 600)]), file: nil, now: now, calendar: NextFixture.calendar())
     XCTAssertEqual(plan(next, now), .calledOff)
     XCTAssertFalse(next.startsAutomatically(now: now))
     let expired = now.addingTimeInterval(31)
-    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 600)], at: expired), file: nil, now: expired)
+    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 600)], at: expired), file: nil, now: expired, calendar: NextFixture.calendar())
     XCTAssertNil(next.launchID)
   }
 
   func testAHoldOrNoFileAfterASlipKeepsTheSlippedTimeAndWhatItMovedFrom() {
     let entries = [NextFixture.entry("a", ahead: 600)]
     var next = NextFixture.tracking(entries, file: NextFixture.scheduled(ahead: 600))
-    next.update(catalog: NextFixture.catalog(entries), file: NextFixture.scheduled(ahead: 1800), now: now)
+    next.update(catalog: NextFixture.catalog(entries), file: NextFixture.scheduled(ahead: 1800), now: now, calendar: NextFixture.calendar())
     let hold = LaunchFile(id: "a", generatedAt: now, status: .holding, clockCheckedAt: now)
-    next.update(catalog: NextFixture.catalog(entries), file: hold, now: now)
+    next.update(catalog: NextFixture.catalog(entries), file: hold, now: now, calendar: NextFixture.calendar())
     XCTAssertEqual(next.movedFrom, now.addingTimeInterval(600))
     XCTAssertEqual(plan(next, now), .hold)
-    next.update(catalog: NextFixture.catalog(entries), file: nil, now: now)
+    next.update(catalog: NextFixture.catalog(entries), file: nil, now: now, calendar: NextFixture.calendar())
     XCTAssertEqual(next.movedFrom, now.addingTimeInterval(600))
     XCTAssertEqual(plan(next, now), .ticking(remaining: 1800, planned: now.addingTimeInterval(1800)))
-    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 3000)]), file: nil, now: now)
+    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 3000)]), file: nil, now: now, calendar: NextFixture.calendar())
     XCTAssertEqual(plan(next, now), .ticking(remaining: 3000, planned: now.addingTimeInterval(3000)))
     XCTAssertEqual(next.movedFrom, now.addingTimeInterval(1800))
   }
 
   func testAPlaceholderTimeOnADateOnlyPlanIsNotShownAsAnEarlierTime() {
     var next = NextFixture.tracking([NextFixture.entry("a", ahead: 4 * 86400, precision: .day)])
-    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 3600)]), file: nil, now: now)
+    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 3600)]), file: nil, now: now, calendar: NextFixture.calendar())
     XCTAssertNil(next.movedFrom)
     XCTAssertEqual(next.plannedLine(now: now, calendar: calendar), "Planned for today at 1:00 PM")
   }
@@ -104,9 +104,9 @@ final class NextLaunchRescheduleTests: XCTestCase {
   func testAChangeWithinOneMinuteIsNotASlip() {
     let entries = [NextFixture.entry("a", ahead: 600)]
     var next = NextFixture.tracking(entries, file: NextFixture.scheduled(ahead: 600))
-    next.update(catalog: NextFixture.catalog(entries), file: NextFixture.scheduled(ahead: 630), now: now)
+    next.update(catalog: NextFixture.catalog(entries), file: NextFixture.scheduled(ahead: 630), now: now, calendar: NextFixture.calendar())
     XCTAssertNil(next.movedFrom)
-    next.update(catalog: NextFixture.catalog(entries), file: NextFixture.scheduled(ahead: 660), now: now)
+    next.update(catalog: NextFixture.catalog(entries), file: NextFixture.scheduled(ahead: 660), now: now, calendar: NextFixture.calendar())
     XCTAssertEqual(next.movedFrom, now.addingTimeInterval(630))
   }
 
