@@ -25,6 +25,10 @@ final class HeadsUpAnnouncementTests: XCTestCase {
     XCTAssertEqual(run([.holding, .scrubbed]), [nil, "Sample Flight: launch called off."])
   }
 
+  func testACalledOffLaunchScheduledAgainAnnouncesNothing() {
+    XCTAssertEqual(run([.scrubbed, .scheduled]), [nil, nil])
+  }
+
   func testLiftingOffAnnouncesNothing() {
     XCTAssertEqual(run([.scheduled, .liftedOff]), [nil, nil])
     XCTAssertEqual(run([.holding, .liftedOff]), [nil, nil])

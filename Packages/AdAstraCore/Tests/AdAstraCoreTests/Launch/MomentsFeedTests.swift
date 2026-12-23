@@ -21,9 +21,10 @@ final class MomentsFeedTests: XCTestCase {
   func testNothingIsAskedForUntilTheCatalogHasTheAddress() async throws {
     let harness = try LaunchStoreHarness(test: self)
     harness.serve(harness.launch())
-    let feed = MomentsFeed(video: video(), store: harness.store, allowsMomentsFile: true)
+    let feed = MomentsFeed(video: video(), store: harness.store)
     feed.ask(in: nil)
     feed.ask(in: catalog(url: nil))
+    await settle()
     XCTAssertTrue(harness.fetcher.requests.isEmpty)
     feed.ask(in: catalog(url: harness.launchURL))
     let ok = await harness.file()
@@ -35,8 +36,8 @@ final class MomentsFeedTests: XCTestCase {
   func testAskingAgainDoesNotAskTwiceAndReleasingGivesItBackOnce() async throws {
     let harness = try LaunchStoreHarness(test: self)
     harness.serve(harness.launch())
-    let feed = MomentsFeed(video: video(), store: harness.store, allowsMomentsFile: true)
-    let other = MomentsFeed(video: video(), store: harness.store, allowsMomentsFile: true)
+    let feed = MomentsFeed(video: video(), store: harness.store)
+    let other = MomentsFeed(video: video(), store: harness.store)
     for _ in 0 ..< 3 { feed.ask(in: catalog(url: harness.launchURL)) }
     other.ask(in: catalog(url: harness.launchURL))
     let ok = await harness.file()
@@ -54,23 +55,24 @@ final class MomentsFeedTests: XCTestCase {
     harness.store.request(launch: "launch-a", at: harness.launchURL)
     let ok = await harness.file()
     XCTAssertTrue(ok)
-    let feed = MomentsFeed(video: video(), store: harness.store, allowsMomentsFile: true)
+    let feed = MomentsFeed(video: video(), store: harness.store)
     feed.release()
     XCTAssertNotNil(harness.store.launchFile("launch-a"))
   }
 
-  func testNothingIsAskedForAfterReleasing() throws {
+  func testNothingIsAskedForAfterReleasing() async throws {
     let harness = try LaunchStoreHarness(test: self)
-    let feed = MomentsFeed(video: video(), store: harness.store, allowsMomentsFile: true)
+    let feed = MomentsFeed(video: video(), store: harness.store)
     feed.release()
     feed.ask(in: catalog(url: harness.launchURL))
+    await settle()
     XCTAssertTrue(harness.fetcher.requests.isEmpty)
   }
 
   func testAMomentsFileIsAskedForInsteadWhenTheVideoHasOne() async throws {
     let harness = try LaunchStoreHarness(test: self)
     harness.serve(harness.momentsData)
-    let feed = MomentsFeed(video: video(launch: nil, moments: harness.momentsURL), store: harness.store, allowsMomentsFile: true)
+    let feed = MomentsFeed(video: video(launch: nil, moments: harness.momentsURL), store: harness.store)
     feed.ask(in: nil)
     let ok = await waitUntil { feed.momentsFile != nil }
     XCTAssertTrue(ok)
@@ -78,14 +80,5 @@ final class MomentsFeedTests: XCTestCase {
     XCTAssertNil(feed.launchFile)
     feed.release()
     XCTAssertNil(harness.store.momentsFile("talk-1"))
-  }
-
-  func testAFeatureThatWantsOnlyTheLaunchFileNeverAsksForTheMomentsFile() throws {
-    let harness = try LaunchStoreHarness(test: self)
-    harness.serve(harness.momentsData)
-    let feed = MomentsFeed(video: video(launch: nil, moments: harness.momentsURL), store: harness.store, allowsMomentsFile: false)
-    feed.ask(in: nil)
-    XCTAssertTrue(harness.fetcher.requests.isEmpty)
-    feed.release()
   }
 }

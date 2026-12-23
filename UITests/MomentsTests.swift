@@ -5,6 +5,7 @@ final class MomentsTests: XCTestCase {
   private let app = XCUIApplication()
   private var position: XCUIElement { app.otherElements["playerPosition"] }
   private var panel: XCUIElement { app.otherElements["AVInfoPanelDescriptionView"] }
+  private var bar: XCUIElement { app.otherElements["Media Controls"] }
   private func card(_ id: String) -> XCUIElement { app.buttons["moment-\(id)"] }
 
   override func setUp() async throws {
@@ -18,11 +19,14 @@ final class MomentsTests: XCTestCase {
     XCTAssertTrue(app.descendants(matching: .any)["gallery"].waitForExistence(timeout: 15), "no list")
     try app.open(XCTUnwrap(URL(string: "adastratv://play/\(video)")))
     XCTAssertTrue(position.waitForExistence(timeout: 15), "the player did not open")
-    XCTAssertTrue(wait(until: { seconds() >= 2 }, upTo: 20), "the position did not advance")
+    waitForTheBarToHide()
+  }
+
+  private func waitForTheBarToHide() {
+    XCTAssertTrue(wait(until: { seconds() >= 3 && !bar.exists }, upTo: 20), "the transport bar did not hide")
   }
 
   private func openMomentsTab() {
-    XCUIRemote.shared.press(.down)
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(panel.waitForExistence(timeout: 5), "the panel did not open")
     XCUIRemote.shared.press(.right)
@@ -60,7 +64,7 @@ final class MomentsTests: XCTestCase {
     try await DevServer.control(["scenario": "one-live"])
     app.launch()
     XCTAssertTrue(position.waitForExistence(timeout: 15), "the player did not open")
-    XCTAssertTrue(wait(until: { seconds() >= 2 }, upTo: 20), "the position did not advance")
+    waitForTheBarToHide()
     let label = app.descendants(matching: .any)["headsUp"]
     XCTAssertFalse(label.exists, "the label showed with the controls hidden")
     XCUIRemote.shared.press(.select)
@@ -73,6 +77,7 @@ final class MomentsTests: XCTestCase {
     try await DevServer.control(["golive": "sample-2"])
     app.launch()
     XCTAssertTrue(position.waitForExistence(timeout: 15), "the player did not open")
+    waitForTheBarToHide()
     XCUIRemote.shared.press(.select)
     let label = app.descendants(matching: .any)["headsUp"]
     XCTAssertTrue(label.waitForExistence(timeout: 10), "no label")

@@ -7,7 +7,7 @@ enum MomentsLayout {
 
   static func card(for size: DynamicTypeSize) -> CGSize {
     switch size {
-    case ..<DynamicTypeSize.accessibility1: CGSize(width: 320, height: 168)
+    case ..<DynamicTypeSize.xLarge: CGSize(width: 320, height: 168)
     case ..<DynamicTypeSize.accessibility4: CGSize(width: 410, height: 240)
     default: CGSize(width: 410, height: 290)
     }

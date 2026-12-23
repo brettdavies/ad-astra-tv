@@ -33,12 +33,11 @@ final class MomentsJumpTests: XCTestCase {
   func testStartOnLiveGoesToTheLowerEndOfTheSeekableRange() async throws {
     let rig = try MomentsRig.make(video: .flown(live: true), test: self)
     rig.fixture.player.seekableRange = 120 ... 1620
-    rig.fixture.player.position = 1620
     rig.fixture.player.dateOrigin = rig.start.addingTimeInterval(-1620)
     rig.serveCatalog()
     rig.serveLaunch(MomentsData.launch(now: rig.now, liftoff: rig.start.addingTimeInterval(-600)))
     await rig.startCatalog()
-    rig.fixture.startAndAttach()
+    rig.startAndAttach(at: 1620)
     await rig.tick()
     await rig.waitForFile()
     await rig.tick()

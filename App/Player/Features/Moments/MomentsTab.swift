@@ -18,7 +18,7 @@ final class MomentsTab: PlayerFeature {
 
   init(context: any PlayerContext) {
     self.context = context
-    feed = MomentsFeed(video: context.video, store: context.services.launches, allowsMomentsFile: true)
+    feed = MomentsFeed(video: context.video, store: context.services.launches)
     jump = MomentsJump(context: context)
     refresh()
   }

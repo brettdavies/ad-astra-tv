@@ -5,22 +5,33 @@ import XCTest
 
 @MainActor
 final class MomentsPlaceTests: XCTestCase {
-  func testASaveFallingInsideAJumpMustNotMoveTheSavedPlace() async throws {
-    let rig = try MomentsRig.make(test: self)
+  private func startHeldJump(_ rig: MomentsRig) async throws -> GatedPlayer {
     let tab = try await rig.openTab()
-    await rig.tick(7)
-    XCTAssertNil(rig.places.place(for: "sample-1"))
+    await rig.tick(9)
+    XCTAssertEqual(rig.places.place(for: "sample-1"), 100, "the first save did not fall due")
     let gated = rig.install(GatedPlayer())
-    gated.inner.position = 100
-    gated.inner.play()
-
     tab.select("liftoff")
     let held = await waitUntil { gated.isHolding }
     XCTAssertTrue(held)
-    await rig.tick()
+    return gated
+  }
+
+  func testAPeriodicSaveFallingInsideAJumpMustNotMoveTheSavedPlace() async throws {
+    let rig = try MomentsRig.make(test: self)
+    let gated = try await startHeldJump(rig)
+    await rig.tick(10)
     gated.release()
     await settle()
-    XCTAssertNil(rig.places.place(for: "sample-1"), "the position was saved while the jump was still landing")
+    XCTAssertEqual(rig.places.place(for: "sample-1"), 100, "a periodic save stored the jump target")
+  }
+
+  func testLeavingInsideAJumpMustNotSaveTheTarget() async throws {
+    let rig = try MomentsRig.make(test: self)
+    let gated = try await startHeldJump(rig)
+    rig.fixture.model.close()
+    gated.release()
+    await settle()
+    XCTAssertEqual(rig.places.place(for: "sample-1"), 100, "leaving stored the jump target")
   }
 
   func testEachFeatureGivesBackItsOwnRequestExactlyOnceAtClose() async throws {

@@ -22,7 +22,7 @@ final class HeadsUpOverlay: PlayerFeature {
     self.context = context
     let video = context.video
     feed = video.isLive && video.launchID != nil
-      ? MomentsFeed(video: video, store: context.services.launches, allowsMomentsFile: false) : nil
+      ? MomentsFeed(video: video, store: context.services.launches) : nil
     update()
   }
 

@@ -14,14 +14,13 @@ final class MomentsLiveTests: XCTestCase {
     let player = rig.fixture.player
     let edge = rig.start
     player.seekableRange = 120 ... 1620
-    player.position = 1620 - behind
     if dated { player.dateOrigin = edge.addingTimeInterval(-1620) }
     rig.serveCatalog()
     rig.serveLaunch(MomentsData.launch(
       now: rig.now, liftoff: rig.start.addingTimeInterval(-600), events: [landing, shipCatch, deploy]
     ))
     await rig.startCatalog()
-    rig.fixture.startAndAttach()
+    rig.startAndAttach(at: 1620 - behind)
     await rig.tick()
     await rig.waitForFile()
     await rig.tick()
@@ -33,9 +32,9 @@ final class MomentsLiveTests: XCTestCase {
     XCTAssertEqual(rig.cards, ["start", "liftoff", "event-land-catch-389"])
   }
 
-  func testAViewerBehindLiveSeesNothingPastTheirPicture() async throws {
+  func testAViewerBehindLiveStillSeesEverythingUpToTheLiveEdge() async throws {
     let rig = try await openLive(behind: 300)
-    XCTAssertEqual(rig.cards, ["start", "liftoff"])
+    XCTAssertEqual(rig.cards, ["start", "liftoff", "event-land-catch-389"])
   }
 
   func testALiveVideoWithNoDateYetShowsNoTabAndGainsOneWhenTheDateArrives() async throws {

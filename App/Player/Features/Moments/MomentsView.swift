@@ -43,7 +43,7 @@ private struct MomentCard: View {
 
   var body: some View {
     Button(action: action) {
-      VStack(alignment: .leading, spacing: 6) {
+      VStack(alignment: .leading, spacing: 0) {
         Text(moment.title)
           .typeStyle(.callout)
           .lineLimit(2)

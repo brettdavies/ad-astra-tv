@@ -108,7 +108,11 @@ struct MomentsRig {
   }
 
   func tick(_ seconds: Int = 1) async {
-    await fixture.tick(seconds)
+    await settle()
+    for _ in 0 ..< seconds {
+      await fixture.time.advance(by: 1)
+      await settle()
+    }
   }
 
   func waitForFile() async {
@@ -116,9 +120,14 @@ struct MomentsRig {
     XCTAssertTrue(loaded, "the launch file did not load")
   }
 
-  func playPastLaunch(at position: Double = 100) {
+  func playPastLaunch() {
     fixture.player.dateOrigin = liftoff.addingTimeInterval(-MomentsData.liftoffOffset)
     fixture.player.duration = 86400
+  }
+
+  /// `load` resets the position, so it is set after the model starts.
+  func startAndAttach(at position: Double) {
+    fixture.startAndAttach()
     fixture.player.position = position
   }
 
@@ -126,6 +135,7 @@ struct MomentsRig {
     player.inner.dateOrigin = liftoff.addingTimeInterval(-MomentsData.liftoffOffset)
     player.inner.duration = 86400
     player.inner.position = 100
+    player.inner.play()
     fixture.model.swapPlayer(to: player)
     return player
   }
@@ -142,7 +152,7 @@ struct MomentsRig {
     serveCatalog()
     serveLaunch(MomentsData.launch(now: now, liftoff: liftoff, events: events))
     await startCatalog()
-    fixture.startAndAttach()
+    startAndAttach(at: 100)
     await tick()
     await waitForFile()
     await tick()
