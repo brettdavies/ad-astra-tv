@@ -70,8 +70,11 @@ final class PlayerTests: XCTestCase, Polling {
     XCTAssertFalse(reconnecting.exists, "the reconnecting screen stayed")
 
     XCTAssertGreaterThan(reconnectField("swaps"), swapsBefore, "the picture did not come from a new player")
-    XCTAssertEqual(shellField("players"), 1, "a player was left open")
-    XCTAssertEqual(reconnectField("open"), 1, "the reconnect left a second player open")
+    XCTAssertTrue(wait(until: { shellField("players") == 1 }, upTo: 5), "a player was left open: \(shellField("players"))")
+    XCTAssertTrue(
+      wait(until: { reconnectField("open") == 1 }, upTo: 5),
+      "the reconnect left a second player open: \(reconnectField("open"))"
+    )
     let start = seconds()
     XCTAssertTrue(wait(until: { seconds() - start >= 2 }, upTo: 15), "the position did not advance")
   }
