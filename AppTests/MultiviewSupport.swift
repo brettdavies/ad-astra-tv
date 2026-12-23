@@ -93,6 +93,10 @@ final class MultiviewRig {
 
   func candidate(_ number: Int) async -> FakePlayer {
     _ = await waitUntil { self.made.all.count >= number && self.made.all[number - 1].loaded != nil }
+    guard made.all.count >= number else {
+      XCTFail("player \(number) was never made; \(made.all.count) exist")
+      return FakePlayer()
+    }
     return made.all[number - 1]
   }
 

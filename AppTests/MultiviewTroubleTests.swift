@@ -152,7 +152,7 @@ final class MultiviewTroubleTests: XCTestCase {
     let rig = try captioned(place: 120)
     XCTAssertEqual(rig.fake("rec").loaded?.url, rig.tile("rec").video.captionedStreamURL)
     rig.fake("rec").fail("captions")
-    let second = await rig.candidate(4)
+    let second = await rig.candidate(3)
     XCTAssertEqual(second.loaded?.url, rig.tile("rec").video.streamURL)
     second.send(.ready)
     await settle()
@@ -164,12 +164,12 @@ final class MultiviewTroubleTests: XCTestCase {
   func testACaptionedRecordingWhosePlainAddressAlsoFailsCannotPlay() async throws {
     let rig = try captioned()
     rig.fake("rec").fail("captions")
-    let second = await rig.candidate(4)
+    let second = await rig.candidate(3)
     second.fail("plain too")
     await settle()
     XCTAssertEqual(rig.tile("rec").phase, .cannotPlay, "a recording that cannot start kept trying")
     XCTAssertTrue(second.isClosed)
-    XCTAssertEqual(rig.made.all.count, 4)
+    XCTAssertEqual(rig.made.all.count, 3)
   }
 
   func testAnEndWhileLentEndsTheTileOnReturnAndMovesTheSound() async throws {
