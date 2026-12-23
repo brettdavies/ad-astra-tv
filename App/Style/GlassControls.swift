@@ -11,9 +11,9 @@ enum GlassMetrics {
   }
 }
 
-struct GlassSurface<S: InsettableShape>: ViewModifier {
+private struct GlassSurface<S: InsettableShape>: ViewModifier {
   let shape: S
-  var isFocused = false
+  let isFocused: Bool
   private let assistive = AssistiveState.shared
 
   func body(content: Content) -> some View {
@@ -38,8 +38,8 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
 }
 
 extension View {
-  func glassSurface<S: InsettableShape>(in shape: S) -> some View {
-    modifier(GlassSurface(shape: shape))
+  func glassSurface<S: InsettableShape>(in shape: S, isFocused: Bool = false) -> some View {
+    modifier(GlassSurface(shape: shape, isFocused: isFocused))
   }
 }
 
@@ -67,7 +67,7 @@ private struct CapsuleGlassBody: View {
       .foregroundStyle(isFocused ? Palette.nearBlack : Palette.coolWhite)
       .padding(.horizontal, GlassMetrics.buttonInset)
       .frame(minHeight: height)
-      .modifier(GlassSurface(shape: Capsule(), isFocused: isFocused))
+      .glassSurface(in: Capsule(), isFocused: isFocused)
       .scaleEffect(isFocused && !assistive.reduceMotion ? 1.07 : 1)
       .animation(.easeOut(duration: assistive.reduceMotion ? 0.12 : 0.22), value: isFocused)
   }

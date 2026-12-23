@@ -45,8 +45,11 @@ final class StyleTests: XCTestCase {
     let largest = ["display", "caption", "button.addA"].map { frame($0, in: largestApp) }
 
     XCTAssertEqual(largest[0].height, normal[0].height, accuracy: 0.5, "the 96-point title changed size")
+    XCTAssertEqual(largest[0].width, normal[0].width, accuracy: 0.5, "the 96-point title changed width")
     XCTAssertGreaterThan(largest[1].height, normal[1].height, "caption did not grow")
+    XCTAssertGreaterThan(largest[1].width, normal[1].width, "caption text did not grow")
     XCTAssertGreaterThan(largest[2].height, normal[2].height, "button did not grow")
+    XCTAssertGreaterThan(largest[2].width, normal[2].width, "button text did not grow")
   }
 
   func testWakeReasonsKeepTheScreenAwakeUntilAllAreRemoved() {

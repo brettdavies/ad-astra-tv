@@ -9,6 +9,8 @@ struct StillCard: View {
   let progress: Double?
   var width: CGFloat = 320
 
+  private static let frameShape = RoundedRectangle(cornerRadius: 14)
+
   @Environment(\.displayScale) private var displayScale
   @State private var picture: UIImage?
   private let assistive = AssistiveState.shared
@@ -40,7 +42,7 @@ struct StillCard: View {
             .padding(.bottom, 13)
         }
       }
-      .clipShape(RoundedRectangle(cornerRadius: 14))
+      .clipShape(Self.frameShape)
   }
 
   @ViewBuilder private var backdrop: some View {
@@ -49,11 +51,10 @@ struct StillCard: View {
         .resizable()
         .scaledToFill()
     } else {
-      RoundedRectangle(cornerRadius: 14)
+      Self.frameShape
         .fill(Palette.stillGray)
         .overlay {
-          RoundedRectangle(cornerRadius: 14)
-            .strokeBorder(Palette.coolWhite.opacity(0.2), lineWidth: 2)
+          Self.frameShape.strokeBorder(Palette.coolWhite.opacity(0.2), lineWidth: 2)
         }
     }
   }
@@ -75,7 +76,9 @@ struct StillCard: View {
   private func loadPicture() async {
     picture = nil
     guard let pictureURL else { return }
-    picture = await ImageStore.shared.image(at: pictureURL, maxPixelSize: Int(width * displayScale))
+    let loaded = await ImageStore.shared.image(at: pictureURL, maxPixelSize: Int(width * displayScale))
+    guard !Task.isCancelled else { return }
+    picture = loaded
   }
 }
 

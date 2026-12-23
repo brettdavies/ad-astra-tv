@@ -34,14 +34,16 @@ final class ImageStoreTests: XCTestCase {
     XCTAssertGreaterThan(tint.blue, tint.red)
   }
 
-  func testTintWithoutAPictureIsNearBlack() async throws {
-    let store = try makeStore()
+  func testOfflineSendsNoRequestAndTintWithoutAPictureIsNearBlack() async throws {
+    let store = try makeStore(protocolClasses: [StubPictures.self])
+    StubPictures.reset([StubPictures.Reply(status: 200, body: png(.blue))])
     store.isOffline = true
     let url = try XCTUnwrap(URL(string: "https://pictures.invalid/none.png"))
 
     let tint = await store.tint(at: url)
 
     XCTAssertEqual(tint, .fallback)
+    XCTAssertEqual(StubPictures.served, 0, "a request was sent while offline")
   }
 
   func testPictureLoadsAfterAnErrorAnswerWasCached() async throws {
@@ -107,6 +109,10 @@ private final class StubPictures: URLProtocol {
   override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
   override func startLoading() {
+    if request.cachePolicy == .returnCacheDataDontLoad {
+      client?.urlProtocol(self, didFailWithError: URLError(.resourceUnavailable))
+      return
+    }
     let reply = Self.state.withLock { state -> Reply? in
       guard !state.replies.isEmpty else { return nil }
       state.served += 1

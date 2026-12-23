@@ -15,9 +15,7 @@ final class AssistiveState {
   private(set) var reduceMotion = false
   private(set) var holdsTimers = false
 
-  private let overrides = Overrides.fromLaunch()
-
-  private init() {
+  init() {
     refresh()
     let changes: [Notification.Name] = [
       UIAccessibility.voiceOverStatusDidChangeNotification,
@@ -35,6 +33,7 @@ final class AssistiveState {
   }
 
   private func refresh() {
+    let overrides = Overrides.fromLaunch()
     voiceOver = overrides.voiceOver ?? UIAccessibility.isVoiceOverRunning
     switchControl = UIAccessibility.isSwitchControlRunning
     textSize =
