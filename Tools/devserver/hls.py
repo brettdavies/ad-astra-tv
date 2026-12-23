@@ -15,6 +15,7 @@ from typing import Optional
 SEGMENT_SECONDS = 6
 LOOP_SEGMENTS = 10
 MIN_LIVE_SEGMENTS = 3
+VARIANT = 'BANDWIDTH=100000,RESOLUTION=320x180,CODECS="avc1.42c01e,mp4a.40.2"'
 
 
 def stamp(epoch: int) -> str:
@@ -58,8 +59,4 @@ def media_playlist(start: int, count: int, ended: bool, kind: str) -> str:
 
 
 def master_playlist() -> str:
-    return (
-        "#EXTM3U\n"
-        '#EXT-X-STREAM-INF:BANDWIDTH=100000,RESOLUTION=320x180,CODECS="avc1.42c01e,mp4a.40.2"\n'
-        "video.m3u8\n"
-    )
+    return "#EXTM3U\n#EXT-X-STREAM-INF:" + VARIANT + "\nvideo.m3u8\n"

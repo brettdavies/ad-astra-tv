@@ -311,6 +311,41 @@ class ReviewFixTests(unittest.TestCase):
         self.assertEqual(caught.exception.action, "golive")
 
 
+class CodeReviewFixTests(unittest.TestCase):
+    def test_a_scenario_name_that_is_not_text_is_an_unknown_scenario(self):
+        for bad in ([1], {}, 3, None, True):
+            with self.assertRaises(controls.ControlError) as caught:
+                controls.apply(fresh(), "scenario", bad, NOW)
+            self.assertEqual(
+                (caught.exception.reason, caught.exception.status),
+                ("unknown-scenario", 400),
+                bad,
+            )
+
+    def test_advance_and_slip_stop_at_a_day(self):
+        for action in ("advance", "slip"):
+            state = fresh("slip")
+            controls.apply(state, action, 86_400, NOW)
+            with self.assertRaises(controls.ControlError) as caught:
+                controls.apply(fresh("slip"), action, 86_401, NOW)
+            self.assertEqual(
+                (caught.exception.reason, caught.exception.status),
+                ("bad-value", 400),
+                action,
+            )
+            self.assertIn("86400", caught.exception.message)
+
+    def test_a_video_says_which_folder_holds_its_stream(self):
+        state = fresh("one-live")
+        self.assertEqual(state.video("sample-1").stream_folder(), "live")
+        self.assertIsNone(state.video("sample-2").stream_folder())
+        controls.apply(state, "end", "sample-1", NOW)
+        self.assertEqual(state.video("sample-1").stream_folder(), "live")
+        recorded = fresh("extras").video("sample-3")
+        self.assertEqual(recorded.stream_folder(), "replay")
+        self.assertEqual(recorded.has_stream(), True)
+
+
 class ServerControlTests(unittest.TestCase):
     def test_freeze_keeps_generated_at_and_hides_later_changes(self):
         state = fresh("slip")
@@ -423,7 +458,13 @@ class ShapeAfterControlsTests(unittest.TestCase):
                 ("liftoff", None),
                 ("advance", 7200),
             ),
-            ("day-only", ("hold", None), ("liftoff", None), ("advance", 90000)),
+            (
+                "day-only",
+                ("hold", None),
+                ("liftoff", None),
+                ("advance", 86_400),
+                ("advance", 3_600),
+            ),
             ("two-live", ("golive", "sample-2"), ("advance", 300), ("freeze", None)),
         )
         for name, *actions in steps:

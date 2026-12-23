@@ -396,6 +396,32 @@ class ControlRequestTests(ServerCase):
             )
             self.assertEqual((status, body["reason"]), (400, "bad-length"), header)
 
+    def test_a_post_from_a_web_page_is_refused_and_changes_nothing(self):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request(
+            "POST",
+            "/control",
+            body='{"golive":"sample-2"}',
+            headers={"Origin": "http://example.com"},
+        )
+        response = conn.getresponse()
+        body = json.loads(response.read())
+        conn.close()
+        self.assertEqual((response.status, body["reason"]), (403, "web-page-origin"))
+        self.assertEqual(self.video("sample-2")["state"], "upcoming")
+
+    def test_a_garbled_request_line_still_gets_its_400(self):
+        for raw in (
+            b"GET / HTTP/x.y\r\n\r\n",
+            b"GET " + b"x" * 70_000 + b" HTTP/1.0\r\n\r\n",
+        ):
+            with socket.create_connection(("127.0.0.1", self.port), timeout=5) as conn:
+                conn.sendall(raw)
+                reply = b""
+                while chunk := conn.recv(4096):
+                    reply += chunk
+            self.assertRegex(reply, rb"\b4(00|14)\b", raw[:20])
+
     def test_other_methods_get_a_json_405_with_the_allowed_ones(self):
         for method in ("PUT", "DELETE", "PATCH"):
             status, response, data = self.request(method, "/control")

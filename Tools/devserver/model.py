@@ -13,6 +13,9 @@ from datetime import datetime, timezone
 from typing import Dict, List, Optional, Tuple
 
 
+COUNTING_DOWN = ("scheduled", "holding")
+
+
 def iso(epoch: int) -> str:
     return datetime.fromtimestamp(epoch, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -58,10 +61,13 @@ class Video:
     fault: Optional[str] = None
     external: Optional[str] = None
 
+    def stream_folder(self) -> Optional[str]:
+        if self.state == "live" or self.ended is not None:
+            return "live"
+        return "replay" if self.duration is not None else None
+
     def has_stream(self) -> bool:
-        return (
-            self.state == "live" or self.duration is not None or self.ended is not None
-        )
+        return self.stream_folder() is not None
 
 
 @dataclass

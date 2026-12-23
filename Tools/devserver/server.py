@@ -58,10 +58,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def log_request(self, code="-", size="-"):
         status = int(code)
-        if status >= 400 or self.path == "/control":
+        command = getattr(self, "command", None) or ""
+        path = getattr(self, "path", "")
+        if status >= 400 or path == "/control":
             sys.stderr.write(
-                "%s %s%s -> %d%s\n"
-                % (self.command, self.path, self.note, status, self.reason)
+                "%s %s%s -> %d%s\n" % (command, path, self.note, status, self.reason)
             )
 
     def log_message(self, format, *args):
@@ -189,7 +190,7 @@ class Handler(BaseHTTPRequestHandler):
     def serve_media(self, state: State, rel: str, now: float):
         parts = rel.split("/")
         video = state.video(parts[0]) if len(parts) == 3 else None
-        if video is None or parts[1] != stream_folder(video):
+        if video is None or parts[1] != video.stream_folder():
             return self.not_found()
         name = parts[2]
         if video.fault == "break":
@@ -251,6 +252,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if urlsplit(self.path).path != "/control":
             return self.wrong_method()
+        if self.headers.get("Origin"):
+            return self.fail(
+                403,
+                "web-page-origin",
+                "Requests from a web page are refused. Send /control with curl.",
+                {"value": self.headers.get("Origin")},
+            )
         raw = self.read_body()
         if raw is None:
             return
@@ -300,15 +308,9 @@ class Handler(BaseHTTPRequestHandler):
         )
 
 
-def stream_folder(video: Video) -> Optional[str]:
-    if video.state == "live" or video.ended is not None:
-        return "live"
-    return "replay" if video.duration is not None else None
-
-
 def media_playlist(state: State, video: Video, now: float) -> str:
     start = state.at(video.date)
-    if video.state == "live" or video.ended is not None:
+    if video.stream_folder() == "live":
         ended_at = state.at(video.ended) if video.ended is not None else None
         return hls.media_playlist(
             start, hls.live_count(start, now, ended_at), ended_at is not None, "EVENT"

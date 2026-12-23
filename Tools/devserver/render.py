@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Dict, Optional, Union
 
-from model import Launch, State, Video, iso
+from hls import VARIANT
+from model import COUNTING_DOWN, Launch, State, Video, iso
 
 MANIFEST_REFRESH = 10
 FIRST_MEDIA_TIMESTAMP = 126_000
@@ -27,11 +28,9 @@ def parse(stamp: str) -> int:
 
 
 def stream_url(video: Video, urls: Urls) -> Optional[str]:
-    if video.state == "live":
-        folder = "live"
-    elif video.duration is not None:
-        folder = "replay"
-    else:
+    folder = video.stream_folder()
+    # An ended broadcast leaves the catalog while its stream stays up.
+    if folder is None or video.ended is not None:
         return None
     return video.external or "%s/%s/%s/master.m3u8" % (urls.media, video.id, folder)
 
@@ -66,7 +65,7 @@ def video_entry(state: State, video: Video, urls: Urls) -> dict:
 
 
 def planned_fields(state: State, launch: Launch) -> dict:
-    if launch.status not in ("scheduled", "holding") or launch.planned is None:
+    if launch.status not in COUNTING_DOWN or launch.planned is None:
         return {}
     return {
         "plannedLiftoffAt": iso(state.at(launch.planned)),
@@ -127,7 +126,7 @@ def launch_file(state: State, launch: Launch, now: int) -> dict:
     doc.update(planned_fields(state, launch))
     if launch.status == "lifted-off":
         doc["liftoffAt"] = iso(state.at(launch.liftoff or 0))
-    if launch.status in ("scheduled", "holding"):
+    if launch.status in COUNTING_DOWN:
         doc["clockCheckedAt"] = iso(now)
     doc["events"] = [event_entry(e) for e in launch.events]
     return doc
@@ -144,9 +143,8 @@ def caption_files(video: Video, urls: Urls) -> Dict[str, str]:
             "#EXTM3U\n"
             '#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="cc",NAME="English",LANGUAGE="en",'
             'DEFAULT=NO,AUTOSELECT=YES,URI="en.m3u8"\n'
-            '#EXT-X-STREAM-INF:BANDWIDTH=100000,RESOLUTION=320x180,CODECS="avc1.42c01e,mp4a.40.2",'
-            'SUBTITLES="cc"\n'
-            "%s/%s/replay/video.m3u8\n" % (urls.media, video.id)
+            '#EXT-X-STREAM-INF:%s,SUBTITLES="cc"\n'
+            "%s/%s/replay/video.m3u8\n" % (VARIANT, urls.media, video.id)
         ),
         "en.m3u8": (
             "#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:%d\n#EXT-X-PLAYLIST-TYPE:VOD\n"

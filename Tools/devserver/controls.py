@@ -8,9 +8,9 @@ import copy
 from typing import Callable, Dict, List, Optional, Tuple
 
 import scenarios
-from model import Event, Launch, State, Video
+from model import COUNTING_DOWN, Event, Launch, State, Video
 
-COUNTING_DOWN = ("scheduled", "holding")
+MAX_SECONDS = 86_400
 
 
 class ControlError(Exception):
@@ -141,10 +141,15 @@ def find_event(state: State, value) -> Tuple[Launch, Event]:
 
 
 def whole_seconds(value, name: str, minimum: int) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int)
+        or not minimum <= value <= MAX_SECONDS
+    ):
         raise ControlError(
             "bad-value",
-            "%s takes a whole number of seconds, %d or more." % (name, minimum),
+            "%s takes a whole number of seconds, from %d to %d."
+            % (name, minimum, MAX_SECONDS),
             value,
             400,
         )
@@ -152,7 +157,7 @@ def whole_seconds(value, name: str, minimum: int) -> int:
 
 
 def scenario(state: State, value, now: int) -> State:
-    if value not in scenarios.SCENARIOS:
+    if not isinstance(value, str) or value not in scenarios.SCENARIOS:
         names = sorted(scenarios.SCENARIOS)
         raise ControlError(
             "unknown-scenario",
