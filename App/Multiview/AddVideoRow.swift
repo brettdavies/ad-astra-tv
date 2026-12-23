@@ -1,0 +1,45 @@
+import AdAstraCore
+import SwiftUI
+
+struct AddVideoRow: View {
+  let videos: [Video]
+  let services: AppServices
+  var focus: FocusState<MultiviewFocus?>.Binding
+  @Binding var pending: MultiviewFocus?
+  let onChoose: (Video) -> Void
+
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  private var stillWidth: CGFloat { typeSize.isAccessibilitySize ? 410 : 260 }
+
+  var body: some View {
+    ScrollView(.horizontal) {
+      HStack(alignment: .top, spacing: 40) {
+        ForEach(videos) { video in card(StillRowItem(
+          video: video, placeSeconds: services.savedPlaces.place(for: video.id), now: services.time.now,
+          calendar: .current
+        )) }
+      }
+      .padding(.vertical, 20)
+    }
+    .scrollClipDisabled()
+    .accessibilityIdentifier("addVideoRow")
+  }
+
+  private func card(_ item: StillRowItem) -> some View {
+    Button {
+      onChoose(item.video)
+    } label: {
+      StillCard(
+        title: item.video.title, kind: item.caption, pictureURL: item.pictureURL, isLive: item.isLive,
+        progress: item.progress, width: stillWidth
+      )
+    }
+    .buttonStyle(StillRowButtonStyle(stillWidth: stillWidth))
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(item.label)
+    .accessibilityIdentifier("add-\(item.id)")
+    .accessibilityAddTraits(.isButton)
+    .multiviewFocus(.row(item.id), focus, pending: $pending)
+  }
+}

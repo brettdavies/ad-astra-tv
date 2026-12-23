@@ -54,13 +54,40 @@ extension MultiviewModel {
   }
 
   private func catalogEvent(_ event: CatalogEvent) {
-    guard case let .ended(videos) = event else { return }
-    for tile in tiles where videos.contains(where: { $0.id == tile.id }) { tile.catalogEnded() }
+    switch event {
+    case let .ended(videos):
+      for tile in tiles where videos.contains(where: { $0.id == tile.id }) { tile.catalogEnded() }
+    case let .wentLive(videos):
+      refreshLive()
+      wentLive(videos)
+    case .removed:
+      break
+    }
+    refreshLive()
+    refreshControls()
+  }
+
+  private func wentLive(_ videos: [Video]) {
+    guard !isFullScreen, !isClosed else { return }
+    let showing = Set(tiles.map(\.id))
+    guard let newest = ControlRules.newest(videos.filter { !showing.contains($0.id) }) else { return }
+    let words = TileWords.liveLine(newest.shortTitle ?? newest.title)
+    Announcer.post(words)
+    guard !controls.isOpen else { return }
+    liveLine = LiveLine(videoID: newest.id, words: words)
+    lineTimer?.cancel()
+    if !holdsTimers() { lineTimer = timer(ControlRules.lineSeconds) { $0.liveLine = nil } }
+  }
+
+  private func refreshLive() {
+    guard let catalog = services.catalog.state.catalog else { return }
+    session.update(live: OpeningRules.liveVideos(in: catalog, now: services.time.now))
   }
 
   private func tick() {
     guard !isInBackground, !isClosed else { return }
     let now = services.time.now
     for tile in tiles { tile.tick(now: now) }
+    if controls.isOpen { refreshControls() }
   }
 }

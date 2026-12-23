@@ -1,0 +1,16 @@
+import AdAstraCore
+
+struct ControlsState: Equatable {
+  var isOpen = false
+  var subjectID: String?
+  var title = ""
+  var heading = ControlRules.heading(replacing: nil, asksToAdd: false)
+  var buttons: [ControlButton] = []
+  var selected: MultiviewMode?
+  var row: [Video] = []
+}
+
+struct LiveLine: Equatable {
+  let videoID: String
+  let words: String
+}

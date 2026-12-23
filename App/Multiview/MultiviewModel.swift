@@ -6,18 +6,30 @@ final class MultiviewModel {
   static let idleSeconds: Double = 8
 
   var session: MultiviewSession
-  private(set) var tiles: [TileModel] = []
+  var tiles: [TileModel] = []
   var fullScreenID: String?
   private(set) var isIdle = false
+  var controls = ControlsState()
+  var liveLine: LiveLine?
+  var focusRequest: FocusRequest?
 
   let services: AppServices
 
   @ObservationIgnored let playbackSession = PlaybackSession()
+  @ObservationIgnored var openedFrom: Origin?
   @ObservationIgnored var isInBackground = false
   @ObservationIgnored var isClosed = false
   @ObservationIgnored var tasks: [Task<Void, Never>] = []
+  @ObservationIgnored var focus: MultiviewFocus?
+  @ObservationIgnored var isArmed = false
+  @ObservationIgnored var controlsLead: String?
+  @ObservationIgnored var asksToAdd = false
+  @ObservationIgnored var isFirstTimeOpen = false
+  @ObservationIgnored var lineTimer: Task<Void, Never>?
+  @ObservationIgnored var focusSerial = 0
   @ObservationIgnored private var idle: Task<Void, Never>?
-  @ObservationIgnored private let holdsTimers: @MainActor () -> Bool
+  @ObservationIgnored private var closing: Task<Void, Never>?
+  @ObservationIgnored let holdsTimers: @MainActor () -> Bool
   @ObservationIgnored private let onAllEnded: @MainActor () -> Void
 
   init(
@@ -38,19 +50,22 @@ final class MultiviewModel {
 
   func tile(_ id: String) -> TileModel? { tiles.first { $0.id == id } }
 
+  func makeTile(_ video: Video) -> TileModel {
+    TileModel(video: video, player: services.makePlayer(), services: services) { [weak self] tile, report in
+      self?.received(report, from: tile)
+    }
+  }
+
   func start() {
     guard tiles.isEmpty, !isClosed else { return }
-    tiles = session.videos.map { video in
-      TileModel(video: video, player: services.makePlayer(), services: services) { [weak self] tile, report in
-        self?.received(report, from: tile)
-      }
-    }
+    tiles = session.videos.map(makeTile)
     applyToAll()
     for tile in tiles { tile.start() }
     openAudioSession()
     announceOpening()
     watchCatalog()
     runTicks()
+    openAtStart()
     noteActivity()
     DebugLog.write("multiview opened with \(tiles.count) tiles")
   }
@@ -61,15 +76,11 @@ final class MultiviewModel {
     for task in tasks { task.cancel() }
     tasks = []
     idle?.cancel()
+    closing?.cancel()
+    lineTimer?.cancel()
     for tile in tiles { tile.close() }
     playbackSession.stop()
     DebugLog.write("multiview closed")
-  }
-
-  func moved(to id: String) {
-    noteActivity()
-    guard !isFullScreen, session.hear(id) else { return }
-    applyToAll()
   }
 
   func togglePlayPause() {
@@ -77,15 +88,29 @@ final class MultiviewModel {
     soundID.flatMap(tile)?.togglePlayPause()
   }
 
+  func viewerActed() {
+    isFirstTimeOpen = false
+    noteActivity()
+  }
+
   func noteActivity() {
     isIdle = false
     idle?.cancel()
+    closing?.cancel()
     guard !holdsTimers() else { return }
-    idle = Task { [weak self] in
+    if controls.isOpen {
+      if tiles.count > 1 { closing = timer(isFirstTimeOpen ? ControlRules.firstTimeSeconds : ControlRules.closeSeconds) { $0.closeControls() } }
+    } else {
+      idle = timer(Self.idleSeconds) { $0.isIdle = true }
+    }
+  }
+
+  func timer(_ seconds: Double, then act: @escaping @MainActor (MultiviewModel) -> Void) -> Task<Void, Never> {
+    Task { [weak self] in
       guard let time = self?.services.time else { return }
-      do { try await time.sleep(for: Self.idleSeconds) } catch { return }
+      do { try await time.sleep(for: seconds) } catch { return }
       guard let self, !holdsTimers() else { return }
-      isIdle = true
+      act(self)
     }
   }
 
@@ -134,7 +159,9 @@ final class MultiviewModel {
       let other = moved.flatMap(self.tile)?.video.title
       Announcer.post(outcome == .ended ? TileWords.ended(title, soundMovedTo: other) : TileWords.cannotPlay(title))
       if session.allFinished { onAllEnded() }
+      if case .tile = focus, let sound = soundID, focus != .tile(sound) { requestFocus(.tile(sound)) }
     }
+    refreshControls()
   }
 
   private func announceOpening() {

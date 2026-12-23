@@ -20,11 +20,13 @@ final class TileModel: Identifiable {
   private(set) var showsSpinner = false
   private(set) var isAttached = true
   private(set) var swaps = 0
-  private(set) var headsUp: String?
-  private(set) var behind: String?
-  private(set) var holdsTitle = false
+  private(set) var isBehind = false
+  let readout = TileReadout()
 
   nonisolated var id: String { video.id }
+  var behind: String? { readout.behind }
+  var headsUp: String? { readout.headsUp }
+  var holdsTitle: Bool { readout.holdsTitle }
   var phase: TilePhase { playback.phase }
   var isLent: Bool { playback.isLent }
   var wakeReason: String { "multiview.\(video.id)" }
@@ -61,13 +63,13 @@ final class TileModel: Identifiable {
     keeper = video.isLive ? nil : PlaceKeeper(places: services.savedPlaces, videoID: video.id)
   }
 
-  func start() {
+  func start(startsOver: Bool = false) {
     guard let url = playback.address.url(for: video) else { return apply(playback.addressClosed()) }
     watchEvents()
     requestLaunchFile()
     player.load(url, isLive: video.isLive)
     player.play()
-    if !video.isLive, let place = services.savedPlaces.place(for: video.id), place > 0 {
+    if !startsOver, !video.isLive, let place = services.savedPlaces.place(for: video.id), place > 0 {
       spot.position = place
       Task { _ = await player.seek(to: place, tolerance: 0) }
     }
@@ -200,12 +202,18 @@ final class TileModel: Identifiable {
   }
 
   private func refreshWords(now: Date) {
-    guard video.isLive else { return }
+    guard video.isLive else {
+      let words = TileWords.progress(position: player.position, duration: player.duration)
+      return readout.update(behind: nil, headsUp: nil, holdsTitle: false, progress: words)
+    }
     let seconds = LiveEdge.secondsBehind(position: player.position, seekable: player.seekableRange)
-    behind = LiveEdge.label(secondsBehind: seconds)
+    let label = LiveEdge.label(secondsBehind: seconds)
+    if isBehind != (label != nil) { isBehind = label != nil }
     let file = video.launchID.flatMap { services.launches.launchFile($0) }
     let picture = player.currentDate ?? now
-    headsUp = HeadsUp.label(file: file, pictureDate: picture, now: now)
-    holdsTitle = TitleHold.holds(file: file, pictureDate: picture, now: now)
+    readout.update(
+      behind: label, headsUp: HeadsUp.label(file: file, pictureDate: picture, now: now),
+      holdsTitle: TitleHold.holds(file: file, pictureDate: picture, now: now), progress: nil
+    )
   }
 }
