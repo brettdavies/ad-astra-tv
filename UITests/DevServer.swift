@@ -3,7 +3,7 @@ import XCTest
 enum DevServer {
   private final class BundleMarker {}
 
-  static func control(_ body: [String: String]) async throws {
+  static func control(_ body: [String: Any]) async throws {
     let value = Bundle(for: BundleMarker.self).object(forInfoDictionaryKey: "CATALOG_URL") as? String ?? ""
     guard let catalog = URL(string: value), catalog.host != nil,
           var parts = URLComponents(url: catalog, resolvingAgainstBaseURL: false)
