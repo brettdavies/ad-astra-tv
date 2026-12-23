@@ -26,6 +26,9 @@ git config core.hooksPath scripts/hooks
 The pre-commit hook runs the `lint` checks on what is staged. The pre-push hook runs every check. A changed pin names
 a new tools folder, so run `scripts/tools.sh install` again after you pull one.
 
+The push hook's app tests need a tvOS simulator runtime (Xcode, Settings, Components) with an Apple TV 4K (4th generation)
+device. To use another simulator, export `DESTINATION` first; see [Checks](#checks).
+
 ## Build and test
 
 Requires Xcode 26 or later with a tvOS 26 or later simulator runtime installed.
@@ -63,18 +66,19 @@ The repository sets no signing team. For a device build, pass your own team and 
 `scripts/check.sh [lint|core|app]` runs one stage, or all three one after another with no argument. The hooks call it
 and name no tool themselves.
 
-| Stage  | Runs                                                                                         |
-| ------ | -------------------------------------------------------------------------------------------- |
-| `lint` | SwiftFormat, SwiftLint, shellcheck, shfmt, actionlint, markdownlint, plist and JSON validity |
-| `core` | The Xcode version matches `.xcode-version`, then the package tests                           |
-| `app`  | `xcodebuild test` on the simulator named by `DESTINATION`                                    |
+| Stage  | Runs                                                                                                         |
+| ------ | ------------------------------------------------------------------------------------------------------------ |
+| `lint` | SwiftFormat, SwiftLint, shellcheck, shfmt, actionlint, markdownlint, plist and JSON validity, core-env guard |
+| `core` | The Xcode version matches `.xcode-version`, then the package tests                                           |
+| `app`  | `xcodebuild test` on the simulator named by `DESTINATION`                                                    |
 
 `DESTINATION` defaults to `platform=tvOS Simulator,name=Apple TV 4K (4th generation)`. Set it to the simulator you
 use, for example `DESTINATION='platform=tvOS Simulator,id=<simulator-id>' scripts/check.sh app`.
 
 - Commit: `lint` on the staged content.
 - Push: `lint`, `core`, and `app` together, with `app` left out when the push changes nothing the app builds or reads.
-  The hook stops first if the working tree has changes or untracked files, because the checks read the files on disk.
+  The hook stops first if the working tree has changes or untracked files, or if the push sends a commit other than the
+  checked-out one, because the checks read the checked-out files.
 
 Only the Xcode in `.xcode-version` and the simulator `DESTINATION` names are tested. Xcode 26 and tvOS 26 are not.
 

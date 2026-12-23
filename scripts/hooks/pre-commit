@@ -66,7 +66,7 @@ cd "$tree" || exit 1
 # prefix is cut and the paths read relative to the repository root.
 ./scripts/check.sh lint 2>&1 | sed -e "s#/private$tree/##g" -e "s#$tree/##g"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
-  echo "pre-commit checks failed: rerun the command each failing line names (checks: scripts/check.sh)." >&2
+  echo "pre-commit checks failed: fix what the ✗ lines name, git add the fixed files, and commit again (checks: scripts/check.sh)." >&2
   exit 1
 fi
 
