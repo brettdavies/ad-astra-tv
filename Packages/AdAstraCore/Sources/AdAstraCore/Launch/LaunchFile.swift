@@ -69,6 +69,8 @@ public struct LaunchFile: Sendable, Equatable {
     StampFreshness.isFresh(generatedAt, within: seconds, now: now)
   }
 
+  var isEnding: Bool { status == .scrubbed || status == .liftedOff }
+
   public func showsCalledOff(now: Date) -> Bool {
     status == .scrubbed && isUpdated(within: Self.freshSeconds, now: now)
   }

@@ -22,31 +22,32 @@ public struct NextLaunch: Sendable, Equatable {
     let precision: PlannedPrecision?
   }
 
-  private struct Dismissal: Sendable, Equatable {
-    let times: Set<Date>
-    let endedAt: Date
-  }
-
   public private(set) var launchID: String?
   public private(set) var movedFrom: Date?
   private var plan: Plan?
   private var file: LaunchFile?
   private var seenManifestPlan: Plan?
+  private var knownTimes: Set<Date> = []
   private var calledOffTimes: Set<Date>?
   private var manifestGeneratedAt: Date?
-  private var dismissed: [String: Dismissal] = [:]
+  private var dismissed = DismissedLaunches()
 
   public init() {}
 
   public mutating func update(catalog: Catalog, file offered: LaunchFile?, now: Date, calendar: Calendar) {
     let launchFile = offered.map { StampFreshness.isFresh($0.generatedAt, within: .infinity, now: now) } == false ? file : offered
     manifestGeneratedAt = catalog.generatedAt
-    dismissed = dismissed.filter { id, _ in catalog.launches.contains { $0.id == id } }
+    dismissed.prune(keeping: Set(catalog.launches.map(\.id)), now: now)
     if let id = launchID { keepOrDismiss(id, catalog: catalog, file: launchFile, now: now) }
+    if let other = otherItemFile(launchFile, now: now) { dismissed.reopen(for: other) }
     if launchID == nil { choose(from: catalog, now: now, calendar: calendar) }
+    if let other = otherItemFile(launchFile, now: now) {
+      dismissed.absorb(other, planned: catalog.launches.first { $0.id == other.id }?.plannedLiftoffAt)
+    }
     guard let id = launchID, let entry = catalog.launches.first(where: { $0.id == id }) else { return }
-    file = accepted(launchFile, for: id)
-    noteCalledOff(entry)
+    let held = file
+    file = accepted(launchFile, for: id, now: now)
+    noteTimes(entry, held: held)
     follow(entry)
   }
 
@@ -72,7 +73,7 @@ public struct NextLaunch: Sendable, Equatable {
 
   public func startsAutomatically(now: Date) -> Bool {
     guard launchID != nil, plan?.precision == .minute, let planned = plan?.time else { return false }
-    if let status = file?.status, status == .scrubbed || status == .liftedOff { return false }
+    if file?.isEnding == true { return false }
     return now.timeIntervalSince(planned) <= Self.startsUntilAfter
   }
 
@@ -99,42 +100,53 @@ public struct NextLaunch: Sendable, Equatable {
 
   private mutating func keepOrDismiss(_ id: String, catalog: Catalog, file incoming: LaunchFile?, now: Date) {
     let entry = catalog.launches.first { $0.id == id }
-    let current = accepted(incoming, for: id)
+    let current = accepted(incoming, for: id, now: now)
     let liftedOff = current?.status == .liftedOff
-    let expired = current.map { $0.status == .scrubbed && !$0.showsCalledOff(now: now) } ?? false
-    if let current, liftedOff || expired {
-      let known = Set([seenManifestPlan?.time ?? entry?.plannedLiftoffAt, plan?.time].compactMap(\.self))
-      dismissed[id] = Dismissal(times: expired ? (calledOffTimes ?? known) : known, endedAt: min(current.generatedAt, now))
+    let calledOff = current?.status == .scrubbed
+    let expired = calledOff && current?.showsCalledOff(now: now) == false
+    if let current, liftedOff || expired || (calledOff && entry == nil) {
+      let times = (calledOff ? calledOffTimes ?? knownTimes : knownTimes).union([current.plannedLiftoffAt].compactMap(\.self))
+      dismissed.record(id, times: times, endedAt: current.generatedAt)
     }
     guard entry == nil || liftedOff || expired else { return }
     (launchID, plan, movedFrom, file) = (nil, nil, nil, nil)
-    (seenManifestPlan, calledOffTimes) = (nil, nil)
+    (seenManifestPlan, knownTimes, calledOffTimes) = (nil, [], nil)
   }
 
   private mutating func choose(from catalog: Catalog, now: Date, calendar: Calendar) {
     let next = catalog.launches.filter { entry in
       guard let time = entry.plannedLiftoffAt else { return false }
       let isAhead = time > now || (entry.plannedPrecision == .day && calendar.isDate(now, inSameDayAs: time))
-      return isAhead && dismissed[entry.id]?.times.contains(time) != true
+      return isAhead && !dismissed.blocks(entry.id, at: time)
     }.min { ($0.plannedLiftoffAt ?? .distantFuture) < ($1.plannedLiftoffAt ?? .distantFuture) }
     launchID = next?.id
   }
 
-  private func accepted(_ incoming: LaunchFile?, for id: String) -> LaunchFile? {
-    guard let incoming, incoming.id == id else { return file?.status == .scrubbed ? file : nil }
-    let isEnding = incoming.status == .scrubbed || incoming.status == .liftedOff
-    if isEnding, let past = dismissed[id]?.endedAt, incoming.generatedAt <= past { return nil }
+  private func accepted(_ incoming: LaunchFile?, for id: String, now: Date) -> LaunchFile? {
+    let held = file?.id == id ? file : nil
+    let calledOff = held?.status == .scrubbed ? held : nil
+    guard let incoming else { return calledOff }
+    guard incoming.id == id else { return held }
+    if let endedAt = dismissed.endedAt(id), incoming.generatedAt <= endedAt { return calledOff }
+    if incoming.isEnding, DismissedLaunches.isForgotten(incoming.generatedAt, now: now) { return calledOff }
+    if let calledOff, !incoming.isEnding, incoming.generatedAt <= calledOff.generatedAt { return calledOff }
     return incoming
   }
 
-  private mutating func noteCalledOff(_ entry: LaunchEntry) {
-    guard file?.status == .scrubbed else {
+  private func otherItemFile(_ incoming: LaunchFile?, now: Date) -> LaunchFile? {
+    guard let incoming, incoming.id != launchID, accepted(incoming, for: incoming.id, now: now) == incoming else { return nil }
+    return incoming
+  }
+
+  private mutating func noteTimes(_ entry: LaunchEntry, held: LaunchFile?) {
+    let current = Set([entry.plannedLiftoffAt, file?.plannedLiftoffAt].compactMap(\.self))
+    if file?.status == .scrubbed {
+      calledOffTimes = calledOffTimes ?? (knownTimes.isEmpty ? current : knownTimes)
+    } else {
+      if held?.status == .scrubbed { knownTimes = [] }
       calledOffTimes = nil
-      return
     }
-    guard calledOffTimes == nil else { return }
-    let known = [seenManifestPlan?.time ?? entry.plannedLiftoffAt, plan?.time]
-    calledOffTimes = Set(known.compactMap(\.self))
+    knownTimes.formUnion(current)
   }
 
   private mutating func follow(_ entry: LaunchEntry) {
