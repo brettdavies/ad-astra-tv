@@ -157,8 +157,9 @@ struct PlaybackFixture {
   }
 
   var watched: [(video: Video, options: WatchOptions)] {
-    requests.requests.compactMap { request in
-      if case let .watch(video, options) = request { (video, options) } else { nil }
+    requests.requests.compactMap { request -> (video: Video, options: WatchOptions)? in
+      guard case let .watch(video, options) = request else { return nil }
+      return (video, options)
     }
   }
 

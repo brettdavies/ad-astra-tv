@@ -84,6 +84,7 @@ final class PlayerTests: XCTestCase {
   }
 
   private func shellScreens() -> String {
+    guard app.otherElements["shellState"].exists else { return "" }
     let value = app.otherElements["shellState"].value as? String ?? ""
     return value.split(separator: " ").first.map(String.init) ?? ""
   }
@@ -92,6 +93,7 @@ final class PlayerTests: XCTestCase {
   private func reconnectField(_ name: String) -> Int { field("reconnectState", name) }
 
   private func field(_ element: String, _ name: String) -> Int {
+    guard app.otherElements[element].exists else { return -1 }
     let value = app.otherElements[element].value as? String ?? ""
     let part = value.split(separator: " ").first { $0.hasPrefix("\(name)=") }
     return Int(part?.dropFirst(name.count + 1) ?? "") ?? -1

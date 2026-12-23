@@ -53,6 +53,7 @@ final class PlaybackReconnectTests: XCTestCase {
     await fixture.tick(9)
     XCTAssertTrue(fixture.made.all.isEmpty)
     await fixture.tick()
+    _ = await waitUntil { fixture.made.all.count == 1 }
     XCTAssertEqual(fixture.made.all.count, 1)
     XCTAssertTrue(fixture.overlayShown)
   }
@@ -65,6 +66,7 @@ final class PlaybackReconnectTests: XCTestCase {
     await fixture.tick(9)
     XCTAssertTrue(fixture.made.all.isEmpty)
     await fixture.tick()
+    _ = await waitUntil { fixture.made.all.count == 1 }
     XCTAssertEqual(fixture.made.all.count, 1)
   }
 
