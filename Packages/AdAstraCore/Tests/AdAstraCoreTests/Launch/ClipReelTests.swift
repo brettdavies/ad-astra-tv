@@ -1,0 +1,73 @@
+@testable import AdAstraCore
+import XCTest
+
+final class ClipReelTests: XCTestCase {
+  private func reel(_ file: LaunchFile, liveEdge: Date? = nil) -> ClipReel {
+    ClipReel(moments: Moments.list(from: file, liveEdge: liveEdge), liveEdge: liveEdge)
+  }
+
+  func testLiftoffAndSeparationMakeTwoParts() {
+    let file = Fixture.lifted(writtenAfter: 400, events: [Fixture.event("Hot-staging", at: 140, kind: .stageSeparation)])
+    let reel = reel(file)
+    XCTAssertEqual(reel.parts.map(\.title), ["Liftoff", "Hot-staging"])
+    XCTAssertTrue(reel.isOffered)
+    XCTAssertEqual(reel.parts[safe: 0]?.start, Fixture.liftoff.addingTimeInterval(-10))
+    XCTAssertEqual(reel.parts[safe: 0]?.end, Fixture.liftoff.addingTimeInterval(35))
+    XCTAssertEqual(reel.parts[safe: 0]?.length, 45)
+  }
+
+  func testLiftoffAloneIsNotOffered() {
+    let reel = reel(Fixture.lifted(writtenAfter: 400))
+    XCTAssertEqual(reel.parts.map(\.title), ["Liftoff"])
+    XCTAssertFalse(reel.isOffered)
+  }
+
+  func testAnUnconfirmedLandingMakesNoPartAndAConfirmedOneUsesItsOwnClipTimes() {
+    let unconfirmed = Fixture.event("Booster Catch", at: 389, kind: .landCatch)
+    let sep = Fixture.event("Hot-staging", at: 140, kind: .stageSeparation)
+    XCTAssertEqual(reel(Fixture.lifted(writtenAfter: 9000, events: [sep, unconfirmed])).parts.count, 2)
+    let confirmed = Fixture.event("Booster Catch", at: 389, kind: .landCatch, confirmed: true, before: 30, after: 20)
+    let parts = reel(Fixture.lifted(writtenAfter: 9000, events: [sep, confirmed])).parts
+    XCTAssertEqual(parts.map(\.title), ["Liftoff", "Hot-staging", "Booster Catch"])
+    XCTAssertEqual(parts[safe: 2]?.start, Fixture.liftoff.addingTimeInterval(359))
+    XCTAssertEqual(parts[safe: 2]?.end, Fixture.liftoff.addingTimeInterval(409))
+  }
+
+  func testOtherEventsAreListedAsMomentsButNeverAreParts() {
+    let file = Fixture.lifted(writtenAfter: 400, events: [Fixture.event("Max Q", at: 58)])
+    XCTAssertTrue(Moments.list(from: file, liveEdge: nil).map(\.title).contains("Max Q"))
+    XCTAssertEqual(reel(file).parts.map(\.title), ["Liftoff"])
+  }
+
+  func testPartsFollowTheOrderOfTheFlightWhateverOrderTheFileListsThemAndDeployUsesItsClipAfter() throws {
+    let events: [[String: Any]] = [
+      ["kind": "deploy", "title": "Deploy", "at": 2087, "clipAfter": 60],
+      ["kind": "stage-separation", "title": "Hot-staging", "at": 140],
+    ]
+    let file = try LaunchFile.decode(Fixture.launchJSON(["events": events]))
+    let parts = reel(file).parts
+    XCTAssertEqual(parts.map(\.title), ["Liftoff", "Hot-staging", "Deploy"])
+    XCTAssertEqual(parts[safe: 2]?.end, Fixture.date("2026-12-23T19:00:00Z").addingTimeInterval(2147))
+  }
+
+  func testAMomentsFileNeverMakesAReel() throws {
+    let data = Fixture.json([
+      "schemaVersion": 1, "videoId": "talk-1",
+      "moments": [["title": "Opening", "at": 0], ["title": "The Return", "at": 65]],
+    ])
+    let reel = try ClipReel(moments: Moments.list(from: MomentsFile.decode(data)), liveEdge: nil)
+    XCTAssertTrue(reel.parts.isEmpty)
+    XCTAssertFalse(reel.isOffered)
+  }
+
+  func testOnLiveVideoAPartCountsOnceItIsFullyPast() {
+    let file = Fixture.lifted(writtenAfter: 400, events: [Fixture.event("Hot-staging", at: 140, kind: .stageSeparation)])
+    let almost = reel(file, liveEdge: Fixture.liftoff.addingTimeInterval(174.9))
+    XCTAssertEqual(almost.parts.map(\.title), ["Liftoff"])
+    XCTAssertFalse(almost.isOffered)
+    let done = reel(file, liveEdge: Fixture.liftoff.addingTimeInterval(175))
+    XCTAssertEqual(done.parts.map(\.title), ["Liftoff", "Hot-staging"])
+    XCTAssertTrue(done.isOffered)
+    XCTAssertTrue(reel(file, liveEdge: Fixture.liftoff.addingTimeInterval(34.9)).parts.isEmpty)
+  }
+}

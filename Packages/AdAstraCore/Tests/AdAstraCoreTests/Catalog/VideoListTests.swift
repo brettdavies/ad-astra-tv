@@ -67,8 +67,10 @@ final class VideoListTests: XCTestCase {
     XCTAssertEqual(ids(catalog(videos, generatedAt: "2026-12-23T19:50:00Z")), [])
   }
 
-  func testACopyDatedInTheFutureCountsAsFresh() {
-    let videos = [video("now", state: .live)]
-    XCTAssertEqual(ids(catalog(videos, generatedAt: "2026-12-23T20:00:45Z")), ["now"])
+  func testACopyDatedUpToThirtySecondsAheadIsFreshAndFurtherAheadHidesOnlyItsLiveVideos() {
+    let videos = [video("now", state: .live), video("past")]
+    XCTAssertEqual(ids(catalog(videos, generatedAt: "2026-12-23T20:00:30Z")), ["now", "past"])
+    XCTAssertEqual(ids(catalog(videos, generatedAt: "2026-12-23T20:00:31Z")), ["past"])
+    XCTAssertEqual(ids(catalog(videos, generatedAt: "9999-12-31T00:00:00Z")), ["past"])
   }
 }
