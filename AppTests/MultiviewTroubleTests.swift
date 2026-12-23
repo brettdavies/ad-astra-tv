@@ -21,6 +21,8 @@ final class MultiviewTroubleTests: XCTestCase {
     XCTAssertEqual(rig.tile("v1").phase, .reconnecting)
     XCTAssertEqual(second.loaded?.url, rig.tile("v1").video.streamURL)
     XCTAssertTrue(second.isMuted)
+    XCTAssertEqual(second.maximumHeight, 1080, "the second player loaded with no height limit")
+    XCTAssertEqual(second.forwardBuffer, 10, "the second player loaded with no buffer limit")
     XCTAssertEqual(rig.made.all.count, 5)
     for other in others {
       XCTAssertFalse(other.isClosed)
@@ -38,6 +40,7 @@ final class MultiviewTroubleTests: XCTestCase {
     await settle()
     XCTAssertTrue(rig.tile("v1").player === second)
     XCTAssertTrue(first.isClosed)
+    XCTAssertTrue(second.wantsToPlay, "the replacement was swapped in paused")
     XCTAssertFalse(second.isMuted)
     XCTAssertTrue(second.hasHighNetworkPriority)
     XCTAssertEqual(second.maximumHeight, 1080)
@@ -47,6 +50,42 @@ final class MultiviewTroubleTests: XCTestCase {
     await settle()
     XCTAssertEqual(rig.tile("v1").phase, .playing)
     XCTAssertEqual(rig.openPlayers, 4)
+  }
+
+  func testAStreamThatReturnsAndFailsAgainWaitsOutTheGapAndKeepsTheOneOutage() async throws {
+    let rig = try await started()
+    rig.fake("v1").fail("down")
+    let second = await rig.candidate(5)
+    second.send(.ready)
+    await settle()
+    second.send(.firstFrame)
+    await settle()
+    XCTAssertEqual(rig.tile("v1").phase, .playing)
+    second.fail("down again")
+    await settle()
+    XCTAssertEqual(rig.tile("v1").phase, .reconnecting)
+    XCTAssertEqual(rig.made.all.count, 5, "it tried again at once")
+    XCTAssertTrue(rig.tile("v1").playback.isRelapsing)
+    await rig.tick(5)
+    let third = await rig.candidate(6)
+    XCTAssertNotNil(third.loaded)
+    XCTAssertTrue(WakeLock.shared.reasons.contains("multiview.v1"))
+    third.send(.ready)
+    await settle()
+    third.send(.firstFrame)
+    await settle()
+    XCTAssertEqual(rig.tile("v1").phase, .playing)
+    XCTAssertFalse(WakeLock.shared.reasons.contains("multiview.v1"))
+    XCTAssertFalse(rig.tile("v1").isFirstTry, "every return would ask the catalog again")
+  }
+
+  func testAFailureAndTheCloseInTheSameStepLeaveNoWakeLock() async throws {
+    let rig = try await started()
+    rig.fake("v1").fail("down")
+    rig.model.close()
+    await settle()
+    XCTAssertFalse(WakeLock.shared.reasons.contains("multiview.v1"))
+    XCTAssertEqual(rig.openPlayers, 0)
   }
 
   func testTheWakeLockIsHeldWhileATileReconnectsAndReleasedAfter() async throws {
@@ -84,6 +123,53 @@ final class MultiviewTroubleTests: XCTestCase {
     let second = await rig.candidate(5)
     XCTAssertEqual(rig.tile("v1").phase, .reconnecting)
     XCTAssertNotNil(second.loaded)
+  }
+
+  func testAFailureWhileLentThatTheFullScreenPlayerRepairedDoesNotDropTheTileOnReturn() async throws {
+    let rig = try await started()
+    _ = rig.model.enterFullScreen("v1")
+    rig.fake("v1").fail("down")
+    await settle()
+    let repaired = rig.made.make()
+    rig.model.playerSwapped(from: rig.fake("v1"), to: repaired)
+    rig.model.exitFullScreen()
+    await rig.tick(15)
+    XCTAssertEqual(rig.made.all.count, 5, "a healthy tile opened a second player")
+    XCTAssertEqual(rig.tile("v1").phase, .playing)
+    XCTAssertTrue(rig.tile("v1").player === repaired)
+  }
+
+  private func captioned(place: Double? = nil) throws -> MultiviewRig {
+    var recording = MultiviewVideos.video("rec", minutesAgo: 600, live: false)
+    recording.captionedStreamURL = URL(string: PlaybackManifest.address("rec-captioned"))
+    let rig = try MultiviewRig(live: MultiviewVideos.live(1), first: recording, test: self)
+    if let place { rig.places.save(place, for: "rec") }
+    rig.start()
+    return rig
+  }
+
+  func testACaptionedRecordingThatFailsToStartLoadsItsPlainAddressAtItsSavedPlace() async throws {
+    let rig = try captioned(place: 120)
+    XCTAssertEqual(rig.fake("rec").loaded?.url, rig.tile("rec").video.captionedStreamURL)
+    rig.fake("rec").fail("captions")
+    let second = await rig.candidate(4)
+    XCTAssertEqual(second.loaded?.url, rig.tile("rec").video.streamURL)
+    second.send(.ready)
+    await settle()
+    XCTAssertTrue(rig.tile("rec").player === second)
+    XCTAssertEqual(second.seekTargets, [120])
+    XCTAssertTrue(second.wantsToPlay)
+  }
+
+  func testACaptionedRecordingWhosePlainAddressAlsoFailsCannotPlay() async throws {
+    let rig = try captioned()
+    rig.fake("rec").fail("captions")
+    let second = await rig.candidate(4)
+    second.fail("plain too")
+    await settle()
+    XCTAssertEqual(rig.tile("rec").phase, .cannotPlay, "a recording that cannot start kept trying")
+    XCTAssertTrue(second.isClosed)
+    XCTAssertEqual(rig.made.all.count, 4)
   }
 
   func testAnEndWhileLentEndsTheTileOnReturnAndMovesTheSound() async throws {

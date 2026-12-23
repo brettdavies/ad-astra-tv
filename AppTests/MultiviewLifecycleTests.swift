@@ -1,6 +1,7 @@
 import AdAstraCore
 import AdAstraTestSupport
 @testable import AdAstraTV
+import AVFoundation
 import SwiftUI
 import XCTest
 
@@ -45,13 +46,41 @@ final class MultiviewLifecycleTests: XCTestCase {
     XCTAssertTrue(rig.fake("v1").wantsToPlay)
   }
 
-  func testTheCountDoesNotMoveInTheBackground() async throws {
+  func testTheCountDoesNotMoveInTheBackgroundAndTheAttemptStartsAgainOnReturn() async throws {
     let rig = try await started()
-    rig.fake("v1").state = .waiting
+    rig.fake("v1").fail("down")
+    let second = await rig.candidate(5)
     rig.model.scenePhaseChanged(.background)
+    XCTAssertTrue(second.isClosed, "the attempt went on in the background")
     await rig.tick(30)
-    XCTAssertEqual(rig.tile("v1").phase, .playing)
-    XCTAssertEqual(rig.made.all.count, 4)
+    XCTAssertEqual(rig.made.all.count, 5)
+    XCTAssertEqual(rig.tile("v1").phase, .reconnecting)
+    rig.model.resume()
+    let third = await rig.candidate(6)
+    XCTAssertNotNil(third.loaded)
+  }
+
+  func testAnInterruptionThatEndsDoesNotRestartATileTheViewerPaused() async throws {
+    let rig = try await started(2)
+    rig.model.moved(to: "v2")
+    rig.model.togglePlayPause()
+    XCTAssertFalse(rig.fake("v2").wantsToPlay)
+    NotificationCenter.default.post(
+      name: AVAudioSession.interruptionNotification, object: nil,
+      userInfo: [AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue]
+    )
+    await settle()
+    rig.fake("v1").state = .paused
+    NotificationCenter.default.post(
+      name: AVAudioSession.interruptionNotification, object: nil,
+      userInfo: [
+        AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.ended.rawValue,
+        AVAudioSessionInterruptionOptionKey: AVAudioSession.InterruptionOptions.shouldResume.rawValue,
+      ]
+    )
+    let resumed = await waitUntil { rig.fake("v1").state == .playing }
+    XCTAssertTrue(resumed, "the tile the system stopped did not start again")
+    XCTAssertEqual(rig.fake("v2").state, .paused, "a tile the viewer paused started again")
   }
 
   func testLeftAloneForEightSecondsTheTitlesLeaveAndAnyMoveBringsThemBack() async throws {

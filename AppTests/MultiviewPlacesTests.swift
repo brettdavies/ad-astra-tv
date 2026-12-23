@@ -57,10 +57,13 @@ final class MultiviewPlacesTests: XCTestCase {
     rig.fake("rec").position = 1000
     await rig.tick(120)
     XCTAssertEqual(rig.places.place(for: "rec"), 50)
+    await rig.tick(190)
+    XCTAssertEqual(rig.places.place(for: "rec"), 1000)
   }
 
   func testGoingToTheBackgroundKeepsTheFinishedVideosPlace() async throws {
     let rig = try await started()
+    await rig.tick(10)
     rig.fake("rec").position = 33
     rig.model.scenePhaseChanged(.background)
     XCTAssertEqual(rig.places.place(for: "rec"), 33)

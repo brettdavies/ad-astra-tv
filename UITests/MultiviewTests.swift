@@ -51,8 +51,9 @@ final class MultiviewTests: XCTestCase {
   func testSelectThenBackKeepsFocusOnTheSameTile() async throws {
     try await openSplit(scenario: "two-live")
     XCTAssertTrue(wait { tiles.count == 2 && sound != nil })
+    let first = try XCTUnwrap(sound)
     XCUIRemote.shared.press(.right)
-    XCTAssertTrue(wait { tiles.filter(\.hasSound).count == 1 })
+    XCTAssertTrue(wait { sound != nil && sound != first }, "Right did not move the sound")
     let chosen = try XCTUnwrap(sound)
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait { shellState.contains(">player") }, "Select did not open the tile full screen")

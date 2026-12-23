@@ -117,7 +117,10 @@ final class AppModelMultiviewTests: XCTestCase {
     let fixture = try await inTheSplit(2)
     let players = fixture.bin.players
     fixture.model.openTile("v1")
+    guard case let .player(player, _) = fixture.model.screen else { return XCTFail("not full screen") }
     fixture.model.scenePhaseChanged(.background)
+    player.scenePhaseChanged(.background)
+    XCTAssertFalse(players[0].wantsToPlay, "the full screen video kept playing in the background")
     fixture.fetcher.reply(.hang)
     fixture.model.scenePhaseChanged(.active)
     fixture.model.handle(.leavePlayer(alert: nil))
@@ -167,8 +170,11 @@ final class AppModelMultiviewTests: XCTestCase {
     fixture.fetcher.reply(.hang)
     fixture.model.scenePhaseChanged(.active)
     fixture.model.openTile(Video.recorded.id)
+    XCTAssertTrue(try XCTUnwrap(fixture.bin.players.first).wantsToPlay, "the pressed video stayed paused")
     fixture.answer(Feed.data([Feed.video("old")]))
     let ok = await waitUntil { fixture.model.multiview?.isInBackground == false }
     XCTAssertTrue(ok, "the split stayed paused")
+    fixture.model.handle(.leavePlayer(alert: nil))
+    XCTAssertTrue(try XCTUnwrap(fixture.bin.players.first).wantsToPlay, "the video stayed paused after Back")
   }
 }
