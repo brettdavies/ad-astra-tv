@@ -33,6 +33,7 @@ struct SettingsNotice: View {
     .focusSection()
     .padding(.trailing, StillRow.margin)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+    .ignoresSafeArea()
     .onChange(of: live.isEmpty) { _, none in
       if none { words.hide() }
     }

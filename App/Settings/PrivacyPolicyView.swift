@@ -57,6 +57,7 @@ struct PrivacyPolicyView: View {
       .padding(.leading, StillRow.margin)
       .padding(.vertical, Self.edgeInset)
     }
+    .accessibilityIdentifier("privacyPolicyText")
     .frame(width: StillRow.margin + width)
     .defaultFocus($focus, 0)
     .onAppear { focus = 0 }
@@ -71,9 +72,6 @@ struct PrivacyPolicyView: View {
         .accessibilityValue(edge.rawValue)
     }
     #endif
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(SettingsText.policy)
-    .accessibilityIdentifier("privacyPolicyText")
   }
 }
 

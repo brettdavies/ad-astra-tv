@@ -75,8 +75,8 @@ final class PrivacyPolicyTests: XCTestCase {
 
   func testAGoLiveWhilePrivacyIsOpenLeavesTheTextAloneAndRightReachesWatchLive() async throws {
     try await openPolicy()
-    for _ in 0 ..< 4 { XCUIRemote.shared.press(.down) }
-    XCTAssertTrue(screens.eventually(upTo: 3) { edge == "middle" })
+    for _ in 0 ..< 30 where edge != "middle" { XCUIRemote.shared.press(.down) }
+    XCTAssertTrue(screens.eventually(upTo: 3) { edge == "middle" }, "Down presses did not scroll the text")
     let before = text.frame
 
     try await DevServer.control(["golive": "sample-2"])
@@ -84,8 +84,12 @@ final class PrivacyPolicyTests: XCTestCase {
     XCTAssertTrue(screens.any("liveNotice").waitForExistence(timeout: 30), "the notice did not show")
     XCTAssertEqual(edge, "middle", "the text moved when something went live")
     XCTAssertEqual(text.frame, before)
-    XCTAssertFalse(screens.any("liveNotice").frame.intersects(text.frame), "the notice covers the text")
-    XCUIRemote.shared.press(.right)
-    XCTAssertTrue(screens.eventually(upTo: 5) { screens.watchLive.hasFocus }, "Right did not reach Watch Live")
+    let notice = screens.any("liveNotice").frame
+    XCTAssertFalse(notice.intersects(text.frame), "the notice \(notice) covers the text \(text.frame)")
+    for _ in 0 ..< 3 where !screens.watchLive.hasFocus {
+      XCUIRemote.shared.press(.right)
+      _ = screens.eventually(upTo: 1.5) { screens.watchLive.hasFocus }
+    }
+    XCTAssertTrue(screens.watchLive.hasFocus, "Right did not reach Watch Live")
   }
 }

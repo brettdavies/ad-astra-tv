@@ -69,8 +69,8 @@ private struct CountdownContent: View {
       }
     }
     .padding(.horizontal, StillRow.margin)
-    .padding(.top, 60)
     .frame(height: Self.noticeBandHeight, alignment: .top)
+    .ignoresSafeArea(.container, edges: .horizontal)
     .focusSection()
   }
 
