@@ -7,6 +7,8 @@ final class AppModel {
   private(set) var screen = Screen.opening
   private(set) var openingStill: Video?
   private(set) var history = ["opening"]
+  private(set) var nextLaunch = NextLaunch()
+  private(set) var nextLaunchText: String?
   var alert: AppAlert?
 
   let services: AppServices
@@ -20,6 +22,8 @@ final class AppModel {
   @ObservationIgnored var isStarted = false
   @ObservationIgnored var lateWindowIsOpen = true
   @ObservationIgnored var watchers: [Task<Void, Never>] = []
+  @ObservationIgnored var launchFiles = LaunchFileRequests()
+  @ObservationIgnored var isTickingNextLaunch = false
   @ObservationIgnored var openedAt = ContinuousClock.now
   var multiview: MultiviewModel?
   @ObservationIgnored private var ticket: Ticket?
@@ -54,6 +58,7 @@ final class AppModel {
     returning?.cancel()
     for watcher in watchers { watcher.cancel() }
     watchers = []
+    releaseLaunchFiles()
     stillWatch?.cancel()
     retirePlayer()
     closeMultiview()
@@ -72,6 +77,11 @@ final class AppModel {
     case .settings: show(.settings)
     case .allVideos: show(.allVideos(focus: nil))
     }
+  }
+
+  func adopt(nextLaunch next: NextLaunch, text: String?) {
+    if next != nextLaunch { nextLaunch = next }
+    if text != nextLaunchText { nextLaunchText = text }
   }
 
   func dismissAlert() {
