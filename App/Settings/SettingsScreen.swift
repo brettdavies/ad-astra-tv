@@ -17,7 +17,7 @@ struct SettingsScreen: View {
     ZStack(alignment: .topLeading) {
       Palette.nearBlack.ignoresSafeArea()
       if showsPolicy {
-        PrivacyPolicyView(text: PrivacyPolicy.text)
+        PrivacyPolicyView()
       } else {
         CountdownPicture(video: backdrop, look: .settings)
         column

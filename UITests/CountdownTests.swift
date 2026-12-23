@@ -43,7 +43,7 @@ final class CountdownTests: XCTestCase {
     XCTAssertTrue(screens.eventually(upTo: 30) { screens.clock.label == "Countdown on hold" }, "no hold: \(screens.clock.label)")
     XCTAssertEqual(screens.detail.label, "A new time will show here.")
 
-    try await DevServer.control(["slip": 1800])
+    try await DevServer.control(["slip": 120])
     XCTAssertTrue(screens.eventually(upTo: 30) { screens.clock.label.hasPrefix("Liftoff in") }, "the clock did not run again")
     XCTAssertTrue(screens.detail.label.contains(", moved from "), "the line reads \(screens.detail.label)")
 

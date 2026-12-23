@@ -5,11 +5,15 @@ final class PrivacyPolicyTests: XCTestCase {
   private let app = XCUIApplication()
   private var screens: LaunchScreens { LaunchScreens(app: app) }
   private var row: XCUIElement { app.buttons["privacyPolicyRow"] }
-  private var text: XCUIElement { app.textViews["privacyPolicyText"] }
+  private var text: XCUIElement { screens.any("privacyPolicyText") }
   private var edge: String? { screens.any("privacyPolicyScroll").value as? String }
 
   override func setUp() async throws {
     continueAfterFailure = false
+  }
+
+  private static func words(_ text: String) -> [String] {
+    text.split(whereSeparator: \.isWhitespace).map(String.init)
   }
 
   private static func sourceText() throws -> String {
@@ -35,7 +39,11 @@ final class PrivacyPolicyTests: XCTestCase {
   func testTheTextIsTheWholeFileScrollsToItsEndAndBackAndBackReturnsToTheRow() async throws {
     try await openPolicy()
 
-    XCTAssertEqual(text.value as? String, try Self.sourceText(), "the text is not the whole file")
+    let shown = app.descendants(matching: .any).matching(identifier: "privacyPolicyParagraph").allElementsBoundByIndex
+    XCTAssertEqual(
+      Self.words(shown.map(\.label).joined(separator: " ")), try Self.words(Self.sourceText()),
+      "the text is not the whole file"
+    )
     XCTAssertEqual(edge, "start")
     XCTAssertTrue(scroll(.down, until: "end"), "Down presses did not reach the last line")
     XCTAssertTrue(scroll(.up, until: "start"), "Up presses did not return to the first line")

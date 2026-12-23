@@ -4,7 +4,7 @@ import XCTest
 final class SettingsTests: XCTestCase {
   private let app = XCUIApplication()
   private var screens: LaunchScreens { LaunchScreens(app: app) }
-  private var descriptions: XCUIElement { app.buttons["videoDescriptions"] }
+  private var descriptions: XCUIElement { screens.any("videoDescriptions") }
   private var policyRow: XCUIElement { app.buttons["privacyPolicyRow"] }
   private var hero: XCUIElement { screens.any("galleryHero") }
 

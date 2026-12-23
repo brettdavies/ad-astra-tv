@@ -78,8 +78,15 @@ extension AppFixture {
   }
 
   func pass(_ seconds: Double) async {
-    await advance(by: seconds)
     await settle()
+    let step = seconds <= 60 ? 1.0 : 30.0
+    var left = seconds
+    while left > 0 {
+      let part = min(step, left)
+      await advance(by: part)
+      await settle()
+      left -= part
+    }
   }
 
   func hasRequested(_ id: String) -> Bool {

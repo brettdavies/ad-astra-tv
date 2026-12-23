@@ -27,7 +27,9 @@ final class CountdownModelTests: XCTestCase {
       Feed.plannedLaunch($0.0, at: fixture.clock.addingTimeInterval($0.1), precision: precision)
     }
     for (name, seconds) in launches {
-      fixture.serveFile(name, "scheduled", planned: fixture.clock.addingTimeInterval(seconds))
+      fixture.serveFile(
+        name, "scheduled", planned: precision == "day" ? nil : fixture.clock.addingTimeInterval(seconds)
+      )
     }
     let ok = await fixture.openWith(videos, launches: entries)
     XCTAssertTrue(ok)

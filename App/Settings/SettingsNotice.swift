@@ -27,10 +27,11 @@ struct SettingsNotice: View {
         }
       }
     }
-    .frame(width: Self.regionWidth, alignment: .trailing)
-    .padding(.trailing, StillRow.margin)
     .padding(.top, 60)
+    .frame(width: Self.regionWidth, alignment: .trailing)
+    .frame(maxHeight: .infinity, alignment: .top)
     .focusSection()
+    .padding(.trailing, StillRow.margin)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
     .onChange(of: live.isEmpty) { _, none in
       if none { words.hide() }

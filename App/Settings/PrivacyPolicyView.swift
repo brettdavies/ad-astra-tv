@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 enum PrivacyPolicy {
   static let text: String = {
@@ -8,99 +7,88 @@ enum PrivacyPolicy {
     else { return "" }
     return text
   }()
+
+  struct Line: Identifiable {
+    let id: Int
+    let text: String
+    let startsBlock: Bool
+  }
+
+  static let lines: [Line] = {
+    var result: [Line] = []
+    for block in text.components(separatedBy: "\n\n") {
+      for (offset, line) in block.split(separator: "\n").enumerated() {
+        result.append(Line(id: result.count, text: String(line), startsBlock: offset == 0))
+      }
+    }
+    return result
+  }()
 }
 
 struct PrivacyPolicyView: View {
   static let width: CGFloat = 1100
+  static let narrowWidth: CGFloat = 900
   static let edgeInset: CGFloat = 60
 
-  let text: String
   @ScaledMetric(relativeTo: .body) private var size: CGFloat = 29
+  @Environment(\.dynamicTypeSize) private var textSize
+  @FocusState private var focus: Int?
   #if DEBUG
   @State private var edge = PolicyEdge.start
   #endif
 
-  var body: some View {
-    PolicyText(text: text, size: size, onScroll: noteScroll)
-      .frame(width: Self.width)
-      .frame(maxHeight: .infinity)
-      .padding(.leading, StillRow.margin)
-      .ignoresSafeArea()
-      #if DEBUG
-      .overlay(alignment: .topLeading) {
-        Color.clear
-          .frame(width: 1, height: 1)
-          .accessibilityElement()
-          .accessibilityIdentifier("privacyPolicyScroll")
-          .accessibilityValue(edge.rawValue)
-      }
-      #endif
-  }
+  private var width: CGFloat { textSize > .large ? Self.narrowWidth : Self.width }
 
-  private func noteScroll(_ position: PolicyEdge) {
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 14) {
+        ForEach(PrivacyPolicy.lines) { line in
+          Text(line.text)
+            .font(.system(size: size, weight: .medium))
+            .foregroundStyle(Palette.coolWhite)
+            .frame(width: width, alignment: .leading)
+            .padding(.top, line.startsBlock && line.id > 0 ? 26 : 0)
+            .focusable()
+            .focusEffectDisabled()
+            .focused($focus, equals: line.id)
+            .accessibilityIdentifier("privacyPolicyParagraph")
+        }
+      }
+      .padding(.leading, StillRow.margin)
+      .padding(.vertical, Self.edgeInset)
+    }
+    .frame(width: StillRow.margin + width)
+    .defaultFocus($focus, 0)
+    .onAppear { focus = 0 }
+    .ignoresSafeArea()
     #if DEBUG
-    if position != edge { edge = position }
+    .onScrollGeometryChange(for: PolicyEdge.self, of: { PolicyEdge($0) }, action: { _, new in edge = new })
+    .overlay(alignment: .topLeading) {
+      Color.clear
+        .frame(width: 1, height: 1)
+        .accessibilityElement()
+        .accessibilityIdentifier("privacyPolicyScroll")
+        .accessibilityValue(edge.rawValue)
+    }
     #endif
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(SettingsText.policy)
+    .accessibilityIdentifier("privacyPolicyText")
   }
 }
 
 enum PolicyEdge: String {
   case start, middle, end
 
-  @MainActor
-  init(of scrollView: UIScrollView) {
-    let top = -scrollView.adjustedContentInset.top
-    let bottom = scrollView.contentSize.height + scrollView.adjustedContentInset.bottom - scrollView.bounds.height
-    if scrollView.contentOffset.y <= top + 1 {
+  init(_ geometry: ScrollGeometry) {
+    let top = -geometry.contentInsets.top
+    let bottom = geometry.contentSize.height + geometry.contentInsets.bottom - geometry.containerSize.height
+    if geometry.contentOffset.y <= top + 1 {
       self = .start
-    } else if scrollView.contentOffset.y >= bottom - 1 {
+    } else if geometry.contentOffset.y >= bottom - 1 {
       self = .end
     } else {
       self = .middle
     }
-  }
-}
-
-private struct PolicyText: UIViewRepresentable {
-  let text: String
-  let size: CGFloat
-  let onScroll: (PolicyEdge) -> Void
-
-  func makeCoordinator() -> Scroller { Scroller() }
-
-  func makeUIView(context: Context) -> UITextView {
-    let view = UITextView()
-    view.delegate = context.coordinator
-    view.isSelectable = true
-    view.backgroundColor = .clear
-    view.textColor = UIColor(Palette.coolWhite)
-    view.textContainerInset = .zero
-    view.textContainer.lineFragmentPadding = 0
-    view.contentInset = UIEdgeInsets(top: PrivacyPolicyView.edgeInset, left: 0, bottom: PrivacyPolicyView.edgeInset, right: 0)
-    view.panGestureRecognizer.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirect.rawValue)]
-    view.accessibilityIdentifier = "privacyPolicyText"
-    view.accessibilityLabel = SettingsText.policy
-    view.font = Self.font(size)
-    view.text = text
-    return view
-  }
-
-  func updateUIView(_ view: UITextView, context: Context) {
-    context.coordinator.onScroll = onScroll
-    let font = Self.font(size)
-    if view.font != font { view.font = font }
-  }
-
-  private static func font(_ size: CGFloat) -> UIFont {
-    UIFont.systemFont(ofSize: size, weight: .medium)
-  }
-}
-
-@MainActor
-final class Scroller: NSObject, UITextViewDelegate {
-  var onScroll: (PolicyEdge) -> Void = { _ in }
-
-  func scrollViewDidScroll(_ scrollView: UIScrollView) {
-    onScroll(PolicyEdge(of: scrollView))
   }
 }

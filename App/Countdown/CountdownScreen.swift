@@ -38,8 +38,10 @@ private struct CountdownContent: View {
           onWake: countdown.wakeFromRest, onLeave: leave
         )
       } else {
-        awake
-        notice
+        VStack(spacing: 0) {
+          notice
+          awake
+        }
       }
     }
     .defaultFocus($focus, .gallery)
@@ -55,19 +57,21 @@ private struct CountdownContent: View {
     countdown.liveElsewhere.first.map { "\($0.shortTitle ?? $0.title) is live." }
   }
 
-  @ViewBuilder private var notice: some View {
-    if let newest = countdown.liveElsewhere.first {
-      HStack {
-        Spacer(minLength: 0)
+  private static let noticeBandHeight: CGFloat = 240
+
+  private var notice: some View {
+    HStack {
+      Spacer(minLength: 0)
+      if let newest = countdown.liveElsewhere.first {
         LiveNotice(name: newest.shortTitle ?? newest.title, showsWords: countdown.notice.isShowing) {
           if let request = AppRequest.watchLive(countdown.liveElsewhere) { model.handle(request) }
         }
       }
-      .padding(.horizontal, StillRow.margin)
-      .padding(.top, 60)
-      .focusSection()
-      .frame(maxHeight: .infinity, alignment: .top)
     }
+    .padding(.horizontal, StillRow.margin)
+    .padding(.top, 60)
+    .frame(height: Self.noticeBandHeight, alignment: .top)
+    .focusSection()
   }
 
   private var awake: some View {
@@ -94,10 +98,11 @@ private struct CountdownContent: View {
       }
       .frame(maxWidth: 1300, alignment: .leading)
       .padding(.leading, StillRow.margin)
-      .padding(.top, 320)
+      .padding(.top, 320 - Self.noticeBandHeight)
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .scrollBounceBehavior(.basedOnSize)
+    .focusSection()
   }
 
   private func leave() {
