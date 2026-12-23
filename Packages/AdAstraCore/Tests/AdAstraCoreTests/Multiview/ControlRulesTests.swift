@@ -80,8 +80,8 @@ final class ControlRulesTests: XCTestCase {
   func testTheHeadingNamesWhatIsReplacedOrAsksOrSaysAddVideo() {
     XCTAssertEqual(ControlRules.heading(replacing: nil, asksToAdd: false), "Add Video")
     XCTAssertEqual(ControlRules.heading(replacing: nil, asksToAdd: true), "Add a video")
-    XCTAssertEqual(ControlRules.heading(replacing: "Starship Flight 16", asksToAdd: false), "Replace Starship Flight 16")
-    XCTAssertEqual(ControlRules.heading(replacing: "Starship Flight 16", asksToAdd: true), "Replace Starship Flight 16")
+    XCTAssertEqual(ControlRules.heading(replacing: "Sample Flight 16", asksToAdd: false), "Replace Sample Flight 16")
+    XCTAssertEqual(ControlRules.heading(replacing: "Sample Flight 16", asksToAdd: true), "Replace Sample Flight 16")
   }
 
   func testAPressLandsOnTheFirstButtonThatActsOnThePicture() {

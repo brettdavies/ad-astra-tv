@@ -66,11 +66,11 @@ final class TileWordsTests: XCTestCase {
   }
 
   func testTheLineForANewBroadcastNamesItAndSaysWhatToPress() {
-    XCTAssertEqual(TileWords.liveLine("Starship Flight 16"), "Starship Flight 16 is live. Press Down to add it.")
+    XCTAssertEqual(TileWords.liveLine("Sample Flight 16"), "Sample Flight 16 is live. Press Down to add it.")
   }
 
   func testTheControlsAnnounceWhichPictureTheyAreFor() {
-    XCTAssertEqual(TileWords.controlsFor("Starship Flight 16"), "Controls are for Starship Flight 16.")
+    XCTAssertEqual(TileWords.controlsFor("Sample Flight 16"), "Controls are for Sample Flight 16.")
     XCTAssertEqual(TileWords.addAVideo, "Add a video.")
   }
 
