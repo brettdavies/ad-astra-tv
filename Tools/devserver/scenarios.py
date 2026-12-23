@@ -221,6 +221,16 @@ def large(b: Builder) -> None:
     with_spare(b)
 
 
+def years(b: Builder) -> None:
+    for age in range(1, 1200, 2):
+        posted = age % 5 == 0
+        video = b.finished(age, "posted-video" if posted else "broadcast")
+        if not posted:
+            n = int(video.id.split("-")[1])
+            b.flown(video, video.date + 20 * MINUTE, plan_events(" %d" % n))
+    with_spare(b)
+
+
 def empty(b: Builder) -> None:
     pass
 
@@ -269,6 +279,7 @@ SCENARIOS: Dict[str, Entry] = {
     "short-title": (short_title, "videos with and without short titles"),
     "long-titles": (long_titles, "12 videos with 80-character titles, one live"),
     "large": (large, "300 finished videos"),
+    "years": (years, "600 finished videos over 40 months, 480 of them with a launch"),
     "empty": (empty, "no videos and no launches"),
 }
 
