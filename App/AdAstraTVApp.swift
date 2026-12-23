@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct AdAstraTVApp: App {
+  @State private var model = AppModel.makeLive()
+
   var body: some Scene {
     WindowGroup {
       root.assistiveSettings()
@@ -13,10 +15,18 @@ struct AdAstraTVApp: App {
     if StylePreview.isRequested {
       StylePreview()
     } else {
-      PlayerScreen()
+      shell
     }
     #else
-    PlayerScreen()
+    shell
     #endif
+  }
+
+  @ViewBuilder private var shell: some View {
+    if let model {
+      RootView(model: model)
+    } else {
+      TroubleView()
+    }
   }
 }

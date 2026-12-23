@@ -1,0 +1,90 @@
+import AdAstraCore
+import SwiftUI
+
+struct RootView: View {
+  let model: AppModel
+  @Environment(\.scenePhase) private var scenePhase
+
+  var body: some View {
+    ZStack {
+      Palette.nearBlack.ignoresSafeArea()
+      content
+    }
+    .background(PressObserver { model.pressed() })
+    .alert(
+      model.alert?.title ?? "", isPresented: alertIsShown, presenting: model.alert,
+      actions: { alert in actions(for: alert) }, message: { alert in Text(alert.message) }
+    )
+    .onOpenURL { model.handle(url: $0) }
+    .onChange(of: scenePhase) { _, phase in model.scenePhaseChanged(phase) }
+    .onAppear { model.start() }
+    #if DEBUG
+    .overlay(alignment: .topLeading) { ShellReadout(model: model) }
+    #endif
+  }
+
+  @ViewBuilder private var content: some View {
+    switch model.screen {
+    case .opening: OpeningView()
+    case .trouble: TroubleView()
+    case .gallery(let focus): GalleryScreen(model: model, focus: focus)
+    case .player(let player, _): PlayerStage(player: player, still: model.openingStill, time: model.services.time)
+    case .multiview(let start): MultiviewScreen(model: model, start: start)
+    case .countdown(let launchID): CountdownScreen(model: model, launchID: launchID)
+    case .settings: SettingsScreen(model: model)
+    case .allVideos: AllVideosScreen(model: model)
+    }
+  }
+
+  private var alertIsShown: Binding<Bool> {
+    Binding(get: { model.alert != nil }, set: { if !$0 { model.dismissAlert() } })
+  }
+
+  @ViewBuilder private func actions(for alert: AppAlert) -> some View {
+    switch alert {
+    case .couldNotReconnect(let video):
+      Button("Try Again") { model.handle(.watch(video, WatchOptions())) }
+      Button("Not Now", role: .cancel) {}
+    case .cannotPlay:
+      Button("OK", role: .cancel) {}
+    }
+  }
+}
+
+private struct PlayerStage: View {
+  static let fadeSeconds = 0.35
+
+  let player: PlayerModel
+  let still: Video?
+  let time: any TimeSource
+
+  var body: some View {
+    ZStack {
+      if still == nil {
+        PlayerScreen(model: player)
+          .id(ObjectIdentifier(player))
+      }
+      if let still {
+        OpeningStill(video: still, time: time)
+          .transition(.opacity)
+      }
+    }
+    .animation(.easeOut(duration: Self.fadeSeconds), value: still?.id)
+  }
+}
+
+#if DEBUG
+private struct ShellReadout: View {
+  let model: AppModel
+
+  var body: some View {
+    TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+      Color.clear
+        .frame(width: 1, height: 1)
+        .accessibilityElement()
+        .accessibilityIdentifier("shellState")
+        .accessibilityValue("screens=\(model.history.joined(separator: ">")) players=\(StreamPlayer.openCount)")
+    }
+  }
+}
+#endif

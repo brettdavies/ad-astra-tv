@@ -9,10 +9,6 @@ struct PlayerScreen: View {
     _source = State(initialValue: ModelSource { model })
   }
 
-  init() {
-    _source = State(initialValue: ModelSource { InterimModel.make() })
-  }
-
   var body: some View {
     if let model = source.model {
       PlayerContent(model: model)

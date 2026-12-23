@@ -41,9 +41,16 @@ extension AppServices {
     let hosts = location.streamHosts(isDebug: isDebug)
     let time = CorrectedTime(base: SystemTime())
     let fetcher = URLSessionFetcher()
-    let reachability = NetworkReachability()
     let folder = URL.cachesDirectory.appending(path: "AdAstraTV", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let reachability: any Reachability
+    #if DEBUG
+    if LaunchArguments.resetsSavedState { resetSavedState(folder: folder) }
+    reachability = LaunchArguments.isOffline ? OfflineReachability() : NetworkReachability()
+    ImageStore.shared.isOffline = LaunchArguments.isOffline
+    #else
+    reachability = NetworkReachability()
+    #endif
     return AppServices(
       time: time,
       fetcher: fetcher,
