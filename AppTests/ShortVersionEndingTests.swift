@@ -56,7 +56,7 @@ final class ShortVersionEndingTests: XCTestCase {
     XCTAssertEqual(rig.spy.policies, [.never], "the policy was changed on the way out")
     rig.moments.fixture.model.close()
     XCTAssertEqual(rig.places.place(for: "sample-1"), 100)
-    XCTAssertEqual(rig.spy.holds, [true, false, true, false])
+    XCTAssertEqual(rig.spy.holds, [true, false, true, false, true, false], "one hold per move: start, second part, the end")
   }
 
   func testCatchUpEndsAtTheLiveEdgeSetsTheSavePolicyAndSaysSo() async throws {
@@ -64,7 +64,10 @@ final class ShortVersionEndingTests: XCTestCase {
     await rig.press(.catchUp)
     await rig.skip(forward: true)
     XCTAssertEqual(rig.chrome.subtitle, "Catch Up, 2 of 2")
-    rig.player.advance(by: 20)
+    for _ in 0 ..< 20 {
+      rig.player.advance(by: 1)
+      rig.feature.handle(.tick)
+    }
     await rig.skip(forward: true)
     XCTAssertEqual(rig.player.position, rig.player.seekableRange?.upperBound ?? -1, accuracy: 3)
     XCTAssertEqual(rig.spy.policies, [.never, .save])
@@ -88,7 +91,7 @@ final class ShortVersionEndingTests: XCTestCase {
   func testClosingDuringTheFadeOutChangesNoPolicyAndClearsTheCover() async throws {
     let rig = try await ShortVersionRig.make(test: self)
     rig.chrome.infoActions[.shortVersion]?()
-    _ = await waitUntil { rig.time.pendingSleepers > 0 }
+    await rig.waitForFade()
     XCTAssertTrue(rig.feature.state.isBlack)
     rig.feature.close()
     XCTAssertEqual(rig.spy.policies, [.never])
@@ -101,7 +104,7 @@ final class ShortVersionEndingTests: XCTestCase {
     let rig = try await ShortVersionRig.make(test: self)
     let gated = rig.moments.install(GatedPlayer())
     rig.chrome.infoActions[.shortVersion]?()
-    _ = await waitUntil { rig.time.pendingSleepers > 0 }
+    await rig.waitForFade()
     await rig.time.advance(by: 0.31)
     _ = await waitUntil { gated.isHolding }
     XCTAssertEqual(rig.spy.holds, [true])
@@ -118,7 +121,7 @@ final class ShortVersionEndingTests: XCTestCase {
   func testTheFadeBlacksOutBeforeTheJumpAndClearsAfterIt() async throws {
     let rig = try await ShortVersionRig.make(test: self)
     rig.chrome.infoActions[.shortVersion]?()
-    _ = await waitUntil { rig.time.pendingSleepers > 0 }
+    await rig.waitForFade()
     XCTAssertTrue(rig.feature.state.isBlack)
     XCTAssertTrue(rig.player.dateTargets.isEmpty)
     await rig.finishFades()

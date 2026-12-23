@@ -12,6 +12,7 @@ struct ShortVersionRig {
   let spy: PolicySpy
   let feature: ShortVersion
   let announced: Announced
+  private(set) var standing = 0
 
   var player: FakePlayer { moments.fixture.player }
   var nameShown: String? { feature.state.name }
@@ -44,9 +45,11 @@ struct ShortVersionRig {
     ShortVersion.announce = { announced.words.append($0) }
     test.addTeardownBlock { @MainActor in ShortVersion.announce = { Announcer.post($0) } }
     let feature = ShortVersion(context: spy)
-    let rig = ShortVersionRig(moments: moments, spy: spy, feature: feature, announced: announced)
+    var rig = ShortVersionRig(moments: moments, spy: spy, feature: feature, announced: announced)
     test.addTeardownBlock { @MainActor in feature.close() }
-    await rig.waitForOffer()
+    if live, !dated { await moments.waitForFile() } else { await rig.waitForOffer() }
+    await settle()
+    rig.standing = moments.fixture.time.pendingSleepers
     return rig
   }
 
@@ -76,10 +79,15 @@ struct ShortVersionRig {
     await finishFades()
   }
 
+  func waitForFade() async {
+    let started = await waitUntil { time.pendingSleepers > standing }
+    XCTAssertTrue(started, "the reel did not start a fade")
+  }
+
   func finishFades() async {
     for _ in 0 ..< 200 {
       await settle()
-      guard time.pendingSleepers > 0 else { break }
+      guard time.pendingSleepers > standing else { break }
       await time.advance(by: ReelPlayer.fadeSeconds)
     }
   }

@@ -36,7 +36,7 @@ final class ShortVersionTests: XCTestCase {
     let rig = try await ShortVersionRig.make(live: true, dated: false, test: self)
     XCTAssertTrue(rig.chrome.infoActions.isEmpty)
     rig.player.dateOrigin = rig.moments.start.addingTimeInterval(-1990)
-    rig.feature.handle(.tick)
+    await rig.waitForOffer()
     XCTAssertEqual(Set(rig.chrome.infoActions.keys), [.catchUp])
   }
 
