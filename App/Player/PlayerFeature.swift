@@ -30,6 +30,7 @@ struct PlayerChrome {
   var infoActions: [InfoAction: @MainActor () -> Void] = [:]
   var infoTabs: [UIViewController] = []
   var overlay: AnyView?
+  // A cover hides the bar while it is up, so a feature must not show one only while the bar is visible.
   var cover: AnyView?
   var subtitle: String?
   var ownsSkips = false

@@ -39,6 +39,7 @@ final class PlayerModel: PlayerContext {
   @ObservationIgnored private var isStarted = false
   @ObservationIgnored private var isClosed = false
   @ObservationIgnored private var wasInBackground = false
+  @ObservationIgnored private var reportedBar = false
 
   init(
     video: Video,
@@ -130,8 +131,13 @@ final class PlayerModel: PlayerContext {
   }
 
   func transportBar(visible: Bool) {
-    let shown = visible && cover == nil
     DebugLog.write("bar callback visible=\(visible) cover=\(cover != nil) flag=\(transportBarVisible)")
+    reportedBar = visible
+    updateBar()
+  }
+
+  private func updateBar() {
+    let shown = reportedBar && cover == nil
     guard shown != transportBarVisible else { return }
     transportBarVisible = shown
     send(.transportBar(visible: shown))
@@ -294,7 +300,7 @@ extension PlayerModel {
     }
     overlay = chrome.overlay
     cover = chrome.cover
-    if coverAppears { transportBar(visible: false) }
+    updateBar()
   }
 
   private func applyToSurface(_ merged: MergedChrome) {

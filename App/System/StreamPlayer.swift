@@ -364,7 +364,8 @@ final class StreamPlayer: PlayerControlling {
     return Self.mayServe(url, hosts: hosts)
   }
 
-  // The catalog's host may serve the playlist that is loaded, never what the player is redirected to.
+  // The catalog's host is accepted for the address that is loaded. The redirect check runs after the system has
+  // fetched an address and closes the player once a logged address is on a host outside the video hosts.
   static func mayLoad(_ url: URL, hosts: StreamHosts) -> Bool {
     hosts.allowsStream(url) || hosts.allowsCatalogFile(url)
   }

@@ -293,10 +293,12 @@ final class PlayerModelTests: XCTestCase {
     XCTAssertFalse(fixture.model.playerHandlesBack)
     fixture.model.transportBar(visible: true)
     XCTAssertFalse(fixture.model.playerHandlesBack, "a cover is up")
-    XCTAssertFalse(fixture.model.transportBarVisible, "a late callback marked the bar as showing under a cover")
+    XCTAssertFalse(fixture.model.transportBarVisible, "a callback marked the bar as showing under a cover")
     ProbeFeature.offer.cover = nil
     await fixture.tick()
-    XCTAssertFalse(fixture.model.playerHandlesBack, "the bar was still marked as showing after the cover went away")
+    XCTAssertTrue(fixture.model.playerHandlesBack, "the bar the system reported was forgotten when the cover went")
+    fixture.model.transportBar(visible: false)
+    XCTAssertFalse(fixture.model.playerHandlesBack)
     fixture.model.transportBar(visible: true)
     XCTAssertTrue(fixture.model.playerHandlesBack)
   }
@@ -314,7 +316,7 @@ final class PlayerModelTests: XCTestCase {
     XCTAssertEqual(fixture.surface.contextualActions.count, 1, "Back dismissed the actions hidden behind the cover")
   }
 
-  func testACoverShownOverTheBarMarksTheBarHiddenSoBackStaysWithTheApp() async throws {
+  func testACoverHidesTheBarOnlyWhileItIsUpAndAnUnrepeatedCallbackIsNotLost() async throws {
     let fixture = try PlayerFixture.make(test: self)
     fixture.startAndAttach()
     fixture.model.transportBar(visible: true)
@@ -323,10 +325,22 @@ final class PlayerModelTests: XCTestCase {
     ProbeFeature.offer.cover = AnyView(Text("cover"))
     await fixture.tick()
     XCTAssertFalse(fixture.model.transportBarVisible, "the cover hides the bar")
-
     ProbeFeature.offer.cover = nil
     await fixture.tick()
-    XCTAssertFalse(fixture.model.playerHandlesBack, "the bar stayed marked as showing after the cover went away")
+    XCTAssertTrue(fixture.model.playerHandlesBack, "a cover that came and went forgot the bar the system showed")
+    let bar = fixture.feature.signals.compactMap { signal -> Bool? in
+      if case .transportBar(let visible) = signal { visible } else { nil }
+    }
+    XCTAssertEqual(bar, [true, false, true])
+
+    fixture.model.transportBar(visible: false)
+    ProbeFeature.offer.cover = AnyView(Text("cover"))
+    await fixture.tick()
+    fixture.model.transportBar(visible: true)
+    XCTAssertFalse(fixture.model.transportBarVisible, "a callback during a cover marked the bar as showing")
+    ProbeFeature.offer.cover = nil
+    await fixture.tick()
+    XCTAssertTrue(fixture.model.playerHandlesBack, "a callback during a cover was not kept for when it went away")
   }
 
   func testWhatAFeatureOffersWhenTheBarIsHiddenForACoverIsNotOverwritten() async throws {
