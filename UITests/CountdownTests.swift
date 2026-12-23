@@ -5,6 +5,7 @@ final class CountdownTests: XCTestCase {
   private let app = XCUIApplication()
   private var screens: LaunchScreens { LaunchScreens(app: app) }
   private var position: XCUIElement { app.otherElements["playerPosition"] }
+  private static let restAfter = "4"
 
   override func setUp() async throws {
     continueAfterFailure = false
@@ -71,10 +72,11 @@ final class CountdownTests: XCTestCase {
     XCTAssertFalse(screens.clock.label.hasPrefix("Liftoff in"))
   }
 
-  func testItRestsAfterTwentySecondsAndTheFirstPressOnlyWakesIt() async throws {
+  func testItRestsAndTheFirstPressOnlyWakesIt() async throws {
+    app.launchEnvironment["REST_AFTER"] = Self.restAfter
     try await screens.openCountdown()
 
-    XCTAssertTrue(screens.rest.appears(within: 30), "the screen did not rest")
+    XCTAssertTrue(screens.rest.appears(within: 15), "the screen did not rest")
     XCTAssertFalse(screens.goToGallery.exists, "the button is still on screen at rest")
     XCUIRemote.shared.press(.select)
 
@@ -84,8 +86,9 @@ final class CountdownTests: XCTestCase {
   }
 
   func testBackWhileRestingGoesToTheGallery() async throws {
+    app.launchEnvironment["REST_AFTER"] = Self.restAfter
     try await screens.openCountdown()
-    XCTAssertTrue(screens.rest.appears(within: 30), "the screen did not rest")
+    XCTAssertTrue(screens.rest.appears(within: 15), "the screen did not rest")
 
     XCUIRemote.shared.press(.menu)
 
@@ -134,9 +137,10 @@ final class CountdownTests: XCTestCase {
   }
 
   func testAtRestAnotherBroadcastIsADimLine() async throws {
+    app.launchEnvironment["REST_AFTER"] = Self.restAfter
     try await screens.openCountdown()
     try await DevServer.control(["golive": "sample-3"])
-    XCTAssertTrue(screens.rest.appears(within: 40), "the screen did not rest")
+    XCTAssertTrue(screens.rest.appears(within: 15), "the screen did not rest")
 
     XCTAssertTrue(screens.any("countdownLiveLine").appears(within: 10), "no line about the other broadcast")
     XCTAssertTrue(screens.any("countdownLiveLine").label.hasSuffix(" is live."))
