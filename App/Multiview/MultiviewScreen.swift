@@ -73,6 +73,8 @@ private struct MultiviewStage: View {
       if multiview.tiles.count == 1, shown.count > 1 { EmptySlot(frame: shown[1]) }
     }
     .animation(slide, value: shown)
+    .frame(width: 1920, height: isOpen ? ControlsShelf.top : 1080, alignment: .topLeading)
+    .focusSection()
   }
 
   private func applyRequest() {

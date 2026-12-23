@@ -12,17 +12,21 @@ struct ControlsShelf: View {
   var body: some View {
     let controls = multiview.controls
     VStack(alignment: .leading, spacing: 8) {
-      ShelfTitle(multiview: multiview, id: controls.subjectID, title: controls.title)
-        .padding(.horizontal, Self.margin)
+      HStack(alignment: .firstTextBaseline, spacing: 40) {
+        ShelfTitle(multiview: multiview, id: controls.subjectID, title: controls.title)
+        Spacer(minLength: 0)
+        Text(controls.heading)
+          .typeStyle(.small)
+          .foregroundStyle(Palette.coolWhite.opacity(0.8))
+          .lineLimit(1)
+          .truncationMode(.tail)
+          .layoutPriority(1)
+          .accessibilityAddTraits(.isHeader)
+          .accessibilityIdentifier("addVideoHeading")
+      }
+      .padding(.horizontal, Self.margin)
       ScrollView(.vertical) {
         VStack(alignment: .leading, spacing: 16) {
-          Text(controls.heading)
-            .typeStyle(.small)
-            .foregroundStyle(Palette.coolWhite.opacity(0.8))
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityIdentifier("addVideoHeading")
           AddVideoRow(
             videos: controls.row, services: multiview.services, focus: focus, pending: $pending,
             isReplacing: controls.replaces, onChoose: { multiview.add($0) }
@@ -33,6 +37,7 @@ struct ControlsShelf: View {
           )
         }
         .padding(.horizontal, Self.margin)
+        .padding(.top, 20)
       }
     }
     .frame(width: 1920, height: 1020 - Self.top, alignment: .topLeading)
