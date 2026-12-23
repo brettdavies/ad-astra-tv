@@ -1,6 +1,7 @@
 @MainActor
 enum PlayerFeatures {
   static let all: [any PlayerFeature.Type] = [
+    ShortVersion.self,
     LiveOffer.self,
     GoLiveOffer.self,
     Reconnecting.self,
@@ -9,7 +10,6 @@ enum PlayerFeatures {
     MomentsTab.self,
     VideosTab.self,
     HeadsUpOverlay.self,
-    ShortVersion.self,
     MultiviewButton.self,
   ]
 }

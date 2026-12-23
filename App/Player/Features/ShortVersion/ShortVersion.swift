@@ -1,10 +1,114 @@
+import AdAstraCore
+import SwiftUI
+
 @MainActor
 final class ShortVersion: PlayerFeature {
-  var chrome: PlayerChrome { PlayerChrome() }
+  static let nameSeconds: Double = 5
+  static var announce: @MainActor (String) -> Void = { Announcer.post($0) }
 
-  init(context: any PlayerContext) {}
+  private let context: any PlayerContext
+  let state = ShortVersionState()
+  private var offer: ShortVersionOffer
+  private var reel: ReelPlayer?
+  private var nameTimer = LiveOfferTimer(lifetime: nameSeconds)
+  private lazy var overlay = AnyView(ShortVersionOverlay(state: state))
 
-  func handle(_ signal: PlayerSignal) {}
+  var chrome: PlayerChrome {
+    var chrome = PlayerChrome()
+    if let reel {
+      chrome.overlay = overlay
+      chrome.ownsSkips = true
+      chrome.subtitle = subtitle(of: reel)
+      chrome.infoActions[.stopShortVersion] = { [weak self] in self?.reel?.stop() }
+    } else if offer.isOffered {
+      chrome.overlay = overlay
+      chrome.infoActions[context.video.isLive ? .catchUp : .shortVersion] = { [weak self] in self?.begin() }
+    }
+    return chrome
+  }
 
-  func close() {}
+  init(context: any PlayerContext) {
+    self.context = context
+    offer = ShortVersionOffer(context: context)
+    refreshOffer()
+  }
+
+  func handle(_ signal: PlayerSignal) {
+    switch signal {
+    case .tick:
+      if reel == nil { refreshOffer() }
+      reel?.tick()
+      tickName()
+    case .catalog where reel == nil:
+      refreshOffer()
+    case let .skip(forward):
+      reel?.skip(forward: forward)
+    case .userMoved:
+      reel?.scrub()
+    case .playback(.ended):
+      reel?.partEnded()
+    default:
+      break
+    }
+  }
+
+  func close() {
+    reel?.close()
+    reel = nil
+    offer.release()
+  }
+
+  private func subtitle(of reel: ReelPlayer) -> String? {
+    guard let index = reel.index else { return nil }
+    return "\(context.video.isLive ? "Catch Up" : "Short Version"), \(index + 1) of \(reel.reel.parts.count)"
+  }
+
+  private func refreshOffer() {
+    offer.refresh(player: context.player, catalog: context.services.catalog.state.catalog)
+  }
+
+  private func begin() {
+    guard reel == nil, let parts = offer.reel else { return }
+    context.setPlacePolicy(.never)
+    let started = ReelPlayer(
+      reel: parts, isLive: context.video.isLive, player: { [unowned self] in context.player },
+      time: context.services.time, callbacks: callbacks()
+    )
+    reel = started
+    started.start()
+  }
+
+  private func callbacks() -> ReelPlayer.Callbacks {
+    ReelPlayer.Callbacks(
+      hold: { [weak self] in self?.context.holdPlaceSaves($0) },
+      cover: { [weak self] in self?.state.black($0) },
+      partStarted: { [weak self] in self?.partStarted($0) },
+      ended: { [weak self] in self?.ended($0) }
+    )
+  }
+
+  private func partStarted(_ index: Int) {
+    guard let reel else { return }
+    let title = reel.reel.parts[index].title
+    nameTimer = LiveOfferTimer(lifetime: Self.nameSeconds)
+    state.show(name: title)
+    Self.announce("\(title), \(index + 1) of \(reel.reel.parts.count).")
+  }
+
+  private func ended(_ ending: ReelPlayer.Ending) {
+    reel = nil
+    state.show(name: nil)
+    if let policy = ending.placePolicy { context.setPlacePolicy(policy) }
+    switch ending {
+    case .finished: context.request(.leavePlayer(alert: nil))
+    case .reachedLive: Self.announce("\(context.video.title), live.")
+    default: break
+    }
+  }
+
+  private func tickName() {
+    guard state.name != nil else { return }
+    nameTimer.tick(isShowing: true, holdsTimers: AssistiveState.shared.holdsTimers)
+    if nameTimer.isOver { state.show(name: nil) }
+  }
 }
