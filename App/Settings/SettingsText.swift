@@ -1,0 +1,9 @@
+enum SettingsText {
+  static let title = "Settings"
+  static let descriptions = "Video Descriptions"
+  static let descriptionsHelp = "Adds a plain line about each video, for anyone new to launches."
+  static let statement =
+    "Ad Astra TV is unofficial. It isn’t made by or connected with SpaceX or X. It has no ads, purchases, or tracking."
+  static let maker = "Made by Brett Davies. Privacy and support: adastratv.davies.fyi"
+  static let policy = "Privacy Policy"
+}
