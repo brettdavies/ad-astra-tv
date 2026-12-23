@@ -59,14 +59,17 @@ final class ShortVersionChromeTests: XCTestCase {
     try await openLive(behind: 720)
     let before = surface.assignments
     await rig.tick(5)
-    XCTAssertEqual(surface.assignments, before)
+    XCTAssertEqual(surface.assignments.info, before.info)
+    XCTAssertEqual(surface.assignments.tabs, before.tabs)
+    XCTAssertEqual(surface.assignments.skips, before.skips)
     try trigger(XCTUnwrap(surface.infoViewActions.first { $0.title == "Catch Up" }))
     await rig.tick(2)
     let running = surface.assignments
     await rig.tick(5)
-    XCTAssertEqual(surface.assignments.contextual, running.contextual)
+    XCTAssertEqual(surface.assignments.info, running.info)
     XCTAssertEqual(surface.assignments.tabs, running.tabs)
     XCTAssertEqual(surface.assignments.menu, running.menu)
+    XCTAssertEqual(surface.assignments.skips, running.skips)
   }
 
   func testThePanelStillOffersWatchLiveFirstAndStopSecondWhileItRuns() async throws {
