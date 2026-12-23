@@ -17,7 +17,10 @@ extension AppModel {
     let catalog = services.catalog
     watchers.append(
       Task { [weak self] in
-        for await state in Observations({ catalog.state }) { self?.evaluate(state) }
+        for await state in Observations({ catalog.state }) {
+          self?.refreshNextLaunch()
+          self?.evaluate(state)
+        }
       }
     )
     let time = services.time

@@ -5,6 +5,79 @@ struct CountdownScreen: View {
   let launchID: String
 
   var body: some View {
-    Palette.nearBlack.ignoresSafeArea()
+    CountdownContent(model: model, launchID: launchID)
+      .id(launchID)
+  }
+}
+
+private struct CountdownContent: View {
+  let model: AppModel
+  @State private var countdown: CountdownModel
+  private let assistive = AssistiveState.shared
+
+  init(model: AppModel, launchID: String) {
+    self.model = model
+    _countdown = State(
+      initialValue: CountdownModel(
+        launchID: launchID, model: model, holdsTimers: { AssistiveState.shared.holdsTimers }
+      )
+    )
+  }
+
+  var body: some View {
+    ZStack {
+      CountdownPicture(video: countdown.picture, look: .countdown, isHidden: countdown.isResting)
+      if countdown.isResting {
+        RestingClock(
+          title: countdown.title, words: countdown.words, liveLine: liveLine, spot: countdown.spot,
+          onWake: countdown.wakeFromRest, onLeave: leave
+        )
+      } else {
+        awake
+      }
+    }
+    .background(PressObserver { countdown.pressedWhileAwake() })
+    .task { countdown.start() }
+    .onDisappear { countdown.stop() }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("countdown")
+  }
+
+  private var liveLine: String? {
+    countdown.liveElsewhere.first.map { "\($0.shortTitle ?? $0.title) is live." }
+  }
+
+  private var awake: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 0) {
+        Text(countdown.title)
+          .typeStyle(.title3)
+          .lineLimit(2)
+          .foregroundStyle(Palette.coolWhite)
+          .accessibilityAddTraits(.isHeader)
+          .accessibilityIdentifier("countdownName")
+        CountdownClock(words: countdown.words, isResting: false)
+        ForEach(countdown.promises, id: \.self) { line in
+          Text(line)
+            .typeStyle(.callout)
+            .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
+            .accessibilityIdentifier("countdownPromise")
+        }
+        Button("Go to Gallery", action: leave)
+          .buttonStyle(.capsuleGlass)
+          .padding(.top, 40)
+          .accessibilityIdentifier("goToGallery")
+      }
+      .frame(maxWidth: 1300, alignment: .leading)
+      .padding(.leading, StillRow.margin)
+      .padding(.top, 320)
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .scrollBounceBehavior(.basedOnSize)
+    .onExitCommand(perform: leave)
+  }
+
+  private func leave() {
+    model.handle(.gallery(focus: .nextLaunch))
   }
 }
