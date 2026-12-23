@@ -1,0 +1,622 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		306609BB348B82B8875140F4 /* AdAstraCore in Frameworks */ = {isa = PBXBuildFile; productRef = 2307FF960EAC28F53D3CF7ED /* AdAstraCore */; };
+		F5F3A2DAD42B3778FEB86DE5 /* AdAstraCore in Frameworks */ = {isa = PBXBuildFile; productRef = DD25CC057896F64BDD1E1864 /* AdAstraCore */; };
+		9131E4356B5DCC01F8F3537C /* AdAstraTestSupport in Frameworks */ = {isa = PBXBuildFile; productRef = B14B8BD52EFBD391511DFF2C /* AdAstraTestSupport */; };
+		3B1348C9CABE9969D583D1F0 /* TopShelf.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9D17EACCE4E2E1EA4A9EAAC3 /* TopShelf.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		8D3CABD3108FE8D50678387C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DB0EB68A1B691B5451A23991 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 93BB7132B1BFF961C54A5233 /* TopShelf */;
+			remoteInfo = TopShelf;
+		};
+		CC7FA0C803EABFD817D83263 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DB0EB68A1B691B5451A23991 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7EB7E82A89EE1470649E2E8B /* AdAstraTV */;
+			remoteInfo = AdAstraTV;
+		};
+		E11C7D0191E481B4B2CD0088 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DB0EB68A1B691B5451A23991 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7EB7E82A89EE1470649E2E8B /* AdAstraTV */;
+			remoteInfo = AdAstraTV;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		DF4CA0B76195E9ECF3869952 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				3B1348C9CABE9969D583D1F0 /* TopShelf.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		656F7A757BBE723DD7044EA5 /* AdAstraCore */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = AdAstraCore; path = Packages/AdAstraCore; sourceTree = "<group>"; };
+		1646703C99F76F5405AF2FBB /* AdAstraTV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AdAstraTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4D038C50CAB89600C5AAAD73 /* AdAstraTVTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AdAstraTVTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E757EEDDD65C11655979133D /* AdAstraTVUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AdAstraTVUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		6D4788244AE5EB10F550BA53 /* App-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "App-Info.plist"; sourceTree = "<group>"; };
+		19A0ADC4C3A9DF14DDFFF03A /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
+		1CDB306BD2694900EE08AC11 /* TopShelf-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "TopShelf-Info.plist"; sourceTree = "<group>"; };
+		9D17EACCE4E2E1EA4A9EAAC3 /* TopShelf.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TopShelf.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		FFE1F96CF8E474C3424501A3 /* UITests-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "UITests-Info.plist"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		EAA75DB8613768E012571A32 /* App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App;
+			sourceTree = "<group>";
+		};
+		C0EA0D6F38B1CD63427F3C2C /* AppTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AppTests;
+			sourceTree = "<group>";
+		};
+		810524AA1B8A8BFA0E4AAB08 /* TopShelf */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TopShelf;
+			sourceTree = "<group>";
+		};
+		5643BF411F64C84283C8BA86 /* UITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = UITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4B87AE8A2361BBBFE5F41412 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		80F138D319960A643171C09D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				306609BB348B82B8875140F4 /* AdAstraCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D7EBBD552825C6E2248797C6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9131E4356B5DCC01F8F3537C /* AdAstraTestSupport in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FC88439B00D08C1D9D369B80 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F5F3A2DAD42B3778FEB86DE5 /* AdAstraCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		20A0E344DD302CB7FF7B426B /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				19A0ADC4C3A9DF14DDFFF03A /* Shared.xcconfig */,
+				6D4788244AE5EB10F550BA53 /* App-Info.plist */,
+				1CDB306BD2694900EE08AC11 /* TopShelf-Info.plist */,
+				FFE1F96CF8E474C3424501A3 /* UITests-Info.plist */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		40D05F5185EFAE900926DD02 /* main */ = {
+			isa = PBXGroup;
+			children = (
+				EAA75DB8613768E012571A32 /* App */,
+				810524AA1B8A8BFA0E4AAB08 /* TopShelf */,
+				C0EA0D6F38B1CD63427F3C2C /* AppTests */,
+				5643BF411F64C84283C8BA86 /* UITests */,
+				20A0E344DD302CB7FF7B426B /* Config */,
+				656F7A757BBE723DD7044EA5 /* AdAstraCore */,
+				9FF9317A70EC8B43D957EB29 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		9FF9317A70EC8B43D957EB29 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1646703C99F76F5405AF2FBB /* AdAstraTV.app */,
+				9D17EACCE4E2E1EA4A9EAAC3 /* TopShelf.appex */,
+				4D038C50CAB89600C5AAAD73 /* AdAstraTVTests.xctest */,
+				E757EEDDD65C11655979133D /* AdAstraTVUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		7EB7E82A89EE1470649E2E8B /* AdAstraTV */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D069A5BBD5ACB9703913C5A8 /* Build configuration list for PBXNativeTarget "AdAstraTV" */;
+			buildPhases = (
+				CA3DEF439BA5E2529F3F0850 /* Sources */,
+				FC88439B00D08C1D9D369B80 /* Frameworks */,
+				DA3F81F1B80D4FE3A36C605C /* Resources */,
+				DF4CA0B76195E9ECF3869952 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FC726C1D3F952E8444228678 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				EAA75DB8613768E012571A32 /* App */,
+			);
+			name = AdAstraTV;
+			packageProductDependencies = (
+				DD25CC057896F64BDD1E1864 /* AdAstraCore */,
+			);
+			productName = AdAstraTV;
+			productReference = 1646703C99F76F5405AF2FBB /* AdAstraTV.app */;
+			productType = "com.apple.product-type.application";
+		};
+		60DE90866F3D32E6863F0BBF /* AdAstraTVTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 11C2D603E7BA8A5D87355D20 /* Build configuration list for PBXNativeTarget "AdAstraTVTests" */;
+			buildPhases = (
+				C1CADA3A079B4693BFA732B6 /* Sources */,
+				D7EBBD552825C6E2248797C6 /* Frameworks */,
+				1228AF8701218C7AAFF0079A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3ED15958E966C45083C4ACA2 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				C0EA0D6F38B1CD63427F3C2C /* AppTests */,
+			);
+			name = AdAstraTVTests;
+			packageProductDependencies = (
+				B14B8BD52EFBD391511DFF2C /* AdAstraTestSupport */,
+			);
+			productName = AdAstraTVTests;
+			productReference = 4D038C50CAB89600C5AAAD73 /* AdAstraTVTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		6936C55F304BE39CDA63A4F6 /* AdAstraTVUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E70CF2EDA35F46B9AC467E1A /* Build configuration list for PBXNativeTarget "AdAstraTVUITests" */;
+			buildPhases = (
+				DACCC951FB28CB4677B315E7 /* Sources */,
+				4B87AE8A2361BBBFE5F41412 /* Frameworks */,
+				E1D121176B259A104756B75D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8F5DB15223CEADA48015AACB /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				5643BF411F64C84283C8BA86 /* UITests */,
+			);
+			name = AdAstraTVUITests;
+			productName = AdAstraTVUITests;
+			productReference = E757EEDDD65C11655979133D /* AdAstraTVUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		93BB7132B1BFF961C54A5233 /* TopShelf */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EA368F3625D2A82FDBF81F53 /* Build configuration list for PBXNativeTarget "TopShelf" */;
+			buildPhases = (
+				FE1E81B7A9DEF8E5D0411100 /* Sources */,
+				80F138D319960A643171C09D /* Frameworks */,
+				2B0255331E1E63CB3650AB67 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				810524AA1B8A8BFA0E4AAB08 /* TopShelf */,
+			);
+			name = TopShelf;
+			packageProductDependencies = (
+				2307FF960EAC28F53D3CF7ED /* AdAstraCore */,
+			);
+			productName = TopShelf;
+			productReference = 9D17EACCE4E2E1EA4A9EAAC3 /* TopShelf.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		DB0EB68A1B691B5451A23991 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					60DE90866F3D32E6863F0BBF = {
+						TestTargetID = 7EB7E82A89EE1470649E2E8B /* AdAstraTV */;
+					};
+					6936C55F304BE39CDA63A4F6 = {
+						TestTargetID = 7EB7E82A89EE1470649E2E8B /* AdAstraTV */;
+					};
+				};
+			};
+			buildConfigurationList = C58D573D9F1D2DD459A21450 /* Build configuration list for PBXProject "AdAstraTV" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 40D05F5185EFAE900926DD02 /* main */;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F737D3D951222AEB46D2FEC1 /* XCLocalSwiftPackageReference "Packages/AdAstraCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 9FF9317A70EC8B43D957EB29 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				7EB7E82A89EE1470649E2E8B /* AdAstraTV */,
+				93BB7132B1BFF961C54A5233 /* TopShelf */,
+				60DE90866F3D32E6863F0BBF /* AdAstraTVTests */,
+				6936C55F304BE39CDA63A4F6 /* AdAstraTVUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		1228AF8701218C7AAFF0079A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2B0255331E1E63CB3650AB67 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DA3F81F1B80D4FE3A36C605C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E1D121176B259A104756B75D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C1CADA3A079B4693BFA732B6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CA3DEF439BA5E2529F3F0850 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DACCC951FB28CB4677B315E7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FE1E81B7A9DEF8E5D0411100 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		3ED15958E966C45083C4ACA2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7EB7E82A89EE1470649E2E8B /* AdAstraTV */;
+			targetProxy = CC7FA0C803EABFD817D83263 /* PBXContainerItemProxy */;
+		};
+		8F5DB15223CEADA48015AACB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7EB7E82A89EE1470649E2E8B /* AdAstraTV */;
+			targetProxy = E11C7D0191E481B4B2CD0088 /* PBXContainerItemProxy */;
+		};
+		FC726C1D3F952E8444228678 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 93BB7132B1BFF961C54A5233 /* TopShelf */;
+			targetProxy = 8D3CABD3108FE8D50678387C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		25459BA901ED4084835E07BB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 19A0ADC4C3A9DF14DDFFF03A /* Shared.xcconfig */;
+			buildSettings = {
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		3A0C4D61EF6D8724322CCEA5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AdAstraTV.app/AdAstraTV";
+			};
+			name = Debug;
+		};
+		BFB6A3A2855B297106DD8114 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/App-Info.plist";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		CB4694A87684BC34326A83A3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/TopShelf-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).topshelf";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		FF5EB211C7FB9DD5A8357EB4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/UITests-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = AdAstraTV;
+			};
+			name = Debug;
+		};
+		08FD010E5D60F3DBBBA51977 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/App-Info.plist";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		3153AEE065DF08233EC37781 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/TopShelf-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).topshelf";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		386677FC34B6AFCA99DF2A0E /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 19A0ADC4C3A9DF14DDFFF03A /* Shared.xcconfig */;
+			buildSettings = {
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		641030FD91728538A24E5330 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AdAstraTV.app/AdAstraTV";
+			};
+			name = Release;
+		};
+		E90A6B497D7D04E7635E46F9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/UITests-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = AdAstraTV;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		D069A5BBD5ACB9703913C5A8 /* Build configuration list for PBXNativeTarget "AdAstraTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BFB6A3A2855B297106DD8114 /* Debug */,
+				08FD010E5D60F3DBBBA51977 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		11C2D603E7BA8A5D87355D20 /* Build configuration list for PBXNativeTarget "AdAstraTVTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3A0C4D61EF6D8724322CCEA5 /* Debug */,
+				641030FD91728538A24E5330 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E70CF2EDA35F46B9AC467E1A /* Build configuration list for PBXNativeTarget "AdAstraTVUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FF5EB211C7FB9DD5A8357EB4 /* Debug */,
+				E90A6B497D7D04E7635E46F9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		EA368F3625D2A82FDBF81F53 /* Build configuration list for PBXNativeTarget "TopShelf" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CB4694A87684BC34326A83A3 /* Debug */,
+				3153AEE065DF08233EC37781 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C58D573D9F1D2DD459A21450 /* Build configuration list for PBXProject "AdAstraTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				25459BA901ED4084835E07BB /* Debug */,
+				386677FC34B6AFCA99DF2A0E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		F737D3D951222AEB46D2FEC1 /* XCLocalSwiftPackageReference "Packages/AdAstraCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/AdAstraCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		2307FF960EAC28F53D3CF7ED /* AdAstraCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F737D3D951222AEB46D2FEC1 /* XCLocalSwiftPackageReference "Packages/AdAstraCore" */;
+			productName = AdAstraCore;
+		};
+		DD25CC057896F64BDD1E1864 /* AdAstraCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F737D3D951222AEB46D2FEC1 /* XCLocalSwiftPackageReference "Packages/AdAstraCore" */;
+			productName = AdAstraCore;
+		};
+		B14B8BD52EFBD391511DFF2C /* AdAstraTestSupport */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F737D3D951222AEB46D2FEC1 /* XCLocalSwiftPackageReference "Packages/AdAstraCore" */;
+			productName = AdAstraTestSupport;
+		};
+/* End XCSwiftPackageProductDependency section */
+
+	};
+	rootObject = DB0EB68A1B691B5451A23991 /* Project object */;
+}
