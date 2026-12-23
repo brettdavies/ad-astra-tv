@@ -99,4 +99,48 @@ final class StreamHostsTests: XCTestCase {
     XCTAssertFalse(debug.allowsStream(url("http://data.example.org/a.m3u8")))
     XCTAssertFalse(debug.allowsCatalogFile(url("http://data.example.org/a.jpg")))
   }
+
+  func testEncodedCharactersCannotHideAnotherHostBehindAnAllowedSuffix() {
+    let hosts = hosts()
+    for bad in [
+      "https://evil.com%2F.video.pscp.tv/a.m3u8",
+      "https://evil.com%00.video.pscp.tv/a.m3u8",
+      "https://evil.com%23.video.pscp.tv/a.m3u8",
+      "https://evil.com%3F.video.pscp.tv/a.m3u8",
+      "https://evil.com%40.video.pscp.tv/a.m3u8",
+      "https://evil.com%5C.video.pscp.tv/a.m3u8",
+      "https://video.pscp.tv%2eexample.com/a.m3u8",
+      "https://video%2epscp.tv/a.m3u8",
+    ] {
+      guard let candidate = URL(string: bad) else { continue }
+      XCTAssertFalse(hosts.allowsStream(candidate), bad)
+    }
+    let files = URL(string: "https://data.example.org%2F.data.example.org/v1/a.jpg")
+    XCTAssertFalse(files.map(hosts.allowsCatalogFile) ?? false)
+  }
+
+  func testFilesMustBeOnTheExactCatalogHostAndPort() {
+    let hosts = hosts()
+    XCTAssertFalse(hosts.allowsCatalogFile(url("https://cdn.data.example.org/v1/images/a.jpg")))
+    XCTAssertFalse(hosts.allowsCatalogFile(url("https://data.example.org:8443/v1/images/a.jpg")))
+    XCTAssertTrue(hosts.allowsCatalogFile(url("https://data.example.org:443/v1/images/a.jpg")))
+    let custom = StreamHosts(
+      catalogURL: url("https://data.example.org:8443/v1/catalog.json"), isDebug: false, allowsSampleStreams: false)
+    XCTAssertTrue(custom.allowsCatalogFile(url("https://data.example.org:8443/v1/images/a.jpg")))
+    XCTAssertFalse(custom.allowsCatalogFile(url("https://data.example.org/v1/images/a.jpg")))
+  }
+
+  func testStreamsMustUseTheDefaultPort() {
+    let hosts = hosts()
+    XCTAssertTrue(hosts.allowsStream(url("https://video.pscp.tv:443/a.m3u8")))
+    XCTAssertFalse(hosts.allowsStream(url("https://video.pscp.tv:8443/a.m3u8")))
+    XCTAssertFalse(hosts.allowsStream(url("https://video.twimg.com:22/a.m3u8")))
+  }
+
+  func testLocalAddressesNeedTheManifestsExactHostAndPort() {
+    let debug = hosts(local, debug: true)
+    XCTAssertFalse(debug.allowsStream(url("http://127.0.0.1:9999/media/a.m3u8")))
+    XCTAssertFalse(debug.allowsCatalogFile(url("http://127.0.0.1/v1/images/a.jpg")))
+    XCTAssertTrue(debug.allowsCatalogFile(url("http://127.0.0.1:8791/v1/images/a.jpg")))
+  }
 }

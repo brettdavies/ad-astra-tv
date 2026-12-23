@@ -12,6 +12,7 @@ public struct FetchedFile: Sendable, Equatable {
 
 public enum FetchError: Error, Equatable {
   case badStatus(Int)
+  case tooLarge
 }
 
 public protocol Fetcher: Sendable {
@@ -21,9 +22,11 @@ public protocol Fetcher: Sendable {
 public struct URLSessionFetcher: Fetcher {
   public static let timeoutSeconds: Double = 10
 
+  public let maxBytes: Int
   private let session: URLSession
 
-  public init() {
+  public init(maxBytes: Int = CatalogDecoder.maxBytes) {
+    self.maxBytes = maxBytes
     let configuration = URLSessionConfiguration.ephemeral
     configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
     configuration.urlCache = nil
@@ -33,7 +36,12 @@ public struct URLSessionFetcher: Fetcher {
   }
 
   public func fetch(_ url: URL) async throws -> FetchedFile {
-    let (data, response) = try await session.data(from: url)
+    let (bytes, response) = try await session.bytes(from: url, delegate: RedirectGuard())
+    var data = Data()
+    for try await byte in bytes {
+      data.append(byte)
+      if data.count > maxBytes { throw FetchError.tooLarge }
+    }
     return try Self.file(data: data, response: response)
   }
 

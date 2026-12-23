@@ -99,8 +99,8 @@ public final class CatalogStore {
     early?.cancel()
     guard !Task.isCancelled else { return Self.retrySeconds }
     if let file {
-      if let serverDate = file.serverDate { time.observe(serverDate: serverDate) }
       if let catalog = try? decoder.decode(file.data) {
+        if let serverDate = file.serverDate { time.observe(serverDate: serverDate) }
         accept(catalog, from: file.data)
         return delay(after: catalog)
       }

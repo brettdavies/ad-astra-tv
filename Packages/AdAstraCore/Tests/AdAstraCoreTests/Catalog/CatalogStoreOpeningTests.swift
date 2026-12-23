@@ -140,4 +140,29 @@ final class CatalogStoreOpeningTests: XCTestCase {
       XCTAssertEqual(ids, shown ? ["now", "past"] : ["past"])
     }
   }
+
+  func testAnAnswerOverTheSizeLimitKeepsTheSavedCopyAndTheClock() async throws {
+    let good = B.listing(["good"])
+    let harness = try StoreHarness(test: self)
+    try harness.save(good)
+    harness.serve(good + Data(repeating: 0x20, count: CatalogDecoder.maxBytes), serverDate: B.date("2026-12-23T19:00:00Z"))
+    harness.store.start()
+    let ok = await harness.waitForState(.ready(try harness.catalog(good), .saved))
+    XCTAssertTrue(ok)
+    XCTAssertEqual(try Data(contentsOf: harness.savedFile), good)
+    XCTAssertEqual(harness.corrected.offsetSeconds, 0)
+  }
+
+  func testTheServersDateIsIgnoredWhenTheBodyDoesNotDecode() async throws {
+    let harness = try StoreHarness(test: self)
+    harness.serve(Data("not json".utf8), serverDate: B.date("2026-12-23T19:00:00Z"))
+    harness.store.start()
+    var ok = await harness.waitForState(.unavailable)
+    XCTAssertTrue(ok)
+    XCTAssertEqual(harness.corrected.offsetSeconds, 0)
+    harness.serve(B.listing(["a"]), serverDate: B.date("2026-12-23T19:00:00Z"))
+    harness.store.refresh()
+    ok = await waitUntil { harness.corrected.offsetSeconds != 0 }
+    XCTAssertTrue(ok)
+  }
 }

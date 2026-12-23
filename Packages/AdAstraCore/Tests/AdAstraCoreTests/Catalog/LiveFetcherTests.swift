@@ -48,4 +48,41 @@ final class LiveFetcherTests: XCTestCase {
     XCTAssertLessThan(abs(now.timeIntervalSince(before)), 5)
     try await SystemTime().sleep(for: 0.001)
   }
+
+  func testABodyOverTheLimitIsRefusedAndOneAtTheLimitIsKept() async throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "fetch-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+    let exact = folder.appending(path: "exact.json")
+    let over = folder.appending(path: "over.json")
+    try Data(repeating: 0x20, count: 10).write(to: exact)
+    try Data(repeating: 0x20, count: 11).write(to: over)
+    let fetcher = URLSessionFetcher(maxBytes: 10)
+    let kept = try await fetcher.fetch(exact)
+    XCTAssertEqual(kept.data.count, 10)
+    do {
+      _ = try await fetcher.fetch(over)
+      XCTFail("expected the body to be refused")
+    } catch {
+      XCTAssertEqual(error as? FetchError, .tooLarge)
+    }
+  }
+
+  func testTheDefaultLimitIsTheLargestFileTheContractAllows() {
+    XCTAssertEqual(URLSessionFetcher().maxBytes, CatalogDecoder.maxBytes)
+  }
+
+  func testRedirectsStayOnTheSameSchemeHostAndPort() {
+    func allows(_ from: String, _ to: String) -> Bool {
+      RedirectGuard.allows(from: URL(string: from)!, to: URL(string: to)!)
+    }
+    let origin = "https://data.example.org/v1/catalog.json"
+    XCTAssertTrue(allows(origin, "https://DATA.example.org/v1/other.json"))
+    XCTAssertTrue(allows(origin, "https://data.example.org:443/v1/other.json"))
+    XCTAssertFalse(allows(origin, "https://other.example.org/v1/catalog.json"))
+    XCTAssertFalse(allows(origin, "http://data.example.org/v1/catalog.json"))
+    XCTAssertFalse(allows(origin, "https://data.example.org:8443/v1/catalog.json"))
+    XCTAssertFalse(allows(origin, "https://data.example.org.evil.test/v1/catalog.json"))
+    XCTAssertFalse(allows(origin, "file:///etc/hosts"))
+  }
 }

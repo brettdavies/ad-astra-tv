@@ -4,10 +4,15 @@ public enum CatalogError: Error, Equatable {
   case notJSON
   case missingField(String)
   case unsupportedVersion
+  case tooLarge
 }
 
 public struct CatalogDecoder: Sendable {
   public static let supportedVersion = 1
+  public static let maxBytes = 1_000_000
+  public static let maxVideos = 500
+  public static let maxLaunches = 200
+  public static let maxDurationSeconds = 2_592_000
 
   private let hosts: StreamHosts
 
@@ -16,6 +21,7 @@ public struct CatalogDecoder: Sendable {
   }
 
   public func decode(_ data: Data) throws -> Catalog {
+    guard data.count <= Self.maxBytes else { throw CatalogError.tooLarge }
     guard (try? JSONSerialization.jsonObject(with: data)) is [String: Any] else {
       throw CatalogError.notJSON
     }
@@ -33,8 +39,8 @@ public struct CatalogDecoder: Sendable {
     return Catalog(
       generatedAt: raw.generatedAt,
       refreshSeconds: raw.refreshSeconds,
-      videos: firstOfEachID(raw.videos.compactMap { $0.value.flatMap(video) }),
-      launches: firstOfEachID(raw.launches.compactMap { $0.value.flatMap(launch) })
+      videos: firstOfEachID(raw.videos.prefix(Self.maxVideos).compactMap { $0.value.flatMap(video) }),
+      launches: firstOfEachID(raw.launches.prefix(Self.maxLaunches).compactMap { $0.value.flatMap(launch) })
     )
   }
 
@@ -61,7 +67,7 @@ public struct CatalogDecoder: Sendable {
       date: raw.date,
       state: state,
       streamURL: streamURL,
-      durationSeconds: raw.durationSeconds.flatMap { $0 > 0 ? $0 : nil },
+      durationSeconds: raw.durationSeconds.flatMap { (1...Self.maxDurationSeconds).contains($0) ? $0 : nil },
       launchID: raw.launchId.flatMap { Self.isValidID($0) ? $0 : nil },
       images: VideoImages(
         wide: Self.url(raw.images?.wide, allowedBy: hosts.allowsCatalogFile),
