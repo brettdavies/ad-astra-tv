@@ -34,7 +34,7 @@ private struct Step {
   }
 
   static func all() -> [Step] {
-    forLaunch("a") + forLaunch("b").filter { ["call off b", "new date b", "lift off b", "slip b", "hold b", "date only b"].contains($0.name) } + [
+    forLaunch("a") + forLaunch("b").filter { ["call off b", "new date b", "lift off b", "slip b", "hold b", "date only b", "future stamp b"].contains($0.name) } + [
       Step("file gone") { $0.files = [:] }, Step("31 s pass") { $0.now.addTimeInterval(31) },
       Step("a day passes") { $0.now.addTimeInterval(90000) },
     ]
