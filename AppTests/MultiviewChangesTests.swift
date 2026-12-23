@@ -77,7 +77,7 @@ final class MultiviewChangesTests: XCTestCase {
     XCTAssertEqual(rig.model.tiles.map(\.id), ["v1"])
     XCTAssertTrue(rig.model.controls.isOpen)
     XCTAssertEqual(rig.model.controls.buttons, [.watchFromStart])
-    XCTAssertEqual(rig.model.focusRequest?.target, .row("old1"))
+    XCTAssertEqual(rig.model.focusRequest?.target, .row("v2"))
     await rig.advance(60)
     XCTAssertTrue(rig.model.controls.isOpen, "alone, the controls closed")
   }
@@ -165,7 +165,7 @@ final class MultiviewChangesTests: XCTestCase {
     XCTAssertEqual(rig.model.soundID, "v1")
     XCTAssertEqual(rig.model.controls.subjectID, "v1")
     XCTAssertFalse(rig.model.controls.row.isEmpty)
-    XCTAssertEqual(rig.model.focusRequest?.target, .row("old1"))
+    XCTAssertEqual(rig.model.focusRequest?.target, .row("v2"))
   }
 
   func testTenRoundsOfAddingAndRemovingNeverHoldMoreThanFourPlayersAndClosingLeavesNone() async throws {

@@ -44,6 +44,7 @@ final class MultiviewReturnTests: XCTestCase {
     XCTAssertEqual(back, origin)
     XCTAssertNil(fixture.model.multiview)
     let reopened = try XCTUnwrap(fixture.bin.players.last)
+    player.start()
     reopened.send(.ready)
     let moved = await waitUntil { reopened.seekTargets == [90] }
     XCTAssertTrue(moved, "the player did not open at the spot the picture reached")
@@ -108,6 +109,7 @@ final class MultiviewReturnTests: XCTestCase {
     XCTAssertEqual(player.video.id, "v1")
     XCTAssertEqual(back, origin)
     let reopened = try XCTUnwrap(fixture.bin.players.last)
+    player.start()
     reopened.send(.ready)
     await settle()
     XCTAssertTrue(reopened.seekTargets.isEmpty, "a live video was moved to a place")
