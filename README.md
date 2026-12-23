@@ -23,11 +23,12 @@ scripts/tools.sh install
 git config core.hooksPath scripts/hooks
 ```
 
-The pre-commit hook runs the `lint` checks on what is staged. The pre-push hook runs every check. A changed pin names
-a new tools folder, so run `scripts/tools.sh install` again after you pull one.
+The pre-commit hook runs the `lint` checks on what is staged. The pre-push hook runs the `lint` and `core` checks; the
+`app` tests are not part of a push, and `scripts/check.sh app` runs them once before a merge. A changed pin names a new
+tools folder, so run `scripts/tools.sh install` again after you pull one.
 
-The push hook's app tests need a tvOS simulator runtime (Xcode, Settings, Components) with an Apple TV 4K (4th generation)
-device. To use another simulator, export `DESTINATION` first; see [Checks](#checks).
+The `app` tests need a tvOS simulator runtime (Xcode, Settings, Components) with an Apple TV 4K (4th generation) device.
+To use another simulator, export `DESTINATION` first; see [Checks](#checks).
 
 ## Build and test
 
@@ -85,25 +86,25 @@ use, for example `DESTINATION='platform=tvOS Simulator,id=<simulator-id>' script
 
 The `app` stage starts `Tools/devserver/devserver.py` on port `DEVSERVER_PORT` (8791 by default), passes the app its
 `CATALOG_URL` and the tests their `TEST_RUNNER_DEVSERVER`, and stops the server when the stage ends, whether it passes,
-fails, or is interrupted. It fails when the port is already in use, so a second push on the same Mac sets another one:
-`DEVSERVER_PORT=8792 git push`. It also fails when any test is skipped, because tests that need the server skip without
-its address and `xcodebuild` still reports success. The output gives the counts of passed, failed, and skipped tests,
-then names the failed and skipped ones. A test that runs past 120 s fails, and one that asks for a longer allowance gets
-at most 180 s, so a test that never ends cannot hold the stage.
+fails, or is interrupted. It fails when the port is already in use, so a second run on the same Mac sets another one:
+`DEVSERVER_PORT=8792 scripts/check.sh app`. It also fails when any test is skipped, because tests that need the server
+skip without its address and `xcodebuild` still reports success. The output gives the counts of passed, failed, and
+skipped tests, then names the failed and skipped ones. A test that runs past 120 s fails, and one that asks for a longer
+allowance gets at most 180 s, so a test that never ends cannot hold the stage.
 
 - Commit: `lint` on the staged content.
-- Push: `lint`, `core`, and `app` together, with `app` left out when the push changes nothing the app builds or reads,
-  the development server in `Tools/devserver/` included. The hook stops first if the working tree has changes or
-  untracked files, or if the push sends a commit other than the checked-out one, because the checks read the checked-out
-  files.
+- Push: `lint` and `core` together, then a line saying the `app` tests are not part of a push. The hook stops first if
+  the working tree has changes or untracked files, or if the push sends a commit other than the checked-out one, because
+  the checks read the checked-out files.
+- Merge: `scripts/check.sh app`, run once before a merge.
 
 Only the Xcode in `.xcode-version` and the simulator `DESTINATION` names are tested. Xcode 26 and tvOS 26 are not.
 
 `scripts/tools.sh run swiftformat .` applies the Swift format; the hooks only check.
 
-Times on an Apple silicon Mac with warm build folders: a commit takes about 2 s, a push that runs the app tests about 5
-minutes (the UI tests take most of it), and a push with no app change about 17 s. A first push with empty build folders
-takes longer.
+Times on an Apple silicon Mac with warm build folders: a commit takes about 2 s, a push about 14 s, and
+`scripts/check.sh app` about 5 minutes (the UI tests take most of it). A first push with empty build folders takes
+longer.
 
 ## Releases
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The checks that gate a commit and a push: the hooks call this script and name
-# no tool themselves.
+# The checks behind the hooks and a merge: the hooks call this script and name no
+# tool themselves. The pre-commit hook runs lint, the pre-push hook runs lint and
+# core, and app is run by hand, once before a merge.
 #
 #   scripts/check.sh [lint|core|app]    one stage, or all three with no argument
 #

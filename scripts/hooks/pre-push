@@ -1,18 +1,15 @@
 #!/usr/bin/env bash
 # Canonical version: 2026.12.19 (generic)
 #
-# The pre-push gate: the format, lint, build, and test checks run here, at the
-# tool versions scripts/tools.sh pins and the Xcode version .xcode-version names.
-# The stages of scripts/check.sh (lint, core, app; what each holds is in its
-# header) run together, so the slowest one sets the wall-clock. The app stage runs
-# on the simulator $DESTINATION names, against the development server it starts
-# on port $DEVSERVER_PORT (8791 by default); it is left out when the pushed
-# commits change nothing the app builds or reads, the server included, and the
-# hook says so.
+# The pre-push gate: the quick checks run here, at the tool versions
+# scripts/tools.sh pins and the Xcode version .xcode-version names. The lint and
+# core stages of scripts/check.sh (what each holds is in its header) run
+# together, so the slower one sets the wall-clock. The app stage is not part of a
+# push: `scripts/check.sh app` runs it, once before a merge, and the hook says so.
 #
 # Its fast companion is scripts/hooks/pre-commit, which runs lint on the staged
-# content. Nothing here covers tvOS 26 or Xcode 26: only the pinned Xcode and the
-# simulator $DESTINATION names are tested.
+# content. Nothing here covers tvOS 26 or Xcode 26: only the pinned Xcode is
+# tested.
 #
 # The checks read the files on disk, so the hook stops when the working tree has
 # any change or untracked file, and refuses a push that sends a commit other than
@@ -115,31 +112,19 @@ while read -r local_ref local_sha _; do
   fi
 done <<<"${HOOK_PUSH_REFS:-}"
 
-# The checks read the files on disk, and a Swift file in a synchronized folder
-# is compiled whether or not it is tracked.
+# The checks read the files on disk, and `swift test` compiles a Swift file in
+# the package whether or not it is tracked.
 if [ -n "$(git status --porcelain)" ]; then
   git status --short >&2
   echo "pre-push: the working tree has changes or untracked files that the checks would read; commit them, stash them (git stash -u), or remove them." >&2
   exit 1
 fi
 
-# Everything the app stage builds or reads. When the pushed paths are unknown, it runs.
-run_app=true
-app_inputs='^(AdAstraTV\.xcodeproj/|App/|TopShelf/|AppTests/|UITests/|Config/|Packages/|Tools/devserver/|scripts/|\.xcode-version$)'
-if changed=$(pushed_paths "${1:-}") && ! grep -qE "$app_inputs" <<<"$changed"; then
-  run_app=false
-fi
-
 stages=(lint core)
-if $run_app; then
-  stages+=(app)
-else
-  note "app tests: this push changes no app input"
-fi
 
 # set -m gives each stage its own process group, so one signal ends a stage and
 # the build under it: a background job of a script ignores Ctrl-C otherwise and
-# an interrupted push would leave xcodebuild running.
+# an interrupted push would leave swift test running.
 set -m
 out_dir=$(mktemp -d) || exit 1
 pids=()
@@ -167,6 +152,8 @@ for stage in "${stages[@]}"; do
   cat "$out_dir/$stage.out"
   [ "$(cat "$out_dir/$stage.rc" 2>/dev/null)" = 0 ] || fail=1
 done
+
+note "app tests: not part of a push; scripts/check.sh app runs them, needed once before a merge"
 
 [ "$fail" -eq 0 ] || {
   echo "pre-push checks failed: fix what the ✗ lines name, then push again (checks: scripts/check.sh)." >&2
