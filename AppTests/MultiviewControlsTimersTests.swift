@@ -4,6 +4,17 @@ import AdAstraTestSupport
 import Observation
 import XCTest
 
+private final class ChangeCount: @unchecked Sendable {
+  private let lock = NSLock()
+  private var changes = 0
+
+  var value: Int { lock.withLock { changes } }
+
+  func note() {
+    lock.withLock { changes += 1 }
+  }
+}
+
 @MainActor
 final class MultiviewControlsTimersTests: XCTestCase {
   private func started(_ count: Int = 2) async throws -> MultiviewRig {
@@ -72,28 +83,28 @@ final class MultiviewControlsTimersTests: XCTestCase {
     rig.model.downPressed(on: "v2")
     rig.model.moved(to: "rec")
     let controls = rig.model.controls
-    var shelf = 0
-    var readout = 0
+    let shelf = ChangeCount()
+    let readout = ChangeCount()
     withObservationTracking {
       _ = rig.model.controls
       _ = rig.model.focusRequest
       _ = rig.model.liveLine
     } onChange: {
-      shelf += 1
+      shelf.note()
     }
     withObservationTracking {
       _ = rig.tile("rec").readout.progress
     } onChange: {
-      readout += 1
+      readout.note()
     }
     for second in 1 ... 5 {
       rig.fake("rec").position = Double(second * 30)
       await rig.tick()
       rig.model.viewerActed()
     }
-    XCTAssertEqual(readout, 1, "the position never reached the readout")
+    XCTAssertEqual(readout.value, 1, "the position never reached the readout")
     XCTAssertNotNil(rig.tile("rec").readout.progress)
-    XCTAssertEqual(shelf, 0, "the once-a-second update rebuilt the buttons")
+    XCTAssertEqual(shelf.value, 0, "the once-a-second update rebuilt the buttons")
     XCTAssertEqual(rig.model.controls, controls)
   }
 
@@ -102,20 +113,20 @@ final class MultiviewControlsTimersTests: XCTestCase {
     rig.model.downPressed(on: "v2")
     rig.fake("v1").seekableRange = 0 ... 600
     rig.fake("v1").position = 599
-    var shelf = 0
+    let shelf = ChangeCount()
     withObservationTracking {
       _ = rig.model.controls
     } onChange: {
-      shelf += 1
+      shelf.note()
     }
     for _ in 1 ... 5 {
       await rig.tick()
       rig.model.viewerActed()
     }
-    XCTAssertEqual(shelf, 0)
+    XCTAssertEqual(shelf.value, 0)
     rig.fake("v1").position = 100
     await rig.tick()
-    XCTAssertEqual(shelf, 1)
+    XCTAssertEqual(shelf.value, 1)
     XCTAssertTrue(rig.model.controls.buttons.contains(.watchLive))
   }
 }

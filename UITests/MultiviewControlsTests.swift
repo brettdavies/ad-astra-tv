@@ -108,6 +108,7 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(wait { controlsAreOpen }, "Down did not open the controls")
     XCTAssertTrue(wait { element("add-sample-2").hasFocus }, "focus did not go to the new broadcast")
+    XCTAssertTrue(element("add-sample-2").label.hasPrefix("Add Sample Flight 2"), element("add-sample-2").label)
     XCTAssertFalse(line.exists, "the line stayed with the controls open")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait { tiles.count == 3 && tiles.contains { $0.id == "sample-2" } }, "Select did not add it")
@@ -127,5 +128,8 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(wait { controlsAreOpen }, "the second Down did not open the controls")
     XCTAssertTrue(wait { element("add-sample-2").hasFocus }, "focus did not go to the new broadcast")
+    XCTAssertTrue(
+      element("add-sample-2").label.hasPrefix("Replace with Sample Flight 2"), element("add-sample-2").label
+    )
   }
 }

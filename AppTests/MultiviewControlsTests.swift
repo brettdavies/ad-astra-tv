@@ -31,6 +31,7 @@ final class MultiviewControlsTests: XCTestCase {
   func testAfterTheFirstTimeTheControlsStartClosed() async throws {
     let rig = try await started(2)
     XCTAssertFalse(rig.model.controls.isOpen)
+    XCTAssertFalse(rig.model.controls.replaces)
     XCTAssertEqual(rig.model.focusRequest?.target, .tile("v1"))
   }
 
@@ -177,5 +178,6 @@ final class MultiviewControlsTests: XCTestCase {
     rig.model.downPressed(on: "v4")
     rig.model.moved(to: "v2")
     XCTAssertEqual(rig.model.controls.heading, "Replace Title v2")
+    XCTAssertTrue(rig.model.controls.replaces)
   }
 }
