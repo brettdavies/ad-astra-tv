@@ -222,8 +222,8 @@ def large(b: Builder) -> None:
 
 
 def years(b: Builder) -> None:
-    for age in range(1, 1200, 2):
-        posted = age % 5 == 0
+    for count, age in enumerate(range(1, 1200, 2), start=1):
+        posted = count % 5 == 0
         video = b.finished(age, "posted-video" if posted else "broadcast")
         if not posted:
             n = int(video.id.split("-")[1])

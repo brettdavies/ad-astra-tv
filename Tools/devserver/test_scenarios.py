@@ -301,6 +301,8 @@ class ContentTests(unittest.TestCase):
         ids = [v["id"] for v in catalog["videos"]]
         self.assertIn("sample-1", ids)
         self.assertIn("sample-601", ids)
+        films = [v["id"] for v in finished if v["kind"] == "posted-video"]
+        self.assertEqual(films[:3], ["sample-6", "sample-11", "sample-16"])
 
     def test_years_spans_forty_months_newest_first_inside_the_size_limit(self):
         _, files = build("years")
