@@ -50,6 +50,7 @@ final class StreamPlayer: PlayerControlling {
   private var itemTokens: [any NSObjectProtocol] = []
   private(set) var wantsToPlay = false
   private var isStalled = false
+  private var isPausedBySystem = false
   private var hasShownFirstFrame = false
   private var loadedAt = ContinuousClock.now
   private(set) var state: PlayState = .paused
@@ -182,6 +183,7 @@ final class StreamPlayer: PlayerControlling {
     rateToken = nil
     removeItemObservers()
     avPlayer.replaceCurrentItem(with: nil)
+    setState(.paused)
     for continuation in listeners.values { continuation.finish() }
     listeners = [:]
     Self.openCount -= 1
@@ -250,6 +252,7 @@ final class StreamPlayer: PlayerControlling {
     guard !isClosed else { return }
     switch avPlayer.timeControlStatus {
     case .playing:
+      isPausedBySystem = false
       if isStalled {
         isStalled = false
         send(.resumed)
@@ -276,8 +279,8 @@ final class StreamPlayer: PlayerControlling {
     }
   }
 
-  private var isStallCandidate: Bool {
-    wantsToPlay && !avPlayer.automaticallyWaitsToMinimizeStalling && !isAtEnd
+  var isStallCandidate: Bool {
+    wantsToPlay && !isPausedBySystem && !avPlayer.automaticallyWaitsToMinimizeStalling && !isAtEnd
   }
 
   private func confirmPause() {
@@ -285,9 +288,18 @@ final class StreamPlayer: PlayerControlling {
     if isStallCandidate { reportStall() } else { setState(.paused) }
   }
 
-  private func rateChanged(reason: String?) {
-    guard !isClosed, reason == AVPlayer.RateDidChangeReason.setRateCalled.rawValue else { return }
-    wantsToPlay = avPlayer.rate > 0
+  func rateChanged(reason: String?) {
+    guard !isClosed else { return }
+    switch reason {
+    case AVPlayer.RateDidChangeReason.setRateCalled.rawValue:
+      wantsToPlay = avPlayer.rate > 0
+      isPausedBySystem = false
+    case AVPlayer.RateDidChangeReason.audioSessionInterrupted.rawValue,
+      AVPlayer.RateDidChangeReason.appBackgrounded.rawValue:
+      isPausedBySystem = true
+    default:
+      break
+    }
   }
 
   private var isAtEnd: Bool {
@@ -325,8 +337,12 @@ final class StreamPlayer: PlayerControlling {
   @discardableResult
   private func checkRedirect() -> Bool {
     guard !isClosed, hosts != nil, let events = avPlayer.currentItem?.accessLog()?.events else { return true }
-    for event in events {
-      guard let address = event.uri else { continue }
+    return check(addresses: events.compactMap(\.uri))
+  }
+
+  @discardableResult
+  func check(addresses: [String]) -> Bool {
+    for address in addresses {
       let url = URL(string: address)
       if url.map(mayServe) != true {
         DebugLog.write("redirected to \(url?.host ?? "?"), closing")

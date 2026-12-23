@@ -138,6 +138,23 @@ final class StreamPlayerTests: XCTestCase {
     XCTAssertFalse(log.events.contains(.stalled))
   }
 
+  func testAPauseTheSystemMakesIsNotAStallEvenWithWaitingOff() async throws {
+    let player = makePlayer()
+    player.waitsToMinimizeStalling = false
+    try await loadAndWaitUntilReady(player)
+    player.play()
+    let moving = await eventually { player.position > 0.3 }
+    XCTAssertTrue(moving)
+    XCTAssertTrue(player.isStallCandidate, "a playing video with waiting off could not stall")
+
+    player.rateChanged(reason: AVPlayer.RateDidChangeReason.audioSessionInterrupted.rawValue)
+    XCTAssertFalse(player.isStallCandidate, "a pause the system made counted as a stall")
+    player.rateChanged(reason: AVPlayer.RateDidChangeReason.setRateCalled.rawValue)
+    XCTAssertTrue(player.isStallCandidate, "asking to play again did not clear the system pause")
+    player.rateChanged(reason: AVPlayer.RateDidChangeReason.appBackgrounded.rawValue)
+    XCTAssertFalse(player.isStallCandidate, "a pause from backgrounding counted as a stall")
+  }
+
   func testPausingEndsTheWaitingStateAndPlayingAgainReportsTheResume() async throws {
     let player = makePlayer()
     let log = EventLog(player.events())
@@ -170,6 +187,38 @@ final class StreamPlayerTests: XCTestCase {
       userInfo: [AVPlayerItemFailedToPlayToEndTimeErrorKey: cause])
     let failed = await eventually { log.events.contains(.failed("The network was lost.")) }
     XCTAssertTrue(failed, "the failure lost its cause: \(log.events)")
+  }
+
+  func testAnAddressOnTheCatalogHostIsNotWhereAPlayerMayBeSentTo() async throws {
+    let hosts = StreamHosts(
+      catalogURL: try XCTUnwrap(URL(string: "https://catalog.example/v1/catalog.json")), isDebug: false,
+      allowsSampleStreams: false)
+    let player = makePlayer(hosts: hosts)
+    let log = EventLog(player.events())
+    player.load(try XCTUnwrap(URL(string: "https://catalog.example/videos/a/captions/master.m3u8")), isLive: false)
+    XCTAssertNotNil(player.avPlayer.currentItem)
+    XCTAssertTrue(player.check(addresses: ["https://video.pscp.tv/a/video.m3u8"]))
+    XCTAssertFalse(player.isClosed)
+
+    XCTAssertFalse(player.check(addresses: ["https://catalog.example/videos/a/captions/en.m3u8"]))
+    XCTAssertTrue(player.isClosed)
+    let failed = await eventually { log.events.contains(.failed(StreamPlayer.redirectFailure)) }
+    XCTAssertTrue(failed, "the catalog host was accepted as a place to be sent to")
+  }
+
+  func testClosingLeavesThePlayerPausedBeforeTheEventStreamsEnd() async throws {
+    let player = makePlayer()
+    let log = EventLog(player.events())
+    player.load(try silentSound(), isLive: false)
+    player.play()
+    let playing = await eventually { player.state == .playing }
+    XCTAssertTrue(playing)
+
+    player.close()
+    XCTAssertEqual(player.state, .paused)
+    let ended = await eventually { log.isFinished }
+    XCTAssertTrue(ended)
+    XCTAssertEqual(log.events.last, .state(.paused), "the last thing listeners heard was not the pause")
   }
 
   func testPlayerOpenCountReturnsToItsStartAfterClose() {
