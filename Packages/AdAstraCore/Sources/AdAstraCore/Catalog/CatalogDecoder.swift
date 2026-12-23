@@ -99,12 +99,12 @@ public struct CatalogDecoder: Sendable {
     return url
   }
 
-  private static func isValidID(_ id: String) -> Bool {
+  static func isValidID(_ id: String) -> Bool {
     (1...64).contains(id.utf8.count)
       && id.utf8.allSatisfy { ($0 >= 48 && $0 <= 57) || ($0 >= 65 && $0 <= 90) || ($0 >= 97 && $0 <= 122) || $0 == 45 || $0 == 95 }
   }
 
-  private static func decodeTime(_ decoder: any Decoder) throws -> Date {
+  static func decodeTime(_ decoder: any Decoder) throws -> Date {
     let string = try decoder.singleValueContainer().decode(String.self)
     guard string.wholeMatch(of: /[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z/) != nil,
       let date = try? Date(string, strategy: .iso8601)
@@ -131,7 +131,7 @@ private struct RawVersion: Decodable {
   let schemaVersion: Int
 }
 
-private struct Lossy<Value: Decodable>: Decodable {
+struct Lossy<Value: Decodable>: Decodable {
   let value: Value?
 
   init(from decoder: any Decoder) {
