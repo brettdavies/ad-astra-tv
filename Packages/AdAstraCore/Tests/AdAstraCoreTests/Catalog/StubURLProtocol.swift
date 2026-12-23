@@ -7,8 +7,8 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
   }
 
   private static let lock = NSLock()
-  nonisolated(unsafe) private static var routes: [URL: Route] = [:]
-  nonisolated(unsafe) private static var log: [URL] = []
+  private nonisolated(unsafe) static var routes: [URL: Route] = [:]
+  private nonisolated(unsafe) static var log: [URL] = []
 
   static func serve(_ routes: [URL: Route]) {
     lock.withLock {
@@ -21,9 +21,9 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     lock.withLock { log }
   }
 
-  override class func canInit(with request: URLRequest) -> Bool { true }
+  override static func canInit(with request: URLRequest) -> Bool { true }
 
-  override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+  override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
   override func startLoading() {
     guard let url = request.url else { return }
@@ -32,12 +32,12 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
       return Self.routes[url]
     }
     switch route {
-    case .redirect(let target):
+    case let .redirect(target):
       let response = HTTPURLResponse(url: url, statusCode: 302, httpVersion: nil, headerFields: ["Location": target.absoluteString])!
       client?.urlProtocol(self, wasRedirectedTo: URLRequest(url: target), redirectResponse: response)
       client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
       client?.urlProtocolDidFinishLoading(self)
-    case .body(let data):
+    case let .body(data):
       let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
       client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
       client?.urlProtocol(self, didLoad: data)

@@ -1,7 +1,6 @@
+@testable import AdAstraCore
 import AdAstraTestSupport
 import XCTest
-
-@testable import AdAstraCore
 
 final class ManualTimeTests: XCTestCase {
   func testSleepersWakeInDeadlineOrderAsTimeAdvances() async {

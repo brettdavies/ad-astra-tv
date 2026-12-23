@@ -71,7 +71,7 @@ public struct Video: Sendable, Equatable, Hashable, Identifiable {
   public var isLive: Bool { state == .live }
 
   public var playbackURLs: [URL] {
-    [captionedStreamURL, streamURL].compactMap { $0 }
+    [captionedStreamURL, streamURL].compactMap(\.self)
   }
 }
 

@@ -1,7 +1,6 @@
+@testable import AdAstraCore
 import AdAstraTestSupport
 import XCTest
-
-@testable import AdAstraCore
 
 final class StubFetcherTests: XCTestCase {
   private let url = URL(string: "https://example.com/a.json")!
@@ -11,7 +10,7 @@ final class StubFetcherTests: XCTestCase {
     stub.reply(.file(Data("one".utf8)))
     stub.reply(.file(Data("two".utf8), serverDate: Date(timeIntervalSince1970: 5)), for: url)
     let special = try await stub.fetch(url)
-    let other = try await stub.fetch(URL(string: "https://example.com/b.json")!)
+    let other = try await stub.fetch(XCTUnwrap(URL(string: "https://example.com/b.json")))
     XCTAssertEqual(special.data, Data("two".utf8))
     XCTAssertEqual(special.serverDate, Date(timeIntervalSince1970: 5))
     XCTAssertEqual(other.data, Data("one".utf8))
@@ -32,7 +31,7 @@ final class StubFetcherTests: XCTestCase {
   func testAHangEndsWhenAnsweredOrCancelled() async throws {
     let stub = StubFetcher()
     stub.reply(.hang)
-    let url = self.url
+    let url = url
     let answered = Task { try await stub.fetch(url) }
     let cancelled = Task { try await stub.fetch(url) }
     while stub.pendingRequests < 2 { await Task.yield() }

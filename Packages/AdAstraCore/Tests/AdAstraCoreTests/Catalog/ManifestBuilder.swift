@@ -1,6 +1,5 @@
-import Foundation
-
 @testable import AdAstraCore
+import Foundation
 
 enum ManifestBuilder {
   static let appleStream =
@@ -52,11 +51,19 @@ enum ManifestBuilder {
     for (key, value) in top {
       root[key] = value
     }
-    return try! JSONSerialization.data(withJSONObject: root, options: [.sortedKeys])
+    do {
+      return try JSONSerialization.data(withJSONObject: root, options: [.sortedKeys])
+    } catch {
+      fatalError("manifest is not valid JSON: \(error)")
+    }
   }
 
   static func date(_ string: String) -> Date {
-    try! Date(string, strategy: .iso8601)
+    do {
+      return try Date(string, strategy: .iso8601)
+    } catch {
+      fatalError("not an ISO 8601 date: \(string)")
+    }
   }
 
   static func listing(_ ids: [String] = ["a"], generatedAt: String = "2026-12-23T19:59:00Z", refresh: Int = 60, live: [String] = []) -> Data {

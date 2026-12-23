@@ -5,7 +5,7 @@ import Observation
 public final class CatalogStore {
   public static let savedFileName = "catalog.json"
   public static let savedCopyAfterSeconds: Double = 3
-  public static let refreshRange: ClosedRange<Int> = 10...900
+  public static let refreshRange: ClosedRange<Int> = 10 ... 900
   public static let retrySeconds: Double = 30
 
   public private(set) var state: CatalogState = .waiting
@@ -44,7 +44,7 @@ public final class CatalogStore {
     watcher = Task { [weak self] in
       for await isOnline in changes {
         guard let self else { return }
-        if isOnline { self.run() } else { self.goOffline() }
+        if isOnline { run() } else { goOffline() }
       }
     }
     if reachability.isOnline {
@@ -144,7 +144,8 @@ public final class CatalogStore {
   private func accept(_ catalog: Catalog, from data: Data) {
     savedCopyTimer?.cancel()
     try? FileManager.default.createDirectory(
-      at: savedFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+      at: savedFile.deletingLastPathComponent(), withIntermediateDirectories: true
+    )
     try? data.write(to: savedFile, options: .atomic)
     if let previous = lastFresh {
       for event in CatalogEvent.changes(from: previous, to: catalog) {

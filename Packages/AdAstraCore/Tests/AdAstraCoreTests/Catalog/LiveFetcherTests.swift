@@ -1,19 +1,20 @@
+@testable import AdAstraCore
 import AdAstraTestSupport
 import XCTest
-
-@testable import AdAstraCore
 
 final class LiveFetcherTests: XCTestCase {
   private let url = URL(string: "https://example.com/a.json")!
 
   private func response(_ status: Int, date: String? = nil) -> HTTPURLResponse {
     HTTPURLResponse(
-      url: url, statusCode: status, httpVersion: nil, headerFields: date.map { ["Date": $0] })!
+      url: url, statusCode: status, httpVersion: nil, headerFields: date.map { ["Date": $0] }
+    )!
   }
 
   func testTheDateHeaderBecomesTheServerDate() throws {
     let file = try URLSessionFetcher.file(
-      data: Data("x".utf8), response: response(200, date: "Wed, 23 Dec 2026 20:00:00 GMT"))
+      data: Data("x".utf8), response: response(200, date: "Wed, 23 Dec 2026 20:00:00 GMT")
+    )
     XCTAssertEqual(file.serverDate, ManifestBuilder.date("2026-12-23T20:00:00Z"))
     XCTAssertEqual(file.data, Data("x".utf8))
   }
@@ -87,10 +88,10 @@ final class LiveFetcherTests: XCTestCase {
   }
 
   func testTheSessionRefusesARedirectToAnotherOriginAndFollowsOneWithinTheOrigin() async throws {
-    let origin = URL(string: "https://data.example.org/v1/catalog.json")!
-    let same = URL(string: "https://data.example.org/v1/moved.json")!
-    let other = URL(string: "https://other.example.org/v1/catalog.json")!
-    let away = URL(string: "https://data.example.org/v1/away.json")!
+    let origin = try XCTUnwrap(URL(string: "https://data.example.org/v1/catalog.json"))
+    let same = try XCTUnwrap(URL(string: "https://data.example.org/v1/moved.json"))
+    let other = try XCTUnwrap(URL(string: "https://other.example.org/v1/catalog.json"))
+    let away = try XCTUnwrap(URL(string: "https://data.example.org/v1/away.json"))
     StubURLProtocol.serve([
       origin: .redirect(to: same), same: .body(Data("ok".utf8)),
       away: .redirect(to: other), other: .body(Data("elsewhere".utf8)),

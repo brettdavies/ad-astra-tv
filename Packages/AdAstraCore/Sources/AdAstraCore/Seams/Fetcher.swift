@@ -54,7 +54,7 @@ public struct URLSessionFetcher: Fetcher {
     guard let http = response as? HTTPURLResponse else {
       return FetchedFile(data: data)
     }
-    guard (200..<300).contains(http.statusCode) else {
+    guard (200 ..< 300).contains(http.statusCode) else {
       throw FetchError.badStatus(http.statusCode)
     }
     let serverDate = http.value(forHTTPHeaderField: "Date").flatMap { try? Date($0, strategy: .http) }

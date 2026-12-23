@@ -57,7 +57,7 @@ public final class ManualTime: TimeSource, @unchecked Sendable {
     let target = lock.withLock { current.addingTimeInterval(seconds) }
     while let due = nextDue(before: target) {
       due.continuation.resume()
-      for _ in 0..<20 { await Task.yield() }
+      for _ in 0 ..< 20 { await Task.yield() }
     }
     lock.withLock { current = target }
   }

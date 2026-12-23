@@ -1,6 +1,5 @@
-import XCTest
-
 @testable import AdAstraCore
+import XCTest
 
 final class StreamHostsTests: XCTestCase {
   private let server = URL(string: "https://data.example.org/v1/catalog.json")!
@@ -125,7 +124,8 @@ final class StreamHostsTests: XCTestCase {
     XCTAssertFalse(hosts.allowsCatalogFile(url("https://data.example.org:8443/v1/images/a.jpg")))
     XCTAssertTrue(hosts.allowsCatalogFile(url("https://data.example.org:443/v1/images/a.jpg")))
     let custom = StreamHosts(
-      catalogURL: url("https://data.example.org:8443/v1/catalog.json"), isDebug: false, allowsSampleStreams: false)
+      catalogURL: url("https://data.example.org:8443/v1/catalog.json"), isDebug: false, allowsSampleStreams: false
+    )
     XCTAssertTrue(custom.allowsCatalogFile(url("https://data.example.org:8443/v1/images/a.jpg")))
     XCTAssertFalse(custom.allowsCatalogFile(url("https://data.example.org/v1/images/a.jpg")))
   }
