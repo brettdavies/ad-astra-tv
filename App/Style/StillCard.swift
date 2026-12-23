@@ -1,0 +1,96 @@
+import SwiftUI
+import UIKit
+
+struct StillCard: View {
+  let title: String
+  let kind: String
+  let pictureURL: URL?
+  let isLive: Bool
+  let progress: Double?
+  var width: CGFloat = 320
+
+  @Environment(\.displayScale) private var displayScale
+  @State private var picture: UIImage?
+  private let assistive = AssistiveState.shared
+
+  private var height: CGFloat { (width * 9 / 16).rounded() }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      still
+      captions
+    }
+    .frame(width: width, alignment: .leading)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(title), \(isLive ? "live broadcast" : kind)")
+    .task(id: pictureURL) { await loadPicture() }
+  }
+
+  private var still: some View {
+    Color.clear
+      .frame(width: width, height: height)
+      .background { backdrop }
+      .overlay(alignment: .topLeading) {
+        if isLive { LiveBadge().padding(12) }
+      }
+      .overlay(alignment: .bottom) {
+        if let progress, progress > 0, !isLive {
+          ProgressBar(fraction: progress)
+            .padding(.horizontal, 14)
+            .padding(.bottom, 13)
+        }
+      }
+      .clipShape(RoundedRectangle(cornerRadius: 14))
+  }
+
+  @ViewBuilder private var backdrop: some View {
+    if let picture {
+      Image(uiImage: picture)
+        .resizable()
+        .scaledToFill()
+    } else {
+      RoundedRectangle(cornerRadius: 14)
+        .fill(Palette.stillGray)
+        .overlay {
+          RoundedRectangle(cornerRadius: 14)
+            .strokeBorder(Palette.coolWhite.opacity(0.2), lineWidth: 2)
+        }
+    }
+  }
+
+  private var captions: some View {
+    let color = Palette.text(.supporting, increaseContrast: assistive.increaseContrast)
+    return VStack(alignment: .leading, spacing: 0) {
+      Text(title)
+        .typeStyle(.caption)
+        .lineLimit(2)
+        .truncationMode(.tail)
+      Text(kind)
+        .typeStyle(.captionSmall)
+        .lineLimit(1)
+    }
+    .foregroundStyle(color)
+  }
+
+  private func loadPicture() async {
+    picture = nil
+    guard let pictureURL else { return }
+    picture = await ImageStore.shared.image(at: pictureURL, maxPixelSize: Int(width * displayScale))
+  }
+}
+
+private struct ProgressBar: View {
+  let fraction: Double
+
+  var body: some View {
+    GeometryReader { proxy in
+      ZStack(alignment: .leading) {
+        Capsule().fill(Color.white.opacity(0.4))
+        Capsule()
+          .fill(Palette.coolWhite)
+          .frame(width: proxy.size.width * min(max(fraction, 0), 1))
+      }
+    }
+    .frame(height: 6)
+  }
+}
