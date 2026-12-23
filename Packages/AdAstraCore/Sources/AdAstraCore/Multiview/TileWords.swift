@@ -61,4 +61,23 @@ public enum TileWords {
   public static func moreLive(_ count: Int) -> String {
     count == 1 ? "1 more broadcast is live" : "\(count) more broadcasts are live"
   }
+
+  public static func liveLine(_ title: String) -> String { "\(title) is live. Press Down to add it." }
+
+  public static func controlsFor(_ title: String) -> String { "Controls are for \(title)." }
+
+  public static let addAVideo = "Add a video."
+
+  public static func progress(position: Double, duration: Double?) -> String? {
+    guard let duration, duration > 0, duration.isFinite, position.isFinite else { return nil }
+    return "\(clock(min(max(position, 0), duration))) of \(clock(duration))"
+  }
+
+  private static func clock(_ seconds: Double) -> String {
+    let whole = Int(seconds)
+    let (hours, minutes, rest) = (whole / 3600, whole % 3600 / 60, whole % 60)
+    return hours > 0
+      ? "\(hours):\(String(format: "%02d", minutes)):\(String(format: "%02d", rest))"
+      : "\(minutes):\(String(format: "%02d", rest))"
+  }
 }

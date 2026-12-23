@@ -1,18 +1,20 @@
 import Foundation
 
 public struct MultiviewSession: Sendable, Equatable {
-  public private(set) var videos: [Video]
-  public private(set) var hiddenLive: [Video]
-  public private(set) var finished: Set<String> = []
+  public internal(set) var videos: [Video]
+  public internal(set) var liveVideos: [Video]
+  public internal(set) var finished: Set<String> = []
+  public internal(set) var aside: [String] = []
+  public internal(set) var mode: MultiviewMode
 
-  private let mode: MultiviewMode
-  private var sound = SoundHistory()
+  var sound = SoundHistory()
   private var quality = QualityRules()
 
   public init(live: [Video], first: Video? = nil, soundOn: String? = nil, mode: MultiviewMode?) {
-    self.mode = mode ?? .upToFour
-    let capacity = self.mode == .two ? 2 : TileLayout.maxPictures
-    let newest = live.sorted { $0.date != $1.date ? $0.date > $1.date : $0.id < $1.id }
+    let remembered = mode ?? .upToFour
+    self.mode = remembered
+    let capacity = remembered == .two ? 2 : TileLayout.maxPictures
+    let newest = Self.newestFirst(live)
     var shown: [Video]
     if let first {
       shown = [first] + newest.filter { $0.id != first.id }.prefix(capacity - 1)
@@ -23,13 +25,16 @@ public struct MultiviewSession: Sendable, Equatable {
       }
     }
     videos = shown
-    hiddenLive = newest.filter { live in !shown.contains { $0.id == live.id } }
+    liveVideos = newest
     let heard = first?.id ?? soundOn.flatMap { id in shown.first { $0.id == id }?.id } ?? shown.first?.id
     if let heard { sound.hear(heard) }
   }
 
   public var soundID: String? { sound.current }
-  public var moreLiveCount: Int { mode == .upToFour ? hiddenLive.count : 0 }
+  public var hiddenLive: [Video] { liveVideos.filter { live in !videos.contains { $0.id == live.id } } }
+  public var shownMode: MultiviewMode? { ControlRules.selectedMode(ofPictures: videos.count) }
+  public var moreLiveCount: Int { shownMode == .upToFour ? hiddenLive.count : 0 }
+  public var soundIsOver: Bool { soundID.map(finished.contains) ?? false }
   public var frames: [TileFrame] { TileLayout.frames(forPictures: videos.count) }
   public var allFinished: Bool { !videos.isEmpty && videos.allSatisfy { finished.contains($0.id) } }
   public var maximumHeight: Int { quality.maximumHeight }

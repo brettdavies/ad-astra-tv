@@ -6,6 +6,7 @@ struct TileView: View {
   let multiview: MultiviewModel
   let tile: TileModel
   let frame: TileFrame
+  let showsTitle: Bool
 
   @State private var still: UIImage?
   private let assistive = AssistiveState.shared
@@ -55,7 +56,6 @@ struct TileView: View {
           Text(words)
             .typeStyle(.callout)
             .foregroundStyle(Palette.coolWhite)
-            .heldToTileTextSize()
         }
       }
       .transition(.opacity)
@@ -72,10 +72,11 @@ struct TileView: View {
   }
 
   private var title: some View {
-    TileTitle(tile: tile, hasSound: hasSound, width: frame.picture.width)
+    TileTitle(tile: tile, hasSound: hasSound, width: frame.picture.width, height: frame.strip)
       .offset(y: frame.picture.height + TileLayout.titleGap)
-      .opacity(multiview.holdsTitles || tile.holdsTitle ? 1 : 0)
+      .opacity(showsTitle && (multiview.holdsTitles || tile.holdsTitle) ? 1 : 0)
       .animation(fade, value: multiview.holdsTitles)
+      .animation(fade, value: showsTitle)
   }
 
   private func loadStill() async {

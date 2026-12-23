@@ -25,6 +25,7 @@ extension MultiviewModel: PlayerLender {
     tile.takeBack()
     if isInBackground { tile.wasPlayingBeforeBackground = true }
     applyToAll()
+    requestFocus(.tile(id))
     noteActivity()
     DebugLog.write("multiview back from full screen \(id)")
   }
