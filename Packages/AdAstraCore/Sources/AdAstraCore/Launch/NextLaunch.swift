@@ -24,7 +24,7 @@ public struct NextLaunch: Sendable, Equatable {
 
   private struct Dismissal: Sendable, Equatable {
     let times: Set<Date>
-    let calledOffAt: Date?
+    let endedAt: Date
   }
 
   public private(set) var launchID: String?
@@ -38,7 +38,8 @@ public struct NextLaunch: Sendable, Equatable {
 
   public init() {}
 
-  public mutating func update(catalog: Catalog, file launchFile: LaunchFile?, now: Date, calendar: Calendar) {
+  public mutating func update(catalog: Catalog, file offered: LaunchFile?, now: Date, calendar: Calendar) {
+    let launchFile = offered.map { StampFreshness.isFresh($0.generatedAt, within: .infinity, now: now) } == false ? file : offered
     manifestGeneratedAt = catalog.generatedAt
     dismissed = dismissed.filter { id, _ in catalog.launches.contains { $0.id == id } }
     if let id = launchID { keepOrDismiss(id, catalog: catalog, file: launchFile, now: now) }
@@ -101,12 +102,9 @@ public struct NextLaunch: Sendable, Equatable {
     let current = accepted(incoming, for: id)
     let liftedOff = current?.status == .liftedOff
     let expired = current.map { $0.status == .scrubbed && !$0.showsCalledOff(now: now) } ?? false
-    if liftedOff || expired {
-      let entryTimes = Set([entry?.plannedLiftoffAt].compactMap(\.self))
-      dismissed[id] = Dismissal(
-        times: expired ? (calledOffTimes ?? entryTimes) : entryTimes,
-        calledOffAt: expired ? current.map { min($0.generatedAt, now) } : nil
-      )
+    if let current, liftedOff || expired {
+      let known = Set([seenManifestPlan?.time ?? entry?.plannedLiftoffAt, plan?.time].compactMap(\.self))
+      dismissed[id] = Dismissal(times: expired ? (calledOffTimes ?? known) : known, endedAt: min(current.generatedAt, now))
     }
     guard entry == nil || liftedOff || expired else { return }
     (launchID, plan, movedFrom, file) = (nil, nil, nil, nil)
@@ -124,7 +122,8 @@ public struct NextLaunch: Sendable, Equatable {
 
   private func accepted(_ incoming: LaunchFile?, for id: String) -> LaunchFile? {
     guard let incoming, incoming.id == id else { return file?.status == .scrubbed ? file : nil }
-    if incoming.status == .scrubbed, let past = dismissed[id]?.calledOffAt, incoming.generatedAt <= past { return nil }
+    let isEnding = incoming.status == .scrubbed || incoming.status == .liftedOff
+    if isEnding, let past = dismissed[id]?.endedAt, incoming.generatedAt <= past { return nil }
     return incoming
   }
 

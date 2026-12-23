@@ -76,14 +76,15 @@ final class NextLaunchEpisodeTests: XCTestCase {
     XCTAssertEqual(NextFixture.tracking(today).launchID, "today")
   }
 
-  func testACallOffFileStampedInTheFutureDoesNotBlockLaterCallOffs() {
-    let first = [NextFixture.entry("a", ahead: 600)]
-    var next = NextFixture.tracking(first, file: NextFixture.scheduled(ahead: 600))
-    apply(&next, first, file: calledOff(at: now.addingTimeInterval(86400)))
-    XCTAssertNil(next.launchID)
-    let later = now.addingTimeInterval(40)
-    apply(&next, [NextFixture.entry("a", ahead: 7200)], file: calledOff(at: later), at: later)
+  func testAFileStampedInTheFutureChangesNothingAndLaterCallOffsStillApply() {
+    let entries = [NextFixture.entry("a", ahead: 600)]
+    var next = NextFixture.tracking(entries, file: NextFixture.scheduled(ahead: 600))
+    let before = next.state(now: now, calendar: calendar)
+    apply(&next, entries, file: calledOff(at: now.addingTimeInterval(86400)))
     XCTAssertEqual(next.launchID, "a")
+    XCTAssertEqual(next.state(now: now, calendar: calendar), before)
+    let later = now.addingTimeInterval(40)
+    apply(&next, entries, file: calledOff(at: later), at: later)
     XCTAssertEqual(next.state(now: later, calendar: calendar), .calledOff)
   }
 }
