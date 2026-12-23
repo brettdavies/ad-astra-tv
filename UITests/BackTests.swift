@@ -99,13 +99,28 @@ final class BackTests: XCTestCase {
     XCTAssertTrue(wait(until: { leaves() == 1 }, upTo: 3), "Back did not reach the handler")
   }
 
+  func testBackStillReachesTheHandlerAfterACoverShownOverTheBarGoesAway() {
+    launchAndSettle(coverAt: 9, coverWhen: "bar")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(bar.waitForExistence(timeout: 5), "transport bar missing after Select")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(coverButton.waitForExistence(timeout: 10), "cover did not appear")
+    XCTAssertTrue(wait(until: { coverButton.hasFocus }, upTo: 3), "cover button has no focus")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(coverButton.waitForNonExistence(timeout: 5), "cover did not go away")
+    XCTAssertTrue(wait(until: { barFlag() == 0 }, upTo: 3), "the model still thinks the bar is up")
+    XCTAssertFalse(bar.exists)
+    XCTAssertEqual(leaves(), 0)
+    pressBack(case: "cover gone", press: 1)
+    XCTAssertTrue(wait(until: { leaves() == 1 }, upTo: 3), "Back did not reach the handler after the cover went away")
+  }
+
   func testBackWithActionsShowingRemovesThemBeforeTheNextBackLeaves() {
-    let action = app.buttons["Watch from the start"]
     launchAndSettle(actionsAt: 9)
-    XCTAssertTrue(action.waitForExistence(timeout: 15), "actions did not appear")
+    XCTAssertTrue(wait(until: { actionCount() == 1 }, upTo: 15), "actions did not appear")
     XCTAssertEqual(leaves(), 0)
     pressBack(case: "actions showing", press: 1)
-    XCTAssertTrue(action.waitForNonExistence(timeout: 3), "first Back left the actions up")
+    XCTAssertTrue(wait(until: { actionCount() == 0 }, upTo: 3), "first Back left the actions up")
     XCTAssertEqual(leaves(), 0, "first Back reached the handler")
     pressBack(case: "actions showing", press: 2)
     XCTAssertTrue(wait(until: { leaves() == 1 }, upTo: 3), "second Back did not reach the handler")
@@ -134,6 +149,18 @@ final class BackTests: XCTestCase {
     let value = app.otherElements["controlsState"].value as? String ?? ""
     let field = value.split(separator: " ").first { $0.hasPrefix("leaves=") }
     return Int(field?.dropFirst("leaves=".count) ?? "") ?? -1
+  }
+
+  private func actionCount() -> Int {
+    let value = app.otherElements["controlsState"].value as? String ?? ""
+    let field = value.split(separator: " ").first { $0.hasPrefix("actions=") }
+    return Int(field?.dropFirst("actions=".count) ?? "") ?? -1
+  }
+
+  private func barFlag() -> Int {
+    let value = app.otherElements["controlsState"].value as? String ?? ""
+    let field = value.split(separator: " ").first { $0.hasPrefix("bar=") }
+    return Int(field?.dropFirst("bar=".count) ?? "") ?? -1
   }
 
   private func wait(until condition: () -> Bool, upTo limit: TimeInterval) -> Bool {

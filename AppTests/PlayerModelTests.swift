@@ -298,6 +298,21 @@ final class PlayerModelTests: XCTestCase {
     XCTAssertTrue(fixture.model.playerHandlesBack)
   }
 
+  func testACoverShownOverTheBarMarksTheBarHiddenSoBackStaysWithTheApp() async throws {
+    let fixture = try PlayerFixture.make(test: self)
+    fixture.startAndAttach()
+    fixture.model.transportBar(visible: true)
+    XCTAssertTrue(fixture.model.playerHandlesBack)
+
+    ProbeFeature.offer.cover = AnyView(Text("cover"))
+    await fixture.tick()
+    XCTAssertFalse(fixture.model.transportBarVisible, "the cover hides the bar")
+
+    ProbeFeature.offer.cover = nil
+    await fixture.tick()
+    XCTAssertFalse(fixture.model.playerHandlesBack, "the bar stayed marked as showing after the cover went away")
+  }
+
   func testTitleAndDescriptionLoseControlAndDirectionCharactersAndAreCapped() {
     let video = Video(
       id: "x", kind: .postedVideo, title: "Line\none\u{202E}evil" + String(repeating: "t", count: 500),

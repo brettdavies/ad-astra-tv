@@ -20,6 +20,9 @@ final class PlayerModel: PlayerContext {
 
   var fromMultiview: Bool { lender != nil }
   var playerHandlesBack: Bool { transportBarVisible && cover == nil }
+  #if DEBUG
+  var contextualActionCount: Int { applied.contextual.count }
+  #endif
 
   @ObservationIgnored private let lender: (any PlayerLender)?
   @ObservationIgnored private let session: PlaybackSession?
@@ -282,6 +285,7 @@ extension PlayerModel {
 
   private func showViews(_ chrome: PlayerChrome) {
     guard overlay != nil || cover != nil || chrome.overlay != nil || chrome.cover != nil else { return }
+    if cover == nil, chrome.cover != nil { transportBar(visible: false) }
     overlay = chrome.overlay
     cover = chrome.cover
   }

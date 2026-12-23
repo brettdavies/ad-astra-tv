@@ -10,6 +10,7 @@ final class TestCover: PlayerFeature {
   private let needsBar: Bool
   private var barVisible = false
   private var isShown = false
+  private var isDismissed = false
 
   var chrome: PlayerChrome {
     var chrome = PlayerChrome()
@@ -17,7 +18,7 @@ final class TestCover: PlayerFeature {
       chrome.cover = AnyView(
         VStack(spacing: 40) {
           Text("Reconnecting")
-          Button("Try again") {}.accessibilityIdentifier("coverButton")
+          Button("Try again") { [weak self] in self?.dismiss() }.accessibilityIdentifier("coverButton")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.black.opacity(0.85)))
@@ -36,7 +37,7 @@ final class TestCover: PlayerFeature {
     switch signal {
     case .transportBar(let visible):
       barVisible = visible
-    case .tick where !isShown && context.player.position >= threshold && barVisible == needsBar:
+    case .tick where !isShown && !isDismissed && context.player.position >= threshold && barVisible == needsBar:
       isShown = true
     default:
       break
@@ -44,5 +45,10 @@ final class TestCover: PlayerFeature {
   }
 
   func close() {}
+
+  private func dismiss() {
+    isShown = false
+    isDismissed = true
+  }
 }
 #endif
