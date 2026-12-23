@@ -9,13 +9,13 @@ final class ShelfLargeCatalogTests: XCTestCase {
   private let fetcher = StubFetcher()
 
   private func manifest() -> Data {
-    let videos = (1 ... 500).map { number in
+    let videos = (1 ... 1000).map { number in
       Build.video("v\(number)", [
         "date": ShelfFixture.now.addingTimeInterval(-Double(number) * 3600).formatted(.iso8601),
         "description": String(repeating: "A guest line. ", count: 8),
       ])
     }
-    let launches: [[String: Any]] = (1 ... 480).map { number in
+    let launches: [[String: Any]] = (1 ... 1000).map { number in
       [
         "id": "l\(number)", "title": "Launch \(number)", "url": "\(Build.serverRoot)/launches/l\(number).json",
         "plannedLiftoffAt": ShelfFixture.now.addingTimeInterval(Double(number) * 7200).formatted(.iso8601),
@@ -25,7 +25,7 @@ final class ShelfLargeCatalogTests: XCTestCase {
     return Build.manifest(videos: videos, launches: launches, top: ["generatedAt": "2026-12-23T17:59:30Z"])
   }
 
-  func testAHalfThousandVideosAndLaunchesGiveTheShelfWithinTheLimit() async throws {
+  func testAThousandVideosAndLaunchesGiveTheShelfWithinTheLimit() async throws {
     let data = manifest()
     XCTAssertGreaterThan(data.count, 300_000, "the catalog is smaller than the one it stands for")
     XCTAssertLessThan(data.count, CatalogDecoder.maxBytes)
