@@ -30,12 +30,18 @@ class ControlError(Exception):
             status,
         )
         self.choices = choices or []
+        self.action: Optional[str] = None
+
+
+def some(items: List[str], limit: int = 12) -> str:
+    shown = ", ".join(items[:limit]) or "none"
+    return shown + (" and %d more" % (len(items) - limit) if len(items) > limit else "")
 
 
 def switch(value, name: str) -> bool:
-    if value in (None, True, "", "on"):
+    if value is None or value is True or value == "" or value == "on":
         return True
-    if value in (False, "off"):
+    if value is False or value == "off":
         return False
     raise ControlError("bad-value", "%s takes on or off." % name, value, 400)
 
@@ -46,9 +52,9 @@ def find_video(state: State, value) -> Video:
         ids = [v.id for v in state.videos if v.listed]
         raise ControlError(
             "unknown-video",
-            "No video %s here. Videos: %s." % (value, ", ".join(ids[:12]) or "none"),
+            "No video %s here. Videos: %s." % (value, some(ids)),
             value,
-            404,
+            400,
             ids,
         )
     return video
@@ -68,22 +74,40 @@ def stream_video(state: State, value) -> Video:
     return video
 
 
+def scenarios_with_launch_ahead() -> List[str]:
+    return [
+        name
+        for name in sorted(scenarios.SCENARIOS)
+        if any(x.status != "lifted-off" for x in scenarios.build(name, 0).launches)
+    ]
+
+
 def find_launch(state: State, value) -> Launch:
-    if isinstance(value, str):
+    if isinstance(value, str) and value:
         launch = state.launch(value)
         if launch is None:
             ids = [x.id for x in state.launches]
             raise ControlError(
                 "unknown-launch",
-                "No launch %s here. Launches: %s." % (value, ", ".join(ids) or "none"),
+                "No launch %s here. Launches: %s." % (value, some(ids)),
                 value,
-                404,
+                400,
                 ids,
             )
         return launch
     ahead = [x for x in state.launches if x.status != "lifted-off"]
     if not ahead:
-        raise ControlError("no-launch-ahead", "Every launch here has lifted off.")
+        why = (
+            "has no launch ahead (every one has lifted off)"
+            if state.launches
+            else "has no launches"
+        )
+        with_one = scenarios_with_launch_ahead()
+        raise ControlError(
+            "no-launch-ahead",
+            "%s %s. Scenarios with one: %s." % (state.scenario, why, some(with_one)),
+            choices=with_one,
+        )
     return ahead[0]
 
 
@@ -99,9 +123,9 @@ def find_event(state: State, value) -> Tuple[Launch, Event]:
     if not found:
         raise ControlError(
             "unknown-event",
-            "No event %s here. Events: %s." % (value, ", ".join(handles) or "none"),
+            "No event %s here. Events: %s." % (value, some(handles)),
             value,
-            404,
+            400,
             handles,
         )
     if len(found) > 1:
@@ -134,7 +158,7 @@ def scenario(state: State, value, now: int) -> State:
             "unknown-scenario",
             "No scenario %s. Scenarios: %s." % (value, ", ".join(names)),
             value,
-            404,
+            400,
             names,
         )
     return scenarios.build(value, now, state.streams)
@@ -296,9 +320,9 @@ USAGE: Dict[str, str] = {
     "remove": "ID: take the video out of the manifest; its stream keeps playing",
     "breakstream": "ID: answer 404 for its stream",
     "redirect": "ID: send its master playlist to the same path on localhost",
-    "hold": "[LAUNCH]: hold the next launch",
-    "scrub": "[LAUNCH]: call the next launch off",
-    "liftoff": "[LAUNCH]: lift the next launch off now",
+    "hold": "LAUNCH|null: hold a launch (null: the next one)",
+    "scrub": "LAUNCH|null: call a launch off (null: the next one)",
+    "liftoff": "LAUNCH|null: lift a launch off now (null: the next one)",
     "slip": "SECONDS: move the next launch later; after a hold or scrub, reschedule it",
     "confirm": "EVENT: confirm a landing, by title or LAUNCH/TITLE",
     "unlist": "EVENT: delete an event, by title or LAUNCH/TITLE",
@@ -326,5 +350,9 @@ def apply(state: State, name: str, value, now: int) -> State:
 def apply_all(state: State, requests: Dict[str, object], now: int) -> State:
     working = copy.deepcopy(state)
     for name, value in requests.items():
-        working = apply(working, name, value, now)
+        try:
+            working = apply(working, name, value, now)
+        except ControlError as error:
+            error.action = name
+            raise
     return working

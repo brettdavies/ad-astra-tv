@@ -12,6 +12,7 @@ import sys
 sys.dont_write_bytecode = True
 
 import argparse
+import errno
 import json
 import signal
 import time
@@ -32,6 +33,18 @@ class UsageError(Exception):
     pass
 
 
+def port_number(text: str) -> int:
+    try:
+        port = int(text)
+    except ValueError:
+        port = 0
+    if not 1 <= port <= 65535:
+        raise argparse.ArgumentTypeError(
+            "%r is not a port; use a number from 1 to 65535" % text
+        )
+    return port
+
+
 def epilog() -> str:
     lines = ["scenarios:"]
     lines += [
@@ -43,7 +56,9 @@ def epilog() -> str:
     ]
     lines += [
         "Several actions in one body apply in order, all or none.",
-        "IDs are sample-N; sample-2 is always an upcoming broadcast.",
+        "In every scenario but empty, sample-2 is an upcoming broadcast.",
+        "IDs are sample-N. The manifest asks the app to refresh every 10 s,",
+        "so a test sees a change quickly.",
         "",
     ]
     lines += ["  %-12s %s" % (name, text) for name, text in controls.USAGE.items()]
@@ -68,7 +83,7 @@ def parse_args(
     )
     parser.add_argument(
         "--port",
-        type=int,
+        type=port_number,
         default=DEFAULT_PORT,
         help="port to listen on (default: %(default)s)",
     )
@@ -80,7 +95,8 @@ def parse_args(
     parser.add_argument(
         "--write",
         metavar="FOLDER",
-        help="write the scenario's files, laid out like /v1/, into FOLDER, then exit",
+        help="write the scenario's files, laid out like /v1/, into FOLDER, then exit "
+        "(addresses in them are placeholders; no images or video are written)",
     )
     parser.add_argument(
         "--streams",
@@ -93,43 +109,77 @@ def parse_args(
     return parser, args
 
 
-def load_streams(path: str) -> List[Tuple[str, str]]:
+def read_streams(path: str):
     try:
-        entries = json.loads(Path(path).read_text())
-    except (OSError, ValueError) as error:
+        return json.loads(Path(path).read_text())
+    except FileNotFoundError:
+        raise UsageError("--streams: no such file: %s" % path) from None
+    except IsADirectoryError:
+        raise UsageError("--streams: %s is a folder, not a file" % path) from None
+    except OSError as error:
         raise UsageError(
-            "--streams: cannot read %s as JSON (%s)" % (path, type(error).__name__)
+            "--streams: cannot read %s (%s)" % (path, error.strerror)
         ) from None
+    except ValueError as error:
+        raise UsageError("--streams: %s is not JSON (%s)" % (path, error)) from None
+
+
+def load_streams(path: str) -> List[Tuple[str, str]]:
+    entries = read_streams(path)
     if not isinstance(entries, list) or not entries:
         raise UsageError("--streams: %s must hold a non-empty JSON list" % path)
     for index, entry in enumerate(entries, 1):
+        title = entry.get("t") if isinstance(entry, dict) else None
+        address = entry.get("u") if isinstance(entry, dict) else None
         if not (
-            isinstance(entry, dict)
-            and isinstance(entry.get("t"), str)
-            and isinstance(entry.get("u"), str)
+            isinstance(title, str)
+            and isinstance(address, str)
+            and address.startswith(("http://", "https://"))
         ):
             raise UsageError(
-                '--streams: entry %d needs text values "t" and "u"' % index
+                '--streams: entry %d needs a text "t" and a "u" address starting '
+                "with http:// or https://" % index
             )
     return [(entry["t"], entry["u"]) for entry in entries]
 
 
 def write_files(state: State, folder: str, now: int) -> int:
     target = Path(folder)
-    if target.exists() and any(target.iterdir()):
+    try:
+        if target.exists() and any(target.iterdir()):
+            sys.stderr.write(
+                "devserver: %s is not empty. Pass a new or empty folder.\n" % folder
+            )
+            return 1
+        documents = render.files(state, now, FILE_URLS)
+        for rel, doc in documents.items():
+            path = target / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(
+                json.dumps(doc, indent=2) + "\n" if isinstance(doc, dict) else doc
+            )
+    except OSError as error:
         sys.stderr.write(
-            "devserver: %s is not empty. Pass a new or empty folder.\n" % folder
+            "devserver: cannot write %s (%s). Pass a new folder you can write to.\n"
+            % (folder, error.strerror)
         )
         return 1
-    documents = render.files(state, now, FILE_URLS)
-    for rel, doc in documents.items():
-        path = target / rel
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(
-            json.dumps(doc, indent=2) + "\n" if isinstance(doc, dict) else doc
-        )
     print("wrote %d files to %s" % (len(documents), folder))
     return 0
+
+
+def example_body(state: State) -> str:
+    if state.video("sample-2"):
+        return '{"golive":"sample-2"}'
+    return '{"scenario":"one-live"}'
+
+
+def listen_advice(error: OSError, port: int) -> str:
+    if error.errno == errno.EADDRINUSE:
+        return "Try --port %d, or stop the other server." % (port + 1)
+    if error.errno == errno.EACCES:
+        return "Ports below 1024 need privileges; try --port %d." % DEFAULT_PORT
+    return "--bind takes an address of this Mac, such as 127.0.0.1 or 0.0.0.0."
 
 
 def serve(state: State, bind: str, port: int) -> int:
@@ -137,17 +187,16 @@ def serve(state: State, bind: str, port: int) -> int:
         httpd = server.make_server(server.World(state), bind, port)
     except OSError as error:
         sys.stderr.write(
-            "devserver: cannot listen on %s:%d (%s).\n"
-            "Try --port %d, or stop the other server.\n"
-            % (bind, port, error.strerror, port + 1)
+            "devserver: cannot listen on %s:%d (%s).\n%s\n"
+            % (bind, port, error.strerror, listen_advice(error, port))
         )
         return 1
     where = "<this Mac's address>" if bind in ("0.0.0.0", "::") else bind
     print("Serving %s on %s:%d (Ctrl-C stops it)" % (state.scenario, bind, port))
     print("  catalog: http://%s:%d/v1/catalog.json" % (where, port))
     print(
-        '  control: curl -s -X POST http://%s:%d/control -d \'{"golive":"sample-2"}\''
-        % (where, port)
+        "  control: curl -s -X POST http://%s:%d/control -d '%s'"
+        % (where, port, example_body(state))
     )
     if where != bind:
         print(

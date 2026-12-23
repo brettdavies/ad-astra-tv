@@ -255,6 +255,62 @@ class LaunchControlTests(unittest.TestCase):
             controls.apply(state, "launchfile", None, NOW)
 
 
+class ReviewFixTests(unittest.TestCase):
+    def test_no_launch_ahead_names_the_scenarios_that_have_one(self):
+        with self.assertRaises(controls.ControlError) as caught:
+            controls.apply(fresh("one-live"), "hold", None, NOW)
+        error = caught.exception
+        self.assertEqual(error.reason, "no-launch-ahead")
+        self.assertIn("one-live", error.message)
+        self.assertIn("nothing-live", error.message)
+        self.assertIn("nothing-live", error.choices)
+        self.assertNotIn("one-live", error.choices)
+
+    def test_a_scenario_with_no_launches_says_so(self):
+        with self.assertRaises(controls.ControlError) as caught:
+            controls.apply(fresh("empty"), "hold", None, NOW)
+        self.assertEqual(caught.exception.reason, "no-launch-ahead")
+        self.assertIn("no launches", caught.exception.message)
+        self.assertNotIn("lifted off", caught.exception.message)
+
+    def test_an_empty_launch_name_means_the_next_one(self):
+        state = fresh("nothing-live")
+        controls.apply(state, "hold", "", NOW)
+        self.assertEqual(state.launch("launch-2").status, "holding")
+
+    def test_names_that_do_not_exist_are_bad_requests(self):
+        cases = (
+            ("golive", "sample-99"),
+            ("hold", "launch-99"),
+            ("confirm", "No Such Event"),
+            ("scenario", "nope"),
+        )
+        for action, value in cases:
+            with self.assertRaises(controls.ControlError) as caught:
+                controls.apply(fresh(), action, value, NOW)
+            self.assertEqual(caught.exception.status, 400, action)
+
+    def test_a_long_video_list_says_how_many_more(self):
+        with self.assertRaises(controls.ControlError) as caught:
+            controls.apply(fresh("large"), "golive", "sample-99999", NOW)
+        self.assertRegex(caught.exception.message, r"and \d+ more")
+        self.assertIn("sample-2", caught.exception.choices)
+
+    def test_only_true_and_on_turn_a_switch_on(self):
+        for bad in (1, "true", "yes", 0):
+            with self.assertRaises(controls.ControlError) as caught:
+                controls.apply(fresh(), "down", bad, NOW)
+            self.assertEqual(caught.exception.reason, "bad-value", bad)
+        state = fresh()
+        controls.apply(state, "down", "on", NOW)
+        self.assertTrue(state.down)
+
+    def test_an_error_from_apply_all_carries_the_failing_action(self):
+        with self.assertRaises(controls.ControlError) as caught:
+            controls.apply_all(fresh(), {"end": "sample-1", "golive": "sample-99"}, NOW)
+        self.assertEqual(caught.exception.action, "golive")
+
+
 class ServerControlTests(unittest.TestCase):
     def test_freeze_keeps_generated_at_and_hides_later_changes(self):
         state = fresh("slip")

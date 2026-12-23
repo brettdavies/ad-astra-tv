@@ -23,6 +23,9 @@ from model import State, Video
 MEDIA = Path(__file__).parent / "media"
 HANG_SECONDS = 60
 MAX_BODY = 65_536
+DRAIN_LIMIT = 1_048_576
+BODY_EXAMPLE = '{"scenario":"one-live"}'
+SERVED = "GET /v1/..., GET /media/..., POST /control"
 IMAGE = re.compile(r"^images/[A-Za-z0-9_-]+-(wide|small)\.jpg$")
 SEGMENT = re.compile(r"^(\d+)\.ts$")
 TYPES = {
@@ -37,16 +40,29 @@ class World:
         self.state, self.clock, self.lock = state, clock, threading.Lock()
 
 
-def example_post(host: str) -> str:
-    return 'curl -s -X POST http://%s/control -d \'{"golive":"sample-2"}\'' % host
+def inspect_step(host: str) -> dict:
+    command = "curl -s http://%s/v1/catalog.json" % host
+    return {"action": "inspect-state", "command": command, "docs": None}
+
+
+def control_step(host: str, request: dict) -> dict:
+    body = json.dumps(request, separators=(",", ":"))
+    command = "curl -s -X POST http://%s/control -d '%s'" % (host, body)
+    return {"action": "send-control", "command": command, "docs": None}
 
 
 class Handler(BaseHTTPRequestHandler):
     world: World
+    note = ""
+    reason = ""
 
     def log_request(self, code="-", size="-"):
-        if int(code) >= 400 or self.path == "/control":
-            sys.stderr.write("%s %s -> %s\n" % (self.command, self.path, code))
+        status = int(code)
+        if status >= 400 or self.path == "/control":
+            sys.stderr.write(
+                "%s %s%s -> %d%s\n"
+                % (self.command, self.path, self.note, status, self.reason)
+            )
 
     def log_message(self, format, *args):
         sys.stderr.write("%s\n" % (format % args))
@@ -81,25 +97,39 @@ class Handler(BaseHTTPRequestHandler):
         status: int,
         reason: str,
         message: str,
-        value=None,
-        choices=None,
-        headers=None,
+        extra: Optional[dict] = None,
+        headers: Optional[dict] = None,
+        step: Optional[dict] = None,
     ):
-        action = "choose-listed-value" if choices else "fix-request"
         body = {"ok": False, "reason": reason, "message": message, "status": status}
-        if value is not None:
-            body["value"] = value
-        if choices:
-            body["choices"] = choices
-        body["next_step"] = {
-            "action": action,
-            "command": example_post(self.host),
-            "docs": None,
-        }
+        body.update(extra or {})
+        body["next_step"] = step or inspect_step(self.host)
+        self.reason = " " + reason
         self.send_json(status, body, headers)
 
     def not_found(self):
-        self.fail(404, "not-found", "Nothing is served at %s." % self.path)
+        self.fail(
+            404,
+            "not-found",
+            "Nothing is served at %s. Served: %s." % (self.path, SERVED),
+        )
+
+    def wrong_method(self):
+        path = urlsplit(self.path).path
+        if path == "/control":
+            allowed = "POST"
+        elif path.startswith(("/v1/", "/media/")):
+            allowed = "GET, HEAD"
+        else:
+            return self.not_found()
+        self.fail(
+            405,
+            "method-not-allowed",
+            "%s is not allowed here; use %s." % (self.command, allowed),
+            headers={"Allow": allowed},
+        )
+
+    do_PUT = do_DELETE = do_PATCH = wrong_method
 
     def do_HEAD(self):
         self.do_GET()
@@ -112,12 +142,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path.startswith("/media/"):
             self.serve_media(state, path[len("/media/") :], now)
         elif path == "/control":
-            self.fail(
-                405,
-                "method-not-allowed",
-                "POST a JSON object to /control.",
-                headers={"Allow": "POST"},
-            )
+            self.wrong_method()
         else:
             self.not_found()
 
@@ -134,7 +159,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.hold_connection()
         if state.down:
             return self.fail(
-                503, "server-down", "The server is down (the down action is on)."
+                503,
+                "server-down",
+                "The server is down (the down action is on).",
+                step=control_step(self.host, {"down": "off"}),
             )
         if IMAGE.match(rel):
             return self.send_bytes(
@@ -168,7 +196,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.not_found()
         if video.fault == "drop":
             return self.fail(
-                503, "stream-dropped", "The stream for %s is dropped." % video.id
+                503,
+                "stream-dropped",
+                "The stream for %s is dropped." % video.id,
+                step=control_step(self.host, {"restore": video.id}),
             )
         if (
             video.fault == "redirect"
@@ -192,36 +223,81 @@ class Handler(BaseHTTPRequestHandler):
             )
         self.not_found()
 
+    def read_body(self) -> Optional[bytes]:
+        header = self.headers.get("Content-Length") or "0"
+        try:
+            length = int(header)
+        except ValueError:
+            length = -1
+        if length < 0:
+            self.fail(
+                400,
+                "bad-length",
+                "Content-Length must be a whole number of bytes.",
+                {"value": header},
+            )
+            return None
+        if length > MAX_BODY:
+            self.rfile.read(min(length, DRAIN_LIMIT))
+            self.fail(
+                413,
+                "body-too-large",
+                "The body is over %d bytes." % MAX_BODY,
+                {"value": length},
+            )
+            return None
+        return self.rfile.read(length)
+
     def do_POST(self):
         if urlsplit(self.path).path != "/control":
-            return self.not_found()
-        length = int(self.headers.get("Content-Length") or 0)
-        raw = self.rfile.read(min(length, MAX_BODY))
+            return self.wrong_method()
+        raw = self.read_body()
+        if raw is None:
+            return
+        if not raw.strip():
+            return self.fail(
+                400,
+                "empty-body",
+                "The body is empty. Send a JSON object of actions, such as %s."
+                % BODY_EXAMPLE,
+            )
         try:
             body = json.loads(raw)
-        except ValueError:
-            return self.fail(400, "bad-json", "The body is not JSON.")
+        except ValueError as error:
+            return self.fail(
+                400,
+                "bad-json",
+                "The body is not JSON: %s." % error,
+                {"value": raw[:200].decode("utf-8", "replace")},
+            )
         if not isinstance(body, dict) or not body:
             return self.fail(
                 400,
                 "bad-body",
-                'Send a JSON object of actions, such as {"golive":"sample-2"}.',
+                "Send a JSON object of actions, such as %s." % BODY_EXAMPLE,
+                {"value": body},
             )
+        self.note = "".join(" %s=%s" % (k, json.dumps(v)[:80]) for k, v in body.items())
         with self.world.lock:
             try:
                 self.world.state = controls.apply_all(
                     self.world.state, body, int(self.world.clock())
                 )
             except controls.ControlError as error:
-                return self.fail(
-                    error.status,
-                    error.reason,
-                    error.message,
-                    error.value,
-                    error.choices,
-                )
-            scenario = self.world.state.scenario
-        self.send_json(200, {"ok": True, "applied": body, "scenario": scenario})
+                extra = {"value": error.value, "action": error.action, "applied": {}}
+                if error.choices:
+                    extra["choices"] = error.choices
+                return self.fail(error.status, error.reason, error.message, extra)
+            state = self.world.state
+        self.send_json(
+            200,
+            {
+                "ok": True,
+                "applied": body,
+                "scenario": state.scenario,
+                "frozen": state.frozen is not None,
+            },
+        )
 
 
 def stream_folder(video: Video) -> Optional[str]:
