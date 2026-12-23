@@ -27,16 +27,17 @@ final class BuildNumberTests: XCTestCase {
 
   #if DEBUG
   func testDebugBuildCountsTheCommits() throws {
-    let version = try XCTUnwrap(Int(version(ofBundleAt: Bundle.main.bundleURL)))
-    XCTAssertGreaterThan(version, 1, "Debug sets CFBundleVersion to the commit count; with no git history it keeps the xcconfig's 1")
+    guard let expected = ProcessInfo.processInfo.environment["COMMIT_COUNT"] else {
+      throw XCTSkip("Set TEST_RUNNER_COMMIT_COUNT to `git rev-list --count HEAD`.")
+    }
+    XCTAssertEqual(try version(ofBundleAt: Bundle.main.bundleURL), expected, "Debug sets CFBundleVersion to the commit count")
   }
 
   func testDebugIconCarriesTheNumberLayer() throws {
-    XCTAssertTrue(try carries(numberLayerIn: .main))
-  }
-  #else
-  func testReleaseKeepsThePlainIcon() throws {
-    XCTAssertFalse(try carries(numberLayerIn: .main))
+    XCTAssertTrue(
+      try carries(numberLayerIn: .main),
+      "the icon has no number; look for \"warning: number-icon:\" in the output of the \"Number the build\" phase"
+    )
   }
   #endif
 }

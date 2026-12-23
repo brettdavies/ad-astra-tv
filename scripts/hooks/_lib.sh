@@ -710,16 +710,21 @@ devserver_stop() {
 APP_TEST_ALLOWANCE=120
 APP_TEST_MAXIMUM=180
 
-# Prints, one per line on stderr, the tests of a result bundle that ended with
-# the given result: Failed (a test past its time allowance fails) or Skipped.
+# Prints on stderr the tests of a result bundle that ended with the given result
+# (Failed or Skipped), each with its failure messages below it. A test past its
+# time allowance fails with a message that says so.
 tests_with_result() {
   xcrun xcresulttool get test-results tests --path "$1" | python3 -B -I -c 'import json, sys
 want = sys.argv[1]
 def walk(nodes):
     for node in nodes:
+        children = node.get("children", [])
         if node.get("nodeType") == "Test Case" and node.get("result") == want:
             print("  " + node.get("nodeIdentifier", node["name"]), file=sys.stderr)
-        walk(node.get("children", []))
+            for child in children:
+                if child.get("nodeType") == "Failure Message":
+                    print("    " + child["name"], file=sys.stderr)
+        walk(children)
 walk(json.load(sys.stdin)["testNodes"])' "$2"
 }
 
@@ -741,9 +746,10 @@ print(s["passedTests"], s["failedTests"], s["skippedTests"])' <<<"$summary") || 
   read -r passed failed skipped <<<"$counts"
   note "app tests: $passed passed, $failed failed, $skipped skipped"
   if [ "$failed" -ne 0 ]; then
-    printf 'app tests: %s failed, and a test that runs past %s s (%s s at most) fails too. Failed:\n' \
+    printf 'app tests: %s failed. A test may run %s s (%s s when it asks for more) and fails when it runs longer. Failed:\n' \
       "$failed" "$APP_TEST_ALLOWANCE" "$APP_TEST_MAXIMUM" >&2
     tests_with_result "$bundle" Failed
+    printf 'Result bundle: %s\n' "$bundle" >&2
   fi
   if [ "$skipped" -ne 0 ]; then
     printf 'app tests: %s skipped, and a skipped test fails the stage. Tests that need the server skip when TEST_RUNNER_DEVSERVER (%s) is missing or does not reach them; the server'"'"'s output is in %s. Skipped:\n' \
@@ -758,8 +764,9 @@ print(s["passedTests"], s["failedTests"], s["skippedTests"])' <<<"$summary") || 
 # tests that need it read TEST_RUNNER_DEVSERVER.
 check_app_tests() {
   local bundle=.build/app-tests.xcresult rc
-  local -x TEST_RUNNER_DEVSERVER
+  local -x TEST_RUNNER_DEVSERVER TEST_RUNNER_COMMIT_COUNT
   TEST_RUNNER_DEVSERVER=$(devserver_url)
+  TEST_RUNNER_COMMIT_COUNT=$(git rev-list --count HEAD)
   rm -rf "$bundle"
   run_captured xcodebuild test -quiet -project AdAstraTV.xcodeproj -scheme AdAstraTV \
     -destination "${DESTINATION:-platform=tvOS Simulator,name=Apple TV 4K (4th generation)}" \

@@ -17,22 +17,32 @@ func setting(_ name: String) throws -> String {
   return value
 }
 
-func run(_ tool: String, _ arguments: [String], dropGitVariables: Bool = false) throws -> String {
+func trimmed(_ data: Data) -> String {
+  (String(bytes: data, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
+/// Git's own diagnostics stay out of the returned text, which the caller parses; on success they go to the build log.
+func run(_ tool: String, _ arguments: [String], git: Bool = false) throws -> String {
   let process = Process()
   process.executableURL = URL(fileURLWithPath: tool)
   process.arguments = arguments
-  if dropGitVariables {
+  if git {
     process.environment = env.filter { !$0.key.hasPrefix("GIT_") }
   }
   let output = Pipe()
+  let diagnostics = git ? Pipe() : output
   process.standardOutput = output
-  process.standardError = output
+  process.standardError = diagnostics
   try process.run()
-  let data = output.fileHandleForReading.readDataToEndOfFile()
+  let text = trimmed(output.fileHandleForReading.readDataToEndOfFile())
+  let diagnosticText = git ? trimmed(diagnostics.fileHandleForReading.readDataToEndOfFile()) : ""
   process.waitUntilExit()
-  let text = (String(bytes: data, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
   guard process.terminationStatus == 0 else {
-    throw ScriptError(description: "\(tool) \(arguments.first ?? "") failed: \(text)")
+    let command = ([URL(fileURLWithPath: tool).lastPathComponent] + arguments).joined(separator: " ")
+    throw ScriptError(description: "\(command) failed: \([text, diagnosticText].filter { !$0.isEmpty }.joined(separator: " "))")
+  }
+  if !diagnosticText.isEmpty {
+    FileHandle.standardError.write(Data((diagnosticText + "\n").utf8))
   }
   return text
 }
@@ -46,7 +56,7 @@ struct BuildNumber {
 
 func buildNumber(sourceRoot: String, fallback: String) -> BuildNumber {
   func git(_ arguments: [String]) throws -> String {
-    try run("/usr/bin/git", ["--no-optional-locks", "-C", sourceRoot] + arguments, dropGitVariables: true)
+    try run("/usr/bin/git", ["--no-optional-locks", "-C", sourceRoot] + arguments, git: true)
   }
   let count: Int
   do {
@@ -57,8 +67,17 @@ func buildNumber(sourceRoot: String, fallback: String) -> BuildNumber {
     print("note: number-icon: no git history to count (\(error)), so the number is CURRENT_PROJECT_VERSION (\(fallback))")
     return BuildNumber(version: fallback, label: fallback)
   }
-  let changes = (try? git(["status", "--porcelain", "--untracked-files=normal"])) ?? ""
-  return BuildNumber(version: String(count), label: changes.isEmpty ? String(count) : "\(count)+")
+  if (try? git(["rev-parse", "--is-shallow-repository"])) == "true" {
+    print("warning: number-icon: this is a shallow clone, so \(count) counts only the commits fetched; git fetch --unshallow gives the full count")
+  }
+  let dirty: Bool
+  do {
+    dirty = try !git(["status", "--porcelain", "--untracked-files=normal"]).isEmpty
+  } catch {
+    print("note: number-icon: cannot read the state of the tree (\(error)), so the icon is marked with a +")
+    dirty = true
+  }
+  return BuildNumber(version: String(count), label: dirty ? "\(count)+" : String(count))
 }
 
 // MARK: Drawing
@@ -240,8 +259,9 @@ func numberIcon(_ number: BuildNumber) throws {
   let cachedCar = cache.appendingPathComponent("Assets.car")
   let keyFile = cache.appendingPathComponent("key")
 
+  let script = try URL(fileURLWithPath: setting("SRCROOT")).appendingPathComponent("scripts/number-icon.swift")
   let key = try digest(
-    of: regularFiles(under: catalog) + [URL(fileURLWithPath: #filePath)],
+    of: regularFiles(under: catalog) + [script],
     extra: [number.label, setting("PLATFORM_NAME"), setting("TVOS_DEPLOYMENT_TARGET")]
   )
   if (try? String(contentsOf: keyFile, encoding: .utf8)) != key || !files.fileExists(atPath: cachedCar.path) {
@@ -266,8 +286,13 @@ func numberBuild() throws {
     inPlist: URL(fileURLWithPath: setting("TARGET_BUILD_DIR")).appendingPathComponent(setting("INFOPLIST_PATH"))
   )
   if env["ASSETCATALOG_COMPILER_APPICON_NAME"]?.isEmpty == false {
-    try numberIcon(number)
+    do {
+      try numberIcon(number)
+    } catch {
+      print("warning: number-icon: CFBundleVersion is \(number.version), but the icon was not updated and may show an older number: \(error). Fix the cause and build again.")
+    }
   }
+  // Xcode rejects a phase whose outputs are all also its inputs ("mutable output but no other virtual output node").
   let record = try URL(fileURLWithPath: setting("DERIVED_FILE_DIR")).appendingPathComponent("number-icon")
   try files.createDirectory(at: record, withIntermediateDirectories: true)
   try number.label.write(to: record.appendingPathComponent("label"), atomically: true, encoding: .utf8)
@@ -276,5 +301,5 @@ func numberBuild() throws {
 do {
   try numberBuild()
 } catch {
-  print("warning: number-icon: the build keeps no number: \(error)")
+  print("warning: number-icon: did not finish, so the build may show no number: \(error)")
 }
