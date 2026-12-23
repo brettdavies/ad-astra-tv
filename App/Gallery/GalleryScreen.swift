@@ -47,7 +47,7 @@ struct GalleryScreen: View {
     ZStack(alignment: .topLeading) {
       GalleryBackdrop(video: hero)
       VStack(alignment: .leading, spacing: textSize.isAccessibilitySize ? 24 : 60) {
-        topBand(live: live)
+        topBand(live: live, hero: hero)
         heroText(hero, now: now, calendar: calendar)
         StillRow(
           items: row.map { video in
@@ -76,9 +76,9 @@ struct GalleryScreen: View {
     .task(id: services.catalog.state.catalog?.generatedAt) { await keepTimeMoving() }
   }
 
-  private func topBand(live: [Video]) -> some View {
+  private func topBand(live: [Video], hero: Video?) -> some View {
     HStack(alignment: .top, spacing: 40) {
-      FilterBar(filters: filters)
+      FilterBar(filters: filters, onMultiview: hero.map { video in { model.handle(.multiview(.with(video))) } })
       Spacer(minLength: 0)
       if let newest = live.first {
         LiveNotice(name: newest.shortTitle ?? newest.title, showsWords: words.isShowing) {
