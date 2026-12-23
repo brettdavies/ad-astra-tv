@@ -1,10 +1,54 @@
+import AdAstraCore
+
 @MainActor
 final class ResumePlace: PlayerFeature {
-  var chrome: PlayerChrome { PlayerChrome() }
+  private let context: any PlayerContext
+  private let place: Double?
+  private var hasStarted = false
+  private var jump: Task<Void, Never>?
 
-  init(context: any PlayerContext) {}
+  var chrome: PlayerChrome {
+    var chrome = PlayerChrome()
+    if place != nil { chrome.infoActions[.fromStart] = { [weak self] in self?.playFromStart() } }
+    return chrome
+  }
 
-  func handle(_ signal: PlayerSignal) {}
+  init(context: any PlayerContext) {
+    self.context = context
+    let wanted = context.options.startAt ?? context.services.savedPlaces.place(for: context.video.id)
+    place = context.video.isLive || context.fromMultiview ? nil : wanted.flatMap { $0 > 0 ? $0 : nil }
+  }
 
-  func close() {}
+  func handle(_ signal: PlayerSignal) {
+    switch signal {
+    case .playback(.firstFrame):
+      hasStarted = true
+    case .playback(.ready):
+      if !hasStarted, let place { resume(at: place) }
+    default:
+      break
+    }
+  }
+
+  func close() {
+    jump?.cancel()
+  }
+
+  private func resume(at seconds: Double) {
+    let player = context.player
+    if let duration = player.duration, seconds >= duration { return }
+    jump?.cancel()
+    jump = Task {
+      player.pause()
+      _ = await player.seek(to: seconds, tolerance: 0)
+      guard !Task.isCancelled else { return }
+      player.play()
+    }
+  }
+
+  private func playFromStart() {
+    jump?.cancel()
+    let player = context.player
+    jump = Task { _ = await player.seek(to: 0, tolerance: 0) }
+  }
 }
