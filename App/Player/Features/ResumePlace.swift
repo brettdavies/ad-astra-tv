@@ -4,7 +4,7 @@ import AdAstraCore
 final class ResumePlace: PlayerFeature {
   private let context: any PlayerContext
   private let place: Double?
-  private var hasStarted = false
+  private var wasReady = false
   private var jump: Task<Void, Never>?
 
   var chrome: PlayerChrome {
@@ -21,10 +21,11 @@ final class ResumePlace: PlayerFeature {
 
   func handle(_ signal: PlayerSignal) {
     switch signal {
-    case .playback(.firstFrame):
-      hasStarted = true
     case .playback(.ready):
-      if !hasStarted, let place { resume(at: place) }
+      // The player can report its first frame before it reports ready.
+      guard !wasReady else { return }
+      wasReady = true
+      if let place { resume(at: place) }
     default:
       break
     }

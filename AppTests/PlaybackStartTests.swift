@@ -125,7 +125,15 @@ final class PlaybackStartTests: XCTestCase {
     XCTAssertTrue(fixture.player.seekTargets.isEmpty)
   }
 
-  func testOnlyTheFirstReadyBeforeTheFirstFrameMovesTheVideo() async throws {
+  func testAReadyThatFollowsTheFirstFrameStillMovesTheVideo() async throws {
+    let fixture = try started(place: 300)
+    fixture.player.send(.firstFrame)
+    fixture.player.send(.ready)
+    await settle()
+    XCTAssertEqual(fixture.player.seekTargets, [300])
+  }
+
+  func testOnlyTheFirstReadyMovesTheVideo() async throws {
     let fixture = try started(place: 300)
     fixture.player.send(.ready)
     await settle()
