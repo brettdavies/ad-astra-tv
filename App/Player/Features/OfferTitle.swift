@@ -1,0 +1,34 @@
+import Observation
+import SwiftUI
+
+@MainActor @Observable
+final class OfferTitleState {
+  var title = ""
+  var showsLiveBadge = false
+  var isVisible = false
+}
+
+struct OfferTitle: View {
+  let state: OfferTitleState
+  private let assistive = AssistiveState.shared
+
+  var body: some View {
+    ZStack(alignment: .bottomTrailing) {
+      Color.clear
+      if state.isVisible {
+        FittedTitle(state.title, limit: 820) {
+          if state.showsLiveBadge { LiveBadge() }
+        }
+        .foregroundStyle(Palette.coolWhite)
+        .padding(.horizontal, 32)
+        .padding(.vertical, 14)
+        .glassSurface(in: Capsule())
+        .padding(.trailing, 90)
+        .padding(.bottom, 200)
+        .transition(.opacity)
+      }
+    }
+    .animation(.easeOut(duration: assistive.reduceMotion ? 0.12 : 0.25), value: state.isVisible)
+    .accessibilityHidden(true)
+  }
+}
