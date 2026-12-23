@@ -66,7 +66,7 @@ final class AppFixture {
   let catalog: CatalogStore
   let model: AppModel
 
-  init(online: Bool = true, saved: Data? = nil, remembered: MultiviewMode? = nil, test: XCTestCase) throws {
+  init(online: Bool = true, saved: Data? = nil, test: XCTestCase) throws {
     let folder = FileManager.default.temporaryDirectory.appending(path: "app-\(UUID().uuidString)")
     if let saved {
       try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -82,7 +82,6 @@ final class AppFixture {
       fetcher: fetcher, time: corrected, reachability: reachability, folder: folder
     )
     let preferences = Preferences(defaults: defaults)
-    preferences.multiviewMode = remembered
     let services = AppServices(
       time: corrected, fetcher: fetcher, reachability: reachability, makePlayer: { bin.make() },
       catalog: catalog, savedPlaces: SavedPlaces(defaults: defaults), preferences: preferences

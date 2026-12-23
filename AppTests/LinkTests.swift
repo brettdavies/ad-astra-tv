@@ -16,6 +16,7 @@ final class LinkTests: XCTestCase {
     fixture.model.start()
     let ok = await waitUntil { fixture.catalogIsFresh && fixture.model.screen.name != "opening" }
     XCTAssertTrue(ok)
+    fixture.model.handle(.settings)
     try fixture.model.handle(url: XCTUnwrap(URL(string: link)))
     await settle()
     return fixture
@@ -36,11 +37,13 @@ final class LinkTests: XCTestCase {
     XCTAssertNil(fixture.model.openingStill)
     fixture = try await linked("adastratv://play/now", videos)
     XCTAssertEqual(playing(fixture)?.id, "now")
+    XCTAssertEqual(fixture.model.openingStill?.id, "now", "a live video opens under the still")
     fixture = try await linked("adastratv://countdown/launch-1", videos, launches: launches)
     guard case let .countdown(id) = fixture.model.screen else { return XCTFail(fixture.model.screen.name) }
     XCTAssertEqual(id, "launch-1")
     fixture = try await linked("adastratv://open", videos)
     XCTAssertEqual(playing(fixture)?.id, "now")
+    XCTAssertEqual(fixture.bin.players.count, 2, "the link did not open the video")
   }
 
   func testPlayWithSeveralLiveOpensThatOneUntilTheSplitExists() async throws {
@@ -103,6 +106,18 @@ final class LinkTests: XCTestCase {
     XCTAssertTrue(ok, "the link kept the opening waiting past the window")
   }
 
+  func testALinkWaitingForTheFreshCopyIsSettledWhenTheConnectionDrops() async throws {
+    let fixture = try AppFixture(saved: Feed.data([Feed.video("old")], generatedAt: "2026-12-23T19:59:00Z"), test: self)
+    try await fixture.startHanging(sleepers: 3)
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/new")))
+    await fixture.advance(by: 3)
+    await settle()
+    XCTAssertEqual(fixture.model.screen.name, "opening")
+    fixture.reachability.set(isOnline: false)
+    let ok = await waitUntil { fixture.model.screen.name == "gallery" }
+    XCTAssertTrue(ok, "the opening kept waiting for a copy that cannot come")
+  }
+
   func testALinkThatArrivesWithoutAConnectionIsDroppedNotKeptForLater() async throws {
     let fixture = try await AppFixture.inTheList(test: self)
     fixture.reachability.set(isOnline: false)
@@ -124,11 +139,12 @@ final class LinkTests: XCTestCase {
     fixture.serve(Feed.data([Feed.live("now"), Feed.video("old")]))
     try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/old")))
     fixture.model.scenePhaseChanged(.active)
-    let ok = await waitUntil { fixture.catalogIsFresh }
-    XCTAssertTrue(ok)
-    let landed = await waitUntil { playing(fixture)?.id == "old" }
-    XCTAssertTrue(landed)
+    let returned = await waitUntil { fixture.fetcher.requests.count == 2 && !fixture.model.isReturning }
+    XCTAssertTrue(returned)
+    await settle()
+    XCTAssertEqual(playing(fixture)?.id, "old")
     XCTAssertNil(fixture.model.openingStill)
+    XCTAssertEqual(fixture.bin.players.count, 2, "the return rules opened the live video as well")
   }
 
   func testLinkParsing() throws {
