@@ -27,6 +27,7 @@ final class MultiviewModel {
   @ObservationIgnored var isFirstTimeOpen = false
   @ObservationIgnored var lineTimer: Task<Void, Never>?
   @ObservationIgnored var focusSerial = 0
+  @ObservationIgnored var announce: @MainActor (String) -> Void = { Announcer.post($0) }
   @ObservationIgnored private var idle: Task<Void, Never>?
   @ObservationIgnored private var closing: Task<Void, Never>?
   @ObservationIgnored let holdsTimers: @MainActor () -> Bool
@@ -150,14 +151,14 @@ final class MultiviewModel {
     case .none, .attempt(isFirst: false):
       break
     case .attempt(isFirst: true):
-      Announcer.post(TileWords.dropped(title))
+      announce(TileWords.dropped(title))
     case .recovered:
-      if !tile.playback.isRelapsing { Announcer.post(TileWords.back(title)) }
+      if !tile.playback.isRelapsing { announce(TileWords.back(title)) }
     case .ended, .cannotPlay:
       let moved = session.finish(tile.id)
       applyToAll()
       let other = moved.flatMap(self.tile)?.video.title
-      Announcer.post(outcome == .ended ? TileWords.ended(title, soundMovedTo: other) : TileWords.cannotPlay(title))
+      announce(outcome == .ended ? TileWords.ended(title, soundMovedTo: other) : TileWords.cannotPlay(title))
       if session.allFinished { onAllEnded() }
       if case .tile = focus, let sound = soundID, focus != .tile(sound) { requestFocus(.tile(sound)) }
     }
@@ -167,6 +168,6 @@ final class MultiviewModel {
   private func announceOpening() {
     let live = session.videos.filter(\.isLive).count
     guard live >= 2, let sound = soundID.flatMap(tile) else { return }
-    Announcer.post(TileWords.opened(liveCount: live, soundTitle: sound.video.title))
+    announce(TileWords.opened(liveCount: live, soundTitle: sound.video.title))
   }
 }

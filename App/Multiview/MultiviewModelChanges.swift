@@ -69,7 +69,7 @@ extension MultiviewModel {
       asksToAdd = true
       refreshControls()
       requestFocus(firstControlFocus())
-      Announcer.post(TileWords.addAVideo)
+      announce(TileWords.addAVideo)
     } else {
       requestFocus(.button(.upToFour))
     }

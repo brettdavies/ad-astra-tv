@@ -44,7 +44,10 @@ private struct MultiviewStage: View {
     .background(PressObserver { multiview.viewerActed() })
     .onAppear { applyRequest() }
     .onChange(of: multiview.focusRequest) { applyRequest() }
-    .onChange(of: focus) { _, new in multiview.focusMoved(to: new) }
+    .onChange(of: focus) { _, new in
+      if pending == new { pending = nil }
+      multiview.focusMoved(to: new)
+    }
     .onPlayPauseCommand { multiview.togglePlayPause() }
     // tvOS keeps sending Back here after a tile opens full screen, until focus moves off the removed tile.
     .onExitCommand { app.exitPressedOnSplit() }

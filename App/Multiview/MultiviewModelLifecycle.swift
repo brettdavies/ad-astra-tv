@@ -72,7 +72,7 @@ extension MultiviewModel {
     let showing = Set(tiles.map(\.id))
     guard let newest = ControlRules.newest(videos.filter { !showing.contains($0.id) }) else { return }
     let words = TileWords.liveLine(newest.shortTitle ?? newest.title)
-    Announcer.post(words)
+    announce(words)
     guard !controls.isOpen else { return }
     liveLine = LiveLine(videoID: newest.id, words: words)
     lineTimer?.cancel()

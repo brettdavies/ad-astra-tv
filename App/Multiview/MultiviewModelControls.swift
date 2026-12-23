@@ -36,7 +36,7 @@ extension MultiviewModel {
     case .first: requestFocus(firstControlFocus())
     case .afterPress:
       requestFocus(pressFocus())
-      if let title = soundID.flatMap(tile)?.video.title { Announcer.post(TileWords.controlsFor(title)) }
+      if let title = soundID.flatMap(tile)?.video.title { announce(TileWords.controlsFor(title)) }
     case .stay: break
     }
   }
@@ -70,7 +70,7 @@ extension MultiviewModel {
     if session.hear(id) { applyToAll() }
     if controls.isOpen {
       refreshControls()
-      Announcer.post(TileWords.controlsFor(tile.video.title))
+      announce(TileWords.controlsFor(tile.video.title))
       requestFocus(pressFocus())
       return false
     }
@@ -93,26 +93,38 @@ extension MultiviewModel {
   }
 
   func moved(to id: String) {
-    guard !isFullScreen, session.hear(id) else { return }
+    guard !isFullScreen else { return }
+    noteActivity()
+    guard session.hear(id) else { return }
     applyToAll()
     refreshControls()
   }
 
   func focusMoved(to new: MultiviewFocus?) {
     let old = focus
+    let wasArmed = isArmed
     focus = new
-    viewerActed()
     guard let new else { return }
+    if wasArmed { viewerActed() }
     guard case let .tile(id) = new else {
       isArmed = true
       return
     }
-    if !isArmed {
+    if !wasArmed {
       if id == soundID { isArmed = true } else { requestFocus(initialFocus) }
-    } else if old?.isInControls == true, id != soundID {
+    } else if old?.isInControls == true, !stillThere(old), id != soundID {
       requestFocus(.tile(soundID ?? id))
     } else {
       moved(to: id)
+    }
+  }
+
+  private func stillThere(_ focus: MultiviewFocus?) -> Bool {
+    guard controls.isOpen else { return false }
+    switch focus {
+    case let .row(id)?: return controls.row.contains { $0.id == id }
+    case let .button(button)?: return controls.buttons.contains(button)
+    default: return false
     }
   }
 
