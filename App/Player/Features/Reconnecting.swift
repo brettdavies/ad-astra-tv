@@ -1,10 +1,198 @@
+import AdAstraCore
+import SwiftUI
+
 @MainActor
 final class Reconnecting: PlayerFeature {
-  var chrome: PlayerChrome { PlayerChrome() }
+  static let attemptLimit = 20
+  static let refreshGap = 10
 
-  init(context: any PlayerContext) {}
+  let context: any PlayerContext
+  let display = ReconnectingDisplay()
+  var reconnector = Reconnector()
+  var address = StreamAddress()
+  var spot: ResumeSpot
+  var attempt: Task<Void, Never>?
+  var candidate: (any PlayerControlling)?
+  var attemptID = 0
+  var attemptAge = 0
+  var isFirstTry = true
+  var isFinished = false
+  private var clock = 0
+  private var lastRefresh: Int?
+  private var hasStarted: Bool
+  private var isHeld = false
+  private var isDropping = false
+  private var catalogEnded = false
 
-  func handle(_ signal: PlayerSignal) {}
+  private lazy var overlayView: AnyView = .init(ReconnectingOverlay(display: display))
+  private lazy var coverView: AnyView = .init(ReconnectingCover(display: display) { [weak self] in self?.leave(nil) })
 
-  func close() {}
+  private var wakeReason: String { "reconnecting.\(context.video.id)" }
+  private var isLive: Bool { context.video.isLive }
+  private var ownsFailures: Bool { isLive || hasStarted }
+
+  var chrome: PlayerChrome {
+    var chrome = PlayerChrome()
+    switch reconnector.phase {
+    case .trying: chrome.overlay = overlayView
+    case .longTrying: chrome.cover = coverView
+    case .watching, .gaveUp: break
+    }
+    #if DEBUG
+    if chrome.overlay == nil { chrome.overlay = overlayView }
+    #endif
+    return chrome
+  }
+
+  init(context: any PlayerContext) {
+    self.context = context
+    hasStarted = context.player.state == .playing
+    spot = ResumeSpot(sampling: context.player, isLive: context.video.isLive)
+    spot.wantsToPlay = true
+    display.title = context.video.title
+    display.leaveLabel = context.fromMultiview ? "Back to Multiview" : "Go to Gallery"
+  }
+
+  func handle(_ signal: PlayerSignal) {
+    guard !isFinished else { return }
+    switch signal {
+    case let .playback(event): handlePlayback(event)
+    case .tick: tick()
+    case .userMoved: reconnector.userMoved()
+    case .background:
+      isHeld = true
+      cancelAttempt()
+    case .foreground:
+      isHeld = false
+      if reconnector.isDown { startAttempt() }
+    case let .catalog(event): handleCatalog(event)
+    default: break
+    }
+  }
+
+  func close() {
+    isFinished = true
+    stop()
+  }
+
+  func leave(_ alert: AppAlert?) {
+    guard !isFinished else { return }
+    isFinished = true
+    stop()
+    context.request(.leavePlayer(alert: alert))
+  }
+
+  func recovered() {
+    guard reconnector.isDown else { return }
+    reconnector.recovered()
+    cancelAttempt()
+    isFirstTry = true
+    WakeLock.shared.remove(wakeReason)
+    syncDisplay()
+    if isDropping {
+      isDropping = false
+      Announcer.post("\(context.video.title) is back.")
+    }
+  }
+
+  func refreshCatalog() async {
+    let refresh: @MainActor () async -> Void = context.services.catalog.refresh
+    await refresh()
+  }
+
+  private func stop() {
+    cancelAttempt()
+    WakeLock.shared.remove(wakeReason)
+    display.mode = .hidden
+  }
+
+  private func syncDisplay() {
+    switch reconnector.phase {
+    case .trying: display.mode = .dimmed
+    case .longTrying: display.mode = .dark
+    case .watching, .gaveUp: display.mode = .hidden
+    }
+  }
+
+  private func handlePlayback(_ event: PlaybackEvent) {
+    switch event {
+    case .firstFrame, .state(.playing):
+      hasStarted = true
+      recovered()
+    case let .failed(message):
+      address.failed(beforeStart: !hasStarted, closedByRedirect: message == StreamPlayer.redirectFailure)
+      guard ownsFailures else { return }
+      playbackStopped(failed: true)
+      act(on: reconnector.itemFailed())
+    case .stalled, .state(.waiting):
+      playbackStopped()
+    case .ended:
+      leave(nil)
+    case .ready, .resumed, .state(.paused):
+      break
+    }
+  }
+
+  private func handleCatalog(_ event: CatalogEvent) {
+    guard isLive, case let .ended(videos) = event, videos.contains(where: { $0.id == context.video.id }) else { return }
+    catalogEnded = true
+    if isStopped { leave(nil) }
+  }
+
+  private func tick() {
+    clock += 1
+    let player = context.player
+    if player.state == .playing { hasStarted = true }
+    if !reconnector.isDown, player.state != .waiting { spot = ResumeSpot(sampling: player, isLive: isLive) }
+    let isWaiting = ownsFailures && player.state == .waiting
+    if isWaiting { playbackStopped() }
+    let step = reconnector.tick(isWaiting: isWaiting, isHeld: isHeld)
+    if reconnector.isDown {
+      attemptAge += 1
+      display.secondsDown = reconnector.secondsDown
+    }
+    act(on: step)
+  }
+
+  private func act(on step: Reconnector.Step) {
+    guard !isFinished else { return }
+    defer { syncDisplay() }
+    switch step {
+    case .none:
+      break
+    case .attempt:
+      beginDrop()
+      startAttempt()
+    case .giveUp:
+      leave(.couldNotReconnect(context.video))
+    }
+  }
+
+  private func beginDrop() {
+    guard !isDropping else { return }
+    isDropping = true
+    display.secondsDown = 0
+    display.lostAt = context.services.time.now
+    WakeLock.shared.add(wakeReason)
+    Announcer.post("\(context.video.title) stopped. Reconnecting.")
+  }
+
+  private var isBehind: Bool {
+    let player = context.player
+    return LiveEdge.label(
+      secondsBehind: LiveEdge.secondsBehind(position: player.position, seekable: player.seekableRange)
+    ) != nil
+  }
+
+  private var isStopped: Bool {
+    reconnector.isDown || (context.player.state == .waiting && !isBehind)
+  }
+
+  private func playbackStopped(failed: Bool = false) {
+    guard isLive else { return }
+    if catalogEnded, failed || isStopped { return leave(nil) }
+    guard lastRefresh.map({ clock - $0 >= Self.refreshGap }) ?? true else { return }
+    lastRefresh = clock
+    Task { [weak self] in await self?.refreshCatalog() }
+  }
 }
