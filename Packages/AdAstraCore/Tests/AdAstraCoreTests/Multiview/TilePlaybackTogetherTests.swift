@@ -44,6 +44,15 @@ final class TilePlaybackTogetherTests: XCTestCase {
     XCTAssertEqual(tile.handedOver(), .none)
   }
 
+  func testHandingOverSoonAfterARecoveryGoesBackToReconnectingAsTheSameOutage() {
+    var tile = playing()
+    tile.failed(on: recording, closedByRedirect: false)
+    tile.started()
+    XCTAssertEqual(tile.handedOver(), .none)
+    XCTAssertEqual(tile.phase, .reconnecting)
+    XCTAssertTrue(tile.isRelapsing)
+  }
+
   func testHandingOverAnEndedTileDoesNothing() {
     var tile = playing()
     tile.ended()
