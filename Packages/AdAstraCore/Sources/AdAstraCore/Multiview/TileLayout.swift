@@ -57,7 +57,7 @@ public enum TileLayout {
   public static let outlineGap = 3.0
   public static let outlineWidth = 5.0
   public static let titleGap = 10.0
-  public static let titleHeight = 32.0
+  public static let titleHeight = 34.0
 
   private static let two = [frame(88, 277, 852, 479), frame(980, 277, 852, 479)]
   private static let three = [frame(88, 184, 1184, 666), frame(1312, 184, 520, 292), frame(1312, 558, 520, 292)]

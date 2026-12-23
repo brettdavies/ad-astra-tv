@@ -1,0 +1,67 @@
+@testable import AdAstraCore
+import XCTest
+
+final class TileWordsTests: XCTestCase {
+  private func tile(
+    isLive: Bool = true, behind: String? = nil, headsUp: String? = nil, phase: TilePhase = .playing,
+    hasSound: Bool = true
+  ) -> TileDescription {
+    TileDescription(
+      title: "Flight 16", isLive: isLive, behind: behind, headsUp: headsUp, phase: phase, hasSound: hasSound,
+      position: 2, count: 4
+    )
+  }
+
+  func testALiveTileWithSoundReadsTitleLiveCountdownSoundAndPlace() {
+    XCTAssertEqual(
+      TileWords.spoken(tile(headsUp: "Liftoff in 3:32")), "Flight 16, live, Liftoff in 3:32, sound on, 2 of 4"
+    )
+  }
+
+  func testBehindLiveSaysLiveBroadcastAndHowFarBehind() {
+    XCTAssertEqual(
+      TileWords.spoken(tile(behind: "12 min behind", hasSound: false)),
+      "Flight 16, live broadcast, 12 min behind, 2 of 4"
+    )
+  }
+
+  func testARecordingNamesNoLiveWords() {
+    XCTAssertEqual(TileWords.spoken(tile(isLive: false)), "Flight 16, sound on, 2 of 4")
+  }
+
+  func testEachTroubleStateIsSpokenInItsOwnWords() {
+    XCTAssertEqual(TileWords.spoken(tile(phase: .reconnecting)), "Flight 16, live, Reconnecting, sound on, 2 of 4")
+    XCTAssertEqual(TileWords.spoken(tile(isLive: false, phase: .ended)), "Flight 16, Ended, sound on, 2 of 4")
+    XCTAssertEqual(
+      TileWords.spoken(tile(isLive: false, phase: .cannotPlay)), "Flight 16, This Video Can't Play, sound on, 2 of 4"
+    )
+  }
+
+  func testTheTroubleWordsAreTheDesignedOnes() {
+    XCTAssertNil(TileWords.status(.playing))
+    XCTAssertNil(TileWords.status(.opening))
+    XCTAssertEqual(TileWords.status(.reconnecting), "Reconnecting")
+    XCTAssertEqual(TileWords.status(.ended), "Ended")
+    XCTAssertEqual(TileWords.status(.cannotPlay), "This Video Can't Play")
+  }
+
+  func testAnnouncementsUseTheDesignedWords() {
+    XCTAssertEqual(
+      TileWords.opened(liveCount: 2, soundTitle: "Starlink Mission"),
+      "2 broadcasts are live. Sound is on Starlink Mission."
+    )
+    XCTAssertEqual(TileWords.dropped("Flight 16"), "Flight 16 stopped. Reconnecting.")
+    XCTAssertEqual(TileWords.back("Flight 16"), "Flight 16 is back.")
+    XCTAssertEqual(TileWords.ended("Flight 16", soundMovedTo: nil), "Flight 16 has ended.")
+    XCTAssertEqual(
+      TileWords.ended("Flight 16", soundMovedTo: "Starlink Mission"),
+      "Flight 16 has ended. Sound moved to Starlink Mission."
+    )
+    XCTAssertEqual(TileWords.cannotPlay("Flight 16"), "Flight 16 can't play.")
+  }
+
+  func testTheLineThatCountsTheOnesLeftOut() {
+    XCTAssertEqual(TileWords.moreLive(1), "1 more broadcast is live")
+    XCTAssertEqual(TileWords.moreLive(3), "3 more broadcasts are live")
+  }
+}

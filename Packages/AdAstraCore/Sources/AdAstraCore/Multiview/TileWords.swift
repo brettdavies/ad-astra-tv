@@ -1,0 +1,64 @@
+import Foundation
+
+public struct TileDescription: Sendable, Equatable {
+  public var title: String
+  public var isLive: Bool
+  public var behind: String?
+  public var headsUp: String?
+  public var phase: TilePhase
+  public var hasSound: Bool
+  public var position: Int
+  public var count: Int
+
+  public init(
+    title: String, isLive: Bool, behind: String?, headsUp: String?, phase: TilePhase, hasSound: Bool,
+    position: Int, count: Int
+  ) {
+    self.title = title
+    self.isLive = isLive
+    self.behind = behind
+    self.headsUp = headsUp
+    self.phase = phase
+    self.hasSound = hasSound
+    self.position = position
+    self.count = count
+  }
+}
+
+public enum TileWords {
+  public static func status(_ phase: TilePhase) -> String? {
+    switch phase {
+    case .opening, .playing: nil
+    case .reconnecting: "Reconnecting"
+    case .ended: "Ended"
+    case .cannotPlay: "This Video Can't Play"
+    }
+  }
+
+  public static func spoken(_ tile: TileDescription) -> String {
+    var parts = [tile.title]
+    if tile.isLive { parts.append(tile.behind == nil ? "live" : "live broadcast") }
+    parts.append(contentsOf: [tile.behind, tile.headsUp, status(tile.phase)].compactMap(\.self))
+    if tile.hasSound { parts.append("sound on") }
+    parts.append("\(tile.position) of \(tile.count)")
+    return parts.joined(separator: ", ")
+  }
+
+  public static func opened(liveCount: Int, soundTitle: String) -> String {
+    "\(liveCount) broadcasts are live. Sound is on \(soundTitle)."
+  }
+
+  public static func dropped(_ title: String) -> String { "\(title) stopped. Reconnecting." }
+
+  public static func back(_ title: String) -> String { "\(title) is back." }
+
+  public static func ended(_ title: String, soundMovedTo other: String?) -> String {
+    other.map { "\(title) has ended. Sound moved to \($0)." } ?? "\(title) has ended."
+  }
+
+  public static func cannotPlay(_ title: String) -> String { "\(title) can't play." }
+
+  public static func moreLive(_ count: Int) -> String {
+    count == 1 ? "1 more broadcast is live" : "\(count) more broadcasts are live"
+  }
+}
