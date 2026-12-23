@@ -48,4 +48,18 @@ final class SoundHistoryTests: XCTestCase {
     history.remove("Z")
     XCTAssertEqual(history.current, "A")
   }
+
+  func testTheOneHeardBeforeIsTheNextToTheLast() {
+    var history = SoundHistory()
+    XCTAssertNil(history.previous)
+    history.hear("A")
+    XCTAssertNil(history.previous)
+    history.hear("B")
+    XCTAssertEqual(history.previous, "A")
+    history.hear("C")
+    history.hear("A")
+    XCTAssertEqual(history.previous, "C")
+    history.remove("C")
+    XCTAssertEqual(history.previous, "B")
+  }
 }

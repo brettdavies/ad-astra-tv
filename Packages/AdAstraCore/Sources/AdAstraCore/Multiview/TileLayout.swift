@@ -39,13 +39,19 @@ public struct TileRect: Sendable, Equatable {
 
 public struct TileFrame: Sendable, Equatable {
   public let picture: TileRect
+  public let strip: Double
+
+  public init(picture: TileRect, strip: Double = TileLayout.titleHeight) {
+    self.picture = picture
+    self.strip = strip
+  }
 
   public var outline: TileRect { picture.outset(by: TileLayout.outlineGap + TileLayout.outlineWidth) }
 
   public var title: TileRect {
     TileRect(
       x: picture.x, y: picture.maxY + TileLayout.titleGap,
-      width: picture.width, height: TileLayout.titleHeight
+      width: picture.width, height: strip
     )
   }
 
@@ -58,24 +64,81 @@ public enum TileLayout {
   public static let outlineWidth = 5.0
   public static let titleGap = 10.0
   public static let titleHeight = 34.0
+  public static let maxStrip = 60.0
+  public static let narrowTitleWidth = 700.0
 
-  private static let two = [frame(88, 277, 852, 479), frame(980, 277, 852, 479)]
-  private static let three = [frame(88, 184, 1184, 666), frame(1312, 184, 520, 292), frame(1312, 558, 520, 292)]
-  private static let four = [
-    frame(220, 68, 720, 405), frame(980, 68, 720, 405), frame(220, 569, 720, 405), frame(980, 569, 720, 405),
-  ]
+  static let liftedTop = 68.0
+  static let liftedHeight = 502.0
 
-  public static func frames(forPictures count: Int) -> [TileFrame] {
-    switch count {
-    case ..<1: []
-    case 1: [two[0]]
-    case 2: two
-    case 3: three
-    default: four
+  private static let two = [rect(88, 277, 852, 479), rect(980, 277, 852, 479)]
+  private static let lineWidth = 900.0
+  private static let lowestLineTop = 944.0
+
+  public static func isNarrow(_ width: Double) -> Bool { width < narrowTitleWidth }
+
+  public static func isBottom(_ index: Int, ofPictures count: Int) -> Bool {
+    let pictures = frames(forPictures: count).map(\.picture)
+    guard pictures.indices.contains(index) else { return false }
+    let this = pictures[index]
+    return !pictures.contains { $0.minY > this.minY && $0.minX < this.maxX && this.minX < $0.maxX }
+  }
+
+  public static func frames(forPictures count: Int, strip: Double = titleHeight) -> [TileFrame] {
+    let strip = min(max(strip, titleHeight), maxStrip)
+    let pictures: [TileRect] =
+      switch count {
+      case ..<1: []
+      case 1: [two[0]]
+      case 2: two
+      case 3: three(strip)
+      default: four(strip)
+      }
+    return pictures.map { TileFrame(picture: $0, strip: strip) }
+  }
+
+  public static func lifted(_ frames: [TileFrame]) -> [TileFrame] {
+    guard let first = frames.first else { return [] }
+    let group = frames.dropFirst().reduce(first.picture) { $0.union($1.picture) }
+    let scale = min(1, liftedHeight / group.height)
+    return frames.map { frame in
+      let picture = frame.picture
+      let moved = TileRect(
+        x: 960 + scale * (picture.x - 960), y: liftedTop + scale * (picture.y - group.y),
+        width: scale * picture.width, height: scale * picture.height
+      )
+      return TileFrame(picture: moved, strip: frame.strip)
     }
   }
 
-  private static func frame(_ x: Double, _ y: Double, _ width: Double, _ height: Double) -> TileFrame {
-    TileFrame(picture: TileRect(x: x, y: y, width: width, height: height))
+  public static func moreLine(forPictures count: Int, strip: Double = titleHeight) -> TileRect {
+    let strip = min(max(strip, titleHeight), maxStrip)
+    let all = frames(forPictures: count, strip: strip)
+    let height = strip - 2
+    let x = (1920 - lineWidth) / 2
+    if count >= 4, let first = all.first {
+      return TileRect(x: x, y: first.title.maxY + 5, width: lineWidth, height: height)
+    }
+    let bottom = all.map(\.bounds.maxY).max() ?? 0
+    return TileRect(x: x, y: max(lowestLineTop, bottom + 6), width: lineWidth, height: height)
+  }
+
+  private static func three(_ strip: Double) -> [TileRect] {
+    [rect(88, 184, 1184, 666), rect(1312, 184, 520, 292), rect(1312, 524 + strip, 520, 292)]
+  }
+
+  private static func four(_ strip: Double) -> [TileRect] {
+    let between = 44 + (strip - titleHeight)
+    let height = 461 - strip - between / 2
+    let width = height * 16 / 9
+    let left = (1920 - 2 * width - 40) / 2
+    let lower = 68 + height + titleGap + strip + between + outlineGap + outlineWidth
+    return [
+      rect(left, 68, width, height), rect(left + width + 40, 68, width, height),
+      rect(left, lower, width, height), rect(left + width + 40, lower, width, height),
+    ]
+  }
+
+  private static func rect(_ x: Double, _ y: Double, _ width: Double, _ height: Double) -> TileRect {
+    TileRect(x: x, y: y, width: width, height: height)
   }
 }
