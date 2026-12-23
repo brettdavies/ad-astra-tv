@@ -1,5 +1,6 @@
 import AVFoundation
 import AdAstraCore
+import CoreMedia
 
 struct PlayerMetadata: Equatable {
   static let titleLimit = 200
@@ -9,8 +10,9 @@ struct PlayerMetadata: Equatable {
   var subtitle: String?
   var description: String
   var date: Date
+  var artwork: Data?
 
-  init(video: Video, subtitle: String?, showsExplanation: Bool) {
+  init(video: Video, subtitle: String?, showsExplanation: Bool, artwork: Data? = nil) {
     title = Self.cleaned(video.title, limit: Self.titleLimit)
     self.subtitle = subtitle
     description = Self.description(
@@ -19,6 +21,7 @@ struct PlayerMetadata: Equatable {
       explanation: showsExplanation ? Self.cleaned(video.description, limit: Self.explanationLimit) : nil
     )
     date = video.date
+    self.artwork = artwork
   }
 
   static func cleaned(_ text: String, limit: Int) -> String {
@@ -57,13 +60,19 @@ struct PlayerMetadata: Equatable {
       Self.item(.commonIdentifierCreationDate, date as NSDate),
     ]
     if let subtitle { items.append(Self.item(.iTunesMetadataTrackSubTitle, subtitle as NSString)) }
+    if let artwork {
+      items.append(Self.item(.commonIdentifierArtwork, artwork as NSData, dataType: kCMMetadataBaseDataType_PNG as String))
+    }
     return items
   }
 
-  private static func item(_ identifier: AVMetadataIdentifier, _ value: any NSCopying & NSObjectProtocol) -> AVMetadataItem {
+  private static func item(
+    _ identifier: AVMetadataIdentifier, _ value: any NSCopying & NSObjectProtocol, dataType: String? = nil
+  ) -> AVMetadataItem {
     let item = AVMutableMetadataItem()
     item.identifier = identifier
     item.value = value
+    item.dataType = dataType
     item.extendedLanguageTag = "und"
     return item
   }

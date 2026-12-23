@@ -26,6 +26,8 @@ final class PlayerModel: PlayerContext {
   @ObservationIgnored private let featureTypes: [any PlayerFeature.Type]
   @ObservationIgnored private let onRequest: @MainActor (AppRequest) -> Void
   @ObservationIgnored private let keeper: PlaceKeeper
+  @ObservationIgnored private let loadArtwork: @MainActor (URL) async -> Data?
+  @ObservationIgnored private var artwork: Data?
   @ObservationIgnored private var features: [any PlayerFeature] = []
   @ObservationIgnored private weak var surface: (any PlayerSurface)?
   @ObservationIgnored private var applied = AppliedChrome()
@@ -43,6 +45,7 @@ final class PlayerModel: PlayerContext {
     lender: (any PlayerLender)? = nil,
     session: PlaybackSession? = nil,
     featureTypes: [any PlayerFeature.Type] = PlayerFeatures.all,
+    loadArtwork: @escaping @MainActor (URL) async -> Data? = { await PlayerArtwork.data(at: $0) },
     request: @escaping @MainActor (AppRequest) -> Void
   ) {
     self.video = video
@@ -52,6 +55,7 @@ final class PlayerModel: PlayerContext {
     self.lender = lender
     self.session = session
     self.featureTypes = featureTypes
+    self.loadArtwork = loadArtwork
     onRequest = request
     keeper = PlaceKeeper(places: services.savedPlaces, videoID: video.id)
     metadata = PlayerMetadata(
@@ -65,6 +69,7 @@ final class PlayerModel: PlayerContext {
     watchPlayer()
     watchCatalog()
     runTicks()
+    fetchArtwork()
     if lender == nil { begin() }
     refresh()
     DebugLog.write("player model started \(video.id)")
@@ -180,6 +185,16 @@ final class PlayerModel: PlayerContext {
     }
   }
 
+  private func fetchArtwork() {
+    guard let address = PlayerArtwork.address(for: video) else { return }
+    tasks.artwork = Task { [weak self, loadArtwork] in
+      let data = await loadArtwork(address)
+      guard let self, !Task.isCancelled, !isClosed, let data else { return }
+      artwork = data
+      refresh()
+    }
+  }
+
   private func watchCatalog() {
     let events = services.catalog.events()
     tasks.catalog = Task { [weak self] in
@@ -233,12 +248,14 @@ final class PlayerModel: PlayerContext {
     var catalog: Task<Void, Never>?
     var tick: Task<Void, Never>?
     var sound: Task<Void, Never>?
+    var artwork: Task<Void, Never>?
 
     func cancelAll() {
       player?.cancel()
       catalog?.cancel()
       tick?.cancel()
       sound?.cancel()
+      artwork?.cancel()
     }
   }
 }
@@ -258,7 +275,8 @@ extension PlayerModel {
     applyToSurface(merged)
     showViews(merged.chrome)
     let next = PlayerMetadata(
-      video: video, subtitle: merged.chrome.subtitle, showsExplanation: services.preferences.videoDescriptions)
+      video: video, subtitle: merged.chrome.subtitle, showsExplanation: services.preferences.videoDescriptions,
+      artwork: artwork)
     if next != metadata { metadata = next }
   }
 

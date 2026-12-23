@@ -94,6 +94,15 @@ final class RequestLog {
 }
 
 @MainActor
+final class AddressLog {
+  private(set) var addresses: [URL] = []
+
+  func record(_ url: URL) {
+    addresses.append(url)
+  }
+}
+
+@MainActor
 final class RecordingLender: PlayerLender {
   private(set) var swaps: [(old: any PlayerControlling, new: any PlayerControlling)] = []
 
@@ -120,6 +129,7 @@ struct PlayerFixture {
     session: PlaybackSession? = nil,
     player: FakePlayer = FakePlayer(),
     featureTypes: [any PlayerFeature.Type] = [ProbeFeature.self],
+    loadArtwork: @escaping @MainActor (URL) async -> Data? = { _ in nil },
     test: XCTestCase
   ) throws -> PlayerFixture {
     let suite = "PlayerModelTests.\(UUID().uuidString)"
@@ -141,7 +151,7 @@ struct PlayerFixture {
     let log = RequestLog()
     let model = PlayerModel(
       video: video, player: player, services: services, options: options, lender: lender,
-      session: session, featureTypes: featureTypes, request: { log.record($0) })
+      session: session, featureTypes: featureTypes, loadArtwork: loadArtwork, request: { log.record($0) })
     let surface = FakeSurface()
     ProbeFeature.reset()
     test.addTeardownBlock { @MainActor in
