@@ -4,7 +4,8 @@ import SwiftUI
 struct StillRow: View {
   static let spacing: CGFloat = 40
   static let margin: CGFloat = 80
-  private static let stillWidth: CGFloat = 320
+  private static let regularWidth: CGFloat = 320
+  private static let largeTextWidth: CGFloat = 410
   private static let allVideosID = "all-videos"
 
   let items: [StillRowItem]
@@ -12,6 +13,7 @@ struct StillRow: View {
   let onSelect: (Video) -> Void
   let onAllVideos: (() -> Void)?
 
+  @Environment(\.dynamicTypeSize) private var textSize
   @State private var position = ScrollPosition(edge: .leading)
   @State private var offset: CGFloat = 0
   @State private var lastStill: GalleryFocus?
@@ -26,6 +28,8 @@ struct StillRow: View {
     self.onSelect = onSelect
     _lastStill = State(initialValue: start)
   }
+
+  private var stillWidth: CGFloat { textSize.isAccessibilitySize ? Self.largeTextWidth : Self.regularWidth }
 
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
@@ -77,7 +81,7 @@ struct StillRow: View {
   private func keepInPlace(old: [String], new: [String]) {
     guard let first = old.first, let added = new.firstIndex(of: first), added > 0 else { return }
     withTransaction(Transaction(animation: nil)) {
-      position.scrollTo(x: offset + CGFloat(added) * (Self.stillWidth + Self.spacing))
+      position.scrollTo(x: offset + CGFloat(added) * (stillWidth + Self.spacing))
     }
   }
 
@@ -92,10 +96,10 @@ struct StillRow: View {
     } label: {
       StillCard(
         title: item.video.title, kind: item.caption, pictureURL: item.pictureURL, isLive: item.isLive,
-        progress: item.progress, width: Self.stillWidth
+        progress: item.progress, width: stillWidth
       )
     }
-    .buttonStyle(StillRowButtonStyle(stillWidth: Self.stillWidth))
+    .buttonStyle(StillRowButtonStyle(stillWidth: stillWidth))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(item.label)
     .accessibilityIdentifier(item.id)
@@ -105,15 +109,15 @@ struct StillRow: View {
 
   private func allVideosButton(_ action: @escaping () -> Void) -> some View {
     Button(action: action) {
-      StillCard(title: "All Videos", kind: "", pictureURL: nil, isLive: false, progress: nil, width: Self.stillWidth)
+      StillCard(title: "All Videos", kind: "", pictureURL: nil, isLive: false, progress: nil, width: stillWidth)
         .overlay(alignment: .top) {
           Image(systemName: "square.grid.2x2")
             .typeStyle(.title3)
             .foregroundStyle(Palette.coolWhite)
-            .frame(width: Self.stillWidth, height: (Self.stillWidth * 9 / 16).rounded())
+            .frame(width: stillWidth, height: (stillWidth * 9 / 16).rounded())
         }
     }
-    .buttonStyle(StillRowButtonStyle(stillWidth: Self.stillWidth))
+    .buttonStyle(StillRowButtonStyle(stillWidth: stillWidth))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("All Videos")
     .accessibilityIdentifier("allVideos")

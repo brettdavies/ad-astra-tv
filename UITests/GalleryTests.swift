@@ -16,8 +16,9 @@ final class GalleryTests: XCTestCase {
     app.launchArguments = ["-AATReset", "YES"]
   }
 
-  private func openGallery(scenario: String) async throws {
+  private func openGallery(scenario: String, extra: [String] = []) async throws {
     try await DevServer.control(["scenario": scenario])
+    app.launchArguments += extra
     app.launch()
     XCTAssertTrue(gallery.waitForExistence(timeout: 15), "the Gallery did not appear")
     XCTAssertTrue(app.buttons["sample-1"].waitForExistence(timeout: 10), "the first still did not appear")
@@ -37,6 +38,17 @@ final class GalleryTests: XCTestCase {
     XCTAssertEqual(app.buttons["sample-3"].frame.width, 320, accuracy: 24, "the still is not 320 wide")
     XCTAssertEqual(filter("filterBroadcasts").value as? String, "on")
     XCTAssertEqual(filter("filterVideos").value as? String, "on")
+  }
+
+  func testTheLargestTextShowsFourStillsAcross() async throws {
+    try await openGallery(scenario: "nothing-live", extra: ["-AATTextSize", "largest"])
+
+    let third = app.buttons["sample-3"].frame
+    XCTAssertEqual(third.width, 410, accuracy: 2, "the still is not 410 wide")
+    XCTAssertEqual(third.minX, 530, accuracy: 2, "the second still is not one slot from the first")
+    XCTAssertLessThanOrEqual(app.buttons["sample-5"].frame.maxX, 1840.5, "the fourth still is cut off")
+    XCTAssertGreaterThanOrEqual(app.buttons["sample-6"].frame.minX, 1839.5, "a fifth still is across the row")
+    XCTAssertLessThanOrEqual(app.buttons["sample-3"].frame.maxY, 1020.5, "the row is below the safe area")
   }
 
   func testAFilterHidesItsKindAndTheChoiceIsKept() async throws {
