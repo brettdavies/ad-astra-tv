@@ -120,7 +120,7 @@ final class PlayerModel: PlayerContext {
   }
 
   func backPressed() {
-    guard applied.contextual.isEmpty else {
+    guard cover != nil || applied.contextual.isEmpty else {
       applied.contextual = []
       surface?.contextualActions = []
       send(.actionsDismissed)
@@ -130,9 +130,10 @@ final class PlayerModel: PlayerContext {
   }
 
   func transportBar(visible: Bool) {
-    guard visible != transportBarVisible else { return }
-    transportBarVisible = visible
-    send(.transportBar(visible: visible))
+    let shown = visible && cover == nil
+    guard shown != transportBarVisible else { return }
+    transportBarVisible = shown
+    send(.transportBar(visible: shown))
   }
 
   func userMoved(to seconds: Double) {
@@ -277,18 +278,19 @@ extension PlayerModel {
     let merged = MergedChrome(features.map(\.chrome), isLive: video.isLive)
     infoHandlers = merged.chrome.infoActions
     applyToSurface(merged)
-    showViews(merged.chrome)
     let next = PlayerMetadata(
       video: video, subtitle: merged.chrome.subtitle, showsExplanation: services.preferences.videoDescriptions,
       artwork: artwork)
     if next != metadata { metadata = next }
+    showViews(merged.chrome)
   }
 
   private func showViews(_ chrome: PlayerChrome) {
     guard overlay != nil || cover != nil || chrome.overlay != nil || chrome.cover != nil else { return }
-    if cover == nil, chrome.cover != nil { transportBar(visible: false) }
+    let coverAppears = cover == nil && chrome.cover != nil
     overlay = chrome.overlay
     cover = chrome.cover
+    if coverAppears { transportBar(visible: false) }
   }
 
   private func applyToSurface(_ merged: MergedChrome) {

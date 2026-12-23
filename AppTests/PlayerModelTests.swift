@@ -286,17 +286,32 @@ final class PlayerModelTests: XCTestCase {
     XCTAssertEqual(moves, [42])
   }
 
-  func testTheSystemPlayerOwnsBackOnlyWhileItsBarShowsAndNoCoverIsUp() throws {
+  func testTheSystemPlayerOwnsBackOnlyWhileItsBarShowsAndNoCoverIsUp() async throws {
     let fixture = try PlayerFixture.make(test: self)
     ProbeFeature.offer.cover = AnyView(Text("cover"))
     fixture.model.start()
     XCTAssertFalse(fixture.model.playerHandlesBack)
     fixture.model.transportBar(visible: true)
     XCTAssertFalse(fixture.model.playerHandlesBack, "a cover is up")
+    XCTAssertFalse(fixture.model.transportBarVisible, "a late callback marked the bar as showing under a cover")
     ProbeFeature.offer.cover = nil
-    fixture.model.transportBar(visible: false)
+    await fixture.tick()
+    XCTAssertFalse(fixture.model.playerHandlesBack, "the bar was still marked as showing after the cover went away")
     fixture.model.transportBar(visible: true)
     XCTAssertTrue(fixture.model.playerHandlesBack)
+  }
+
+  func testBackWithACoverGoesStraightToTheCoverEvenWithActionsPending() async throws {
+    let fixture = try PlayerFixture.make(test: self)
+    ProbeFeature.offer.contextualActions = [action("Watch Live")]
+    fixture.startAndAttach()
+    ProbeFeature.offer.cover = AnyView(Text("cover"))
+    await fixture.tick()
+
+    fixture.model.backPressed()
+    XCTAssertEqual(fixture.requests.leaves, 1, "Back did not reach the cover")
+    XCTAssertEqual(fixture.feature.count { if case .actionsDismissed = $0 { true } else { false } }, 0)
+    XCTAssertEqual(fixture.surface.contextualActions.count, 1, "Back dismissed the actions hidden behind the cover")
   }
 
   func testACoverShownOverTheBarMarksTheBarHiddenSoBackStaysWithTheApp() async throws {
@@ -312,6 +327,18 @@ final class PlayerModelTests: XCTestCase {
     ProbeFeature.offer.cover = nil
     await fixture.tick()
     XCTAssertFalse(fixture.model.playerHandlesBack, "the bar stayed marked as showing after the cover went away")
+  }
+
+  func testWhatAFeatureOffersWhenTheBarIsHiddenForACoverIsNotOverwritten() async throws {
+    let fixture = try PlayerFixture.make(test: self)
+    fixture.startAndAttach()
+    fixture.model.transportBar(visible: true)
+    ProbeFeature.onBarHidden = { ProbeFeature.offer.overlay = AnyView(Text("after the bar went")) }
+
+    ProbeFeature.offer.cover = AnyView(Text("cover"))
+    await fixture.tick()
+    XCTAssertNotNil(fixture.model.cover)
+    XCTAssertNotNil(fixture.model.overlay, "the overlay a feature offered in answer to the bar going was overwritten")
   }
 
   func testTitleAndDescriptionLoseControlAndDirectionCharactersAndAreCapped() {

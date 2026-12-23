@@ -10,9 +10,11 @@ import XCTest
 final class ProbeFeature: PlayerFeature {
   static var offer = PlayerChrome()
   static var instances: [ProbeFeature] = []
+  static var onBarHidden: (() -> Void)?
 
   static func reset() {
     offer = PlayerChrome()
+    onBarHidden = nil
     instances = []
     SecondProbe.offer = PlayerChrome()
     SecondProbe.instances = []
@@ -32,6 +34,7 @@ final class ProbeFeature: PlayerFeature {
   func handle(_ signal: PlayerSignal) {
     signals.append(signal)
     if case .actionsDismissed = signal { Self.offer.contextualActions = [] }
+    if case .transportBar(visible: false) = signal { Self.onBarHidden?() }
   }
 
   func close() {
