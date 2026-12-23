@@ -13,9 +13,7 @@ public struct CountdownAnnouncements: Sendable, Equatable {
     let before = phase
     let next = nextPhase(for: state, before: before)
     phase = next
-    guard let before, before != next else {
-      return before == .onHold && next == .other && Self.isRunning(state) ? "\(name): countdown running again." : nil
-    }
+    guard let before, before != next else { return nil }
     switch next {
     case .onHold: return "\(name): countdown on hold."
     case .calledOff: return "\(name): launch called off."
