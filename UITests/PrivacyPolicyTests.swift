@@ -90,6 +90,6 @@ final class PrivacyPolicyTests: XCTestCase {
       XCUIRemote.shared.press(.right)
       _ = screens.eventually(upTo: 1.5) { screens.watchLive.hasFocus }
     }
-    XCTAssertTrue(screens.watchLive.hasFocus, "Right did not reach Watch Live")
+    XCTAssertTrue(screens.watchLive.hasFocus, "Right did not reach Watch Live: \(app.debugDescription)")
   }
 }

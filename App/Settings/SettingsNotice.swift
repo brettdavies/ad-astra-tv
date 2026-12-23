@@ -2,8 +2,6 @@ import AdAstraCore
 import SwiftUI
 
 struct SettingsNotice: View {
-  static let regionWidth: CGFloat = 740
-
   let model: AppModel
   @State private var words: NoticeWords
 
@@ -28,7 +26,6 @@ struct SettingsNotice: View {
       }
     }
     .padding(.top, 60)
-    .frame(width: Self.regionWidth, alignment: .trailing)
     .frame(maxHeight: .infinity, alignment: .top)
     .focusSection()
     .padding(.trailing, StillRow.margin)
