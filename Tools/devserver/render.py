@@ -1,0 +1,198 @@
+"""The data files a state serves, as they would sit under /v1/."""
+
+import sys
+
+sys.dont_write_bytecode = True
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Dict, Optional, Union
+
+from hls import VARIANT
+from model import COUNTING_DOWN, Launch, State, Video, iso
+
+MANIFEST_REFRESH = 10
+FIRST_MEDIA_TIMESTAMP = 126_000
+Document = Union[dict, str]
+
+
+@dataclass
+class Urls:
+    api: str
+    media: str
+
+
+def parse(stamp: str) -> int:
+    parsed = datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ")
+    return int(parsed.replace(tzinfo=timezone.utc).timestamp())
+
+
+def stream_url(video: Video, urls: Urls) -> Optional[str]:
+    folder = video.stream_folder()
+    # An ended broadcast leaves the catalog while its stream stays up.
+    if folder is None or video.ended is not None:
+        return None
+    return video.external or "%s/%s/%s/master.m3u8" % (urls.media, video.id, folder)
+
+
+def video_entry(state: State, video: Video, urls: Urls) -> dict:
+    entry: dict = {"id": video.id, "kind": video.kind, "title": video.title}
+    if video.short:
+        entry["shortTitle"] = video.short
+    entry["description"] = video.description
+    entry["date"] = iso(state.at(video.date))
+    if video.kind == "broadcast":
+        entry["state"] = video.state
+    link = stream_url(video, urls)
+    if link:
+        entry["streamUrl"] = link
+    if link and video.duration is not None:
+        entry["durationSeconds"] = video.duration
+    if video.launch:
+        entry["launchId"] = video.launch
+    entry["images"] = {
+        "wide": "%s/images/%s-wide.jpg" % (urls.api, video.id),
+        "small": "%s/images/%s-small.jpg" % (urls.api, video.id),
+    }
+    if video.moments:
+        entry["momentsUrl"] = "%s/videos/%s/moments.json" % (urls.api, video.id)
+    if video.captions and link and video.duration is not None:
+        entry["captionedStreamUrl"] = "%s/videos/%s/captions/master.m3u8" % (
+            urls.api,
+            video.id,
+        )
+    return entry
+
+
+def planned_fields(state: State, launch: Launch) -> dict:
+    if launch.status not in COUNTING_DOWN or launch.planned is None:
+        return {}
+    return {
+        "plannedLiftoffAt": iso(state.at(launch.planned)),
+        "plannedPrecision": launch.precision,
+    }
+
+
+def launch_entry(state: State, launch: Launch, urls: Urls) -> dict:
+    entry = {"id": launch.id, "title": launch.title}
+    if launch.short:
+        entry["shortTitle"] = launch.short
+    entry["url"] = "%s/launches/%s.json" % (urls.api, launch.id)
+    entry.update(planned_fields(state, launch))
+    return entry
+
+
+def launch_refresh(state: State, launch: Launch, now: int) -> int:
+    if launch.status == "holding":
+        return 5
+    if launch.status == "scrubbed":
+        return (
+            5
+            if launch.scrubbed is not None and now - state.at(launch.scrubbed) < 600
+            else 60
+        )
+    if launch.status == "scheduled":
+        soon = (
+            launch.precision == "minute" and state.at(launch.planned or 0) - now <= 900
+        )
+        return 5 if soon else 60
+    since = now - state.at(launch.liftoff or 0)
+    if since < 600:
+        return 5
+    if since < 3600:
+        return 30
+    return 3600 if since > max((e.at for e in launch.events), default=0) else 60
+
+
+def event_entry(event) -> dict:
+    entry: dict = {"kind": event.kind, "title": event.title, "at": event.at}
+    if event.kind == "land-catch" and event.confirmed:
+        entry["confirmed"] = True
+    if event.before is not None:
+        entry["clipBefore"] = event.before
+    if event.after is not None:
+        entry["clipAfter"] = event.after
+    return entry
+
+
+def launch_file(state: State, launch: Launch, now: int) -> dict:
+    doc: dict = {
+        "schemaVersion": 1,
+        "id": launch.id,
+        "generatedAt": iso(now),
+        "refreshSeconds": launch_refresh(state, launch, now),
+        "status": launch.status,
+    }
+    doc.update(planned_fields(state, launch))
+    if launch.status == "lifted-off":
+        doc["liftoffAt"] = iso(state.at(launch.liftoff or 0))
+    if launch.status in COUNTING_DOWN:
+        doc["clockCheckedAt"] = iso(now)
+    doc["events"] = [event_entry(e) for e in launch.events]
+    return doc
+
+
+def moments_file(video: Video) -> dict:
+    return {"schemaVersion": 1, "videoId": video.id, "moments": video.moments}
+
+
+def caption_files(video: Video, urls: Urls) -> Dict[str, str]:
+    span = video.duration or 6
+    return {
+        "master.m3u8": (
+            "#EXTM3U\n"
+            '#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="cc",NAME="English",LANGUAGE="en",'
+            'DEFAULT=NO,AUTOSELECT=YES,URI="en.m3u8"\n'
+            '#EXT-X-STREAM-INF:%s,SUBTITLES="cc"\n'
+            "%s/%s/replay/video.m3u8\n" % (VARIANT, urls.media, video.id)
+        ),
+        "en.m3u8": (
+            "#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:%d\n#EXT-X-PLAYLIST-TYPE:VOD\n"
+            "#EXTINF:%d,\nen.vtt\n#EXT-X-ENDLIST\n" % (span, span)
+        ),
+        "en.vtt": (
+            "WEBVTT\nX-TIMESTAMP-MAP=LOCAL:00:00:00.000,MPEGTS:%d\n\n"
+            "00:00:04.000 --> 00:00:07.000\nSample caption text.\n"
+            % FIRST_MEDIA_TIMESTAMP
+        ),
+    }
+
+
+def catalog_file(state: State, now: int, urls: Urls) -> dict:
+    return {
+        "schemaVersion": 1,
+        "generatedAt": iso(now),
+        "refreshSeconds": MANIFEST_REFRESH,
+        "videos": [video_entry(state, v, urls) for v in state.videos if v.listed],
+        "launches": [launch_entry(state, x, urls) for x in state.launches],
+    }
+
+
+def files(state: State, now: int, urls: Urls) -> Dict[str, Document]:
+    out: Dict[str, Document] = {"catalog.json": catalog_file(state, now, urls)}
+    for launch in state.launches:
+        out["launches/%s.json" % launch.id] = launch_file(state, launch, now)
+    for video in state.videos:
+        if video.listed and video.moments:
+            out["videos/%s/moments.json" % video.id] = moments_file(video)
+        if video.listed and video.captions:
+            for name, text in caption_files(video, urls).items():
+                out["videos/%s/captions/%s" % (video.id, name)] = text
+    return out
+
+
+def document(state: State, path: str, now: int, urls: Urls) -> Optional[Document]:
+    parts = path.split("/")
+    if parts == ["catalog.json"]:
+        return catalog_file(state, now, urls)
+    if len(parts) == 2 and parts[0] == "launches" and parts[1].endswith(".json"):
+        launch = state.launch(parts[1][: -len(".json")])
+        return launch_file(state, launch, now) if launch else None
+    video = state.video(parts[1]) if len(parts) > 2 and parts[0] == "videos" else None
+    if not video or not video.listed:
+        return None
+    if parts[2:] == ["moments.json"]:
+        return moments_file(video) if video.moments else None
+    if len(parts) == 4 and parts[2] == "captions" and video.captions:
+        return caption_files(video, urls).get(parts[3])
+    return None
