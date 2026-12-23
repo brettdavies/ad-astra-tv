@@ -18,7 +18,7 @@ final class PlayerTests: XCTestCase {
     try await DevServer.control(["scenario": "nothing-live"])
     app.launch()
     XCTAssertTrue(gallery.waitForExistence(timeout: 15), "no list")
-    app.open(URL(string: "adastratv://video/sample-3")!)
+    app.open(URL(string: "adastratv://play/sample-3")!)
     XCTAssertTrue(position.waitForExistence(timeout: 15), "no player position element")
     XCTAssertTrue(wait(until: { seconds() >= 3 && !bar.exists }, upTo: 20), "transport bar did not hide")
   }
@@ -125,7 +125,7 @@ final class PlayerTests: XCTestCase {
     app.launchArguments = []
     app.launch()
     XCTAssertTrue(gallery.waitForExistence(timeout: 15), "no list after the new launch")
-    try app.open(XCTUnwrap(URL(string: "adastratv://video/sample-3")))
+    try app.open(XCTUnwrap(URL(string: "adastratv://play/sample-3")))
     XCTAssertTrue(position.waitForExistence(timeout: 15), "no player position element")
     XCTAssertTrue(wait(until: { seconds() >= 10 }, upTo: 6), "the recording started from the beginning")
   }
