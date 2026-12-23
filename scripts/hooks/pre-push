@@ -104,7 +104,11 @@ while read -r local_ref local_sha _; do
   [[ "$local_sha" =~ ^0+$ ]] && continue
   brings_new_commits "${1:-}" "$local_sha" || continue
   if [ "$(git rev-parse "$local_sha^{commit}" 2>/dev/null)" != "$head_sha" ]; then
-    echo "pre-push: $local_ref is not the checked-out commit, and the checks read the checked-out files. Check out what you are pushing (git switch ${local_ref#refs/heads/}), then push again." >&2
+    case $local_ref in
+      refs/heads/*) switch="git switch ${local_ref#refs/heads/}" ;;
+      *) switch="git switch --detach $local_ref" ;;
+    esac
+    echo "pre-push: $local_ref is not the checked-out commit, and the checks read the checked-out files. Check out what you are pushing ($switch), then push again." >&2
     exit 1
   fi
 done <<<"${HOOK_PUSH_REFS:-}"
