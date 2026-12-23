@@ -38,6 +38,7 @@ final class MomentsTests: XCTestCase, Polling {
     if wait(until: { offerIsUp }, upTo: 4) {
       XCUIRemote.shared.press(.menu)
       XCTAssertTrue(wait(until: { !offerIsUp }, upTo: 5), "Back left the offer up")
+      XCTAssertTrue(app.waitForFocus(upTo: 5), "focus did not come back to the player")
     }
     for _ in 0 ..< 3 where !bar.exists {
       XCUIRemote.shared.press(.select)
@@ -49,6 +50,7 @@ final class MomentsTests: XCTestCase, Polling {
   private func openMomentsTab() {
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(panel.appears(within: 5), "the panel did not open")
+    app.waitForFocus()
     XCUIRemote.shared.press(.right)
     XCTAssertTrue(anyCard.appears(within: 5), "the Moments tab did not open")
     XCUIRemote.shared.press(.down)
@@ -101,7 +103,7 @@ final class MomentsTests: XCTestCase, Polling {
     waitForTheBarToHide()
     showTheBar()
     let label = app.descendants(matching: .any)["headsUp"]
-    XCTAssertTrue(label.appears(within: 10), "no label")
+    XCTAssertTrue(wait(until: { keepTheBarUp(); return label.exists }, upTo: 10), "no label")
     XCTAssertEqual(label.label, "Countdown on hold")
     try await DevServer.control(["slip": 300])
     let running = NSPredicate(format: "exists == true AND label BEGINSWITH 'Liftoff in'")

@@ -70,6 +70,7 @@ final class LibraryTests: XCTestCase {
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(position.appears(within: 20), "the video did not play")
     XCTAssertTrue(app.otherElements["Media Controls"].vanishes(within: 20), "the transport bar stayed up")
+    app.waitForFocus()
     XCUIRemote.shared.press(.menu)
 
     XCTAssertTrue(screen.appears(within: 10), "Back did not return to All Videos")

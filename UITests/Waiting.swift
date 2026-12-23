@@ -38,3 +38,14 @@ extension XCUIElement {
     Poll.until(upTo: limit) { !exists }
   }
 }
+
+@MainActor
+extension XCUIApplication {
+  /// A press sent while focus moves between views is dropped, so a press that follows a screen change waits for this first.
+  @discardableResult
+  func waitForFocus(upTo limit: TimeInterval = 3) -> Bool {
+    Poll.until(upTo: limit) {
+      descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).firstMatch.exists
+    }
+  }
+}
