@@ -55,7 +55,7 @@ final class ReelPlayerTimeoutTests: XCTestCase {
     rig.reel.skip(forward: true)
     _ = await waitUntil { rig.time.pendingSleepers == 1 }
     await rig.time.advance(by: 0.31)
-    _ = await waitUntil { gate.isHoldingPositionSeek }
+    _ = await waitUntil { gate.isHoldingPositionSeek && rig.time.pendingSleepers == 1 }
     XCTAssertNotEqual(rig.player.position, before, "the held seek did not move the video")
     await rig.time.advance(by: ReelPlayer.seekLimitSeconds)
     _ = await waitUntil { !rig.endings.isEmpty }

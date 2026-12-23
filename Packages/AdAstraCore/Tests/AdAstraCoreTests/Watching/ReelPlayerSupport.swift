@@ -108,7 +108,7 @@ extension ReelRig {
     reel.start()
     _ = await waitUntil { time.pendingSleepers == 1 }
     await time.advance(by: 0.31)
-    _ = await waitUntil { gate.isHolding }
+    _ = await waitUntil { gate.isHolding && time.pendingSleepers == 1 }
     XCTAssertEqual(holds, [true])
     XCTAssertEqual(covers, [true])
     return gate
