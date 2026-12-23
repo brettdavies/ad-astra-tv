@@ -83,6 +83,8 @@ extension AppModel {
       openOffline(with: saved)
     case (.starting, .unavailable):
       showTrouble()
+    case (_, .noConnection), (_, .unavailable):
+      pendingLink = nil
     case (.late, .ready(let catalog, .fresh)):
       let reopens = !viewerActed
       phase = .settled

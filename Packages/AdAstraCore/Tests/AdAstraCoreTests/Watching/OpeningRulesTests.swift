@@ -94,4 +94,13 @@ final class OpeningRulesTests: XCTestCase {
     let stale = catalog([live], generatedSecondsAgo: 601)
     XCTAssertFalse(OpeningRules.isLive("live", in: stale, now: now))
   }
+
+  func testAnIdMustBeOneThePlayerCatalogCouldHold() {
+    for id in ["a", "sample-3", "launch_2", "A1-b_2", String(repeating: "a", count: 64)] {
+      XCTAssertTrue(OpeningRules.isCatalogID(id), id)
+    }
+    for id in ["", "a.b", "..", "a b", "a/b", "https://x", String(repeating: "a", count: 65)] {
+      XCTAssertFalse(OpeningRules.isCatalogID(id), id)
+    }
+  }
 }

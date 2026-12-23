@@ -1,3 +1,4 @@
+import AdAstraCore
 import Foundation
 
 enum DeepLink: Equatable {
@@ -7,7 +8,6 @@ enum DeepLink: Equatable {
   case countdown(String)
 
   static let scheme = "adastratv"
-  static let maxIdentifierLength = 128
 
   /// Nil for another scheme. Anything else that is not a known form is `open`; an identifier is only ever looked up.
   init?(url: URL) {
@@ -28,10 +28,6 @@ enum DeepLink: Equatable {
   }
 
   private static func identifier(_ text: String) -> String? {
-    let allowed = text.utf8.allSatisfy { byte in
-      (byte >= 97 && byte <= 122) || (byte >= 65 && byte <= 90) || (byte >= 48 && byte <= 57)
-        || byte == 45 || byte == 46 || byte == 95
-    }
-    return allowed && !text.isEmpty && text.utf8.count <= maxIdentifierLength ? text : nil
+    OpeningRules.isCatalogID(text) ? text : nil
   }
 }

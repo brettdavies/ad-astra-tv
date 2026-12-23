@@ -391,16 +391,31 @@ final class AppModelTests: XCTestCase {
     XCTAssertTrue(ok, "the link kept the opening waiting past the window")
   }
 
+  func testALinkThatArrivesWithoutAConnectionIsDroppedNotKeptForLater() async throws {
+    let fixture = try await AppFixture.inTheList(test: self)
+    fixture.reachability.set(isOnline: false)
+    var ok = await waitUntil { if case .noConnection = fixture.catalog.state { true } else { false } }
+    XCTAssertTrue(ok)
+    fixture.model.handle(url: URL(string: "adastratv://video/old")!)
+    fixture.reachability.set(isOnline: true)
+    fixture.serve(Feed.data([Feed.live("now"), Feed.video("old")]))
+    ok = await waitUntil { fixture.catalogIsFresh }
+    XCTAssertTrue(ok)
+    await settle()
+    XCTAssertEqual(fixture.model.screen.name, "gallery", "a link held offline took effect on reconnect")
+  }
+
   func testLinkParsing() {
     let cases: [(String, DeepLink?)] = [
       ("adastratv://open", .open), ("ADASTRATV://OPEN", .open), ("adastratv://play/abc-1", .play("abc-1")),
-      ("adastratv://video/x.y_z", .video("x.y_z")), ("adastratv://countdown/launch-2", .countdown("launch-2")),
+      ("adastratv://video/x_y-z", .video("x_y-z")), ("adastratv://countdown/launch-2", .countdown("launch-2")),
       ("adastratv://play", .open), ("adastratv://play/", .open), ("adastratv://play/a/b", .open),
       ("adastratv://play/a%20b", .open), ("adastratv://elsewhere/abc", .open), ("adastratv://user@play/abc", .open),
       ("adastratv://play/https://evil.example/x.m3u8", .open),
       ("adastratv://play/https%3A%2F%2Fevil.example", .open),
       ("adastratv://play/abc?stream=https://evil.example/x", .play("abc")),
-      ("adastratv://play/\(String(repeating: "a", count: 129))", .open),
+      ("adastratv://play/\(String(repeating: "a", count: 64))", .play(String(repeating: "a", count: 64))),
+      ("adastratv://play/\(String(repeating: "a", count: 65))", .open), ("adastratv://play/a.b", .open),
       ("https://example.com/play/abc", nil), ("other://open", nil),
     ]
     for (text, expected) in cases {
