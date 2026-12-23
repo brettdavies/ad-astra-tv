@@ -1,6 +1,20 @@
 import Foundation
 
+public struct TitleInsets: Sendable, Equatable {
+  public let leading: Double
+  public let trailing: Double
+
+  public init(leading: Double, trailing: Double) {
+    self.leading = leading
+    self.trailing = trailing
+  }
+}
+
 public enum TogetherRules {
+  public static let clockWidth: Double = 200
+  public static let clockHeight: Double = 46
+  static let clockGap: Double = 80
+
   public static let leadSeconds: Double = 30
   public static let nameSeconds: Double = 20
   static let momentMargin: Double = 1
@@ -56,5 +70,24 @@ public enum TogetherRules {
       !video.isLive && !showing.contains(video.id) && video.launchID.map(addresses.contains) == true
     }
     return Array(past.prefix(ControlRules.rowLimit))
+  }
+
+  public static func clockFrame(forPictures count: Int, strip: Double) -> TileRect {
+    let frames = TileLayout.frames(forPictures: max(2, count), strip: strip)
+    guard let first = frames.first else { return TileRect(x: 0, y: 0, width: clockWidth, height: clockHeight) }
+    let picture = first.picture
+    let centre = count == 3 ? picture.x + picture.width / 2 : 960
+    let top: Double =
+      switch count {
+      case 3: first.title.maxY + 26
+      case 4: first.title.y + first.strip / 2 - clockHeight / 2
+      default: first.title.maxY + 40
+      }
+    return TileRect(x: centre - clockWidth / 2, y: top, width: clockWidth, height: clockHeight)
+  }
+
+  public static func titleInsets(forPicture index: Int, ofPictures count: Int) -> TitleInsets {
+    guard count >= TileLayout.maxPictures else { return TitleInsets(leading: 0, trailing: 0) }
+    return index % 2 == 0 ? TitleInsets(leading: 0, trailing: clockGap) : TitleInsets(leading: clockGap, trailing: 0)
   }
 }
