@@ -63,13 +63,7 @@ extension Reconnecting {
   }
 
   private func newestVideo() -> Video {
-    let catalog: Catalog? =
-      switch context.services.catalog.state {
-      case let .ready(catalog, _): catalog
-      case let .noConnection(catalog): catalog
-      default: nil
-      }
-    return catalog?.videos.first { $0.id == context.video.id } ?? context.video
+    context.services.catalog.state.catalog?.videos.first { $0.id == context.video.id } ?? context.video
   }
 
   private func isReady(_ events: AsyncStream<PlaybackEvent>, on video: Video) async -> Bool {

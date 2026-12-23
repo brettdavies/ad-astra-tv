@@ -1,3 +1,4 @@
+import AdAstraCore
 import Observation
 import SwiftUI
 
@@ -6,7 +7,6 @@ final class ReconnectingDisplay {
   enum Mode { case hidden, dimmed, dark }
 
   static let spotSeconds = 30.0
-  static let darkAfter = 60.0
 
   var mode = Mode.hidden
   var title = ""
@@ -16,7 +16,7 @@ final class ReconnectingDisplay {
   var swaps = 0
 
   var spot: Int {
-    Int(max(0, secondsDown - Self.darkAfter) / Self.spotSeconds) % ReconnectingCover.spots.count
+    Int(max(0, secondsDown - Reconnector.quickSpan) / Self.spotSeconds) % ReconnectingCover.spots.count
   }
 }
 
@@ -67,23 +67,39 @@ struct ReconnectingCover: View {
 
   let display: ReconnectingDisplay
   let onLeave: () -> Void
+  @State private var shownSpot: Int
+  @State private var opacity = 1.0
   private let assistive = AssistiveState.shared
 
+  init(display: ReconnectingDisplay, onLeave: @escaping () -> Void) {
+    self.display = display
+    self.onLeave = onLeave
+    _shownSpot = State(initialValue: display.spot)
+  }
+
   var body: some View {
-    let spot = Self.spots[display.spot]
+    let spot = Self.spots[shownSpot]
     ZStack {
       Palette.restBlack.ignoresSafeArea()
       block
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: spot.alignment)
         .padding(.horizontal, 80)
         .padding(spot.edge, spot.edge == .top ? 120 : 140)
-        .keyframeAnimator(initialValue: 1.0, trigger: display.spot) { content, opacity in
-          content.opacity(opacity)
-        } keyframes: { _ in
-          LinearKeyframe(assistive.reduceMotion ? 0.3 : 1, duration: 0.06)
-          LinearKeyframe(1, duration: 0.06)
-        }
-        .animation(assistive.reduceMotion ? nil : .easeInOut(duration: 0.65), value: display.spot)
+        .opacity(opacity)
+    }
+    .onChange(of: display.spot) { _, next in move(to: next) }
+  }
+
+  private func move(to next: Int) {
+    if assistive.reduceMotion {
+      withAnimation(.easeOut(duration: 0.3)) {
+        opacity = 0
+      } completion: {
+        shownSpot = next
+        withAnimation(.easeIn(duration: 0.3)) { opacity = 1 }
+      }
+    } else {
+      withAnimation(.easeInOut(duration: 0.65)) { shownSpot = next }
     }
   }
 

@@ -6,6 +6,7 @@ final class LiveOfferPresenter {
 
   private let lifetime: Double
   private let actions: [UIAction]
+  private let announce: @MainActor (String) -> Void
   private var timer: LiveOfferTimer
   private var announcement = ""
   private var hasAnnounced = false
@@ -14,9 +15,10 @@ final class LiveOfferPresenter {
 
   var contextualActions: [UIAction] { isShowing ? actions : [] }
 
-  init(lifetime: Double, actions: [UIAction]) {
+  init(lifetime: Double, actions: [UIAction], announce: @escaping @MainActor (String) -> Void = { Announcer.post($0) }) {
     self.lifetime = lifetime
     self.actions = actions
+    self.announce = announce
     timer = LiveOfferTimer(lifetime: lifetime)
   }
 
@@ -31,13 +33,13 @@ final class LiveOfferPresenter {
 
   func update(isPlaying: Bool, barVisible: Bool) {
     let shows = isOpen && isPlaying && !barVisible
+    if shows, !hasAnnounced {
+      hasAnnounced = true
+      announce(announcement)
+    }
     guard shows != isShowing else { return }
     isShowing = shows
     title.isVisible = shows
-    if shows, !hasAnnounced {
-      hasAnnounced = true
-      Announcer.post(announcement)
-    }
   }
 
   func tick(isPlaying: Bool, barVisible: Bool, holdsTimers: Bool) {

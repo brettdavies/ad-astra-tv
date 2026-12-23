@@ -56,6 +56,8 @@ final class LiveOffer: PlayerFeature {
       presenter.update(isPlaying: isPlaying, barVisible: barVisible)
     case .actionsDismissed:
       presenter.dismissIfShowing()
+    case let .catalog(.wentLive(videos)) where videos.contains(where: { $0.id != context.video.id }):
+      presenter.close()
     default:
       break
     }
