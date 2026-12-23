@@ -206,6 +206,7 @@ final class GalleryTests: XCTestCase {
       }
     }
     XCTAssertLessThanOrEqual(frames[2].1.width, 790.5, "the notice is wider than its limit at \(setting)")
+    XCTAssertGreaterThan(frames[3].1.height, 300, "the title is cut short at \(setting)")
   }
 
   private func wait(until condition: () -> Bool, upTo limit: TimeInterval) -> Bool {

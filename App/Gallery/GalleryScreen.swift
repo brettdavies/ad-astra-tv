@@ -6,6 +6,7 @@ struct GalleryScreen: View {
   let model: AppModel
   let focus: GalleryFocus?
 
+  @Environment(\.dynamicTypeSize) private var textSize
   @FocusState private var focused: GalleryFocus?
   @State private var shownID: String?
   @State private var clock = 0
@@ -45,7 +46,7 @@ struct GalleryScreen: View {
     let hero = row.first { $0.id == (shownID ?? startID) } ?? row.first
     ZStack(alignment: .topLeading) {
       GalleryBackdrop(video: hero)
-      VStack(alignment: .leading, spacing: 60) {
+      VStack(alignment: .leading, spacing: textSize.isAccessibilitySize ? 24 : 60) {
         topBand(live: live)
         heroText(hero, now: now, calendar: calendar)
         StillRow(
