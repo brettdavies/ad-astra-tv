@@ -50,6 +50,7 @@ extension AppModel {
     case .active where wasInBackground:
       wasInBackground = false
       forwardWhileUnmounted(scenePhase)
+      actedWhileReturning = false
       let catalog = services.catalog
       returning = Task { [weak self] in
         await catalog.refresh()
@@ -86,7 +87,7 @@ extension AppModel {
     case (.starting, .unavailable):
       showTrouble()
     case (_, .noConnection), (_, .unavailable):
-      pendingLink = nil
+      stopWaiting(for: state)
     case let (.late, .ready(catalog, .fresh)):
       let reopens = !viewerActed
       phase = .settled
@@ -95,6 +96,14 @@ extension AppModel {
       guard pendingLink != nil || screen.isTrouble, !isReturning else { break }
       decide(catalog, waitsForFresh: freshness == .saved && phase != .settled, reopens: false)
     }
+  }
+
+  private func stopWaiting(for state: CatalogState) {
+    guard case .opening = screen else {
+      pendingLink = nil
+      return
+    }
+    if case let .noConnection(saved) = state { openOffline(with: saved) } else { showTrouble() }
   }
 
   private func showTrouble() {

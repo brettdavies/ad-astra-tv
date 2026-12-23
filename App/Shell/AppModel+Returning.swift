@@ -9,6 +9,7 @@ extension AppModel {
       if let catalog = state.catalog { decide(catalog) } else { pendingLink = nil }
       return
     }
+    if actedWhileReturning { return }
     var liveOnScreen: PlayerModel?
     if case let .player(model, _) = screen, model.video.isLive { liveOnScreen = model }
     guard case let .ready(catalog, _) = state else {

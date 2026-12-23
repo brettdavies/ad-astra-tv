@@ -9,7 +9,7 @@ enum DeepLink: Equatable {
 
   static let scheme = "adastratv"
 
-  /// Nil for another scheme. Anything else that is not a known form is `open`; an identifier is only ever looked up.
+  /// An identifier is only ever looked up, never used as an address.
   init?(url: URL) {
     guard url.scheme?.lowercased() == Self.scheme else { return nil }
     guard url.user == nil, url.password == nil, url.port == nil,

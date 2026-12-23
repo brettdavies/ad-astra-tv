@@ -66,6 +66,7 @@ private struct PlayerStage: View {
       }
       if let still {
         OpeningStill(video: still, time: time)
+          .id(still.id)
           .transition(.opacity)
       }
     }

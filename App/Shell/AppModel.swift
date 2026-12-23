@@ -16,19 +16,19 @@ final class AppModel {
   @ObservationIgnored var pendingLink: DeepLink?
   @ObservationIgnored var wasInBackground = false
   @ObservationIgnored var returning: Task<Void, Never>?
+  @ObservationIgnored var actedWhileReturning = false
   @ObservationIgnored var isStarted = false
   @ObservationIgnored var watchers: [Task<Void, Never>] = []
   @ObservationIgnored var openedAt = ContinuousClock.now
   @ObservationIgnored private var ticket: Ticket?
   @ObservationIgnored private var stillWatcher: Task<Void, Never>?
   @ObservationIgnored private let queue: AsyncStream<Queued>.Continuation
-  @ObservationIgnored private var drain: Task<Void, Never>?
 
   init(services: AppServices) {
     self.services = services
     let (stream, continuation) = AsyncStream.makeStream(of: Queued.self)
     queue = continuation
-    drain = Task { [weak self] in
+    Task { [weak self] in
       for await item in stream { self?.carryOut(item) }
     }
   }
@@ -57,6 +57,7 @@ final class AppModel {
 
   func handle(_ request: AppRequest) {
     viewerActed = true
+    if returning != nil { actedWhileReturning = true }
     switch request {
     case let .watch(video, options): open(video, options: options, origin: origin(), showsStill: false)
     case let .leavePlayer(alert): leavePlayer(alert)
