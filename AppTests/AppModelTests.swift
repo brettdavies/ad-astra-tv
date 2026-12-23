@@ -379,6 +379,18 @@ final class AppModelTests: XCTestCase {
     XCTAssertEqual(playing(fixture)?.id, "new")
   }
 
+  func testAnIdTheSavedCopyLacksIsUnknownOnceTheWindowEndsWithNoFreshCopy() async throws {
+    let fixture = try AppFixture(saved: Feed.data([Feed.video("old")], generatedAt: "2026-12-23T19:59:00Z"), test: self)
+    try await fixture.startHanging(sleepers: 3)
+    fixture.model.handle(url: URL(string: "adastratv://video/new")!)
+    await fixture.advance(by: 3)
+    await settle()
+    XCTAssertEqual(fixture.model.screen.name, "opening")
+    await fixture.advance(by: 7)
+    let ok = await waitUntil { fixture.model.screen.name == "gallery" }
+    XCTAssertTrue(ok, "the link kept the opening waiting past the window")
+  }
+
   func testLinkParsing() {
     let cases: [(String, DeepLink?)] = [
       ("adastratv://open", .open), ("ADASTRATV://OPEN", .open), ("adastratv://play/abc-1", .play("abc-1")),
