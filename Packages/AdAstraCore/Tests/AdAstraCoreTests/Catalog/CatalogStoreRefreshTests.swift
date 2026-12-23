@@ -99,7 +99,7 @@ final class CatalogStoreRefreshTests: XCTestCase {
     harness.fetcher.answer(.file(next))
     ok = await waitUntil { refreshing.returned.value }
     XCTAssertTrue(ok)
-    XCTAssertEqual(harness.store.state, .ready(try harness.catalog(next), .fresh))
+    XCTAssertEqual(harness.store.state, try .ready(harness.catalog(next), .fresh))
   }
 
   func testRefreshReturnsOnceTheRequestHasFailed() async throws {
@@ -157,7 +157,7 @@ final class CatalogStoreRefreshTests: XCTestCase {
     ok = await waitUntil { refreshing.returned.value }
     XCTAssertTrue(ok, "a cancelled caller kept waiting")
     harness.fetcher.answer(.file(next))
-    ok = await harness.waitForState(.ready(try harness.catalog(next), .fresh))
+    ok = try await harness.waitForState(.ready(harness.catalog(next), .fresh))
     XCTAssertTrue(ok, "cancelling the caller stopped the request")
   }
 
@@ -217,7 +217,7 @@ final class CatalogStoreRefreshTests: XCTestCase {
     let harness = try StoreHarness(test: self)
     harness.serve(B.listing(["a"]))
     harness.store.start()
-    let ok = await harness.waitForState(.ready(try harness.catalog(B.listing(["a"])), .fresh))
+    let ok = try await harness.waitForState(.ready(harness.catalog(B.listing(["a"])), .fresh))
     XCTAssertTrue(ok)
     return harness
   }
