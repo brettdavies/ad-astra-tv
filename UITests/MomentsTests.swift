@@ -7,6 +7,9 @@ final class MomentsTests: XCTestCase {
   private var panel: XCUIElement { app.otherElements["AVInfoPanelDescriptionView"] }
   private var bar: XCUIElement { app.otherElements["Media Controls"] }
   private func card(_ id: String) -> XCUIElement { app.buttons["moment-\(id)"] }
+  private var anyCard: XCUIElement {
+    app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'moment-'")).firstMatch
+  }
 
   override func setUp() async throws {
     continueAfterFailure = false
@@ -26,10 +29,28 @@ final class MomentsTests: XCTestCase {
     XCTAssertTrue(wait(until: { seconds() >= 3 && !bar.exists }, upTo: 20), "the transport bar did not hide")
   }
 
+  private var offerIsUp: Bool {
+    let state = app.otherElements["controlsState"].value as? String ?? ""
+    return state.contains("actions=") && !state.hasSuffix("actions=0")
+  }
+
+  private func showTheBar() {
+    if wait(until: { offerIsUp }, upTo: 4) {
+      XCUIRemote.shared.press(.menu)
+      XCTAssertTrue(wait(until: { !offerIsUp }, upTo: 5), "Back left the offer up")
+    }
+    for _ in 0 ..< 3 where !bar.exists {
+      XCUIRemote.shared.press(.select)
+      _ = bar.waitForExistence(timeout: 3)
+    }
+    XCTAssertTrue(bar.exists, "the transport bar did not come back")
+  }
+
   private func openMomentsTab() {
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(panel.waitForExistence(timeout: 5), "the panel did not open")
     XCUIRemote.shared.press(.right)
+    XCTAssertTrue(anyCard.waitForExistence(timeout: 5), "the Moments tab did not open")
     XCUIRemote.shared.press(.down)
   }
 
@@ -67,7 +88,7 @@ final class MomentsTests: XCTestCase {
     waitForTheBarToHide()
     let label = app.descendants(matching: .any)["headsUp"]
     XCTAssertFalse(label.exists, "the label showed with the controls hidden")
-    XCUIRemote.shared.press(.select)
+    showTheBar()
     XCTAssertTrue(label.waitForExistence(timeout: 5), "the label did not show with the controls")
     XCTAssertTrue(label.label.hasPrefix("Payload Deploy in about"), label.label)
   }
@@ -78,7 +99,7 @@ final class MomentsTests: XCTestCase {
     app.launch()
     XCTAssertTrue(position.waitForExistence(timeout: 15), "the player did not open")
     waitForTheBarToHide()
-    XCUIRemote.shared.press(.select)
+    showTheBar()
     let label = app.descendants(matching: .any)["headsUp"]
     XCTAssertTrue(label.waitForExistence(timeout: 10), "no label")
     XCTAssertEqual(label.label, "Countdown on hold")
