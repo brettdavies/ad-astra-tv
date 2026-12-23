@@ -1,0 +1,101 @@
+import AdAstraCore
+import SwiftUI
+
+struct StillRow: View {
+  static let spacing: CGFloat = 40
+  static let margin: CGFloat = 80
+  private static let allVideosID = "all-videos"
+
+  let items: [StillRowItem]
+  let focus: FocusState<GalleryFocus?>.Binding
+  let onSelect: (Video) -> Void
+  var stillWidth: CGFloat = 320
+  var onAllVideos: (() -> Void)?
+
+  @State private var leading: String?
+  @State private var lastStill: GalleryFocus?
+
+  var body: some View {
+    ScrollView(.horizontal, showsIndicators: false) {
+      HStack(alignment: .top, spacing: Self.spacing) {
+        ForEach(items) { stillButton($0) }
+        if let onAllVideos { allVideosButton(onAllVideos) }
+      }
+      .scrollTargetLayout()
+    }
+    .contentMargins(.horizontal, Self.margin, for: .scrollContent)
+    .scrollClipDisabled()
+    .scrollPosition(id: $leading, anchor: .leading)
+    .focusSection()
+    .defaultFocus(focus, returnTarget, priority: .userInitiated)
+    .onChange(of: focus.wrappedValue) { _, new in
+      if let new, isInRow(new) { lastStill = new }
+    }
+    .onExitCommand(perform: backToFirst)
+    .onPlayPauseCommand(perform: playFocused)
+  }
+
+  private var firstTarget: GalleryFocus? {
+    items.first.map { .video($0.id) }
+  }
+
+  private var returnTarget: GalleryFocus? {
+    guard let lastStill, isInRow(lastStill) else { return firstTarget }
+    return lastStill
+  }
+
+  private func isInRow(_ target: GalleryFocus) -> Bool {
+    switch target {
+    case let .video(id): items.contains { $0.id == id }
+    case .allVideos: onAllVideos != nil
+    default: false
+    }
+  }
+
+  private var backToFirst: (() -> Void)? {
+    guard let firstTarget, let current = focus.wrappedValue, current != firstTarget else { return nil }
+    return {
+      withTransaction(Transaction(animation: nil)) { leading = items.first?.id }
+      focus.wrappedValue = firstTarget
+    }
+  }
+
+  private func playFocused() {
+    guard case let .video(id) = focus.wrappedValue, let item = items.first(where: { $0.id == id }) else { return }
+    onSelect(item.video)
+  }
+
+  private func stillButton(_ item: StillRowItem) -> some View {
+    Button {
+      onSelect(item.video)
+    } label: {
+      StillCard(
+        title: item.video.title, kind: item.caption, pictureURL: item.pictureURL, isLive: item.isLive,
+        progress: item.progress, width: stillWidth
+      )
+    }
+    .buttonStyle(StillRowButtonStyle(stillWidth: stillWidth))
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(item.label)
+    .accessibilityAddTraits(.isButton)
+    .focused(focus, equals: .video(item.id))
+  }
+
+  private func allVideosButton(_ action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      StillCard(title: "All Videos", kind: "", pictureURL: nil, isLive: false, progress: nil, width: stillWidth)
+        .overlay(alignment: .top) {
+          Image(systemName: "square.grid.2x2")
+            .typeStyle(.title3)
+            .foregroundStyle(Palette.coolWhite)
+            .frame(width: stillWidth, height: (stillWidth * 9 / 16).rounded())
+        }
+    }
+    .buttonStyle(StillRowButtonStyle(stillWidth: stillWidth))
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("All Videos")
+    .accessibilityAddTraits(.isButton)
+    .focused(focus, equals: .allVideos)
+    .id(Self.allVideosID)
+  }
+}
