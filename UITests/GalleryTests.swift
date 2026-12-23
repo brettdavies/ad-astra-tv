@@ -129,6 +129,22 @@ final class GalleryTests: XCTestCase {
     XCTAssertFalse(gallery.exists)
   }
 
+  func testBackFromAPlayedVideoLandsOnThatStill() async throws {
+    try await openGallery(scenario: "nothing-live")
+    for _ in 0 ..< 3 { XCUIRemote.shared.press(.right) }
+    XCTAssertTrue(wait(until: { self.app.buttons["sample-5"].hasFocus }, upTo: 5), "the fourth still did not get focus")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(position.waitForExistence(timeout: 15), "the video did not play")
+
+    for _ in 0 ..< 3 where !gallery.exists {
+      XCUIRemote.shared.press(.menu)
+      _ = gallery.waitForExistence(timeout: 4)
+    }
+
+    XCTAssertTrue(gallery.exists, "Back did not return to the Gallery")
+    XCTAssertTrue(wait(until: { self.app.buttons["sample-5"].hasFocus }, upTo: 5), "focus did not return to the played still")
+  }
+
   func testDownFromAButtonReturnsToTheStillThatHadFocus() async throws {
     try await openGallery(scenario: "nothing-live")
     for _ in 0 ..< 3 { XCUIRemote.shared.press(.right) }
