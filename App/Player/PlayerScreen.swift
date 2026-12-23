@@ -34,9 +34,16 @@ private struct PlayerContent: View {
     }
     .ignoresSafeArea()
     .onExitCommand(perform: model.playerHandlesBack ? nil : { model.backPressed() })
-    .onAppear { model.start() }
+    .onAppear {
+      DebugLog.write("screen shown: player")
+      model.start()
+    }
     .onDisappear { model.close() }
     #if DEBUG
+    .onReceive(NotificationCenter.default.publisher(for: UIFocusSystem.didUpdateNotification)) { note in
+      let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext
+      DebugLog.write("focus moved to \(context?.nextFocusedItem.map { String(describing: type(of: $0)) } ?? "none")")
+    }
     .overlay(alignment: .topLeading) { PositionReadout(model: model) }
     .overlay(alignment: .topTrailing) { ControlsReadout(model: model) }
     #endif

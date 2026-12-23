@@ -13,11 +13,12 @@ final class BackTests: XCTestCase {
     continueAfterFailure = false
   }
 
-  private func launchAndSettle(coverAt: Int? = nil, coverWhen: String = "hidden") {
+  private func launchAndSettle(coverAt: Int? = nil, coverWhen: String = "hidden", actionsAt: Int? = nil) {
     if let coverAt {
       app.launchEnvironment["COVER_AT"] = String(coverAt)
       app.launchEnvironment["COVER_WHEN"] = coverWhen
     }
+    if let actionsAt { app.launchEnvironment["ACTIONS_AT"] = String(actionsAt) }
     app.launch()
     XCTAssertTrue(position.waitForExistence(timeout: 15), "no player position element")
     XCTAssertTrue(wait(until: { seconds() >= 3 && !bar.exists }, upTo: 20), "transport bar did not hide")
@@ -76,6 +77,8 @@ final class BackTests: XCTestCase {
     launchAndSettle(coverAt: 9)
     XCTAssertTrue(coverButton.waitForExistence(timeout: 15), "cover did not appear")
     XCTAssertTrue(wait(until: { coverButton.hasFocus }, upTo: 3), "cover button has no focus")
+    Thread.sleep(forTimeInterval: 3)
+    XCTAssertTrue(coverButton.hasFocus, "cover button lost focus across ticks")
     XCTAssertEqual(leaves(), 0)
     pressBack(case: "cover, bar hidden", press: 1)
     XCTAssertTrue(wait(until: { leaves() == 1 }, upTo: 3), "Back did not reach the handler")
@@ -89,9 +92,23 @@ final class BackTests: XCTestCase {
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(coverButton.waitForExistence(timeout: 10), "cover did not appear")
     XCTAssertTrue(wait(until: { coverButton.hasFocus }, upTo: 3), "cover button has no focus")
+    Thread.sleep(forTimeInterval: 3)
+    XCTAssertTrue(coverButton.hasFocus, "cover button lost focus across ticks")
     XCTAssertEqual(leaves(), 0)
     pressBack(case: "cover, bar showing", press: 1)
     XCTAssertTrue(wait(until: { leaves() == 1 }, upTo: 3), "Back did not reach the handler")
+  }
+
+  func testBackWithActionsShowingRemovesThemBeforeTheNextBackLeaves() {
+    let action = app.buttons["Watch from the start"]
+    launchAndSettle(actionsAt: 9)
+    XCTAssertTrue(action.waitForExistence(timeout: 15), "actions did not appear")
+    XCTAssertEqual(leaves(), 0)
+    pressBack(case: "actions showing", press: 1)
+    XCTAssertTrue(action.waitForNonExistence(timeout: 3), "first Back left the actions up")
+    XCTAssertEqual(leaves(), 0, "first Back reached the handler")
+    pressBack(case: "actions showing", press: 2)
+    XCTAssertTrue(wait(until: { leaves() == 1 }, upTo: 3), "second Back did not reach the handler")
   }
 
   private func pressBack(case name: String, press: Int) {

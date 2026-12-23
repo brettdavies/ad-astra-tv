@@ -25,6 +25,7 @@ enum InfoAction: Hashable { case watchLive, catchUp, shortVersion, stopShortVers
 
 struct PlayerChrome {
   var contextualActions: [UIAction] = []
+  // Compared by instance, so a feature that builds new ones on every read has them reassigned each second.
   var menuItems: [UIMenuElement] = []
   var infoActions: [InfoAction: @MainActor () -> Void] = [:]
   var infoTabs: [UIViewController] = []

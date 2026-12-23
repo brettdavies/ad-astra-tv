@@ -14,6 +14,8 @@ final class ProbeFeature: PlayerFeature {
   static func reset() {
     offer = PlayerChrome()
     instances = []
+    SecondProbe.offer = PlayerChrome()
+    SecondProbe.instances = []
   }
 
   let context: any PlayerContext
@@ -39,6 +41,28 @@ final class ProbeFeature: PlayerFeature {
   func count(_ matches: (PlayerSignal) -> Bool) -> Int {
     signals.filter(matches).count
   }
+}
+
+@MainActor
+final class SecondProbe: PlayerFeature {
+  static var offer = PlayerChrome()
+  static var instances: [SecondProbe] = []
+
+  let context: any PlayerContext
+  private(set) var signals: [PlayerSignal] = []
+
+  var chrome: PlayerChrome { Self.offer }
+
+  init(context: any PlayerContext) {
+    self.context = context
+    Self.instances.append(self)
+  }
+
+  func handle(_ signal: PlayerSignal) {
+    signals.append(signal)
+  }
+
+  func close() {}
 }
 
 @MainActor
@@ -94,6 +118,7 @@ struct PlayerFixture {
     options: WatchOptions = WatchOptions(),
     lender: (any PlayerLender)? = nil,
     player: FakePlayer = FakePlayer(),
+    featureTypes: [any PlayerFeature.Type] = [ProbeFeature.self],
     test: XCTestCase
   ) throws -> PlayerFixture {
     let suite = "PlayerModelTests.\(UUID().uuidString)"
@@ -115,7 +140,7 @@ struct PlayerFixture {
     let log = RequestLog()
     let model = PlayerModel(
       video: video, player: player, services: services, options: options, lender: lender,
-      featureTypes: [ProbeFeature.self], request: { log.record($0) })
+      featureTypes: featureTypes, request: { log.record($0) })
     let surface = FakeSurface()
     ProbeFeature.reset()
     test.addTeardownBlock { @MainActor in

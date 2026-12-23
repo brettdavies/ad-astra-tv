@@ -66,14 +66,14 @@ final class PlayerModel: PlayerContext {
     watchCatalog()
     runTicks()
     if lender == nil { begin() }
-    refresh(replacingViews: true)
+    refresh()
     DebugLog.write("player model started \(video.id)")
   }
 
   func attach(_ surface: any PlayerSurface) {
     self.surface = surface
     applied = AppliedChrome()
-    refresh(replacingViews: false)
+    refresh()
   }
 
   func close() {
@@ -223,9 +223,7 @@ final class PlayerModel: PlayerContext {
   private func send(_ signal: PlayerSignal) {
     guard !isClosed else { return }
     for feature in features { feature.handle(signal) }
-    var isTick = false
-    if case .tick = signal { isTick = true }
-    refresh(replacingViews: !isTick)
+    refresh()
   }
 
   private struct Tasks {
@@ -252,22 +250,18 @@ extension PlayerModel {
     var ownsSkips = false
   }
 
-  fileprivate func refresh(replacingViews: Bool) {
+  fileprivate func refresh() {
     let merged = MergedChrome(features.map(\.chrome), isLive: video.isLive)
     infoHandlers = merged.chrome.infoActions
     applyToSurface(merged)
-    showViews(merged.chrome, replacing: replacingViews)
+    showViews(merged.chrome)
     let next = PlayerMetadata(
       video: video, subtitle: merged.chrome.subtitle, showsExplanation: services.preferences.videoDescriptions)
     if next != metadata { metadata = next }
   }
 
-  private func showViews(_ chrome: PlayerChrome, replacing: Bool) {
-    let hadViews = overlay != nil || cover != nil
-    let hasViews = chrome.overlay != nil || chrome.cover != nil
-    guard hadViews || hasViews else { return }
-    let sameShape = (overlay == nil) == (chrome.overlay == nil) && (cover == nil) == (chrome.cover == nil)
-    guard replacing || !sameShape else { return }
+  private func showViews(_ chrome: PlayerChrome) {
+    guard overlay != nil || cover != nil || chrome.overlay != nil || chrome.cover != nil else { return }
     overlay = chrome.overlay
     cover = chrome.cover
   }

@@ -19,7 +19,7 @@ final class MergedChromeTests: XCTestCase {
     XCTAssertEqual(merged.chrome.contextualActions.map(\.title), ["a", "b", "c"])
   }
 
-  func testFirstCoverAndSubtitleWinAndAnyFeatureCanOwnSkips() {
+  func testTheFirstSubtitleWinsOneCoverIsKeptAndAnyFeatureCanOwnSkips() {
     var first = PlayerChrome()
     first.subtitle = "first"
     first.cover = AnyView(Text("one"))

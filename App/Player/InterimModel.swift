@@ -20,6 +20,7 @@ enum InterimModel {
     var features = PlayerFeatures.all
     #if DEBUG
     if TestCover.isRequested { features.append(TestCover.self) }
+    if TestActions.isRequested { features.append(TestActions.self) }
     #endif
     return PlayerModel(
       video: video,

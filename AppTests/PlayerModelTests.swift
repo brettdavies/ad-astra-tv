@@ -1,3 +1,4 @@
+import AVKit
 import AdAstraCore
 import AdAstraTestSupport
 import SwiftUI
@@ -308,5 +309,59 @@ final class PlayerModelTests: XCTestCase {
     let explanation = metadata.description.split(separator: "\n", maxSplits: 1).last.map(String.init) ?? ""
     XCTAssertTrue(explanation.hasPrefix("AB C"))
     XCTAssertEqual(explanation.count, PlayerMetadata.explanationLimit)
+  }
+
+  func testTicksLeaveActionsTabsAndMenuItemsAlone() async throws {
+    let fixture = try PlayerFixture.make(test: self)
+    ProbeFeature.offer.contextualActions = [action("Watch Live")]
+    ProbeFeature.offer.infoTabs = [UIViewController()]
+    ProbeFeature.offer.menuItems = [action("Menu")]
+    ProbeFeature.offer.ownsSkips = true
+    fixture.startAndAttach()
+    let after = fixture.surface.assignments
+    XCTAssertEqual(after, FakeSurface.Assignments(contextual: 1, info: 0, tabs: 1, menu: 1, skips: 1))
+
+    await fixture.tick(3)
+    XCTAssertEqual(fixture.surface.assignments, after)
+  }
+
+  func testEverySignalReachesEveryFeatureAndTheirChromeIsMergedInOrder() async throws {
+    let fixture = try PlayerFixture.make(featureTypes: [ProbeFeature.self, SecondProbe.self], test: self)
+    ProbeFeature.offer.contextualActions = [action("first")]
+    SecondProbe.offer.contextualActions = [action("second")]
+    fixture.startAndAttach()
+    XCTAssertEqual(fixture.surface.contextualActions.map(\.title), ["first", "second"])
+
+    fixture.model.transportBar(visible: true)
+    fixture.model.skip(forward: true)
+    await fixture.tick()
+    let second = try XCTUnwrap(SecondProbe.instances.first)
+    XCTAssertEqual(fixture.feature.signals.count, second.signals.count)
+    XCTAssertGreaterThanOrEqual(second.signals.count, 3)
+  }
+
+  func testAnOverlayThatChangesOnATickReplacesTheShownOne() async throws {
+    let fixture = try PlayerFixture.make(test: self)
+    ProbeFeature.offer.overlay = AnyView(Text("first"))
+    fixture.startAndAttach()
+    let before = String(describing: fixture.model.overlay)
+
+    ProbeFeature.offer.overlay = AnyView(Color.red)
+    await fixture.tick()
+    XCTAssertNotEqual(String(describing: fixture.model.overlay), before)
+
+    ProbeFeature.offer.overlay = nil
+    await fixture.tick()
+    XCTAssertNil(fixture.model.overlay)
+  }
+
+  func testTheSystemPlayerTakesSkipBehaviorFromTheModel() {
+    let controller = AVPlayerViewController()
+    controller.ownsSkips = true
+    XCTAssertEqual(controller.skippingBehavior, .skipItem)
+    XCTAssertTrue(controller.isSkipForwardEnabled)
+    XCTAssertTrue(controller.isSkipBackwardEnabled)
+    controller.ownsSkips = false
+    XCTAssertEqual(controller.skippingBehavior, .default)
   }
 }
