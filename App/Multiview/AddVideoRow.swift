@@ -6,11 +6,15 @@ struct AddVideoRow: View {
   let services: AppServices
   var focus: FocusState<MultiviewFocus?>.Binding
   @Binding var pending: MultiviewFocus?
+  let isReplacing: Bool
   let onChoose: (Video) -> Void
 
   @Environment(\.dynamicTypeSize) private var typeSize
 
-  private var stillWidth: CGFloat { typeSize.isAccessibilitySize ? 410 : 260 }
+  private static let layout = StillRowLayout.panel
+
+  private var largeText: Bool { typeSize.isAccessibilitySize }
+  private var stillWidth: CGFloat { Self.layout.stillWidth(largeText: largeText) }
 
   var body: some View {
     ScrollView(.horizontal) {
@@ -31,13 +35,14 @@ struct AddVideoRow: View {
       onChoose(item.video)
     } label: {
       StillCard(
-        title: item.video.title, kind: item.caption, pictureURL: item.pictureURL, isLive: item.isLive,
-        progress: item.progress, width: stillWidth
+        title: item.video.title, kind: "", pictureURL: item.pictureURL, isLive: item.isLive,
+        progress: item.progress, width: stillWidth, titleLines: Self.layout.titleLines(largeText: largeText)
       )
+      .fixedSize(horizontal: false, vertical: Self.layout.fixesHeight)
     }
     .buttonStyle(StillRowButtonStyle(stillWidth: stillWidth))
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(item.label)
+    .accessibilityLabel("\(isReplacing ? "Replace with" : "Add") \(item.label)")
     .accessibilityIdentifier("add-\(item.id)")
     .accessibilityAddTraits(.isButton)
     .multiviewFocus(.row(item.id), focus, pending: $pending)

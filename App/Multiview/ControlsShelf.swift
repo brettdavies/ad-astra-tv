@@ -23,7 +23,7 @@ struct ControlsShelf: View {
             .accessibilityIdentifier("addVideoHeading")
           AddVideoRow(
             videos: controls.row, services: multiview.services, focus: focus, pending: $pending,
-            onChoose: { multiview.add($0) }
+            isReplacing: controls.replaces, onChoose: { multiview.add($0) }
           )
           ButtonsRow(
             buttons: controls.buttons, selected: controls.selected, focus: focus, pending: $pending,

@@ -4,6 +4,7 @@ struct ControlsState: Equatable {
   var isOpen = false
   var subjectID: String?
   var title = ""
+  var replaces = false
   var heading = ControlRules.heading(replacing: nil, asksToAdd: false)
   var buttons: [ControlButton] = []
   var selected: MultiviewMode?
