@@ -20,6 +20,7 @@ extension AppModel {
         for await state in Observations({ catalog.state }) {
           self?.refreshNextLaunch()
           self?.evaluate(state)
+          self?.updateShelf(for: state)
         }
       }
     )
