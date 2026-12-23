@@ -152,48 +152,7 @@ extension AppModel {
     perform(.rules(openingRules(in: catalog, now: now)))
   }
 
-  private func openingRules(in catalog: Catalog, now: Date) -> Opening {
+  func openingRules(in catalog: Catalog, now: Date) -> Opening {
     OpeningRules.opening(in: catalog, now: now, remembered: services.preferences.multiviewMode)
-  }
-
-  enum Landing {
-    case rules(Opening)
-    case watch(Video, showsStill: Bool)
-    case multiview(soundOn: String)
-    case countdown(String)
-  }
-
-  func landing(for link: DeepLink, in catalog: Catalog, now: Date) -> Landing? {
-    let playable = VideoList.videos(in: catalog, filters: VideoFilters(), now: now)
-    switch link {
-    case .open:
-      return .rules(openingRules(in: catalog, now: now))
-    case let .play(id):
-      guard let video = playable.first(where: { $0.id == id }) else { return nil }
-      guard video.isLive else { return .watch(video, showsStill: false) }
-      return playable.filter(\.isLive).count > 1 ? .multiview(soundOn: id) : .watch(video, showsStill: true)
-    case let .video(id):
-      return playable.first { $0.id == id }.map { .watch($0, showsStill: $0.isLive) }
-    case let .countdown(launchID):
-      return catalog.launches.contains { $0.id == launchID } ? .countdown(launchID) : nil
-    }
-  }
-
-  func perform(_ landing: Landing) {
-    switch landing {
-    case .rules(.gallery):
-      if case .gallery = screen { return }
-      show(.gallery(focus: nil))
-    case let .rules(.player(video)), .watch(let video, showsStill: true):
-      open(video, options: WatchOptions(), origin: .gallery, showsStill: true)
-    case .watch(let video, showsStill: false):
-      open(video, options: WatchOptions(), origin: .gallery, showsStill: false)
-    case let .rules(.multiview(videos)):
-      showMultiview(.live(soundOn: videos[0].id), showsStill: true)
-    case let .multiview(id):
-      showMultiview(.live(soundOn: id), showsStill: true)
-    case let .countdown(launchID):
-      show(.countdown(launchID: launchID))
-    }
   }
 }

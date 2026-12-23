@@ -29,7 +29,7 @@ final class LinkTests: XCTestCase {
   func testEachLinkFormOpensWhatItNames() async throws {
     let videos = [Feed.live("now"), Feed.video("old"), Feed.video("clip", kind: "posted-video")]
     let launches = [Feed.launch("launch-1")]
-    var fixture = try await linked("adastratv://video/clip", [Feed.video("old"), Feed.video("clip")])
+    var fixture = try await linked("adastratv://play/clip", [Feed.video("old"), Feed.video("clip")])
     XCTAssertEqual(playing(fixture)?.id, "clip")
     XCTAssertNil(fixture.model.openingStill)
     fixture = try await linked("adastratv://play/old", videos)
@@ -82,7 +82,7 @@ final class LinkTests: XCTestCase {
   func testALinkBeforeTheFirstAnswerWaitsForIt() async throws {
     let fixture = try AppFixture(test: self)
     try await fixture.startHanging(sleepers: 2)
-    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/old")))
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://play/old")))
     await fixture.advance(by: 2)
     fixture.answer(Feed.data([Feed.live("now"), Feed.video("old")]))
     let ok = await waitUntil { fixture.model.screen.name == "player" }
@@ -94,7 +94,7 @@ final class LinkTests: XCTestCase {
   func testAnIdMissingFromTheSavedCopyWaitsForTheFreshOne() async throws {
     let fixture = try AppFixture(saved: Feed.data([Feed.video("old")], generatedAt: "2026-12-23T19:59:00Z"), test: self)
     try await fixture.startHanging(sleepers: 3)
-    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/new")))
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://play/new")))
     await fixture.advance(by: 3)
     await settle()
     XCTAssertEqual(fixture.model.screen.name, "opening", "an id the saved copy lacks was treated as unknown")
@@ -108,7 +108,7 @@ final class LinkTests: XCTestCase {
   func testAnIdTheSavedCopyLacksIsUnknownOnceTheWindowEndsWithNoFreshCopy() async throws {
     let fixture = try AppFixture(saved: Feed.data([Feed.video("old")], generatedAt: "2026-12-23T19:59:00Z"), test: self)
     try await fixture.startHanging(sleepers: 3)
-    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/new")))
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://play/new")))
     await fixture.advance(by: 3)
     await settle()
     XCTAssertEqual(fixture.model.screen.name, "opening")
@@ -120,7 +120,7 @@ final class LinkTests: XCTestCase {
   func testALinkWaitingForTheFreshCopyIsSettledWhenTheConnectionDrops() async throws {
     let fixture = try AppFixture(saved: Feed.data([Feed.video("old")], generatedAt: "2026-12-23T19:59:00Z"), test: self)
     try await fixture.startHanging(sleepers: 3)
-    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/new")))
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://play/new")))
     await fixture.advance(by: 3)
     await settle()
     XCTAssertEqual(fixture.model.screen.name, "opening")
@@ -134,7 +134,7 @@ final class LinkTests: XCTestCase {
     fixture.reachability.set(isOnline: false)
     var ok = await waitUntil { if case .noConnection = fixture.catalog.state { true } else { false } }
     XCTAssertTrue(ok)
-    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/old")))
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://play/old")))
     fixture.reachability.set(isOnline: true)
     fixture.serve(Feed.data([Feed.live("now"), Feed.video("old")]))
     ok = await waitUntil { fixture.catalogIsFresh }
@@ -148,7 +148,7 @@ final class LinkTests: XCTestCase {
     fixture.model.handle(.watch(.recorded, WatchOptions()))
     fixture.model.scenePhaseChanged(.background)
     fixture.serve(Feed.data([Feed.live("now"), Feed.video("old")]))
-    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/old")))
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://play/old")))
     fixture.model.scenePhaseChanged(.active)
     let returned = await waitUntil { fixture.fetcher.requests.count == 2 && !fixture.model.isReturning }
     XCTAssertTrue(returned)

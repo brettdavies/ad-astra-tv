@@ -30,7 +30,7 @@ final class LaunchTests: XCTestCase {
     app.launchArguments = ["-AATReset", "YES"]
     app.launch()
     XCTAssertTrue(app.descendants(matching: .any)["gallery"].waitForExistence(timeout: 15), "no list")
-    try app.open(XCTUnwrap(URL(string: "adastratv://video/sample-3")))
+    try app.open(XCTUnwrap(URL(string: "adastratv://play/sample-3")))
 
     let position = app.otherElements["playerPosition"]
     XCTAssertTrue(position.waitForExistence(timeout: 15), "no player position element")
