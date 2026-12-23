@@ -1,0 +1,41 @@
+import AdAstraCore
+import SwiftUI
+import UIKit
+
+enum PlayerSignal: Sendable {
+  case playback(PlaybackEvent), catalog(CatalogEvent), tick
+  case transportBar(visible: Bool), userMoved(to: Double), skip(forward: Bool)
+  case actionsDismissed
+  case background, foreground
+}
+
+@MainActor protocol PlayerContext: AnyObject {
+  var video: Video { get }
+  var player: any PlayerControlling { get }
+  var services: AppServices { get }
+  var fromMultiview: Bool { get }
+  func makePlayer() -> any PlayerControlling
+  func swapPlayer(to new: any PlayerControlling)
+  func request(_ request: AppRequest)
+  func setPlacePolicy(_ policy: PlacePolicy)
+}
+
+enum InfoAction: Hashable { case watchLive, catchUp, shortVersion, stopShortVersion, fromStart }
+
+struct PlayerChrome {
+  var contextualActions: [UIAction] = []
+  var menuItems: [UIMenuElement] = []
+  var infoActions: [InfoAction: @MainActor () -> Void] = [:]
+  var infoTabs: [UIViewController] = []
+  var overlay: AnyView?
+  var cover: AnyView?
+  var subtitle: String?
+  var ownsSkips = false
+}
+
+@MainActor protocol PlayerFeature: AnyObject {
+  var chrome: PlayerChrome { get }
+  init(context: any PlayerContext)
+  func handle(_ signal: PlayerSignal)
+  func close()
+}
