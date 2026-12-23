@@ -6,6 +6,7 @@ public final class ReelPlayer {
   public static let lagSeconds: Double = 2
   static let tickSeconds: Double = 1
   static let jumpTries = 2
+  static let seekLimitSeconds: Double = 10
 
   public enum Ending: Sendable, Equatable { case finished, reachedLive, stopped, scrubbed, movedAway, failed }
 

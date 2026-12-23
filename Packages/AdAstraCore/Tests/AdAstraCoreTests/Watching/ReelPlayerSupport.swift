@@ -1,6 +1,7 @@
 @testable import AdAstraCore
 import AdAstraTestSupport
 import Foundation
+import XCTest
 
 @MainActor
 final class ReelRig {
@@ -95,5 +96,21 @@ final class ReelRig {
       partStarted: { [unowned self] in started.append($0) },
       ended: { [unowned self] in endings.append($0) }
     )
+  }
+}
+
+extension ReelRig {
+  /// Starts the reel and holds its first date jump after the video has moved, so the jump is in flight.
+  func holdTheFirstJump() async throws -> FlakyPlayer {
+    fail(parts: [])
+    let gate = try XCTUnwrap(flaky)
+    gate.holdsDateSeeks = true
+    reel.start()
+    _ = await waitUntil { time.pendingSleepers == 1 }
+    await time.advance(by: 0.31)
+    _ = await waitUntil { gate.isHolding }
+    XCTAssertEqual(holds, [true])
+    XCTAssertEqual(covers, [true])
+    return gate
   }
 }

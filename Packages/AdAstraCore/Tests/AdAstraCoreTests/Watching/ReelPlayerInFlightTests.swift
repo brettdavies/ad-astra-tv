@@ -4,22 +4,9 @@ import XCTest
 
 @MainActor
 final class ReelPlayerInFlightTests: XCTestCase {
-  private func holdTheFirstJump(_ rig: ReelRig) async throws -> FlakyPlayer {
-    rig.fail(parts: [])
-    let gate = try XCTUnwrap(rig.flaky)
-    gate.holdsDateSeeks = true
-    rig.reel.start()
-    _ = await waitUntil { rig.time.pendingSleepers == 1 }
-    await rig.time.advance(by: 0.31)
-    _ = await waitUntil { gate.isHolding }
-    XCTAssertEqual(rig.holds, [true])
-    XCTAssertEqual(rig.covers, [true])
-    return gate
-  }
-
   func testStoppingWhileTheJumpIsInFlightReleasesTheHoldAndTheCoverAndSeeksNoMore() async throws {
     let rig = ReelRig()
-    let gate = try await holdTheFirstJump(rig)
+    let gate = try await rig.holdTheFirstJump()
     rig.reel.stop()
     XCTAssertEqual(rig.holds, [true, false])
     XCTAssertEqual(rig.covers, [true, false])
@@ -33,7 +20,7 @@ final class ReelPlayerInFlightTests: XCTestCase {
 
   func testClosingWhileTheJumpIsInFlightEndsNothingAndReleasesTheHoldAndTheCover() async throws {
     let rig = ReelRig()
-    let gate = try await holdTheFirstJump(rig)
+    let gate = try await rig.holdTheFirstJump()
     rig.reel.close()
     XCTAssertEqual(rig.holds, [true, false])
     XCTAssertEqual(rig.covers, [true, false])
