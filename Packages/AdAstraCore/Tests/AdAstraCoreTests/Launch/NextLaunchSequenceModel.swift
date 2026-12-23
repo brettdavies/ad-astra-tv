@@ -105,7 +105,7 @@ struct SequenceNode {
       let isNewer = file.generatedAt > endings[file.id]?.stamp ?? .distantPast
       if !isEnding, isNewer { endings[file.id]?.renewed = true; endings[file.id]?.renewedByFile = true }
       let isSeen = file.id == next.launchID || endings[file.id] != nil
-      let isOld = file.generatedAt <= world.now.addingTimeInterval(-86400)
+      let isOld = isNoNews(file)
       if isEnding, isNewer, isSeen, !isOld {
         endings[file.id] = SequenceEnding(stamp: file.generatedAt, known: world.supplied[file.id] ?? [])
       }
@@ -113,6 +113,13 @@ struct SequenceNode {
     for (id, plan) in world.manifest where endings[id]?.known.contains(plan.time) == false {
       endings[id]?.renewed = true
     }
+  }
+
+  private func isNoNews(_ ending: LaunchFile) -> Bool {
+    let aDay = 86400.0
+    guard world.now.timeIntervalSince(ending.generatedAt) >= aDay else { return false }
+    guard ending.id == next.launchID, let planned = world.manifest[ending.id]?.time else { return true }
+    return planned.timeIntervalSince(ending.generatedAt) >= aDay
   }
 
   private mutating func offer(_ id: String?) {

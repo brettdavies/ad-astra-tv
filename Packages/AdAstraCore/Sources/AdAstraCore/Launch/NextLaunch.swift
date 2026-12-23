@@ -128,9 +128,15 @@ public struct NextLaunch: Sendable, Equatable {
     guard let incoming else { return calledOff }
     guard incoming.id == id else { return held }
     if let endedAt = dismissed.endedAt(id), incoming.generatedAt <= endedAt { return calledOff }
-    if incoming.isEnding, DismissedLaunches.isForgotten(incoming.generatedAt, now: now) { return calledOff }
+    if incoming.isEnding, isOutdated(incoming, now: now) { return calledOff }
     if let calledOff, !incoming.isEnding, incoming.generatedAt <= calledOff.generatedAt { return calledOff }
     return incoming
+  }
+
+  private func isOutdated(_ ending: LaunchFile, now: Date) -> Bool {
+    guard DismissedLaunches.isForgotten(ending.generatedAt, now: now) else { return false }
+    guard ending.id == launchID, let planned = plan?.time else { return true }
+    return DismissedLaunches.isForgotten(ending.generatedAt, now: planned)
   }
 
   private func otherItemFile(_ incoming: LaunchFile?, now: Date) -> LaunchFile? {

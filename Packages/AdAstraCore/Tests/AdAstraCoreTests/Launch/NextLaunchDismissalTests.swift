@@ -188,4 +188,27 @@ final class NextLaunchDismissalTests: XCTestCase {
     apply(&next, moved, file: refreshed, at: at(41))
     XCTAssertEqual(next.launchID, "a")
   }
+
+  func testAnOldEndingFileStillEndsTheChosenItemWhenItWasWrittenAfterItsPlannedTime() {
+    let before = [NextFixture.entry("a", ahead: 600), NextFixture.entry("b", ahead: 345_600)]
+    let woke = [NextFixture.entry("a", ahead: nil), NextFixture.entry("b", ahead: 345_600)]
+    var next = NextFixture.tracking(before, file: NextFixture.scheduled(ahead: 600))
+    XCTAssertEqual(next.launchID, "a")
+    apply(&next, woke, file: file(.liftedOff, at: at(7200)), at: at(180_000))
+    XCTAssertEqual(next.launchID, "b")
+  }
+
+  func testASlipSeenWhileAnotherItemIsChosenStaysDismissedAfterTheItemIsCalledOff() {
+    let entries = [NextFixture.entry("a", ahead: 600), NextFixture.entry("b", ahead: 900)]
+    var next = NextFixture.tracking(entries)
+    apply(&next, entries, file: file(.liftedOff, "a", at: at(10)), at: at(10))
+    XCTAssertEqual(next.launchID, "b")
+    let slipped = NextFixture.scheduled("a", ahead: 2980, generatedAge: 0, checkedAge: 0, at: at(20))
+    apply(&next, entries, file: slipped, at: at(20))
+    apply(&next, entries, file: file(.scrubbed, "a", at: at(30)), at: at(30))
+    apply(&next, entries, file: file(.liftedOff, "b", at: at(40)), at: at(40))
+    XCTAssertNil(next.launchID)
+    apply(&next, [NextFixture.entry("a", ahead: 3000), NextFixture.entry("b", ahead: 900)], file: nil, at: at(50))
+    XCTAssertNil(next.launchID)
+  }
 }
