@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ControlsShelf: View {
   static let top: CGFloat = 596
+  static let margin: CGFloat = 80
 
   let multiview: MultiviewModel
   var focus: FocusState<MultiviewFocus?>.Binding
@@ -12,6 +13,7 @@ struct ControlsShelf: View {
     let controls = multiview.controls
     VStack(alignment: .leading, spacing: 8) {
       ShelfTitle(multiview: multiview, id: controls.subjectID, title: controls.title)
+        .padding(.horizontal, Self.margin)
       ScrollView(.vertical) {
         VStack(alignment: .leading, spacing: 16) {
           Text(controls.heading)
@@ -30,10 +32,9 @@ struct ControlsShelf: View {
             onPress: { multiview.perform($0) }
           )
         }
+        .padding(.horizontal, Self.margin)
       }
-      .scrollClipDisabled()
     }
-    .padding(.horizontal, 80)
     .frame(width: 1920, height: 1020 - Self.top, alignment: .topLeading)
     .offset(y: Self.top)
     .accessibilityElement(children: .contain)
