@@ -1,0 +1,108 @@
+import XCTest
+
+@MainActor
+final class PlayerTests: XCTestCase {
+  private let app = XCUIApplication()
+  private var gallery: XCUIElement { app.descendants(matching: .any)["gallery"] }
+  private var position: XCUIElement { app.otherElements["playerPosition"] }
+  private var bar: XCUIElement { app.otherElements["Media Controls"] }
+  private var reconnecting: XCUIElement { app.descendants(matching: .any)["reconnecting"] }
+
+  override func setUp() async throws {
+    continueAfterFailure = false
+    app.launchArguments = ["-AATReset", "YES"]
+    app.launchEnvironment["PLAYBACK_READOUT"] = "1"
+  }
+
+  private func openRecording() async throws {
+    try await DevServer.control(["scenario": "nothing-live"])
+    app.launch()
+    XCTAssertTrue(gallery.waitForExistence(timeout: 15), "no list")
+    app.open(URL(string: "adastratv://video/sample-3")!)
+    XCTAssertTrue(position.waitForExistence(timeout: 15), "no player position element")
+    XCTAssertTrue(wait(until: { seconds() >= 3 && !bar.exists }, upTo: 20), "transport bar did not hide")
+  }
+
+  private func openRecordingAndGoLive() async throws {
+    try await openRecording()
+    try await DevServer.control(["golive": "sample-2"])
+    XCTAssertTrue(wait(until: { field("controlsState", "actions") == 2 }, upTo: 40), "the offer did not appear")
+  }
+
+  func testAnOfferDuringARecordingTakesSelectWithoutChangingAnything() async throws {
+    try await openRecordingAndGoLive()
+    let screens = shellScreens()
+    let before = seconds()
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(wait(until: { field("controlsState", "actions") == 0 }, upTo: 5), "Select left the offer up")
+    XCTAssertTrue(wait(until: { seconds() > before + 1 }, upTo: 10), "the recording stopped")
+    XCTAssertEqual(shellScreens(), screens, "Select opened something")
+    XCTAssertEqual(field("controlsState", "leaves"), 0)
+  }
+
+  func testBackRemovesTheOfferAndTheRecordingPlaysOn() async throws {
+    try await openRecordingAndGoLive()
+    let before = seconds()
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(wait(until: { field("controlsState", "actions") == 0 }, upTo: 5), "Back left the offer up")
+    XCTAssertEqual(field("controlsState", "leaves"), 0, "Back left the player")
+    XCTAssertTrue(wait(until: { seconds() > before + 1 }, upTo: 10), "the recording stopped")
+  }
+
+  func testADroppedStreamShowsReconnectingAndReturnsOnANewPlayer() async throws {
+    try await DevServer.control(["scenario": "one-live"])
+    app.launch()
+    XCTAssertTrue(position.waitForExistence(timeout: 15), "no player position element")
+    XCTAssertTrue(wait(until: { seconds() >= 3 }, upTo: 20), "the stream did not play")
+    XCTAssertTrue(app.otherElements["reconnectState"].waitForExistence(timeout: 5), "no state readout")
+    let swapsBefore = reconnectField("swaps")
+
+    try await DevServer.control(["drop": "sample-1"])
+    XCTAssertTrue(reconnecting.waitForExistence(timeout: 90), "no reconnecting screen")
+    try await DevServer.control(["restore": "sample-1"])
+    XCTAssertTrue(wait(until: { !reconnecting.exists }, upTo: 60), "the reconnecting screen stayed")
+
+    XCTAssertGreaterThan(reconnectField("swaps"), swapsBefore, "the picture did not come from a new player")
+    XCTAssertEqual(shellField("players"), 1, "a player was left open")
+    XCTAssertEqual(reconnectField("open"), 1, "the reconnect left a second player open")
+    let start = seconds()
+    XCTAssertTrue(wait(until: { seconds() - start >= 2 }, upTo: 15), "the position did not advance")
+  }
+
+  func testARecordingOpensAtThePlaceItWasLeftAt() async throws {
+    try await openRecording()
+    XCTAssertTrue(wait(until: { seconds() >= 14 }, upTo: 30), "the recording did not reach 14 seconds")
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(gallery.waitForExistence(timeout: 5), "Back did not return to the list")
+    try app.open(XCTUnwrap(URL(string: "adastratv://video/sample-3")))
+    XCTAssertTrue(position.waitForExistence(timeout: 15), "no player position element")
+    XCTAssertTrue(wait(until: { seconds() >= 10 }, upTo: 6), "the recording started from the beginning")
+  }
+
+  private func seconds() -> Double {
+    Double(position.value as? String ?? "") ?? 0
+  }
+
+  private func shellScreens() -> String {
+    let value = app.otherElements["shellState"].value as? String ?? ""
+    return value.split(separator: " ").first.map(String.init) ?? ""
+  }
+
+  private func shellField(_ name: String) -> Int { field("shellState", name) }
+  private func reconnectField(_ name: String) -> Int { field("reconnectState", name) }
+
+  private func field(_ element: String, _ name: String) -> Int {
+    let value = app.otherElements[element].value as? String ?? ""
+    let part = value.split(separator: " ").first { $0.hasPrefix("\(name)=") }
+    return Int(part?.dropFirst(name.count + 1) ?? "") ?? -1
+  }
+
+  private func wait(until condition: () -> Bool, upTo limit: TimeInterval) -> Bool {
+    let deadline = Date().addingTimeInterval(limit)
+    while Date() < deadline {
+      if condition() { return true }
+      Thread.sleep(forTimeInterval: 0.25)
+    }
+    return false
+  }
+}
