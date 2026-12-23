@@ -1,0 +1,176 @@
+import AdAstraCore
+import AdAstraTestSupport
+@testable import AdAstraTV
+import XCTest
+
+struct Flight {
+  let id: String
+  var leadIn: Double
+  var hoursAgo: Double
+  var duration = 86400
+  var events: [(String, Int)] = [("Max Q", 58), ("Booster Landing", 389)]
+
+  var launchID: String { "launch-\(id)" }
+  var address: URL { URL(string: "https://catalog.example/v1/launches/\(launchID).json")! }
+  var liftoff: Date { MultiviewVideos.now.addingTimeInterval(-hoursAgo * 3600) }
+  var origin: Date { liftoff.addingTimeInterval(-leadIn) }
+
+  var video: Video {
+    Video(
+      id: id, kind: .broadcast, title: "Title \(id)", description: "", date: origin, state: .ended,
+      streamURL: URL(string: PlaybackManifest.address(id)), durationSeconds: duration, launchID: launchID
+    )
+  }
+}
+
+enum Flights {
+  static let a = Flight(id: "a", leadIn: 2816, hoursAgo: 24)
+  static let b = Flight(id: "b", leadIn: 2972, hoursAgo: 3, events: [("Max Q", 58), ("Splashdown", 250)])
+  static let c = Flight(id: "c", leadIn: 1200, hoursAgo: 2)
+  static let d = Flight(id: "d", leadIn: 600, hoursAgo: 1)
+  static let e = Flight(id: "e", leadIn: 900, hoursAgo: 5)
+}
+
+@MainActor
+final class PlannedFlights {
+  var queue: [Flight] = []
+}
+
+@MainActor
+final class TogetherRig {
+  let rig: MultiviewRig
+  let flights: [String: Flight]
+  private let planned = PlannedFlights()
+
+  var model: MultiviewModel { rig.model }
+  var together: LaunchTogether { rig.model.together }
+
+  static func make(
+    showing shown: [Flight], also extra: [Flight] = [], liveTiles: [Video] = [], liveInCatalog: [Video] = [],
+    test: XCTestCase
+  ) async throws -> TogetherRig {
+    let all = shown + extra
+    let rig = try MultiviewRig(live: shown.map(\.video) + liveTiles, first: shown[0].video, test: test)
+    let location = try CatalogLocation(address: nil)
+    rig.fetcher.reply(.file(catalogData(all, live: liveTiles + liveInCatalog, now: rig.time.now)))
+    for flight in all {
+      let data = launchData(flight)
+      rig.fetcher.reply(.file(data), for: flight.address)
+      rig.fetcher.reply(.file(data), for: location.resolve(flight.address))
+    }
+    rig.catalog.start()
+    let loaded = await waitUntil { rig.catalog.state.catalog != nil }
+    XCTAssertTrue(loaded, "the catalog did not load")
+    rig.start()
+    let together = TogetherRig(rig: rig, flights: Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) }))
+    for tile in rig.model.tiles { together.prepare(tile.id) }
+    rig.show()
+    let files = await waitUntil {
+      shown.allSatisfy { rig.model.services.launches.launchFile($0.launchID) != nil }
+    }
+    XCTAssertTrue(files, "the launch files did not load")
+    for tile in rig.model.tiles where together.flights[tile.id] != nil { together.setHost(tile.id, 1000) }
+    return together
+  }
+
+  private init(rig: MultiviewRig, flights: [String: Flight]) {
+    self.rig = rig
+    self.flights = flights
+    rig.made.configure = { [planned] player in
+      guard !planned.queue.isEmpty else { return }
+      let flight = planned.queue.removeFirst()
+      player.dateOrigin = flight.origin
+      player.duration = Double(flight.duration)
+    }
+  }
+
+  private func prepare(_ id: String) {
+    guard let flight = flights[id] else { return }
+    let player = rig.fake(id)
+    player.dateOrigin = flight.origin
+    player.duration = Double(flight.duration)
+  }
+
+  func fake(_ id: String) -> FakePlayer { rig.fake(id) }
+
+  func clock(_ id: String) -> Double { fake(id).position - (flights[id]?.leadIn ?? 0) }
+
+  func set(_ id: String, clock: Double) { fake(id).position = (flights[id]?.leadIn ?? 0) + clock }
+
+  func setHost(_ id: String, _ host: Double) { fake(id).hostTime = host }
+
+  func place(_ id: String, atClock clock: Double) -> Double { (flights[id]?.leadIn ?? 0) + clock }
+
+  func offer(_ flight: Flight) { planned.queue.append(flight) }
+
+  func turnOn() async {
+    model.perform(.launchTogether)
+    await settle()
+  }
+
+  func perform(_ button: ControlButton) async {
+    model.perform(button)
+    await settle()
+  }
+
+  /// Moves every playing picture and the host clock on together, then lets the model tick through the same time.
+  func play(_ seconds: Double) async {
+    for tile in model.tiles {
+      fake(tile.id).advance(by: seconds)
+      fake(tile.id).hostTime += seconds
+    }
+    await rig.advance(seconds)
+  }
+
+  func stall(_ id: String) async {
+    fake(id).send(.stalled)
+    await settle()
+  }
+
+  func startsCount(_ id: String) -> Int { fake(id).starts.count }
+
+  func lastStart(_ id: String) -> FakePlayer.Start? { fake(id).starts.last }
+
+  /// Publishes a catalog in which `video` has just gone live, and lets the model see it.
+  func goLive(_ video: Video) async {
+    rig.fetcher.reply(.file(Self.catalogData(Array(flights.values), live: [video], now: rig.time.now)))
+    await rig.catalog.refresh()
+    await settle()
+  }
+
+  private static func catalogData(_ flights: [Flight], live: [Video], now: Date) -> Data {
+    let stamp = now.formatted(.iso8601)
+    var videos: [[String: Any]] = flights.map { flight in
+      [
+        "id": flight.id, "kind": "broadcast", "title": "Title \(flight.id)", "description": "About \(flight.id).",
+        "date": flight.origin.formatted(.iso8601), "streamUrl": PlaybackManifest.address(flight.id),
+        "state": "ended", "durationSeconds": flight.duration, "launchId": flight.launchID,
+      ]
+    }
+    videos += live.map { video in
+      [
+        "id": video.id, "kind": "broadcast", "title": video.title, "description": "",
+        "date": video.date.formatted(.iso8601), "streamUrl": PlaybackManifest.address(video.id), "state": "live",
+      ]
+    }
+    let launches: [[String: Any]] = flights.map {
+      ["id": $0.launchID, "title": "Launch \($0.id)", "url": $0.address.absoluteString]
+    }
+    return json([
+      "schemaVersion": 1, "generatedAt": stamp, "refreshSeconds": 3600, "videos": videos, "launches": launches,
+    ])
+  }
+
+  private static func launchData(_ flight: Flight) -> Data {
+    let stamp = MultiviewVideos.now.formatted(.iso8601)
+    return json([
+      "schemaVersion": 1, "id": flight.launchID, "generatedAt": stamp, "refreshSeconds": 3600,
+      "status": "lifted-off", "liftoffAt": flight.liftoff.formatted(.iso8601), "clockCheckedAt": stamp,
+      "events": flight.events.map { ["kind": "other", "title": $0.0, "at": $0.1] as [String: Any] },
+    ])
+  }
+
+  private static func json(_ object: [String: Any]) -> Data {
+    do { return try JSONSerialization.data(withJSONObject: object) } catch { preconditionFailure("\(error)") }
+  }
+}
