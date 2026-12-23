@@ -14,6 +14,7 @@ final class ReconnectingDisplay {
   var lostAt = Date.distantPast
   var secondsDown = 0.0
   var swaps = 0
+  var failures = 0
 
   var spot: Int {
     Int(max(0, secondsDown - Reconnector.quickSpan) / Self.spotSeconds) % ReconnectingCover.spots.count
@@ -25,7 +26,7 @@ struct ReconnectingOverlay: View {
 
   #if DEBUG
   private var readout: String {
-    "mode=\(display.mode) swaps=\(display.swaps) open=\(StreamPlayer.openCount)"
+    "mode=\(display.mode) swaps=\(display.swaps) failures=\(display.failures) open=\(StreamPlayer.openCount)"
   }
   #endif
 

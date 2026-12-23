@@ -126,6 +126,7 @@ final class Reconnecting: PlayerFeature {
       hasStarted = true
       recovered()
     case let .failed(message):
+      display.failures += 1
       address.failed(
         on: opened, beforeStart: !hasStarted, closedByRedirect: message == StreamPlayer.redirectFailure
       )

@@ -60,6 +60,8 @@ final class PlayerTests: XCTestCase {
     try await DevServer.control(["drop": "sample-1"])
     XCTAssertTrue(reconnecting.waitForExistence(timeout: 90), "no reconnecting screen")
     XCTAssertEqual(reconnecting.label, "Reconnecting")
+    // A player that has not failed can recover by itself; only a failed one has to be replaced.
+    XCTAssertTrue(wait(until: { reconnectField("failures") >= 1 }, upTo: 60), "the stopped player never failed")
     try await DevServer.control(["restore": "sample-1"])
     XCTAssertTrue(wait(until: { !reconnecting.exists }, upTo: 60), "the reconnecting screen stayed")
 
@@ -80,6 +82,7 @@ final class PlayerTests: XCTestCase {
   }
 
   func testALongDropShowsTheCoverWithItsButtonFocusedAndBackLeaves() async throws {
+    executionTimeAllowance = 180
     try await DevServer.control(["scenario": "one-live"])
     app.launch()
     XCTAssertTrue(position.waitForExistence(timeout: 15), "no player position element")
@@ -89,7 +92,7 @@ final class PlayerTests: XCTestCase {
 
     try await DevServer.control(["drop": "sample-1"])
     let leave = app.buttons["reconnectLeave"]
-    XCTAssertTrue(leave.waitForExistence(timeout: 180), "no cover after the long drop")
+    XCTAssertTrue(leave.waitForExistence(timeout: 120), "no cover after the long drop")
     XCTAssertTrue(wait(until: { leave.hasFocus }, upTo: 5), "the button to leave does not have focus")
     XCTAssertEqual(leave.label, "Go to Gallery")
 
@@ -118,6 +121,10 @@ final class PlayerTests: XCTestCase {
     XCTAssertTrue(wait(until: { seconds() >= 14 }, upTo: 30), "the recording did not reach 14 seconds")
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(gallery.waitForExistence(timeout: 5), "Back did not return to the list")
+    app.terminate()
+    app.launchArguments = []
+    app.launch()
+    XCTAssertTrue(gallery.waitForExistence(timeout: 15), "no list after the new launch")
     try app.open(XCTUnwrap(URL(string: "adastratv://video/sample-3")))
     XCTAssertTrue(position.waitForExistence(timeout: 15), "no player position element")
     XCTAssertTrue(wait(until: { seconds() >= 10 }, upTo: 6), "the recording started from the beginning")
