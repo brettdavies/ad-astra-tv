@@ -144,13 +144,15 @@ struct PlayerFixture {
     let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     let places = SavedPlaces(defaults: defaults)
     let preferences = Preferences(defaults: defaults)
-    let catalog = try CatalogStore(
-      location: CatalogLocation(address: nil), isDebug: true, fetcher: fetcher, time: corrected,
+    let location = try CatalogLocation(address: nil)
+    let catalog = CatalogStore(
+      location: location, isDebug: true, fetcher: fetcher, time: corrected,
       reachability: reachability, folder: folder
     )
     let services = AppServices(
       time: corrected, fetcher: fetcher, reachability: reachability, makePlayer: { FakePlayer() },
-      catalog: catalog, savedPlaces: places, preferences: preferences
+      catalog: catalog, savedPlaces: places, preferences: preferences,
+      launches: LaunchStore(location: location, fetcher: fetcher, time: corrected)
     )
     let log = RequestLog()
     let model = PlayerModel(

@@ -77,14 +77,16 @@ final class AppFixture {
     let reachability = StubReachability(isOnline: online)
     let corrected = CorrectedTime(base: time)
     let bin = PlayerBin()
-    let catalog = try CatalogStore(
-      location: CatalogLocation(address: "\(ManifestFeed.root)/v1/catalog.json"), isDebug: true,
+    let location = try CatalogLocation(address: "\(ManifestFeed.root)/v1/catalog.json")
+    let catalog = CatalogStore(
+      location: location, isDebug: true,
       fetcher: fetcher, time: corrected, reachability: reachability, folder: folder
     )
     let preferences = Preferences(defaults: defaults)
     let services = AppServices(
       time: corrected, fetcher: fetcher, reachability: reachability, makePlayer: { bin.make() },
-      catalog: catalog, savedPlaces: SavedPlaces(defaults: defaults), preferences: preferences
+      catalog: catalog, savedPlaces: SavedPlaces(defaults: defaults), preferences: preferences,
+      launches: LaunchStore(location: location, fetcher: fetcher, time: corrected)
     )
     self.reachability = reachability
     self.bin = bin
