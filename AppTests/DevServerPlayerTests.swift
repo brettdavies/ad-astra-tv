@@ -1,0 +1,95 @@
+import AVFoundation
+import AdAstraCore
+import AdAstraTestSupport
+import XCTest
+
+@testable import AdAstraTV
+
+@MainActor
+final class DevServerPlayerTests: XCTestCase {
+  private var address = URL(filePath: "/")
+  private var hosts: StreamHosts?
+
+  override func setUp() async throws {
+    guard let value = ProcessInfo.processInfo.environment["DEVSERVER"], let url = URL(string: value) else {
+      throw XCTSkip("Set TEST_RUNNER_DEVSERVER to the dev server's address, such as http://127.0.0.1:8791.")
+    }
+    address = url
+    try await control(["scenario": "one-live"])
+  }
+
+  private func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
+    for _ in 0..<10 where await waitUntil(condition) { return true }
+    return false
+  }
+
+  private func control(_ body: [String: String]) async throws {
+    var request = URLRequest(url: address.appending(path: "control"))
+    request.httpMethod = "POST"
+    request.httpBody = try JSONSerialization.data(withJSONObject: body)
+    let (_, response) = try await URLSession.shared.data(for: request)
+    XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+  }
+
+  private func videos() async throws -> [Video] {
+    let manifest = address.appending(path: "v1/catalog.json").absoluteString
+    let location = try CatalogLocation(address: manifest)
+    hosts = location.streamHosts(isDebug: true)
+    let store = CatalogStore(
+      location: location, isDebug: true, fetcher: URLSessionFetcher(), time: CorrectedTime(base: SystemTime()),
+      reachability: StubReachability(), folder: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+    store.start()
+    defer { store.stop() }
+    let loaded = await eventually { if case .ready = store.state { true } else { false } }
+    guard loaded, case .ready(let catalog, _) = store.state else {
+      XCTFail("the dev server's catalog did not load")
+      return []
+    }
+    return catalog.videos
+  }
+
+  private func makePlayer() -> StreamPlayer {
+    let player = StreamPlayer(hosts: hosts)
+    addTeardownBlock { @MainActor in player.close() }
+    return player
+  }
+
+  func testARecordingPlays() async throws {
+    let all = try await videos()
+    let video = try XCTUnwrap(all.first { !$0.isLive && $0.streamURL != nil })
+    let player = makePlayer()
+    player.load(try XCTUnwrap(video.streamURL), isLive: false)
+    player.play()
+    let moved = await eventually { player.position > 1 }
+    XCTAssertTrue(moved)
+    XCTAssertNotNil(player.duration)
+  }
+
+  func testALiveStreamPlaysWithADateAndNoDuration() async throws {
+    let all = try await videos()
+    let video = try XCTUnwrap(all.first { $0.isLive && $0.streamURL != nil })
+    let player = makePlayer()
+    player.load(try XCTUnwrap(video.streamURL), isLive: true)
+    player.play()
+    let moved = await eventually { player.position > 1 }
+    XCTAssertTrue(moved)
+    XCTAssertNil(player.duration)
+    XCTAssertNotNil(player.currentDate)
+    XCTAssertNotNil(player.seekableRange)
+  }
+
+  func testARedirectToAnotherHostClosesThePlayer() async throws {
+    let all = try await videos()
+    let video = try XCTUnwrap(all.first { $0.isLive && $0.streamURL != nil })
+    try await control(["redirect": video.id])
+    let player = makePlayer()
+    let log = EventLog(player.events())
+    player.load(try XCTUnwrap(video.streamURL), isLive: true)
+    let closed = await eventually { player.isClosed }
+    let uris = player.avPlayer.currentItem?.accessLog()?.events.compactMap(\.uri) ?? []
+    print("ACCESSLOG after redirect: \(uris), closed=\(closed)")
+    XCTAssertTrue(closed)
+    XCTAssertTrue(log.events.contains { if case .failed = $0 { true } else { false } })
+    try await control(["restore": video.id])
+  }
+}

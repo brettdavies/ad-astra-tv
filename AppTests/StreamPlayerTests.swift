@@ -6,7 +6,7 @@ import XCTest
 @testable import AdAstraTV
 
 @MainActor
-private final class EventLog {
+final class EventLog {
   private(set) var events: [PlaybackEvent] = []
   private(set) var isFinished = false
   private var task: Task<Void, Never>?
