@@ -24,6 +24,7 @@ final class MultiviewLiveLineTests: XCTestCase {
     let request = rig.model.focusRequest
     await goesLive(rig, [("new", 0.5)])
     XCTAssertEqual(rig.model.liveLine, LiveLine(videoID: "new", words: TileWords.liveLine("Title new")))
+    XCTAssertEqual(rig.spoken.last, TileWords.liveLine("Title new"))
     XCTAssertEqual(rig.model.focusRequest, request)
     XCTAssertEqual(rig.model.soundID, "v1")
     XCTAssertEqual(rig.model.tiles.map(\.id), ["v1", "v2"])

@@ -10,7 +10,7 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     let heard = try XCTUnwrap(sound)
     XCTAssertTrue(element("controlsShelf").exists)
     XCTAssertTrue(wait { element("tile-\(heard)").hasFocus }, "focus left the picture")
-    XCTAssertTrue(wait(upTo: 15) { !controlsAreOpen }, "the controls stayed open")
+    XCTAssertTrue(wait(upTo: 9) { !controlsAreOpen }, "the controls stayed open past the five seconds")
     XCTAssertTrue(element("tile-\(heard)").hasFocus, "focus left the picture when the controls closed")
   }
 
@@ -47,6 +47,32 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     XCTAssertTrue(wait { controlsAreOpen })
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(gallery.waitForExistence(timeout: 10), "Back did not leave at once")
+  }
+
+  func testBackWithOneVideoOpenedFromThePlayerReturnsToThePlayer() async throws {
+    try await DevServer.control(["scenario": "nothing-live"])
+    app.launch()
+    XCTAssertTrue(gallery.waitForExistence(timeout: 15))
+    moveFocus(to: "sample-3", pressing: .down, upTo: 3)
+    moveFocus(to: "sample-3", pressing: .right, upTo: 6)
+    XCTAssertTrue(element("sample-3").hasFocus, "focus did not reach the recording")
+    XCUIRemote.shared.press(.select)
+    let position = app.otherElements["playerPosition"]
+    XCTAssertTrue(position.waitForExistence(timeout: 15), "the player did not open")
+    XCUIRemote.shared.press(.down)
+    let button = app.buttons["Multiview"]
+    XCTAssertTrue(button.waitForExistence(timeout: 10), "the player has no Multiview button")
+    for _ in 0 ..< 6 where !button.hasFocus {
+      XCUIRemote.shared.press(.right)
+      _ = wait(upTo: 1) { button.hasFocus }
+    }
+    XCTAssertTrue(button.hasFocus, "focus did not reach the Multiview button")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(readout.waitForExistence(timeout: 20), "Multiview did not open")
+    XCTAssertTrue(wait { tiles.map(\.id) == ["sample-3"] }, "it did not open with the one video: \(tiles.map(\.id))")
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(position.waitForExistence(timeout: 15), "Back did not return to the player")
+    XCTAssertFalse(readout.exists, "Multiview stayed")
   }
 
   func testBackClosesTheControlsFirstAndThenShowsTheList() async throws {

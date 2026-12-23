@@ -130,6 +130,7 @@ final class MultiviewChangesTests: XCTestCase {
     XCTAssertEqual(rig.model.controls.heading, "Add a video")
     XCTAssertEqual(rig.model.focusRequest?.target, .row("old1"))
     XCTAssertEqual(rig.preferences.multiviewMode, .upToFour)
+    XCTAssertEqual(rig.spoken.last, TileWords.addAVideo)
   }
 
   func testUpToFourBringsInTheLiveBroadcastsThatAreNotShown() async throws {
@@ -152,6 +153,19 @@ final class MultiviewChangesTests: XCTestCase {
     XCTAssertEqual(rig.model.soundID, "v3")
     XCTAssertEqual(rig.made.all.count, before, "making a picture large made a player")
     XCTAssertEqual(rig.openPlayers, 3)
+  }
+
+  func testRemovingTheLastUnfinishedPictureLeavesTheOtherOneAsTheSubjectWithItsRowAndFocus() async throws {
+    let rig = try await started(2)
+    await rig.publish(live: 2, ended: ["v1"])
+    rig.model.downPressed(on: "v2")
+    XCTAssertEqual(rig.model.soundID, "v2")
+    rig.model.perform(.remove)
+    XCTAssertEqual(rig.model.tiles.map(\.id), ["v1"])
+    XCTAssertEqual(rig.model.soundID, "v1")
+    XCTAssertEqual(rig.model.controls.subjectID, "v1")
+    XCTAssertFalse(rig.model.controls.row.isEmpty)
+    XCTAssertEqual(rig.model.focusRequest?.target, .row("old1"))
   }
 
   func testTenRoundsOfAddingAndRemovingNeverHoldMoreThanFourPlayersAndClosingLeavesNone() async throws {

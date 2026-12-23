@@ -29,6 +29,7 @@ final class MultiviewRig {
   let places: SavedPlaces
   let preferences: Preferences
   private(set) var allEnded = 0
+  private(set) var spoken: [String] = []
   var holdsTimers = false
   private var isCatalogStarted = false
 
@@ -66,6 +67,7 @@ final class MultiviewRig {
     )
     ended = { [weak self] in self?.allEnded += 1 }
     timers = { [weak self] in self?.holdsTimers ?? false }
+    model.announce = { [weak self] words in self?.spoken.append(words) }
     test.addTeardownBlock { @MainActor [model] in
       model.close()
       catalog.stop()

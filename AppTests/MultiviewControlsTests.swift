@@ -28,6 +28,23 @@ final class MultiviewControlsTests: XCTestCase {
     XCTAssertFalse(rig.model.controls.isOpen)
   }
 
+  func testTheFirstTimeAFocusMoveOntoThePictureWithTheSoundLeavesTheFiveSecondsAlone() async throws {
+    let rig = try await started(2, firstTime: true)
+    rig.model.focusMoved(to: .tile("v1"))
+    await rig.advance(4.9)
+    XCTAssertTrue(rig.model.controls.isOpen)
+    await rig.advance(0.2)
+    XCTAssertFalse(rig.model.controls.isOpen, "the first focus restarted the timer for fifteen seconds")
+  }
+
+  func testTheFirstTimeFocusLandingOnAnotherPictureIsSentBackToThePictureWithTheSound() async throws {
+    let rig = try await started(2, firstTime: true)
+    rig.model.focusMoved(to: .tile("v2"))
+    XCTAssertEqual(rig.model.focusRequest?.target, .tile("v1"))
+    XCTAssertEqual(rig.model.soundID, "v1")
+    XCTAssertTrue(rig.model.controls.isOpen)
+  }
+
   func testAfterTheFirstTimeTheControlsStartClosed() async throws {
     let rig = try await started(2)
     XCTAssertFalse(rig.model.controls.isOpen)
@@ -88,6 +105,7 @@ final class MultiviewControlsTests: XCTestCase {
     rig.model.moved(to: "v2")
     let removed = rig.fake("v2")
     XCTAssertFalse(rig.model.pressed("v2"), "a press with the controls open went full screen")
+    XCTAssertEqual(rig.spoken.last, TileWords.controlsFor("Title v2"))
     XCTAssertEqual(rig.model.focusRequest?.target, .button(.watchFromStart))
     rig.model.perform(.remove)
     XCTAssertEqual(rig.model.tiles.map(\.id), ["v1", "v3", "v4"])

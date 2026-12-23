@@ -29,11 +29,23 @@ final class MultiviewFocusTests: XCTestCase {
     XCTAssertEqual(rig.model.focusRequest?.target, .tile("v1"))
   }
 
-  func testFocusMovingFromTheControlsOntoAnotherPictureGoesBackToThePictureWithTheSoundAndLeavesTheSoundAlone() async throws {
+  func testFocusMovingUpFromTheControlsOntoAnotherPictureMovesTheSoundToIt() async throws {
     let rig = try await started(4)
     rig.model.focusMoved(to: .tile("v1"))
     rig.model.downPressed(on: "v4")
     rig.model.focusMoved(to: .row("old1"))
+    rig.model.focusMoved(to: .tile("v3"))
+    XCTAssertEqual(rig.model.soundID, "v3")
+    XCTAssertEqual(rig.unmuted, ["v3"])
+    XCTAssertEqual(rig.model.controls.subjectID, "v3")
+    XCTAssertTrue(rig.model.controls.isOpen)
+  }
+
+  func testFocusLeavingAControlThatIsGoneForAPictureGoesBackToThePictureWithTheSoundAndLeavesTheSoundAlone() async throws {
+    let rig = try await started(4)
+    rig.model.focusMoved(to: .tile("v1"))
+    rig.model.downPressed(on: "v4")
+    rig.model.focusMoved(to: .button(.makeLarge))
     let before = rig.model.focusRequest
     rig.model.focusMoved(to: .tile("v3"))
     XCTAssertEqual(rig.model.soundID, "v1")
