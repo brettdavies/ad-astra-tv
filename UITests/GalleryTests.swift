@@ -137,7 +137,7 @@ final class GalleryTests: XCTestCase, Polling {
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(position.appears(within: 15), "the video did not play")
 
-    pressBackUntilTheGallery()
+    pressBackUntilTheGallery(in: app)
 
     XCTAssertTrue(gallery.exists, "Back did not return to the Gallery")
     XCTAssertTrue(wait(until: { self.app.buttons["sample-5"].hasFocus }, upTo: 5), "focus did not return to the played still")
@@ -173,31 +173,12 @@ final class GalleryTests: XCTestCase, Polling {
     assertLayout(at: "the largest text")
   }
 
-  private func controlsText() -> String {
-    let readout = app.otherElements["controlsState"]
-    return readout.exists ? readout.value as? String ?? "" : ""
-  }
-
-  private func leaves() -> Int {
-    let field = controlsText().split(separator: " ").first { $0.hasPrefix("leaves=") }
-    return Int(field?.dropFirst("leaves=".count) ?? "") ?? -1
-  }
-
-  private func pressBackUntilTheGallery() {
-    for _ in 0 ..< 3 where !gallery.exists {
-      let before = (text: controlsText(), leaves: leaves())
-      XCUIRemote.shared.press(.menu)
-      _ = wait(until: { gallery.exists || controlsText() != before.text }, upTo: 4)
-      if leaves() > before.leaves { _ = gallery.appears(within: 5) }
-    }
-  }
-
   private func reachGalleryWithTheNoticeWords(extra: [String]) async throws {
     try await DevServer.control(["scenario": "long-titles"])
     app.launchArguments = ["-AATReset", "YES"] + extra
     app.launch()
     XCTAssertTrue(position.appears(within: 20), "the live video did not open")
-    pressBackUntilTheGallery()
+    pressBackUntilTheGallery(in: app)
     XCTAssertTrue(gallery.exists, "Back did not reach the Gallery")
     XCTAssertTrue(watchLive.appears(within: 10), "the live button is missing")
     try await DevServer.control(["golive": "sample-4"])

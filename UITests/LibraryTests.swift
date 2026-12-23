@@ -16,13 +16,13 @@ final class LibraryTests: XCTestCase {
     try await DevServer.control(["scenario": "large"])
     app.launchArguments += extra
     app.launch()
-    XCTAssertTrue(app.buttons["sample-1"].waitForExistence(timeout: 20), "the first still did not appear")
+    XCTAssertTrue(app.buttons["sample-1"].appears(within: 20), "the first still did not appear")
     let tile = app.buttons["allVideos"]
     for _ in 0 ..< 25 where !tile.hasFocus { XCUIRemote.shared.press(.right) }
     XCTAssertTrue(tile.hasFocus, "the All Videos still did not get focus")
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(screen.waitForExistence(timeout: 10), "All Videos did not open")
-    XCTAssertTrue(app.buttons["sample-1"].waitForExistence(timeout: 10), "the grid shows no still")
+    XCTAssertTrue(screen.appears(within: 10), "All Videos did not open")
+    XCTAssertTrue(app.buttons["sample-1"].appears(within: 10), "the grid shows no still")
   }
 
   func testTheGridShowsFourAcrossAtFourTenWithTheNewestFirstUnderAMonth() async throws {
@@ -65,14 +65,14 @@ final class LibraryTests: XCTestCase {
     }
     XCTAssertFalse(last.isEmpty, "no still has focus")
     XCTAssertNotEqual(last, "sample-1", "the grid did not scroll")
-    try await Task.sleep(for: .seconds(1))
+    XCTAssertTrue(eventually(3) { self.focusedButtonID(in: self.app) == last }, "focus moved off \(last)")
 
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(position.waitForExistence(timeout: 20), "the video did not play")
-    XCTAssertTrue(app.otherElements["Media Controls"].waitForNonExistence(timeout: 20), "the transport bar stayed up")
+    XCTAssertTrue(position.appears(within: 20), "the video did not play")
+    XCTAssertTrue(app.otherElements["Media Controls"].vanishes(within: 20), "the transport bar stayed up")
     XCUIRemote.shared.press(.menu)
 
-    XCTAssertTrue(screen.waitForExistence(timeout: 10), "Back did not return to All Videos")
+    XCTAssertTrue(screen.appears(within: 10), "Back did not return to All Videos")
     XCTAssertTrue(eventually(10) { self.app.buttons[last].exists && self.app.buttons[last].hasFocus }, "focus is not on \(last)")
     XCTAssertFalse(app.buttons["sample-1"].exists, "the grid is at the top, not at the still that was left")
   }
@@ -82,7 +82,7 @@ final class LibraryTests: XCTestCase {
 
     XCUIRemote.shared.press(.menu)
 
-    XCTAssertTrue(gallery.waitForExistence(timeout: 10), "Back did not return to the Gallery")
+    XCTAssertTrue(gallery.appears(within: 10), "Back did not return to the Gallery")
     XCTAssertTrue(eventually(5) { self.app.buttons["allVideos"].hasFocus }, "focus is not on the All Videos still")
     XCTAssertTrue(app.staticTexts["All Videos"].exists, "the hero does not name All Videos")
   }
