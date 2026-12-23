@@ -3,7 +3,7 @@ import AdAstraTestSupport
 import Foundation
 
 /// A date jump to a listed date fails the way `DateSeeker` sees it: the player does not move, and the three
-/// corrections and the return seek that follow do not move it either.
+/// corrections and the return seek that follow do not move it either. A held date jump lands, then waits for `release()`.
 @MainActor
 final class FlakyPlayer: PlayerControlling {
   private static let seeksAfterAFailedJump = 4
@@ -12,6 +12,8 @@ final class FlakyPlayer: PlayerControlling {
   private let failing: Set<Date>
   private var blockedSeeks = 0
   var onDateSeek: (() -> Void)?
+  var holdsDateSeeks = false
+  private var gate: CheckedContinuation<Void, Never>?
   private(set) var dateTargets: [Date] = []
 
   init(_ inner: FakePlayer, failing: Set<Date>) {
@@ -65,10 +67,21 @@ final class FlakyPlayer: PlayerControlling {
   func start(at seconds: Double, hostTime: Double) { inner.start(at: seconds, hostTime: hostTime) }
   func close() { inner.close() }
 
+  var isHolding: Bool { gate != nil }
+
+  func release() {
+    gate?.resume()
+    gate = nil
+  }
+
   func seek(to date: Date) async -> Bool {
     dateTargets.append(date)
     defer { onDateSeek?() }
-    guard failing.contains(date) else { return await inner.seek(to: date) }
+    guard failing.contains(date) else {
+      let landed = await inner.seek(to: date)
+      if holdsDateSeeks { await withCheckedContinuation { gate = $0 } }
+      return landed
+    }
     blockedSeeks = Self.seeksAfterAFailedJump
     return false
   }

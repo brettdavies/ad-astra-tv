@@ -108,14 +108,6 @@ final class ReelPlayerTests: XCTestCase {
     XCTAssertEqual(rig.holds, [true, false])
   }
 
-  func testTheEndOfTheFileCountsAsTheEndOfThePart() async {
-    let rig = ReelRig()
-    await rig.begin()
-    rig.reel.partEnded()
-    await rig.finish()
-    XCTAssertEqual(rig.started, [0, 1])
-  }
-
   func testAFailedPartIsSkipped() async {
     let rig = ReelRig()
     rig.fail(parts: [1])
@@ -135,7 +127,7 @@ final class ReelPlayerTests: XCTestCase {
     rig.reel.skip(forward: true)
     await rig.finish()
     XCTAssertEqual(rig.started, [0, 1, 2])
-    rig.player.advance(by: 30)
+    await rig.play(30)
     rig.reel.skip(forward: true)
     await rig.finish()
     XCTAssertEqual(rig.endings, [.reachedLive])

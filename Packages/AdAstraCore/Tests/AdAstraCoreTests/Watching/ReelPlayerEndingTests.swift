@@ -39,7 +39,7 @@ final class ReelPlayerEndingTests: XCTestCase {
     XCTAssertEqual(rig.endings, [.stopped])
   }
 
-  func testStoppingDuringTheJumpReleasesTheHoldAndTheCover() async {
+  func testStoppingWhileTheFadeBackInRunsClearsTheCover() async {
     let rig = ReelRig()
     rig.reel.start()
     _ = await waitUntil { rig.time.pendingSleepers == 1 }
@@ -161,7 +161,7 @@ final class ReelPlayerEndingTests: XCTestCase {
     XCTAssertEqual(rig.started, [0])
   }
 
-  func testClosingMidJumpEndsNothingAndReleasesTheHoldAndTheCover() async {
+  func testClosingWhileTheFadeBackInRunsEndsNothingAndClearsTheCover() async {
     let rig = ReelRig()
     rig.reel.start()
     _ = await waitUntil { rig.time.pendingSleepers == 1 }

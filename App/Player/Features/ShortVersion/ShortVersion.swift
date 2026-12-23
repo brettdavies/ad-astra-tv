@@ -22,7 +22,7 @@ final class ShortVersion: PlayerFeature {
       chrome.infoActions[.stopShortVersion] = { [weak self] in self?.reel?.stop() }
     } else if offer.isOffered {
       chrome.overlay = overlay
-      chrome.infoActions[context.video.isLive ? .catchUp : .shortVersion] = { [weak self] in self?.begin() }
+      chrome.infoActions[action] = { [weak self] in self?.begin() }
     }
     return chrome
   }
@@ -45,8 +45,6 @@ final class ShortVersion: PlayerFeature {
       reel?.skip(forward: forward)
     case .userMoved:
       reel?.scrub()
-    case .playback(.ended):
-      reel?.partEnded()
     default:
       break
     }
@@ -58,9 +56,11 @@ final class ShortVersion: PlayerFeature {
     offer.release()
   }
 
+  private var action: InfoAction { context.video.isLive ? .catchUp : .shortVersion }
+
   private func subtitle(of reel: ReelPlayer) -> String? {
     guard let index = reel.index else { return nil }
-    return "\(context.video.isLive ? "Catch Up" : "Short Version"), \(index + 1) of \(reel.reel.parts.count)"
+    return "\(InfoActions.title(for: action, isLive: context.video.isLive)), \(index + 1) of \(reel.reel.parts.count)"
   }
 
   private func refreshOffer() {

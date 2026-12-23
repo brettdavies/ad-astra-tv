@@ -76,9 +76,8 @@ final class ShortVersionTests: XCTestCase {
     XCTAssertEqual(rig.nameShown, "Booster Landing")
   }
 
-  func testAReelMadeOnceIsNotChangedByALandingConfirmedLater() async throws {
+  func testAReelMadeOnceIsNotChangedByALandingConfirmedLaterButTheNextOneIs() async throws {
     let rig = try await ShortVersionRig.make(events: [ShortVersionRig.separation], test: self)
-    XCTAssertNil(rig.chrome.infoActions[.stopShortVersion])
     await rig.press(.shortVersion)
     rig.moments.serveLaunch(MomentsData.launch(
       now: rig.moments.now, liftoff: rig.moments.liftoff, events: [ShortVersionRig.separation, ShortVersionRig.landing]
@@ -86,5 +85,10 @@ final class ShortVersionTests: XCTestCase {
     await rig.moments.tick(12)
     rig.feature.handle(.tick)
     XCTAssertEqual(rig.chrome.subtitle, "Short Version, 1 of 2")
+    await rig.press(.stopShortVersion)
+    await rig.moments.tick(2)
+    rig.feature.handle(.tick)
+    await rig.press(.shortVersion)
+    XCTAssertEqual(rig.chrome.subtitle, "Short Version, 1 of 3")
   }
 }

@@ -90,11 +90,6 @@ public final class ReelPlayer {
     if let date = current.currentDate, date >= reel.parts[index].end { travel(from: index, step: 1) }
   }
 
-  public func partEnded() {
-    guard isRunning, task == nil, let index else { return }
-    travel(from: index, step: 1)
-  }
-
   public func stop() { end(.stopped) }
 
   public func scrub() { end(.scrubbed) }
@@ -135,7 +130,7 @@ public final class ReelPlayer {
     callbacks.partStarted(part)
   }
 
-  private func hasMoved(from before: Double, to now: Double) -> Bool {
+  func hasMoved(from before: Double, to now: Double) -> Bool {
     let change = now - before
     return change < -Self.lagSeconds || change > Self.tickSeconds + Self.lagSeconds
   }

@@ -51,6 +51,8 @@ final class ShortVersionEndingTests: XCTestCase {
     XCTAssertTrue(rig.requests.requests.isEmpty)
     await rig.tick(46)
     XCTAssertEqual(rig.requests.leaves, 1)
+    guard case let .leavePlayer(alert)? = rig.requests.requests.last else { return XCTFail("the player was not left") }
+    XCTAssertNil(alert)
     XCTAssertEqual(rig.spy.policies, [.never], "the policy was changed on the way out")
     rig.moments.fixture.model.close()
     XCTAssertEqual(rig.places.place(for: "sample-1"), 100)
@@ -83,7 +85,7 @@ final class ShortVersionEndingTests: XCTestCase {
     XCTAssertFalse(rig.feature.state.isBlack)
   }
 
-  func testClosingMidJumpChangesNoPolicyAndReleasesTheHoldAndTheCover() async throws {
+  func testClosingDuringTheFadeOutChangesNoPolicyAndClearsTheCover() async throws {
     let rig = try await ShortVersionRig.make(test: self)
     rig.chrome.infoActions[.shortVersion]?()
     _ = await waitUntil { rig.time.pendingSleepers > 0 }
@@ -91,8 +93,26 @@ final class ShortVersionEndingTests: XCTestCase {
     rig.feature.close()
     XCTAssertEqual(rig.spy.policies, [.never])
     XCTAssertFalse(rig.feature.state.isBlack)
-    XCTAssertEqual(rig.spy.holds.last ?? false, false)
+    XCTAssertTrue(rig.spy.holds.isEmpty)
     XCTAssertTrue(rig.player.dateTargets.isEmpty)
+  }
+
+  func testClosingWhileTheJumpIsInFlightReleasesTheHoldAndTheCover() async throws {
+    let rig = try await ShortVersionRig.make(test: self)
+    let gated = rig.moments.install(GatedPlayer())
+    rig.chrome.infoActions[.shortVersion]?()
+    _ = await waitUntil { rig.time.pendingSleepers > 0 }
+    await rig.time.advance(by: 0.31)
+    _ = await waitUntil { gated.isHolding }
+    XCTAssertEqual(rig.spy.holds, [true])
+    XCTAssertTrue(rig.feature.state.isBlack)
+    rig.feature.close()
+    XCTAssertEqual(rig.spy.holds, [true, false])
+    XCTAssertFalse(rig.feature.state.isBlack)
+    XCTAssertEqual(rig.spy.policies, [.never])
+    gated.release()
+    await settle()
+    XCTAssertEqual(gated.seeks, 1)
   }
 
   func testTheFadeBlacksOutBeforeTheJumpAndClearsAfterIt() async throws {

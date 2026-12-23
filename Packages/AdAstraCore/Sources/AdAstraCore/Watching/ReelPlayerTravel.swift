@@ -15,6 +15,7 @@ extension ReelPlayer {
   private func run(from origin: Int?, step: Int) async {
     setCover(true)
     guard await pause() else { return }
+    if origin != nil, movedDuringFade() { return end(.movedAway) }
     setHold(true)
     var candidate = (origin ?? -1) + step
     while reel.parts.indices.contains(candidate) {
@@ -32,6 +33,12 @@ extension ReelPlayer {
       }
     }
     if step > 0 { await complete(startedFrom: origin) } else { await stayPut() }
+  }
+
+  private func movedDuringFade() -> Bool {
+    let current = player()
+    guard let baseline, current === watched else { return false }
+    return hasMoved(from: baseline, to: current.position)
   }
 
   private func complete(startedFrom origin: Int?) async {
