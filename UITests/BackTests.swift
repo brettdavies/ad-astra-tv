@@ -1,0 +1,103 @@
+import XCTest
+
+@MainActor
+final class BackTests: XCTestCase {
+  private let app = XCUIApplication()
+  private var position: XCUIElement { app.otherElements["playerPosition"] }
+  private var bar: XCUIElement { app.otherElements["Media Controls"] }
+  // Apple's own accessibility identifier for the Info tab's content.
+  private var panel: XCUIElement { app.otherElements["AVInfoPanelDescriptionView"] }
+
+  override func setUp() {
+    continueAfterFailure = false
+  }
+
+  private func launchAndSettle() {
+    app.launch()
+    XCTAssertTrue(position.waitForExistence(timeout: 15), "no player position element")
+    XCTAssertTrue(wait(until: { seconds() >= 3 && !bar.exists }, upTo: 20), "transport bar did not hide")
+  }
+
+  func testBackWithBarHiddenReachesTheHandler() {
+    launchAndSettle()
+    XCTAssertFalse(bar.exists)
+    pressBack(case: "bar hidden", press: 1)
+    XCTAssertTrue(wait(until: { leaves() == 1 }, upTo: 3), "the handler did not run")
+    XCTAssertFalse(bar.exists)
+  }
+
+  func testBackWithBarVisibleHidesItBeforeReachingTheHandler() {
+    launchAndSettle()
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(bar.waitForExistence(timeout: 5), "transport bar missing after Select")
+    pressBack(case: "bar visible, paused", press: 1)
+    XCTAssertTrue(bar.waitForNonExistence(timeout: 3), "first Back left the bar up")
+    XCTAssertEqual(leaves(), 0, "first Back reached the handler")
+    pressBack(case: "bar visible, paused", press: 2)
+    XCTAssertTrue(wait(until: { leaves() == 1 }, upTo: 3), "second Back did not reach the handler")
+  }
+
+  func testBackWithBarVisibleWhilePlayingHidesItBeforeReachingTheHandler() {
+    launchAndSettle()
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(bar.waitForExistence(timeout: 5), "transport bar missing after Select")
+    XCUIRemote.shared.press(.select)
+    let resumed = seconds()
+    XCTAssertTrue(wait(until: { seconds() > resumed + 0.5 }, upTo: 3), "video did not resume")
+    XCTAssertTrue(bar.exists, "transport bar hid before Back")
+    pressBack(case: "bar visible, playing", press: 1)
+    XCTAssertTrue(bar.waitForNonExistence(timeout: 3), "first Back left the bar up")
+    XCTAssertEqual(leaves(), 0, "first Back reached the handler")
+    pressBack(case: "bar visible, playing", press: 2)
+    XCTAssertTrue(wait(until: { leaves() == 1 }, upTo: 3), "second Back did not reach the handler")
+  }
+
+  func testLeavingFromTheInfoPanelTakesThreeBacks() {
+    launchAndSettle()
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(panel.waitForExistence(timeout: 5), "panel did not open")
+    pressBack(case: "panel open", press: 1)
+    XCTAssertTrue(panel.waitForNonExistence(timeout: 3), "first Back left the panel open")
+    XCTAssertEqual(leaves(), 0, "first Back reached the handler")
+    XCTAssertTrue(bar.exists, "closing the panel did not bring back the transport bar")
+    pressBack(case: "panel open", press: 2)
+    XCTAssertTrue(bar.waitForNonExistence(timeout: 3), "second Back left the bar up")
+    XCTAssertEqual(leaves(), 0, "second Back reached the handler")
+    pressBack(case: "panel open", press: 3)
+    XCTAssertTrue(wait(until: { leaves() == 1 }, upTo: 3), "third Back did not reach the handler")
+  }
+
+  private func pressBack(case name: String, press: Int) {
+    let before = (leaves(), bar.exists, panel.exists)
+    XCUIRemote.shared.press(.menu)
+    Thread.sleep(forTimeInterval: 1)
+    let after = (leaves(), bar.exists, panel.exists)
+    print(
+      "BACKRESULT \(name) press=\(press) handler \(before.0)->\(after.0) bar \(before.1)->\(after.1)"
+        + " panel \(before.2)->\(after.2)"
+    )
+    let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    screenshot.name = "\(name) press \(press)"
+    screenshot.lifetime = .keepAlways
+    add(screenshot)
+  }
+
+  private func seconds() -> Double {
+    Double(position.value as? String ?? "") ?? 0
+  }
+
+  private func leaves() -> Int {
+    let value = app.otherElements["controlsState"].value as? String ?? ""
+    let field = value.split(separator: " ").first { $0.hasPrefix("leaves=") }
+    return Int(field?.dropFirst("leaves=".count) ?? "") ?? -1
+  }
+
+  private func wait(until condition: () -> Bool, upTo limit: TimeInterval) -> Bool {
+    let deadline = Date().addingTimeInterval(limit)
+    while Date() < deadline {
+      if condition() { return true }
+      Thread.sleep(forTimeInterval: 0.25)
+    }
+    return false
+  }
+}
