@@ -69,6 +69,11 @@ final class TileWordsTests: XCTestCase {
     XCTAssertEqual(TileWords.liveLine("Sample Flight 16"), "Sample Flight 16 is live. Press Down to add it.")
   }
 
+  func testTheLineSaysOnlyThatItIsLiveWhenTheVideoCannotBeAdded() {
+    XCTAssertEqual(TileWords.liveLine("Sample Flight 16", canAdd: false), "Sample Flight 16 is live.")
+    XCTAssertEqual(TileWords.liveLine("Sample Flight 16", canAdd: true), TileWords.liveLine("Sample Flight 16"))
+  }
+
   func testTheControlsAnnounceWhichPictureTheyAreFor() {
     XCTAssertEqual(TileWords.controlsFor("Sample Flight 16"), "Controls are for Sample Flight 16.")
     XCTAssertEqual(TileWords.addAVideo, "Add a video.")
