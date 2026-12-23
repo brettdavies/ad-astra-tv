@@ -55,6 +55,7 @@ extension AppModel {
       showMultiview(.live(soundOn: id), showsStill: true)
     case let .countdown(launchID):
       show(.countdown(launchID: launchID))
+      hold(linkedLaunch: launchID)
     case let .gallery(id):
       viewerActed = true
       show(.gallery(focus: .video(id)))

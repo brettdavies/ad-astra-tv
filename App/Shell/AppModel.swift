@@ -24,6 +24,7 @@ final class AppModel {
   @ObservationIgnored var watchers: [Task<Void, Never>] = []
   @ObservationIgnored var launchFiles = LaunchFileRequests()
   @ObservationIgnored var isTickingNextLaunch = false
+  @ObservationIgnored var linkedLaunch: String?
   @ObservationIgnored var shelf = ShelfSignal()
   @ObservationIgnored var openedAt = ContinuousClock.now
   var multiview: MultiviewModel?
