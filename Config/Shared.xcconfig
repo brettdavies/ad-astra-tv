@@ -1,0 +1,16 @@
+SDKROOT = appletvos
+SUPPORTED_PLATFORMS = appletvos appletvsimulator
+TARGETED_DEVICE_FAMILY = 3
+ALWAYS_SEARCH_USER_PATHS = NO
+TVOS_DEPLOYMENT_TARGET = 26.0
+SWIFT_VERSION = 6.0
+SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
+GCC_TREAT_WARNINGS_AS_ERRORS = YES
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
+
+APP_BUNDLE_ID = com.example.adastratv
+
+// Empty selects the bundled sample files. An xcconfig reads // as a comment, so write a
+// default address as https:/$()/host/path. xcodebuild accepts CATALOG_URL=<address> directly.
+CATALOG_URL =
