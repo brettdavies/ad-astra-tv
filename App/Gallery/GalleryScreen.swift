@@ -73,19 +73,24 @@ struct GalleryScreen: View {
     }
     .onReceive(Self.viewerClockChanges.receive(on: DispatchQueue.main)) { _ in clock += 1 }
     .task { await announceGoingLive() }
+    .task { await focusRequestedButton() }
     .task(id: services.catalog.state.catalog?.generatedAt) { await keepTimeMoving() }
   }
 
   private func topBand(live: [Video], hero: Video?) -> some View {
     HStack(alignment: .top, spacing: 40) {
-      FilterBar(filters: filters, onMultiview: hero.map { video in { model.handle(.multiview(.with(video))) } })
+      FilterBar(
+        filters: filters, onMultiview: hero.map { video in { model.handle(.multiview(.with(video))) } },
+        onSettings: { model.handle(.settings) }, focus: $focused
+      )
       Spacer(minLength: 0)
       if let newest = live.first {
         LiveNotice(name: newest.shortTitle ?? newest.title, showsWords: words.isShowing) {
           if let request = AppRequest.watchLive(live) { model.handle(request) }
         }
-      } else {
-        NextLaunchButton()
+      } else if let text = model.nextLaunchText, let id = model.nextLaunch.launchID {
+        NextLaunchButton(text: text) { model.handle(.countdown(launchID: id)) }
+          .focused($focused, equals: .nextLaunch)
       }
     }
     .padding(.horizontal, StillRow.margin)
@@ -123,6 +128,15 @@ struct GalleryScreen: View {
 
   private static func videoID(_ target: GalleryFocus?) -> String? {
     if case let .video(id)? = target { id } else { nil }
+  }
+
+  private func focusRequestedButton() async {
+    let hasLive = row(at: now).contains(where: \.isLive)
+    switch focus {
+    case .nextLaunch where model.nextLaunchText != nil && !hasLive: await Task.yield(); focused = .nextLaunch
+    case .settings: await Task.yield(); focused = .settings
+    default: break
+    }
   }
 
   private func announceGoingLive() async {

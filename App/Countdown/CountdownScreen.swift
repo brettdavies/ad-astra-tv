@@ -10,9 +10,14 @@ struct CountdownScreen: View {
   }
 }
 
+private enum Field {
+  case gallery
+}
+
 private struct CountdownContent: View {
   let model: AppModel
   @State private var countdown: CountdownModel
+  @FocusState private var focus: Field?
   private let assistive = AssistiveState.shared
 
   init(model: AppModel, launchID: String) {
@@ -34,8 +39,10 @@ private struct CountdownContent: View {
         )
       } else {
         awake
+        notice
       }
     }
+    .defaultFocus($focus, .gallery)
     .background(PressObserver { countdown.pressedWhileAwake() })
     .task { countdown.start() }
     .onDisappear { countdown.stop() }
@@ -45,6 +52,21 @@ private struct CountdownContent: View {
 
   private var liveLine: String? {
     countdown.liveElsewhere.first.map { "\($0.shortTitle ?? $0.title) is live." }
+  }
+
+  @ViewBuilder private var notice: some View {
+    if let newest = countdown.liveElsewhere.first {
+      HStack {
+        Spacer(minLength: 0)
+        LiveNotice(name: newest.shortTitle ?? newest.title, showsWords: countdown.notice.isShowing) {
+          if let request = AppRequest.watchLive(countdown.liveElsewhere) { model.handle(request) }
+        }
+      }
+      .padding(.horizontal, StillRow.margin)
+      .padding(.top, 60)
+      .focusSection()
+      .frame(maxHeight: .infinity, alignment: .top)
+    }
   }
 
   private var awake: some View {
@@ -65,6 +87,7 @@ private struct CountdownContent: View {
         }
         Button("Go to Gallery", action: leave)
           .buttonStyle(.capsuleGlass)
+          .focused($focus, equals: .gallery)
           .padding(.top, 40)
           .accessibilityIdentifier("goToGallery")
       }

@@ -1,0 +1,84 @@
+import XCTest
+
+@MainActor
+final class PrivacyPolicyTests: XCTestCase {
+  private let app = XCUIApplication()
+  private var screens: LaunchScreens { LaunchScreens(app: app) }
+  private var row: XCUIElement { app.buttons["privacyPolicyRow"] }
+  private var text: XCUIElement { app.textViews["privacyPolicyText"] }
+  private var edge: String? { screens.any("privacyPolicyScroll").value as? String }
+
+  override func setUp() async throws {
+    continueAfterFailure = false
+  }
+
+  private static func sourceText() throws -> String {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    return try String(contentsOf: root.appending(path: "App/Settings/PrivacyPolicy.txt"), encoding: .utf8)
+  }
+
+  private func openPolicy(arguments: [String] = ["-AATReset", "YES"]) async throws {
+    try await screens.openSettings(arguments: arguments)
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(screens.eventually(upTo: 5) { row.hasFocus }, "Down did not reach the row")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(text.waitForExistence(timeout: 10), "the policy did not open")
+  }
+
+  private func scroll(_ button: XCUIRemote.Button, until target: String) -> Bool {
+    for _ in 0 ..< 120 where edge != target {
+      XCUIRemote.shared.press(button)
+    }
+    return screens.eventually(upTo: 3) { edge == target }
+  }
+
+  func testTheTextIsTheWholeFileScrollsToItsEndAndBackAndBackReturnsToTheRow() async throws {
+    try await openPolicy()
+
+    XCTAssertEqual(text.value as? String, try Self.sourceText(), "the text is not the whole file")
+    XCTAssertEqual(edge, "start")
+    XCTAssertTrue(scroll(.down, until: "end"), "Down presses did not reach the last line")
+    XCTAssertTrue(scroll(.up, until: "start"), "Up presses did not return to the first line")
+
+    XCUIRemote.shared.press(.menu)
+
+    XCTAssertTrue(screens.eventually(upTo: 5) { !text.exists }, "Back left the text on screen")
+    XCTAssertTrue(screens.eventually(upTo: 5) { row.hasFocus }, "Back did not return to the row")
+    XCTAssertEqual(app.state, .runningForeground)
+  }
+
+  func testAtTheLargestTextTheRowBringsTheStatementAndTheMakersLineOnScreen() async throws {
+    try await screens.openSettings(arguments: ["-AATReset", "YES", "-AATTextSize", "largest"])
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(screens.eventually(upTo: 5) { row.hasFocus }, "Down did not reach the row")
+
+    for name in ["settingsStatement", "settingsMaker", "privacyPolicyRow"] {
+      let frame = screens.any(name).frame
+      XCTAssertGreaterThanOrEqual(frame.minY, 0, "\(name) is above the screen")
+      XCTAssertLessThanOrEqual(frame.maxY, 1080.5, "\(name) is below the screen")
+    }
+
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(text.waitForExistence(timeout: 10))
+    XCTAssertTrue(scroll(.down, until: "end"), "Down presses did not reach the last line at the largest text")
+    XCTAssertTrue(scroll(.up, until: "start"))
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(screens.eventually(upTo: 5) { row.hasFocus })
+  }
+
+  func testAGoLiveWhilePrivacyIsOpenLeavesTheTextAloneAndRightReachesWatchLive() async throws {
+    try await openPolicy()
+    for _ in 0 ..< 4 { XCUIRemote.shared.press(.down) }
+    XCTAssertTrue(screens.eventually(upTo: 3) { edge == "middle" })
+    let before = text.frame
+
+    try await DevServer.control(["golive": "sample-2"])
+
+    XCTAssertTrue(screens.any("liveNotice").waitForExistence(timeout: 30), "the notice did not show")
+    XCTAssertEqual(edge, "middle", "the text moved when something went live")
+    XCTAssertEqual(text.frame, before)
+    XCTAssertFalse(screens.any("liveNotice").frame.intersects(text.frame), "the notice covers the text")
+    XCUIRemote.shared.press(.right)
+    XCTAssertTrue(screens.eventually(upTo: 5) { screens.watchLive.hasFocus }, "Right did not reach Watch Live")
+  }
+}

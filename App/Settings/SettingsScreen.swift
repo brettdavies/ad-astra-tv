@@ -22,7 +22,9 @@ struct SettingsScreen: View {
         CountdownPicture(video: backdrop, look: .settings)
         column
       }
+      SettingsNotice(model: model)
     }
+    .defaultFocus($focus, .descriptions)
     .onExitCommand(perform: back)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("settings")
