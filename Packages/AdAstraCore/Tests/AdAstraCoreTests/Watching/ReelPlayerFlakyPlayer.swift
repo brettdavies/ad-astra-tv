@@ -5,7 +5,7 @@ import Foundation
 /// A date jump to a listed date fails the way `DateSeeker` sees it: the player does not move, and the three
 /// corrections and the return seek that follow do not move it either. A held date jump lands, then waits for `release()`; the next position seek can be held the same way.
 @MainActor
-final class FlakyPlayer: PlayerControlling {
+class FlakyPlayer: PlayerControlling {
   private static let seeksAfterAFailedJump = 4
 
   let inner: FakePlayer
