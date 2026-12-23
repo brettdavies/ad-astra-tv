@@ -8,12 +8,11 @@ struct TilePicture: UIViewRepresentable {
   let swaps: Int
 
   func makeUIView(context: Context) -> TilePictureView {
-    let view = TilePictureView()
-    view.onReady = { [weak tile] ready in tile?.pictureChanged(ready) }
-    return view
+    TilePictureView()
   }
 
   func updateUIView(_ view: TilePictureView, context: Context) {
+    view.onReady = { [weak tile] ready in tile?.pictureChanged(ready) }
     view.bind(isAttached ? (tile.player as? StreamPlayer)?.avPlayer : nil, id: tile.id)
   }
 

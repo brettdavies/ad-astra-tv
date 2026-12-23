@@ -19,25 +19,34 @@ private struct MultiviewStage: View {
   let app: AppModel
   let multiview: MultiviewModel
 
-  @FocusState private var focused: String?
-  @State private var isArmed = false
+  @FocusState private var focus: MultiviewFocus?
+  @State private var pending: MultiviewFocus?
+  @ScaledMetric(relativeTo: .body) private var strip = TileLayout.titleHeight
+  private let assistive = AssistiveState.shared
+
+  private var isOpen: Bool { multiview.controls.isOpen }
+  private var slide: Animation { .easeOut(duration: assistive.reduceMotion ? 0.12 : 0.45) }
+
+  private var frames: [TileFrame] {
+    let all = TileLayout.frames(forPictures: max(2, multiview.tiles.count), strip: strip)
+    return isOpen ? TileLayout.lifted(all) : all
+  }
 
   var body: some View {
     ZStack(alignment: .topLeading) {
       Palette.nearBlack
-      ForEach(Array(zip(multiview.tiles, multiview.session.frames)), id: \.0.id) { tile, frame in
-        TileButton(app: app, multiview: multiview, tile: tile, frame: frame, focused: $focused)
-          .offset(x: frame.picture.x, y: frame.picture.y)
-      }
-      if let line = multiview.moreLine { moreLine(line) }
+      pictures
+      if !isOpen { LiveLineView(multiview: multiview, strip: strip) }
+      if isOpen { ControlsShelf(multiview: multiview, focus: $focus, pending: $pending) }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .ignoresSafeArea()
-    .defaultFocus($focused, multiview.soundID)
-    .onAppear { focused = multiview.soundID }
-    .onChange(of: focused) { _, new in focusMoved(to: new) }
-    .onChange(of: multiview.soundID) { _, new in
-      if let new, focused != new { focused = new }
+    .background(PressObserver { multiview.viewerActed() })
+    .onAppear { applyRequest() }
+    .onChange(of: multiview.focusRequest) { applyRequest() }
+    .onChange(of: focus) { _, new in
+      if pending == new { pending = nil }
+      multiview.focusMoved(to: new)
     }
     .onPlayPauseCommand { multiview.togglePlayPause() }
     // tvOS keeps sending Back here after a tile opens full screen, until focus moves off the removed tile.
@@ -49,24 +58,45 @@ private struct MultiviewStage: View {
     #endif
   }
 
-  private func focusMoved(to id: String?) {
-    guard let id else { return }
-    guard isArmed else {
-      if id == multiview.soundID { isArmed = true } else { focused = multiview.soundID }
-      return
+  private var pictures: some View {
+    let shown = frames
+    return ZStack(alignment: .topLeading) {
+      ForEach(Array(multiview.tiles.enumerated()), id: \.element.id) { index, tile in
+        if shown.indices.contains(index) {
+          TileButton(
+            app: app, multiview: multiview, tile: tile, frame: shown[index], showsTitle: !isOpen, focus: $focus,
+            pending: $pending
+          )
+          .offset(x: shown[index].picture.x, y: shown[index].picture.y)
+        }
+      }
+      if multiview.tiles.count == 1, shown.count > 1 { EmptySlot(frame: shown[1]) }
     }
-    multiview.moved(to: id)
+    .animation(slide, value: shown)
+    .frame(width: 1920, height: isOpen ? ControlsShelf.top : 1080, alignment: .topLeading)
+    .focusSection()
   }
 
-  private func moreLine(_ line: String) -> some View {
-    Text(line)
-      .typeStyle(.caption)
-      .foregroundStyle(Palette.coolWhite.opacity(0.8))
-      .heldToTileTextSize()
-      .lineLimit(1)
-      .frame(width: 900, height: 32)
-      .offset(x: 510, y: 522)
-      .accessibilityIdentifier("moreLive")
+  private func applyRequest() {
+    guard let request = multiview.focusRequest else { return }
+    multiview.focusRequest = nil
+    focus = request.target
+    pending = request.target
+  }
+}
+
+private struct EmptySlot: View {
+  let frame: TileFrame
+
+  var body: some View {
+    ZStack {
+      Palette.stillGray
+      Image(systemName: "plus").typeStyle(.title2).foregroundStyle(Palette.coolWhite.opacity(0.6))
+    }
+    .frame(width: frame.picture.width, height: frame.picture.height)
+    .clipShape(RoundedRectangle(cornerRadius: 8))
+    .offset(x: frame.picture.x, y: frame.picture.y)
+    .accessibilityHidden(true)
   }
 }
 
@@ -75,16 +105,21 @@ private struct TileButton: View {
   let multiview: MultiviewModel
   let tile: TileModel
   let frame: TileFrame
-  var focused: FocusState<String?>.Binding
+  let showsTitle: Bool
+  var focus: FocusState<MultiviewFocus?>.Binding
+  @Binding var pending: MultiviewFocus?
 
   var body: some View {
     Button {
-      app.openTile(tile.id)
+      if multiview.pressed(tile.id) { app.openTile(tile.id) }
     } label: {
-      TileView(multiview: multiview, tile: tile, frame: frame)
+      TileView(multiview: multiview, tile: tile, frame: frame, showsTitle: showsTitle)
     }
     .buttonStyle(TileButtonStyle())
-    .focused(focused, equals: tile.id)
+    .multiviewFocus(.tile(tile.id), focus, pending: $pending)
+    .onMoveCommand { direction in
+      if direction == .down { multiview.downPressed(on: tile.id) }
+    }
   }
 }
 
@@ -111,7 +146,9 @@ private struct MultiviewReadout: View {
 
   private var readout: String {
     let tiles = multiview.tiles.map { "\($0.id):\($0.phase):\($0.player.state):\($0.player.isMuted ? "muted" : "sound")" }
-    return "sound=\(multiview.soundID ?? "none") tiles=\(tiles.joined(separator: ",")) players=\(StreamPlayer.openCount)"
+    let controls = multiview.controls.isOpen ? "open" : "closed"
+    let list = tiles.joined(separator: ",")
+    return "sound=\(multiview.soundID ?? "none") tiles=\(list) players=\(StreamPlayer.openCount) controls=\(controls)"
   }
 }
 #endif

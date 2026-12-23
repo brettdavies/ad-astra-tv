@@ -1,0 +1,103 @@
+import AdAstraCore
+import AdAstraTestSupport
+@testable import AdAstraTV
+import XCTest
+
+@MainActor
+final class MultiviewFocusTests: XCTestCase {
+  private func started(_ count: Int) async throws -> MultiviewRig {
+    let rig = try MultiviewRig(live: MultiviewVideos.live(count), test: self)
+    rig.start()
+    rig.show()
+    await settle()
+    await rig.publish(live: count)
+    return rig
+  }
+
+  func testFocusMovingBetweenPicturesMovesTheSound() async throws {
+    let rig = try await started(4)
+    rig.model.focusMoved(to: .tile("v1"))
+    rig.model.focusMoved(to: .tile("v2"))
+    XCTAssertEqual(rig.model.soundID, "v2")
+    XCTAssertEqual(rig.unmuted, ["v2"])
+  }
+
+  func testFirstFocusOnAPictureWithoutTheSoundIsSentBackToTheOneWithIt() async throws {
+    let rig = try await started(4)
+    rig.model.focusMoved(to: .tile("v3"))
+    XCTAssertEqual(rig.model.soundID, "v1")
+    XCTAssertEqual(rig.model.focusRequest?.target, .tile("v1"))
+  }
+
+  func testFocusMovingUpFromTheControlsOntoAnotherPictureMovesTheSoundToIt() async throws {
+    let rig = try await started(4)
+    rig.model.focusMoved(to: .tile("v1"))
+    rig.model.downPressed(on: "v4")
+    rig.model.focusMoved(to: .row("old1"))
+    rig.model.focusMoved(to: .tile("v3"))
+    XCTAssertEqual(rig.model.soundID, "v3")
+    XCTAssertEqual(rig.unmuted, ["v3"])
+    XCTAssertEqual(rig.model.controls.subjectID, "v3")
+    XCTAssertTrue(rig.model.controls.isOpen)
+  }
+
+  func testFocusLeavingAControlThatIsGoneForAPictureGoesBackToThePictureWithTheSoundAndLeavesTheSoundAlone() async throws {
+    let rig = try await started(4)
+    rig.model.focusMoved(to: .tile("v1"))
+    rig.model.downPressed(on: "v4")
+    rig.model.focusMoved(to: .button(.makeLarge))
+    let before = rig.model.focusRequest
+    rig.model.focusMoved(to: .tile("v3"))
+    XCTAssertEqual(rig.model.soundID, "v1")
+    XCTAssertEqual(rig.model.focusRequest?.target, .tile("v1"))
+    XCTAssertNotEqual(rig.model.focusRequest, before)
+  }
+
+  func testFocusMovingFromAButtonOntoTheSoundPictureLeavesTheControlsOpenAndRequestsNothing() async throws {
+    let rig = try await started(4)
+    rig.model.focusMoved(to: .tile("v1"))
+    rig.model.downPressed(on: "v4")
+    rig.model.focusMoved(to: .button(.two))
+    let before = rig.model.focusRequest
+    rig.model.focusMoved(to: .tile("v1"))
+    XCTAssertEqual(rig.model.focusRequest, before)
+    XCTAssertTrue(rig.model.controls.isOpen)
+  }
+
+  func testAPictureEndingWhileFocusIsOnAButtonLeavesFocusWhereItIs() async throws {
+    let rig = try await started(3)
+    rig.model.focusMoved(to: .tile("v1"))
+    rig.model.downPressed(on: "v3")
+    rig.model.focusMoved(to: .button(.two))
+    let before = rig.model.focusRequest
+    await rig.publish(live: 3, ended: ["v2"])
+    XCTAssertEqual(rig.tile("v2").phase, .ended)
+    XCTAssertEqual(rig.model.focusRequest, before)
+  }
+
+  func testThePictureWithTheSoundEndingWhileFocusIsOnItMovesFocusToTheNewSoundPicture() async throws {
+    let rig = try await started(2)
+    rig.model.focusMoved(to: .tile("v1"))
+    await rig.publish(live: 2, ended: ["v1"])
+    XCTAssertEqual(rig.model.soundID, "v2")
+    XCTAssertEqual(rig.model.focusRequest?.target, .tile("v2"))
+  }
+
+  func testClosingTheControlsWithFocusInThemSendsFocusBackToThePictureWithTheSound() async throws {
+    let rig = try await started(2)
+    rig.model.focusMoved(to: .tile("v1"))
+    rig.model.downPressed(on: "v2")
+    rig.model.focusMoved(to: .row("old1"))
+    rig.model.closeControls()
+    XCTAssertEqual(rig.model.focusRequest?.target, .tile("v1"))
+  }
+
+  func testPressingTheModeButtonKeepsFocusOnTheButtonThatWasPressed() async throws {
+    let rig = try await started(4)
+    rig.model.downPressed(on: "v4")
+    rig.model.perform(.two)
+    XCTAssertEqual(rig.model.focusRequest?.target, .button(.two))
+    rig.model.perform(.upToFour)
+    XCTAssertEqual(rig.model.focusRequest?.target, .button(.upToFour))
+  }
+}
