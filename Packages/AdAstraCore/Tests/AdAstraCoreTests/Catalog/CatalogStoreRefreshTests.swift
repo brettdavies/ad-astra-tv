@@ -89,7 +89,7 @@ final class CatalogStoreRefreshTests: XCTestCase {
 
   func testRefreshReturnsOnceTheRequestHasSucceeded() async throws {
     let harness = try await startedWithOneCopy()
-    let next = B.listing(["a", "b"])
+    let next = Build.listing(["a", "b"])
     harness.fetcher.reply(.hang)
     let refreshing = refresh(harness)
     var ok = await harness.waitForRequests(2)
@@ -104,7 +104,7 @@ final class CatalogStoreRefreshTests: XCTestCase {
 
   func testRefreshReturnsOnceTheRequestHasFailed() async throws {
     let harness = try await startedWithOneCopy()
-    let copy = try harness.catalog(B.listing(["a"]))
+    let copy = try harness.catalog(Build.listing(["a"]))
     harness.fetcher.reply(.hang)
     let refreshing = refresh(harness)
     var ok = await harness.waitForRequests(2)
@@ -118,7 +118,7 @@ final class CatalogStoreRefreshTests: XCTestCase {
 
   func testRefreshReturnsWhenTheRequestTimesOut() async throws {
     let harness = try await startedWithOneCopy()
-    let copy = try harness.catalog(B.listing(["a"]))
+    let copy = try harness.catalog(Build.listing(["a"]))
     harness.fetcher.reply(.hang)
     let refreshing = refresh(harness)
     var ok = await harness.waitForRequests(2)
@@ -148,7 +148,7 @@ final class CatalogStoreRefreshTests: XCTestCase {
 
   func testCancellingTheCallerReturnsEarlyAndLeavesTheRequestRunning() async throws {
     let harness = try await startedWithOneCopy()
-    let next = B.listing(["a", "b"])
+    let next = Build.listing(["a", "b"])
     harness.fetcher.reply(.hang)
     let refreshing = refresh(harness)
     var ok = await harness.waitForRequests(2)
@@ -163,7 +163,7 @@ final class CatalogStoreRefreshTests: XCTestCase {
 
   func testRefreshReturnsWhenTheNetworkGoesAwayDuringTheRequest() async throws {
     let harness = try await startedWithOneCopy()
-    let copy = try harness.catalog(B.listing(["a"]))
+    let copy = try harness.catalog(Build.listing(["a"]))
     harness.fetcher.reply(.hang)
     let refreshing = refresh(harness)
     var ok = await harness.waitForRequests(2)
@@ -194,7 +194,7 @@ final class CatalogStoreRefreshTests: XCTestCase {
     let second = refresh(harness)
     ok = await harness.waitForRequests(3)
     XCTAssertTrue(ok)
-    harness.fetcher.answer(.file(B.listing(["a", "b"])))
+    harness.fetcher.answer(.file(Build.listing(["a", "b"])))
     ok = await waitUntil { first.returned.value && second.returned.value }
     XCTAssertTrue(ok)
   }
@@ -208,16 +208,16 @@ final class CatalogStoreRefreshTests: XCTestCase {
     XCTAssertTrue(ok, "the replaced refresh never returned")
     ok = await harness.waitForRequests(2)
     XCTAssertTrue(ok)
-    harness.fetcher.answer(.file(B.listing(["a", "b"])))
+    harness.fetcher.answer(.file(Build.listing(["a", "b"])))
     ok = await waitUntil { replacing.returned.value }
     XCTAssertTrue(ok)
   }
 
   private func startedWithOneCopy() async throws -> StoreHarness {
     let harness = try StoreHarness(test: self)
-    harness.serve(B.listing(["a"]))
+    harness.serve(Build.listing(["a"]))
     harness.store.start()
-    let ok = try await harness.waitForState(.ready(harness.catalog(B.listing(["a"])), .fresh))
+    let ok = try await harness.waitForState(.ready(harness.catalog(Build.listing(["a"])), .fresh))
     XCTAssertTrue(ok)
     return harness
   }
