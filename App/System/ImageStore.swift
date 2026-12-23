@@ -57,24 +57,31 @@ final class ImageStore {
     guard let (bytes, response) = try? await session.bytes(for: request, delegate: RedirectGuard())
     else { return .unreachable }
     defer { bytes.task.cancel() }
-    if let http = response as? HTTPURLResponse, http.statusCode != 200 { return .refused }
-    guard response.expectedContentLength <= Int64(maxBytes) else { return .tooLarge }
-    var data = [UInt8]()
+    if let http = response as? HTTPURLResponse {
+      if http.statusCode != 200 { return .refused }
+      // URLSession unpacks a compressed body faster than it is read, so the byte limit cannot bound its memory.
+      if let encoding = http.value(forHTTPHeaderField: "Content-Encoding"), encoding.lowercased() != "identity" {
+        return .blocked
+      }
+    }
+    guard response.expectedContentLength <= Int64(maxBytes) else { return .blocked }
+    var data = Data()
+    data.reserveCapacity(Int(max(response.expectedContentLength, 0)))
     do {
       for try await byte in bytes {
         data.append(byte)
-        if data.count > maxBytes { return .tooLarge }
+        if data.count > maxBytes { return .blocked }
       }
     } catch {
       return .unreachable
     }
-    return .data(Data(data))
+    return .data(data)
   }
 
   private enum Answer {
     case data(Data)
     case refused
-    case tooLarge
+    case blocked
     case unreachable
 
     var data: Data? {

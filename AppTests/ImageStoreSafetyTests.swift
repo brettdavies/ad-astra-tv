@@ -18,14 +18,14 @@ final class ImageStoreSafetyTests: ImageStoreTestCase {
     XCTAssertEqual(StubPictures.requested, [origin, sameHost])
   }
 
-  func testRedirectToAnotherHostShowsNoPicture() async throws {
+  func testRedirectToAnotherHostShowsNoPictureAndOnlyTheOriginIsAskedForOnceMore() async throws {
     let store = try makeStore(protocolClasses: [StubPictures.self])
     StubPictures.reset([.redirect(to: otherHost), .redirect(to: otherHost), .init(status: 200, body: png(.blue))])
 
     let image = await store.image(at: origin, maxPixelSize: 64)
 
     XCTAssertNil(image)
-    XCTAssertFalse(StubPictures.requested.contains(otherHost), "the other host was contacted")
+    XCTAssertEqual(StubPictures.requested, [origin, origin])
   }
 
   func testPictureOfExactlyTheLimitLoadsWithoutAnAnnouncedLength() async throws {
@@ -68,16 +68,28 @@ final class ImageStoreSafetyTests: ImageStoreTestCase {
     XCTAssertEqual(StubPictures.served, 1)
   }
 
-  func testSecondRequestForAPictureSendsNoRequest() async throws {
+  func testCompressedPictureShowsNoneAndIsNotAskedForAgain() async throws {
     let store = try makeStore(protocolClasses: [StubPictures.self])
-    StubPictures.reset([.init(status: 200, body: png(.blue))])
+    let reply = StubPictures.Reply(status: 200, body: png(.blue), headers: ["Content-Encoding": "gzip"])
+    StubPictures.reset([reply, .init(status: 200, body: png(.blue))])
 
-    let first = await store.image(at: origin, maxPixelSize: 64)
-    let second = await store.image(at: origin, maxPixelSize: 64)
+    let image = await store.image(at: origin, maxPixelSize: 64)
+
+    XCTAssertNil(image)
+    XCTAssertEqual(StubPictures.served, 1)
+  }
+
+  func testSecondRequestForAPictureSendsNoRequest() async throws {
+    let server = try await PictureServer(serving: png(.blue))
+    addTeardownBlock { server.stop() }
+    let store = try makeStore()
+
+    let first = await store.image(at: server.url, maxPixelSize: 64)
+    let second = await store.image(at: server.url, maxPixelSize: 64)
 
     XCTAssertNotNil(first)
     XCTAssertNotNil(second)
-    XCTAssertEqual(StubPictures.served, 1)
+    XCTAssertEqual(server.requests, 1)
   }
 
   private func padded(_ picture: Data, to size: Int) -> Data {
