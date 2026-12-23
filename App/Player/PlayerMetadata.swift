@@ -1,5 +1,5 @@
-import AVFoundation
 import AdAstraCore
+import AVFoundation
 import CoreMedia
 
 struct PlayerMetadata: Equatable {
@@ -48,7 +48,9 @@ struct PlayerMetadata: Equatable {
   ) -> String {
     let when = video.date.formatted(
       Date.FormatStyle(
-        date: .abbreviated, time: .shortened, locale: locale, calendar: .autoupdatingCurrent, timeZone: timeZone))
+        date: .abbreviated, time: .shortened, locale: locale, calendar: .autoupdatingCurrent, timeZone: timeZone
+      )
+    )
     if video.isLive { return "Live broadcast, started \(when)" }
     return "\(video.kind == .broadcast ? "Broadcast" : "Video"), \(when)"
   }

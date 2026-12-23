@@ -21,7 +21,8 @@ final class TestCover: PlayerFeature {
           Button("Try again") { [weak self] in self?.dismiss() }.accessibilityIdentifier("coverButton")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.black.opacity(0.85)))
+        .background(.black.opacity(0.85))
+      )
     }
     return chrome
   }
@@ -35,7 +36,7 @@ final class TestCover: PlayerFeature {
 
   func handle(_ signal: PlayerSignal) {
     switch signal {
-    case .transportBar(let visible):
+    case let .transportBar(visible):
       barVisible = visible
     case .tick where !isShown && !isDismissed && context.player.position >= threshold && barVisible == needsBar:
       isShown = true

@@ -11,7 +11,7 @@ final class PlaceKeeperTests: XCTestCase {
   }
 
   private func watch(_ keeper: PlaceKeeper, seconds: Int, at position: Double, duration: Double? = 120) {
-    for _ in 0..<seconds { keeper.tick(elapsed: 1, position: position, duration: duration) }
+    for _ in 0 ..< seconds { keeper.tick(elapsed: 1, position: position, duration: duration) }
   }
 
   func testPlaceNearTheStartIsNotKept() {
@@ -62,11 +62,11 @@ final class PlaceKeeperTests: XCTestCase {
 
   func testFirstSaveWaitsTenSecondsThenRepeatsEveryTen() {
     let (keeper, places) = makeKeeper()
-    for second in 1...9 { keeper.tick(elapsed: 1, position: 30 + Double(second), duration: 600) }
+    for second in 1 ... 9 { keeper.tick(elapsed: 1, position: 30 + Double(second), duration: 600) }
     XCTAssertNil(places.place(for: "a"))
     keeper.tick(elapsed: 1, position: 40, duration: 600)
     XCTAssertEqual(places.place(for: "a"), 40)
-    for second in 11...19 { keeper.tick(elapsed: 1, position: 30 + Double(second), duration: 600) }
+    for second in 11 ... 19 { keeper.tick(elapsed: 1, position: 30 + Double(second), duration: 600) }
     XCTAssertEqual(places.place(for: "a"), 40)
     keeper.tick(elapsed: 1, position: 50, duration: 600)
     XCTAssertEqual(places.place(for: "a"), 50)
@@ -103,7 +103,7 @@ final class PlaceKeeperTests: XCTestCase {
     let (keeper, places) = makeKeeper()
     places.save(50, for: "a")
     keeper.setPolicy(.after(seconds: 300))
-    for second in 1...299 { keeper.tick(elapsed: 1, position: 1000 + Double(second), duration: 5000) }
+    for second in 1 ... 299 { keeper.tick(elapsed: 1, position: 1000 + Double(second), duration: 5000) }
     XCTAssertEqual(places.place(for: "a"), 50)
     keeper.saveNow(position: 1299, duration: 5000)
     XCTAssertEqual(places.place(for: "a"), 50)
@@ -115,9 +115,9 @@ final class PlaceKeeperTests: XCTestCase {
     let (keeper, places) = makeKeeper()
     places.save(50, for: "a")
     keeper.setPolicy(.after(seconds: 300))
-    for second in 1...200 { keeper.tick(elapsed: 1, position: 1000 + Double(second), duration: 5000) }
+    for second in 1 ... 200 { keeper.tick(elapsed: 1, position: 1000 + Double(second), duration: 5000) }
     keeper.setPolicy(.after(seconds: 300))
-    for second in 1...200 { keeper.tick(elapsed: 1, position: 2000 + Double(second), duration: 5000) }
+    for second in 1 ... 200 { keeper.tick(elapsed: 1, position: 2000 + Double(second), duration: 5000) }
     XCTAssertEqual(places.place(for: "a"), 50)
   }
 

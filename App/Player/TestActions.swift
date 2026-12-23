@@ -14,7 +14,7 @@ final class TestActions: PlayerFeature {
     var chrome = PlayerChrome()
     if isOffered, !isDismissed {
       chrome.contextualActions = [
-        UIAction(title: "Watch from the start", identifier: UIAction.Identifier("test.start")) { _ in }
+        UIAction(title: "Watch from the start", identifier: UIAction.Identifier("test.start")) { _ in },
       ]
     }
     return chrome

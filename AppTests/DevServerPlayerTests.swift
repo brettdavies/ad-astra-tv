@@ -1,9 +1,8 @@
-import AVFoundation
 import AdAstraCore
 import AdAstraTestSupport
-import XCTest
-
 @testable import AdAstraTV
+import AVFoundation
+import XCTest
 
 @MainActor
 final class DevServerPlayerTests: XCTestCase {
@@ -19,7 +18,7 @@ final class DevServerPlayerTests: XCTestCase {
   }
 
   private func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
-    for _ in 0..<10 where await waitUntil(condition) { return true }
+    for _ in 0 ..< 10 where await waitUntil(condition) { return true }
     return false
   }
 
@@ -37,11 +36,12 @@ final class DevServerPlayerTests: XCTestCase {
     hosts = location.streamHosts(isDebug: true)
     let store = CatalogStore(
       location: location, isDebug: true, fetcher: URLSessionFetcher(), time: CorrectedTime(base: SystemTime()),
-      reachability: StubReachability(), folder: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+      reachability: StubReachability(), folder: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    )
     store.start()
     defer { store.stop() }
     let loaded = await eventually { if case .ready = store.state { true } else { false } }
-    guard loaded, case .ready(let catalog, _) = store.state else {
+    guard loaded, case let .ready(catalog, _) = store.state else {
       XCTFail("the dev server's catalog did not load")
       return []
     }
@@ -58,7 +58,7 @@ final class DevServerPlayerTests: XCTestCase {
     let all = try await videos()
     let video = try XCTUnwrap(all.first { !$0.isLive && $0.streamURL != nil })
     let player = makePlayer()
-    player.load(try XCTUnwrap(video.streamURL), isLive: false)
+    try player.load(XCTUnwrap(video.streamURL), isLive: false)
     player.play()
     let moved = await eventually { player.position > 1 }
     XCTAssertTrue(moved)
@@ -69,7 +69,7 @@ final class DevServerPlayerTests: XCTestCase {
     let all = try await videos()
     let video = try XCTUnwrap(all.first { $0.isLive && $0.streamURL != nil })
     let player = makePlayer()
-    player.load(try XCTUnwrap(video.streamURL), isLive: true)
+    try player.load(XCTUnwrap(video.streamURL), isLive: true)
     player.play()
     let moved = await eventually { player.position > 1 }
     XCTAssertTrue(moved)
@@ -83,7 +83,7 @@ final class DevServerPlayerTests: XCTestCase {
     let all = try await videos()
     let video = try XCTUnwrap(all.first { $0.captionedStreamURL != nil })
     let player = makePlayer()
-    player.load(try XCTUnwrap(video.captionedStreamURL), isLive: false)
+    try player.load(XCTUnwrap(video.captionedStreamURL), isLive: false)
     player.play()
     let moved = await eventually { player.position > 1 }
     XCTAssertTrue(moved)
@@ -92,7 +92,8 @@ final class DevServerPlayerTests: XCTestCase {
     XCTAssertFalse(addresses.isEmpty, "the access log named no address")
     XCTAssertTrue(
       addresses.allSatisfy { !$0.contains("/captions/") },
-      "the access log named the captioned playlist: \(addresses)")
+      "the access log named the captioned playlist: \(addresses)"
+    )
   }
 
   func testARedirectToAnotherHostClosesThePlayer() async throws {
@@ -101,7 +102,7 @@ final class DevServerPlayerTests: XCTestCase {
     try await control(["redirect": video.id])
     let player = makePlayer()
     let log = EventLog(player.events())
-    player.load(try XCTUnwrap(video.streamURL), isLive: true)
+    try player.load(XCTUnwrap(video.streamURL), isLive: true)
     let finished = await eventually { log.isFinished }
     XCTAssertTrue(finished)
     XCTAssertTrue(player.isClosed)

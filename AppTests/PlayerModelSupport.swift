@@ -1,10 +1,9 @@
 import AdAstraCore
 import AdAstraTestSupport
+@testable import AdAstraTV
 import SwiftUI
 import UIKit
 import XCTest
-
-@testable import AdAstraTV
 
 @MainActor
 final class ProbeFeature: PlayerFeature {
@@ -145,16 +144,19 @@ struct PlayerFixture {
     let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     let places = SavedPlaces(defaults: defaults)
     let preferences = Preferences(defaults: defaults)
-    let catalog = CatalogStore(
-      location: try CatalogLocation(address: nil), isDebug: true, fetcher: fetcher, time: corrected,
-      reachability: reachability, folder: folder)
+    let catalog = try CatalogStore(
+      location: CatalogLocation(address: nil), isDebug: true, fetcher: fetcher, time: corrected,
+      reachability: reachability, folder: folder
+    )
     let services = AppServices(
       time: corrected, fetcher: fetcher, reachability: reachability, makePlayer: { FakePlayer() },
-      catalog: catalog, savedPlaces: places, preferences: preferences)
+      catalog: catalog, savedPlaces: places, preferences: preferences
+    )
     let log = RequestLog()
     let model = PlayerModel(
       video: video, player: player, services: services, options: options, lender: lender,
-      session: session, featureTypes: featureTypes, loadArtwork: loadArtwork, request: { log.record($0) })
+      session: session, featureTypes: featureTypes, loadArtwork: loadArtwork, request: { log.record($0) }
+    )
     let surface = FakeSurface()
     ProbeFeature.reset()
     test.addTeardownBlock { @MainActor in
@@ -163,7 +165,8 @@ struct PlayerFixture {
     }
     return PlayerFixture(
       model: model, player: player, surface: surface, services: services, time: time, requests: log,
-      places: places, preferences: preferences)
+      places: places, preferences: preferences
+    )
   }
 
   func startAndAttach() {
@@ -172,7 +175,7 @@ struct PlayerFixture {
   }
 
   func tick(_ seconds: Int = 1) async {
-    for _ in 0..<seconds {
+    for _ in 0 ..< seconds {
       _ = await waitUntil { time.pendingSleepers > 0 }
       await time.advance(by: 1)
     }
@@ -186,10 +189,12 @@ extension Video {
   static let recorded = Video(
     id: "recorded", kind: .postedVideo, title: "A recording", description: "About the recording.",
     date: Date(timeIntervalSince1970: 1_800_000_000),
-    streamURL: URL(string: "https://video.twimg.com/recorded.m3u8"), durationSeconds: 600)
+    streamURL: URL(string: "https://video.twimg.com/recorded.m3u8"), durationSeconds: 600
+  )
 
   static let live = Video(
     id: "live", kind: .broadcast, title: "On now", description: "About the broadcast.",
     date: Date(timeIntervalSince1970: 1_800_000_000), state: .live,
-    streamURL: URL(string: "https://video.twimg.com/live.m3u8"))
+    streamURL: URL(string: "https://video.twimg.com/live.m3u8")
+  )
 }

@@ -50,7 +50,7 @@ public final class PlaceKeeper {
     switch policy {
     case .save: watched >= Self.saveInterval
     case .never: false
-    case .after(let seconds): watched >= seconds
+    case let .after(seconds): watched >= seconds
     }
   }
 

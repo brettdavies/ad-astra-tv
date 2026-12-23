@@ -35,7 +35,7 @@ final class PlaybackSession {
           let interrupted = self.wasPlaying
           self.wasPlaying = false
           guard interrupted else { return }
-          if Self.shouldResume(type: type, options: options) && wantsToPlay() { resume() } else { pause() }
+          if Self.shouldResume(type: type, options: options), wantsToPlay() { resume() } else { pause() }
         }
       }
     }

@@ -63,7 +63,8 @@ final class PlayerModel: PlayerContext {
     onRequest = request
     keeper = PlaceKeeper(places: services.savedPlaces, videoID: video.id)
     metadata = PlayerMetadata(
-      video: video, subtitle: nil, showsExplanation: services.preferences.videoDescriptions)
+      video: video, subtitle: nil, showsExplanation: services.preferences.videoDescriptions
+    )
   }
 
   func start() {
@@ -185,7 +186,8 @@ final class PlayerModel: PlayerContext {
       pause: { [weak self] in
         guard let player = self?.player, player.state != .playing else { return }
         player.pause()
-      })
+      }
+    )
   }
 
   private func saveNow() {
@@ -244,7 +246,7 @@ final class PlayerModel: PlayerContext {
     let steps = max(1, Int(options.soundRise * 4))
     let interval = options.soundRise / Double(steps)
     tasks.sound = Task { [weak self] in
-      for step in 1...steps {
+      for step in 1 ... steps {
         guard let time = self?.services.time else { return }
         do { try await time.sleep(for: interval) } catch { return }
         self?.player.volume = Float(step) / Float(steps)
@@ -284,13 +286,14 @@ extension PlayerModel {
     var ownsSkips = false
   }
 
-  fileprivate func refresh() {
+  private func refresh() {
     let merged = MergedChrome(features.map(\.chrome), isLive: video.isLive)
     infoHandlers = merged.chrome.infoActions
     applyToSurface(merged)
     let next = PlayerMetadata(
       video: video, subtitle: merged.chrome.subtitle, showsExplanation: services.preferences.videoDescriptions,
-      artwork: artwork)
+      artwork: artwork
+    )
     if next != metadata { metadata = next }
     showViews(merged.chrome)
   }

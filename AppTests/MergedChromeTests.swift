@@ -1,8 +1,7 @@
+@testable import AdAstraTV
 import SwiftUI
 import UIKit
 import XCTest
-
-@testable import AdAstraTV
 
 @MainActor
 final class MergedChromeTests: XCTestCase {

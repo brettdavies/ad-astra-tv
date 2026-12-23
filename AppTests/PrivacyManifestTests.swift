@@ -8,7 +8,7 @@ final class PrivacyManifestTests: XCTestCase {
       [
         "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
         "NSPrivacyAccessedAPITypeReasons": ["CA92.1"],
-      ]
+      ],
     ],
     "NSPrivacyCollectedDataTypes": [
       [
@@ -16,7 +16,7 @@ final class PrivacyManifestTests: XCTestCase {
         "NSPrivacyCollectedDataTypeLinked": false,
         "NSPrivacyCollectedDataTypeTracking": false,
         "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
-      ]
+      ],
     ],
   ]
 

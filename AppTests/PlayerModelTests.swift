@@ -1,12 +1,11 @@
-import AVKit
 import AdAstraCore
 import AdAstraTestSupport
+@testable import AdAstraTV
+import AVKit
 import Observation
 import SwiftUI
 import UIKit
 import XCTest
-
-@testable import AdAstraTV
 
 @MainActor
 final class PlayerModelTests: XCTestCase {
@@ -74,7 +73,7 @@ final class PlayerModelTests: XCTestCase {
     fixture.model.skip(forward: true)
     fixture.model.skip(forward: false)
     let directions = fixture.feature.signals.compactMap { signal -> Bool? in
-      if case .skip(let forward) = signal { forward } else { nil }
+      if case let .skip(forward) = signal { forward } else { nil }
     }
     XCTAssertEqual(directions, [true, false])
     XCTAssertTrue(fixture.player.seekTargets.isEmpty)
@@ -123,7 +122,7 @@ final class PlayerModelTests: XCTestCase {
     XCTAssertTrue(replacement.isClosed)
   }
 
-  func testSwappingABorrowedPlayerTellsTheLenderAndClosesNothing() async throws {
+  func testSwappingABorrowedPlayerTellsTheLenderAndClosesNothing() throws {
     let lender = RecordingLender()
     let fixture = try PlayerFixture.make(lender: lender, test: self)
     fixture.startAndAttach()
@@ -281,7 +280,7 @@ final class PlayerModelTests: XCTestCase {
     fixture.model.userMoved(to: .infinity)
     fixture.model.userMoved(to: 42)
     let moves = fixture.feature.signals.compactMap { signal -> Double? in
-      if case .userMoved(let seconds) = signal { seconds } else { nil }
+      if case let .userMoved(seconds) = signal { seconds } else { nil }
     }
     XCTAssertEqual(moves, [42])
   }
@@ -329,7 +328,7 @@ final class PlayerModelTests: XCTestCase {
     await fixture.tick()
     XCTAssertTrue(fixture.model.playerHandlesBack, "a cover that came and went forgot the bar the system showed")
     let bar = fixture.feature.signals.compactMap { signal -> Bool? in
-      if case .transportBar(let visible) = signal { visible } else { nil }
+      if case let .transportBar(visible) = signal { visible } else { nil }
     }
     XCTAssertEqual(bar, [true, false, true])
 
@@ -359,7 +358,8 @@ final class PlayerModelTests: XCTestCase {
     let video = Video(
       id: "x", kind: .postedVideo, title: "Line\none\u{202E}evil" + String(repeating: "t", count: 500),
       description: "A\u{200B}B\tC" + String(repeating: "d", count: 5000),
-      date: Date(timeIntervalSince1970: 1_800_000_000), streamURL: URL(string: "https://video.twimg.com/x.m3u8"))
+      date: Date(timeIntervalSince1970: 1_800_000_000), streamURL: URL(string: "https://video.twimg.com/x.m3u8")
+    )
     let metadata = PlayerMetadata(video: video, subtitle: nil, showsExplanation: true)
     XCTAssertTrue(metadata.title.hasPrefix("Line oneevil"))
     XCTAssertEqual(metadata.title.count, PlayerMetadata.titleLimit)
@@ -387,7 +387,8 @@ final class PlayerModelTests: XCTestCase {
       loadArtwork: { url in
         asked.record(url)
         return picture
-      }, test: self)
+      }, test: self
+    )
     XCTAssertTrue(artworkItems(fixture.model.metadata).isEmpty)
 
     fixture.model.start()
@@ -401,7 +402,8 @@ final class PlayerModelTests: XCTestCase {
 
   func testAMissingPictureMeansNoArtwork() async throws {
     let fixture = try PlayerFixture.make(
-      video: video(withPicture: URL(string: "https://catalog.example/gone.png")), loadArtwork: { _ in nil }, test: self)
+      video: video(withPicture: URL(string: "https://catalog.example/gone.png")), loadArtwork: { _ in nil }, test: self
+    )
     fixture.startAndAttach()
     await fixture.tick(3)
     XCTAssertNil(fixture.model.metadata.artwork)
@@ -415,7 +417,8 @@ final class PlayerModelTests: XCTestCase {
       loadArtwork: { url in
         asked.record(url)
         return Data([9])
-      }, test: self)
+      }, test: self
+    )
     fixture.startAndAttach()
     await fixture.tick(3)
     XCTAssertTrue(asked.addresses.isEmpty)
@@ -531,7 +534,8 @@ final class PlayerModelTests: XCTestCase {
       userInfo: [
         AVAudioSessionInterruptionTypeKey: type.rawValue,
         AVAudioSessionInterruptionOptionKey: resume ? AVAudioSession.InterruptionOptions.shouldResume.rawValue : 0,
-      ])
+      ]
+    )
   }
 
   func testAnInterruptionResumesAPlayingVideoAndLeavesAPausedOneAlone() async throws {

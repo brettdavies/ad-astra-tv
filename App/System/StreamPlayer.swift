@@ -1,5 +1,5 @@
-import AVFoundation
 import AdAstraCore
+import AVFoundation
 import CoreMedia
 
 @MainActor
@@ -85,7 +85,7 @@ final class StreamPlayer: PlayerControlling {
     let start = first.start.seconds
     let end = last.end.seconds
     guard start.isFinite, end.isFinite, start <= end else { return nil }
-    return start...end
+    return start ... end
   }
 
   var duration: Double? {
@@ -295,7 +295,7 @@ final class StreamPlayer: PlayerControlling {
       wantsToPlay = avPlayer.rate > 0
       isPausedBySystem = false
     case AVPlayer.RateDidChangeReason.audioSessionInterrupted.rawValue,
-      AVPlayer.RateDidChangeReason.appBackgrounded.rawValue:
+         AVPlayer.RateDidChangeReason.appBackgrounded.rawValue:
       isPausedBySystem = true
     default:
       break
@@ -364,8 +364,8 @@ final class StreamPlayer: PlayerControlling {
     return Self.mayServe(url, hosts: hosts)
   }
 
-  // The catalog's host is accepted for the address that is loaded. The redirect check runs after the system has
-  // fetched an address and closes the player once a logged address is on a host outside the video hosts.
+  /// The catalog's host is accepted for the address that is loaded. The redirect check runs after the system has
+  /// fetched an address and closes the player once a logged address is on a host outside the video hosts.
   static func mayLoad(_ url: URL, hosts: StreamHosts) -> Bool {
     hosts.allowsStream(url) || hosts.allowsCatalogFile(url)
   }

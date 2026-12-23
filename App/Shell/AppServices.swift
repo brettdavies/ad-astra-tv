@@ -51,7 +51,8 @@ extension AppServices {
       makePlayer: { StreamPlayer(hosts: hosts) },
       catalog: CatalogStore(
         location: location, isDebug: isDebug, fetcher: fetcher, time: time, reachability: reachability,
-        folder: folder),
+        folder: folder
+      ),
       savedPlaces: SavedPlaces(defaults: .standard),
       preferences: Preferences(defaults: .standard)
     )

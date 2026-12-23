@@ -1,9 +1,8 @@
-import AVFoundation
 import AdAstraCore
 import AdAstraTestSupport
-import XCTest
-
 @testable import AdAstraTV
+import AVFoundation
+import XCTest
 
 @MainActor
 final class Flag {
@@ -67,19 +66,19 @@ final class StreamPlayerTests: XCTestCase {
   }
 
   private func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
-    for _ in 0..<5 where await waitUntil(condition) { return true }
+    for _ in 0 ..< 5 where await waitUntil(condition) { return true }
     return false
   }
 
   private func loadAndWaitUntilReady(_ player: StreamPlayer) async throws {
-    player.load(try silentSound(), isLive: false)
+    try player.load(silentSound(), isLive: false)
     let ready = await eventually { player.avPlayer.currentItem?.status == .readyToPlay }
     XCTAssertTrue(ready)
   }
 
   func testPositionAdvancesWhilePlaying() async throws {
     let player = makePlayer()
-    player.load(try silentSound(), isLive: false)
+    try player.load(silentSound(), isLive: false)
     player.play()
     let moved = await eventually { player.position > 0.5 }
     XCTAssertTrue(moved)
@@ -184,18 +183,20 @@ final class StreamPlayerTests: XCTestCase {
 
     NotificationCenter.default.post(
       name: .AVPlayerItemFailedToPlayToEndTime, object: item,
-      userInfo: [AVPlayerItemFailedToPlayToEndTimeErrorKey: cause])
+      userInfo: [AVPlayerItemFailedToPlayToEndTimeErrorKey: cause]
+    )
     let failed = await eventually { log.events.contains(.failed("The network was lost.")) }
     XCTAssertTrue(failed, "the failure lost its cause: \(log.events)")
   }
 
   func testAnAddressOnTheCatalogHostIsNotWhereAPlayerMayBeSentTo() async throws {
-    let hosts = StreamHosts(
-      catalogURL: try XCTUnwrap(URL(string: "https://catalog.example/v1/catalog.json")), isDebug: false,
-      allowsSampleStreams: false)
+    let hosts = try StreamHosts(
+      catalogURL: XCTUnwrap(URL(string: "https://catalog.example/v1/catalog.json")), isDebug: false,
+      allowsSampleStreams: false
+    )
     let player = makePlayer(hosts: hosts)
     let log = EventLog(player.events())
-    player.load(try XCTUnwrap(URL(string: "https://catalog.example/videos/a/captions/master.m3u8")), isLive: false)
+    try player.load(XCTUnwrap(URL(string: "https://catalog.example/videos/a/captions/master.m3u8")), isLive: false)
     XCTAssertNotNil(player.avPlayer.currentItem)
     XCTAssertTrue(player.check(addresses: ["https://video.pscp.tv/a/video.m3u8"]))
     XCTAssertFalse(player.isClosed)
@@ -209,7 +210,7 @@ final class StreamPlayerTests: XCTestCase {
   func testClosingLeavesThePlayerPausedBeforeTheEventStreamsEnd() async throws {
     let player = makePlayer()
     let log = EventLog(player.events())
-    player.load(try silentSound(), isLive: false)
+    try player.load(silentSound(), isLive: false)
     player.play()
     let playing = await eventually { player.state == .playing }
     XCTAssertTrue(playing)
@@ -245,32 +246,35 @@ final class StreamPlayerTests: XCTestCase {
   }
 
   func testAnAddressOffTheListIsRefusedBeforeLoading() async throws {
-    let hosts = StreamHosts(
-      catalogURL: try XCTUnwrap(URL(string: "https://catalog.example/v1/catalog.json")), isDebug: false,
-      allowsSampleStreams: false)
+    let hosts = try StreamHosts(
+      catalogURL: XCTUnwrap(URL(string: "https://catalog.example/v1/catalog.json")), isDebug: false,
+      allowsSampleStreams: false
+    )
     let player = makePlayer(hosts: hosts)
     let log = EventLog(player.events())
-    player.load(try XCTUnwrap(URL(string: "https://stranger.example/video.m3u8")), isLive: false)
+    try player.load(XCTUnwrap(URL(string: "https://stranger.example/video.m3u8")), isLive: false)
     XCTAssertNil(player.avPlayer.currentItem)
     let failed = await eventually { log.events.contains { if case .failed = $0 { true } else { false } } }
     XCTAssertTrue(failed)
   }
 
   func testTheCatalogHostMayServeAStreamAndAnotherHostMayNot() throws {
-    let hosts = StreamHosts(
-      catalogURL: try XCTUnwrap(URL(string: "https://catalog.example/v1/catalog.json")), isDebug: false,
-      allowsSampleStreams: false)
+    let hosts = try StreamHosts(
+      catalogURL: XCTUnwrap(URL(string: "https://catalog.example/v1/catalog.json")), isDebug: false,
+      allowsSampleStreams: false
+    )
     let player = makePlayer(hosts: hosts)
-    player.load(try XCTUnwrap(URL(string: "https://catalog.example/captioned/master.m3u8")), isLive: false)
+    try player.load(XCTUnwrap(URL(string: "https://catalog.example/captioned/master.m3u8")), isLive: false)
     XCTAssertNotNil(player.avPlayer.currentItem)
-    player.load(try XCTUnwrap(URL(string: "https://stranger.example/video.m3u8")), isLive: false)
+    try player.load(XCTUnwrap(URL(string: "https://stranger.example/video.m3u8")), isLive: false)
     XCTAssertNil(player.avPlayer.currentItem, "a refused address left the earlier item loaded")
   }
 
   func testOnlyTheLoadedPlaylistMayLiveOnTheCatalogHost() throws {
-    let hosts = StreamHosts(
-      catalogURL: try XCTUnwrap(URL(string: "https://catalog.example/v1/catalog.json")), isDebug: false,
-      allowsSampleStreams: false)
+    let hosts = try StreamHosts(
+      catalogURL: XCTUnwrap(URL(string: "https://catalog.example/v1/catalog.json")), isDebug: false,
+      allowsSampleStreams: false
+    )
     let onCatalog = try XCTUnwrap(URL(string: "https://catalog.example/videos/a/captions/master.m3u8"))
     let onVideoHost = try XCTUnwrap(URL(string: "https://video.pscp.tv/a/master.m3u8"))
     let elsewhere = try XCTUnwrap(URL(string: "https://stranger.example/a/master.m3u8"))
@@ -304,7 +308,8 @@ final class PlaybackSessionTests: XCTestCase {
       name: AVAudioSession.interruptionNotification, object: nil,
       userInfo: [
         AVAudioSessionInterruptionTypeKey: type.rawValue, AVAudioSessionInterruptionOptionKey: options.rawValue,
-      ])
+      ]
+    )
   }
 
   func testActivatingSetsThePlaybackCategoryAndMovieMode() throws {
@@ -325,7 +330,8 @@ final class PlaybackSessionTests: XCTestCase {
       pause: {
         paused += 1
         intent.value = false
-      })
+      }
+    )
     func deliver(_ type: AVAudioSession.InterruptionType, _ options: AVAudioSession.InterruptionOptions = []) async throws {
       post(center, type: type, options: options)
       try await Task.sleep(for: .milliseconds(100))
