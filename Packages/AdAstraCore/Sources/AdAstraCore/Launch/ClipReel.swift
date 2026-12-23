@@ -1,0 +1,35 @@
+import Foundation
+
+public struct ClipPart: Sendable, Equatable {
+  public var title: String
+  public var start: Date
+  public var end: Date
+
+  public var length: Double { end.timeIntervalSince(start) }
+}
+
+public struct ClipReel: Sendable, Equatable {
+  public static let smallestReel = 2
+
+  public let parts: [ClipPart]
+
+  public init(moments: [Moment], liveEdge: Date?) {
+    parts = moments.compactMap { moment in
+      guard Self.makesAPart(moment.kind), case let .date(date) = moment.place else { return nil }
+      let part = ClipPart(
+        title: moment.title, start: date.addingTimeInterval(-Double(moment.clipBefore)),
+        end: date.addingTimeInterval(Double(moment.clipAfter))
+      )
+      return liveEdge.map { part.end <= $0 } ?? true ? part : nil
+    }
+  }
+
+  public var isOffered: Bool { parts.count >= Self.smallestReel }
+
+  private static func makesAPart(_ kind: MomentKind) -> Bool {
+    switch kind {
+    case .liftoff, .event(.stageSeparation), .event(.deploy), .event(.landCatch): true
+    case .start, .listed, .event(.other): false
+    }
+  }
+}

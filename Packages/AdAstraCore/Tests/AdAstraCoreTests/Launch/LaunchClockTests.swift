@@ -1,0 +1,61 @@
+@testable import AdAstraCore
+import XCTest
+
+final class LaunchClockTests: XCTestCase {
+  func testTheLaunchClockShowsMinutesAndSeconds() {
+    XCTAssertEqual(LaunchClock.text(392), "T+6:32")
+    XCTAssertEqual(LaunchClock.text(-30), "T-0:30")
+    XCTAssertEqual(LaunchClock.text(0), "T+0:00")
+    XCTAssertEqual(LaunchClock.text(59), "T+0:59")
+    XCTAssertEqual(LaunchClock.text(60), "T+1:00")
+  }
+
+  func testTheLaunchClockShowsHoursOnlyFromOneHour() {
+    XCTAssertEqual(LaunchClock.text(81129), "T+22:32:09")
+    XCTAssertEqual(LaunchClock.text(3600), "T+1:00:00")
+    XCTAssertEqual(LaunchClock.text(3599), "T+59:59")
+    XCTAssertEqual(LaunchClock.text(-3661), "T-1:01:01")
+  }
+
+  func testTheLaunchClockDropsFractionsTowardZero() {
+    XCTAssertEqual(LaunchClock.text(392.9), "T+6:32")
+    XCTAssertEqual(LaunchClock.text(-29.5), "T-0:29")
+    XCTAssertEqual(LaunchClock.text(-0.5), "T-0:00")
+  }
+
+  func testTheTimeLeftRoundsUpSoItNeverShowsZeroBeforeLiftoff() {
+    XCTAssertEqual(LaunchClock.remaining(250), "4:10")
+    XCTAssertEqual(LaunchClock.remaining(250.2), "4:11")
+    XCTAssertEqual(LaunchClock.remaining(20), "0:20")
+    XCTAssertEqual(LaunchClock.remaining(0.2), "0:01")
+    XCTAssertEqual(LaunchClock.remaining(3725), "1:02:05")
+    XCTAssertEqual(LaunchClock.remaining(0), "0:00")
+    XCTAssertEqual(LaunchClock.remaining(-5), "0:00")
+  }
+
+  func testValuesThatAreNotNumbersOrAreHugeDoNotCrash() {
+    XCTAssertEqual(LaunchClock.text(.nan), "T+0:00")
+    XCTAssertEqual(LaunchClock.remaining(.infinity), "0:00")
+    XCTAssertFalse(LaunchClock.text(1e30).isEmpty)
+    XCTAssertFalse(LaunchClock.remaining(1e30).isEmpty)
+    XCTAssertFalse(LaunchClock.spoken(-1e30).isEmpty)
+  }
+
+  func testTheSpokenTimeLeftNamesEachUnit() {
+    XCTAssertEqual(LaunchClock.spokenRemaining(250), "Liftoff in 4 minutes 10 seconds")
+    XCTAssertEqual(LaunchClock.spokenRemaining(60), "Liftoff in 1 minute")
+    XCTAssertEqual(LaunchClock.spokenRemaining(61), "Liftoff in 1 minute 1 second")
+    XCTAssertEqual(LaunchClock.spokenRemaining(1), "Liftoff in 1 second")
+    XCTAssertEqual(LaunchClock.spokenRemaining(3600), "Liftoff in 1 hour")
+    XCTAssertEqual(LaunchClock.spokenRemaining(7325), "Liftoff in 2 hours 2 minutes 5 seconds")
+    XCTAssertEqual(LaunchClock.spokenRemaining(0), "Liftoff in 0 seconds")
+  }
+
+  func testTheSpokenClockSaysBeforeOrAfterLiftoff() {
+    XCTAssertEqual(LaunchClock.spoken(389), "6 minutes 29 seconds after liftoff")
+    XCTAssertEqual(LaunchClock.spoken(-30), "30 seconds before liftoff")
+    XCTAssertEqual(LaunchClock.spoken(0), "at liftoff")
+    XCTAssertEqual(LaunchClock.spoken(3661), "1 hour 1 minute 1 second after liftoff")
+    XCTAssertEqual(LaunchClock.spoken(81129), "22 hours 32 minutes 9 seconds after liftoff")
+  }
+}

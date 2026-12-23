@@ -14,7 +14,7 @@ public enum VideoList {
   public static let liveEntryLifetime: Double = 600
 
   public static func videos(in catalog: Catalog, filters: VideoFilters, now: Date) -> [Video] {
-    let liveIsTrusted = now.timeIntervalSince(catalog.generatedAt) < liveEntryLifetime
+    let liveIsTrusted = StampFreshness.isFresh(catalog.generatedAt, within: liveEntryLifetime, now: now)
     let shown = catalog.videos.filter { video in
       switch video.state {
       case .live: liveIsTrusted
