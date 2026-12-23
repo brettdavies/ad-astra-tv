@@ -1,3 +1,4 @@
+@MainActor
 enum PlayerFeatures {
   static let all: [any PlayerFeature.Type] = [
     LiveOffer.self,

@@ -14,6 +14,7 @@ enum PlayerSignal: Sendable {
   var player: any PlayerControlling { get }
   var services: AppServices { get }
   var fromMultiview: Bool { get }
+  var options: WatchOptions { get }
   func makePlayer() -> any PlayerControlling
   func swapPlayer(to new: any PlayerControlling)
   func request(_ request: AppRequest)
