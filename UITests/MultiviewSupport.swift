@@ -17,6 +17,15 @@ class MultiviewUITestCase: XCTestCase {
   var sound: String? { field("sound=").flatMap { $0 == "none" ? nil : $0 } }
   var controlsAreOpen: Bool { field("controls=") == "open" }
 
+  var focusIsInTheControls: Bool {
+    let controls = app.descendants(matching: .any).matching(
+      NSPredicate(format: "identifier BEGINSWITH 'add-' OR identifier BEGINSWITH 'control-'")
+    )
+    return controls.allElementsBoundByIndex.contains { $0.hasFocus }
+  }
+
+  var soundHasFocus: Bool { sound.map { element("tile-\($0)").hasFocus } ?? false }
+
   var tiles: [Tile] {
     guard let list = field("tiles=") else { return [] }
     return list.split(separator: ",").compactMap { entry in
@@ -41,6 +50,7 @@ class MultiviewUITestCase: XCTestCase {
     XCTAssertTrue(readout.waitForExistence(timeout: 20), "the split did not open")
     if waitsForTheFirstControlsToClose {
       XCTAssertTrue(wait(upTo: 20) { field("controls=") == "closed" }, "the first-time controls stayed open")
+      XCTAssertTrue(wait { soundHasFocus }, "focus did not settle on the picture with the sound")
     }
   }
 
