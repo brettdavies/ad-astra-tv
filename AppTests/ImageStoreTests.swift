@@ -1,10 +1,8 @@
 @testable import AdAstraTV
-import os
 import UIKit
 import XCTest
 
-@MainActor
-final class ImageStoreTests: XCTestCase {
+final class ImageStoreTests: ImageStoreTestCase {
   func testStoredPictureWithExpiredCacheTimeStillLoadsOffline() async throws {
     let store = try makeStore()
     let url = try XCTUnwrap(URL(string: "https://pictures.invalid/expired.png"))
@@ -61,77 +59,10 @@ final class ImageStoreTests: XCTestCase {
     XCTAssertNotNil(afterRecovery)
   }
 
-  private func makeStore(protocolClasses: [AnyClass] = []) throws -> ImageStore {
-    let directory = FileManager.default.temporaryDirectory
-      .appending(path: "image-store-\(UUID().uuidString)", directoryHint: .isDirectory)
-    addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
-    return ImageStore(cacheDirectory: directory, protocolClasses: protocolClasses)
-  }
-
-  private func png(_ color: UIColor) -> Data {
-    let size = CGSize(width: 64, height: 64)
-    return UIGraphicsImageRenderer(size: size).pngData { context in
-      color.setFill()
-      context.fill(CGRect(origin: .zero, size: size))
-    }
-  }
-
   private func save(_ data: Data, headers: [String: String], at url: URL, in cache: URLCache) throws {
     let response = try XCTUnwrap(
       HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers)
     )
     cache.storeCachedResponse(CachedURLResponse(response: response, data: data), for: URLRequest(url: url))
   }
-}
-
-private final class StubPictures: URLProtocol {
-  struct Reply: Sendable {
-    let status: Int
-    let body: Data
-  }
-
-  private struct State: Sendable {
-    var replies: [Reply] = []
-    var served = 0
-  }
-
-  private static let state = OSAllocatedUnfairLock(initialState: State())
-
-  static var served: Int { state.withLock { $0.served } }
-
-  static func reset(_ replies: [Reply]) {
-    state.withLock { $0 = State(replies: replies) }
-  }
-
-  override static func canInit(with request: URLRequest) -> Bool { true }
-
-  override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-
-  override func startLoading() {
-    if request.cachePolicy == .returnCacheDataDontLoad {
-      client?.urlProtocol(self, didFailWithError: URLError(.resourceUnavailable))
-      return
-    }
-    let reply = Self.state.withLock { state -> Reply? in
-      guard !state.replies.isEmpty else { return nil }
-      state.served += 1
-      return state.replies.removeFirst()
-    }
-    guard let reply, let url = request.url,
-          let response = HTTPURLResponse(
-            url: url,
-            statusCode: reply.status,
-            httpVersion: "HTTP/1.1",
-            headerFields: ["Cache-Control": "max-age=86400"]
-          )
-    else {
-      client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
-      return
-    }
-    client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .allowed)
-    client?.urlProtocol(self, didLoad: reply.body)
-    client?.urlProtocolDidFinishLoading(self)
-  }
-
-  override func stopLoading() {}
 }
