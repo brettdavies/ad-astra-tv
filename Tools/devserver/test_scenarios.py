@@ -311,8 +311,8 @@ class ContentTests(unittest.TestCase):
         dates = [v["date"] for v in finished]
         self.assertEqual(dates, sorted(dates, reverse=True))
         self.assertGreaterEqual(len({d[:7] for d in dates}), 39)
-        compact = json.dumps(catalog, separators=(",", ":"))
-        self.assertLess(len(compact.encode()), 1_000_000)
+        served = json.dumps(catalog, indent=2) + "\n"
+        self.assertLess(len(served.encode()), 1_000_000)
 
     def test_extras_has_moments_and_captions(self):
         _, files = build("extras")
