@@ -58,6 +58,14 @@ build tools and the simulator, and do not change the result.
 | `APP_BUNDLE_ID` | `com.example.adastratv` | Bundle identifier. The app extension appends a suffix to it. |
 | `CATALOG_URL`   | empty                   | Address of the data files. Empty uses the bundled samples.   |
 
+A Debug build shows its build number on the app icon, centered in front of the picture, and sets `CFBundleVersion` to
+the count of commits in the built commit's history. The icon adds a `+` when the tree has uncommitted changes or
+untracked files. The run script phase "Number the build" runs `scripts/number-icon.swift` after the resources are
+copied, and changes only the built product, never the files in `App/Assets.xcassets`. Release builds keep the plain icon
+and the `CURRENT_PROJECT_VERSION` in `Config/Shared.xcconfig`. Without git history, Debug uses that same version and
+prints a note; in a shallow clone it counts only the commits fetched and prints a warning. The phase needs the git
+history and writes into the product, so the script sandbox stays off for these targets.
+
 The repository sets no signing team. For a device build, pass your own team and your own `APP_BUNDLE_ID` on the
 `xcodebuild` command line. Xcode's Signing & Capabilities tab shows the name of the team setting.
 
@@ -79,8 +87,9 @@ The `app` stage starts `Tools/devserver/devserver.py` on port `DEVSERVER_PORT` (
 `CATALOG_URL` and the tests their `TEST_RUNNER_DEVSERVER`, and stops the server when the stage ends, whether it passes,
 fails, or is interrupted. It fails when the port is already in use, so a second push on the same Mac sets another one:
 `DEVSERVER_PORT=8792 git push`. It also fails when any test is skipped, because tests that need the server skip without
-its address and `xcodebuild` still reports success. The output names the skipped tests and ends with the counts of
-passed, failed, and skipped.
+its address and `xcodebuild` still reports success. The output gives the counts of passed, failed, and skipped tests,
+then names the failed and skipped ones. A test that runs past 120 s fails, and one that asks for a longer allowance gets
+at most 180 s, so a test that never ends cannot hold the stage.
 
 - Commit: `lint` on the staged content.
 - Push: `lint`, `core`, and `app` together, with `app` left out when the push changes nothing the app builds or reads,

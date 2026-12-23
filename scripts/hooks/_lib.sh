@@ -705,9 +705,32 @@ devserver_stop() {
   return 0
 }
 
-# Prints passed, failed, and skipped from a result bundle. `xcodebuild` reports
-# success when tests skip, which they do when the server's address is missing,
-# so a skipped test fails here, named.
+# Seconds each app test may run, and the most a test may be given, so that a
+# test that never ends fails the stage instead of holding it for hours.
+APP_TEST_ALLOWANCE=120
+APP_TEST_MAXIMUM=180
+
+# Prints on stderr the tests of a result bundle that ended with the given result
+# (Failed or Skipped), each with its failure messages below it. A test past its
+# time allowance fails with a message that says so.
+tests_with_result() {
+  xcrun xcresulttool get test-results tests --path "$1" | python3 -B -I -c 'import json, sys
+want = sys.argv[1]
+def walk(nodes):
+    for node in nodes:
+        children = node.get("children", [])
+        if node.get("nodeType") == "Test Case" and node.get("result") == want:
+            print("  " + node.get("nodeIdentifier", node["name"]), file=sys.stderr)
+            for child in children:
+                if child.get("nodeType") == "Failure Message":
+                    print("    " + child["name"], file=sys.stderr)
+        walk(children)
+walk(json.load(sys.stdin)["testNodes"])' "$2"
+}
+
+# Prints passed, failed, and skipped from a result bundle, and names the failed
+# and skipped tests. `xcodebuild` reports success when tests skip, which they do
+# when the server's address is missing, so a skipped test fails the stage.
 app_test_results() {
   local bundle=$1 summary counts passed failed skipped
   summary=$(xcrun xcresulttool get test-results summary --path "$bundle" 2>&1) || {
@@ -722,17 +745,18 @@ print(s["passedTests"], s["failedTests"], s["skippedTests"])' <<<"$summary") || 
   }
   read -r passed failed skipped <<<"$counts"
   note "app tests: $passed passed, $failed failed, $skipped skipped"
-  [ "$skipped" -eq 0 ] && return 0
-  printf 'app tests: %s skipped, and a skipped test fails the stage. Tests that need the server skip when TEST_RUNNER_DEVSERVER (%s) is missing or does not reach them; the server'"'"'s output is in %s. Skipped:\n' \
-    "$skipped" "${TEST_RUNNER_DEVSERVER:-not set}" "$(devserver_log)" >&2
-  xcrun xcresulttool get test-results tests --path "$bundle" | python3 -B -I -c 'import json, sys
-def walk(nodes):
-    for node in nodes:
-        if node.get("nodeType") == "Test Case" and node.get("result") == "Skipped":
-            print("  " + node.get("nodeIdentifier", node["name"]), file=sys.stderr)
-        walk(node.get("children", []))
-walk(json.load(sys.stdin)["testNodes"])'
-  return 1
+  if [ "$failed" -ne 0 ]; then
+    printf 'app tests: %s failed. A test may run %s s (%s s when it asks for more) and fails when it runs longer. Failed:\n' \
+      "$failed" "$APP_TEST_ALLOWANCE" "$APP_TEST_MAXIMUM" >&2
+    tests_with_result "$bundle" Failed
+    printf 'Result bundle: %s\n' "$bundle" >&2
+  fi
+  if [ "$skipped" -ne 0 ]; then
+    printf 'app tests: %s skipped, and a skipped test fails the stage. Tests that need the server skip when TEST_RUNNER_DEVSERVER (%s) is missing or does not reach them; the server'"'"'s output is in %s. Skipped:\n' \
+      "$skipped" "${TEST_RUNNER_DEVSERVER:-not set}" "$(devserver_log)" >&2
+    tests_with_result "$bundle" Skipped
+  fi
+  [ "$failed" -eq 0 ] && [ "$skipped" -eq 0 ]
 }
 
 # DESTINATION names the simulator; a builder sets the one it was given. The
@@ -740,12 +764,15 @@ walk(json.load(sys.stdin)["testNodes"])'
 # tests that need it read TEST_RUNNER_DEVSERVER.
 check_app_tests() {
   local bundle=.build/app-tests.xcresult rc
-  local -x TEST_RUNNER_DEVSERVER
+  local -x TEST_RUNNER_DEVSERVER TEST_RUNNER_COMMIT_COUNT
   TEST_RUNNER_DEVSERVER=$(devserver_url)
+  TEST_RUNNER_COMMIT_COUNT=$(git rev-list --count HEAD)
   rm -rf "$bundle"
   run_captured xcodebuild test -quiet -project AdAstraTV.xcodeproj -scheme AdAstraTV \
     -destination "${DESTINATION:-platform=tvOS Simulator,name=Apple TV 4K (4th generation)}" \
     -derivedDataPath .build/dd -resultBundlePath "$bundle" \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance "$APP_TEST_ALLOWANCE" \
+    -maximum-test-execution-time-allowance "$APP_TEST_MAXIMUM" \
     "CATALOG_URL=$(devserver_catalog_url)"
   rc=$?
   if [ -d "$bundle" ]; then
