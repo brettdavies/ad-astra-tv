@@ -54,4 +54,23 @@ final class MomentsPlaceTests: XCTestCase {
     launches.release(launch: MomentsData.launchID)
     XCTAssertNil(launches.launchFile(MomentsData.launchID))
   }
+
+  func testTheFeaturesHoldTheFileWhileOpenAndGiveItBackAtClose() async throws {
+    let rig = try MomentsRig.make(video: .flown(live: true), features: [MomentsTab.self, HeadsUpOverlay.self], test: self)
+    rig.fixture.player.seekableRange = 0 ... 1000
+    rig.fixture.player.dateOrigin = rig.start.addingTimeInterval(-1000)
+    rig.serveCatalog()
+    rig.serveLaunch(MomentsData.launch(now: rig.now, liftoff: rig.liftoff))
+    await rig.startCatalog()
+    let launches = rig.fixture.services.launches
+    launches.request(launch: MomentsData.launchID, at: MomentsData.address)
+    rig.startAndAttach(at: 1000)
+    await rig.tick()
+    await rig.waitForFile()
+
+    launches.release(launch: MomentsData.launchID)
+    XCTAssertNotNil(launches.launchFile(MomentsData.launchID), "the features did not ask for the file")
+    rig.fixture.model.close()
+    XCTAssertNil(launches.launchFile(MomentsData.launchID), "a feature kept its request after close")
+  }
 }
