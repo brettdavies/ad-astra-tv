@@ -6,6 +6,10 @@ struct GalleryScreen: View {
   let focus: GalleryFocus?
   @FocusState private var focused: String?
 
+  private var focusedID: String? {
+    if case .video(let id) = focus { id } else { nil }
+  }
+
   private var videos: [Video] {
     guard let catalog = model.services.catalog.state.catalog else { return [] }
     return VideoList.videos(in: catalog, filters: model.services.preferences.filters, now: model.services.time.now)
@@ -13,7 +17,7 @@ struct GalleryScreen: View {
 
   var body: some View {
     ScrollView {
-      LazyVStack(alignment: .leading, spacing: 24) {
+      VStack(alignment: .leading, spacing: 24) {
         ForEach(videos) { video in
           Button { model.handle(.watch(video, WatchOptions())) } label: { Text(video.title) }
             .accessibilityIdentifier(video.id)
@@ -24,8 +28,6 @@ struct GalleryScreen: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("gallery")
-    .onAppear {
-      if case .video(let id) = focus { focused = id }
-    }
+    .defaultFocus($focused, focusedID)
   }
 }
