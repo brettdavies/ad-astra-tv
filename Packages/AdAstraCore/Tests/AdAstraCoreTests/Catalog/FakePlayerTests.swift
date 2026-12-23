@@ -81,6 +81,23 @@ final class FakePlayerTests: XCTestCase {
     XCTAssertFalse(always)
   }
 
+  func testAPrerollThatHangsReturnsOnlyWhenItsTaskIsCancelled() async {
+    let player = FakePlayer()
+    player.prerollHangs = true
+    var returned = false
+    let hung = Task {
+      let result = await player.preroll()
+      returned = true
+      return result
+    }
+    await settle()
+    XCTAssertFalse(returned)
+    hung.cancel()
+    let result = await hung.value
+    XCTAssertFalse(result)
+    XCTAssertTrue(returned)
+  }
+
   func testASeekCanFailAFewTimesWithoutMovingAndThenWork() async {
     let player = FakePlayer()
     player.seekFailures = 1

@@ -27,6 +27,7 @@ public final class FakePlayer: PlayerControlling {
   public private(set) var dateTargets: [Date] = []
   public private(set) var starts: [Start] = []
   public var prerollFailures = 0
+  public var prerollHangs = false
   public var seekFailures = 0
   public private(set) var isClosed = false
 
@@ -120,6 +121,10 @@ public final class FakePlayer: PlayerControlling {
   }
 
   public func preroll() async -> Bool {
+    if prerollHangs {
+      try? await Task.sleep(for: .seconds(86400))
+      return false
+    }
     if prerollFailures > 0 {
       prerollFailures -= 1
       return false
