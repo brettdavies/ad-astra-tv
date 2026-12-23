@@ -47,7 +47,7 @@ final class TogetherRig {
 
   static func make(
     showing shown: [Flight], also extra: [Flight] = [], liveTiles: [Video] = [], liveInCatalog: [Video] = [],
-    test: XCTestCase
+    failing: Set<String> = [], test: XCTestCase
   ) async throws -> TogetherRig {
     let all = shown + extra
     let rig = try MultiviewRig(live: shown.map(\.video) + liveTiles, first: shown[0].video, test: test)
@@ -64,7 +64,9 @@ final class TogetherRig {
     rig.start()
     let together = TogetherRig(rig: rig, flights: Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) }))
     for tile in rig.model.tiles { together.prepare(tile.id) }
-    rig.show()
+    for id in failing { rig.fake(id).fail("cannot play") }
+    await settle()
+    rig.show(rig.model.tiles.map(\.id).filter { !failing.contains($0) })
     let files = await waitUntil {
       shown.allSatisfy { rig.model.services.launches.launchFile($0.launchID) != nil }
     }
@@ -119,7 +121,7 @@ final class TogetherRig {
       fake(tile.id).advance(by: seconds)
       fake(tile.id).hostTime += seconds
     }
-    await rig.advance(seconds)
+    await rig.tick(Int(seconds.rounded(.up)))
   }
 
   func stall(_ id: String) async {

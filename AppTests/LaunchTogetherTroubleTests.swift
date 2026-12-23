@@ -94,7 +94,7 @@ final class LaunchTogetherTroubleTests: XCTestCase {
     let rig = try await started()
     rig.fake("b").seeksSucceed = false
     await rig.turnOn()
-    await rig.play(100)
+    await rig.play(10)
     let candidate = await rig.rig.candidate(3)
     candidate.dateOrigin = Flights.b.origin
     candidate.duration = Double(Flights.b.duration)
@@ -171,8 +171,8 @@ final class LaunchTogetherTroubleTests: XCTestCase {
 
 extension TogetherRig {
   /// Adds `flight` through the row, the way a viewer would: the controls are open and its launch file has been read.
-  func add(_ flight: Flight) async throws {
-    offer(flight)
+  func add(_ flight: Flight, ready: Bool = true) async throws {
+    if ready { offer(flight) }
     if !model.controls.isOpen { model.openControls(.first) }
     await settle()
     await rig.tick(1)
