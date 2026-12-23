@@ -59,6 +59,7 @@ final class PlayerTests: XCTestCase {
 
     try await DevServer.control(["drop": "sample-1"])
     XCTAssertTrue(reconnecting.waitForExistence(timeout: 90), "no reconnecting screen")
+    XCTAssertEqual(reconnecting.label, "Reconnecting")
     try await DevServer.control(["restore": "sample-1"])
     XCTAssertTrue(wait(until: { !reconnecting.exists }, upTo: 60), "the reconnecting screen stayed")
 
@@ -67,6 +68,44 @@ final class PlayerTests: XCTestCase {
     XCTAssertEqual(reconnectField("open"), 1, "the reconnect left a second player open")
     let start = seconds()
     XCTAssertTrue(wait(until: { seconds() - start >= 2 }, upTo: 15), "the position did not advance")
+  }
+
+  func testTheOpeningOfferStaysWhileVoiceOverIsOn() async throws {
+    app.launchArguments += ["-AATVoiceOver", "YES"]
+    try await DevServer.control(["scenario": "one-live"])
+    app.launch()
+    XCTAssertTrue(position.waitForExistence(timeout: 15), "no player position element")
+    XCTAssertTrue(wait(until: { field("controlsState", "actions") == 2 }, upTo: 20), "no opening offer")
+    XCTAssertFalse(wait(until: { field("controlsState", "actions") != 2 }, upTo: 20), "the offer left with VoiceOver on")
+  }
+
+  func testALongDropShowsTheCoverWithItsButtonFocusedAndBackLeaves() async throws {
+    try await DevServer.control(["scenario": "one-live"])
+    app.launch()
+    XCTAssertTrue(position.waitForExistence(timeout: 15), "no player position element")
+    XCTAssertTrue(wait(until: { seconds() >= 3 }, upTo: 20), "the stream did not play")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(bar.waitForExistence(timeout: 5), "the controls did not open")
+
+    try await DevServer.control(["drop": "sample-1"])
+    let leave = app.buttons["reconnectLeave"]
+    XCTAssertTrue(leave.waitForExistence(timeout: 180), "no cover after the long drop")
+    XCTAssertTrue(wait(until: { leave.hasFocus }, upTo: 5), "the button to leave does not have focus")
+    XCTAssertEqual(leave.label, "Go to Gallery")
+
+    let cover = app.descendants(matching: .any)["reconnectCover"]
+    XCTAssertTrue(cover.exists, "the cover is not one group")
+    let labels = cover.descendants(matching: .any).allElementsBoundByIndex.map(\.label)
+    let message = labels.firstIndex { $0.contains("The stream dropped at") }
+    let button = labels.firstIndex(of: "Go to Gallery")
+    XCTAssertNotNil(message, "the cover has no message")
+    XCTAssertNotNil(button, "the cover has no button")
+    XCTAssertLessThan(message ?? Int.max, button ?? Int.min, "the message does not come before the button")
+
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(gallery.waitForExistence(timeout: 5), "Back did not leave the player")
+    XCTAssertTrue(wait(until: { shellField("players") == 0 }, upTo: 5), "a player is still open")
+    try await DevServer.control(["restore": "sample-1"])
   }
 
   func testARecordingOpensAtThePlaceItWasLeftAt() async throws {
