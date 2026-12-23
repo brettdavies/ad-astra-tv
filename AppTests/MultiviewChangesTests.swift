@@ -29,6 +29,7 @@ final class MultiviewChangesTests: XCTestCase {
     XCTAssertEqual(rig.unmuted, [rig.model.soundID ?? ""])
     XCTAssertNotNil(rig.fake("old1").loaded)
     XCTAssertFalse(rig.model.controls.row.contains { $0.id == "old1" })
+    XCTAssertEqual(rig.model.focusRequest?.target, .row("old2"))
   }
 
   func testAFifthVideoReplacesTheOneWithTheSoundAtItsPositionAndTakesTheSound() async throws {
@@ -43,6 +44,7 @@ final class MultiviewChangesTests: XCTestCase {
     XCTAssertTrue(replaced.isClosed)
     XCTAssertEqual(rig.made.all.count, 5)
     XCTAssertEqual(rig.openPlayers, 4)
+    XCTAssertEqual(rig.model.focusRequest?.target, .button(.upToFour))
   }
 
   func testAPictureThatEndedIsReplacedInPlaceBeforeAnythingIsAppended() async throws {
@@ -67,6 +69,7 @@ final class MultiviewChangesTests: XCTestCase {
     XCTAssertTrue(removed.isClosed)
     XCTAssertEqual(rig.openPlayers, 3)
     XCTAssertEqual(rig.made.all.count, 4)
+    XCTAssertEqual(rig.model.focusRequest?.target, .button(.upToFour))
   }
 
   func testRemovingDownToOneVideoKeepsTheControlsOpenWithNoButtonsButTheRow() async throws {
@@ -153,6 +156,7 @@ final class MultiviewChangesTests: XCTestCase {
     XCTAssertEqual(rig.model.soundID, "v3")
     XCTAssertEqual(rig.made.all.count, before, "making a picture large made a player")
     XCTAssertEqual(rig.openPlayers, 3)
+    XCTAssertEqual(rig.model.focusRequest?.target, .button(.upToFour))
   }
 
   func testRemovingTheLastUnfinishedPictureLeavesTheOtherOneAsTheSubjectWithItsRowAndFocus() async throws {
