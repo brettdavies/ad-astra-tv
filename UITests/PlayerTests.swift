@@ -102,6 +102,11 @@ final class PlayerTests: XCTestCase {
     XCTAssertNotNil(button, "the cover has no button")
     XCTAssertLessThan(message ?? Int.max, button ?? Int.min, "the message does not come before the button")
 
+    let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    shot.name = "cover"
+    shot.lifetime = .keepAlways
+    add(shot)
+
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(gallery.waitForExistence(timeout: 5), "Back did not leave the player")
     XCTAssertTrue(wait(until: { shellField("players") == 0 }, upTo: 5), "a player is still open")
