@@ -15,9 +15,10 @@ final class LaunchTests: XCTestCase {
     XCTAssertTrue(position.waitForExistence(timeout: 15), "no player position element")
     let start = seconds(position)
 
+    let remaining = 15 - Date().timeIntervalSince(launched)
     XCTAssertTrue(
-      wait(until: { seconds(position) - start >= 2 }, upTo: 15 - Date().timeIntervalSince(launched)),
-      "position stayed within 2 s of \(start) for 15 s"
+      wait(until: { seconds(position) - start >= 2 }, upTo: remaining),
+      "position stayed within 2 s of \(start) for the last \(String(format: "%.1f", remaining)) s of the 15 s budget"
     )
   }
 
