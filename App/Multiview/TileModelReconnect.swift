@@ -85,7 +85,7 @@ extension TileModel {
     swapIn(second)
   }
 
-  private func newestVideo() -> Video {
+  func newestVideo() -> Video {
     services.catalog.state.catalog?.videos.first { $0.id == video.id } ?? opened
   }
 

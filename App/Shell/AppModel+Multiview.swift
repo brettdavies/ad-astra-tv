@@ -3,6 +3,7 @@ import SwiftUI
 
 extension AppModel {
   func showMultiview(_ start: MultiviewStart, showsStill: Bool) {
+    let openedFrom = playerOrigin
     retirePlayer()
     closeMultiview()
     let live = services.catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: services.time.now) } ?? []
@@ -16,6 +17,7 @@ extension AppModel {
     let model = MultiviewModel(services: services, session: session) { [weak self] in
       self?.show(.gallery(focus: nil))
     }
+    model.openedFrom = openedFrom
     multiview = model
     setScreen(.multiview(start))
     model.start()
@@ -32,11 +34,22 @@ extension AppModel {
   }
 
   func exitPressedOnSplit() {
-    if case .player(_, .multiview) = screen {
-      handle(.leavePlayer(alert: nil))
-    } else {
-      handle(.gallery(focus: nil))
+    if case .player(_, .multiview) = screen { return handle(.leavePlayer(alert: nil)) }
+    if let multiview {
+      if multiview.closeControlsOnBack() { return }
+      if let back = multiview.returnToPlayer() {
+        viewerActed = true
+        return open(
+          back.video, options: WatchOptions(showsOffer: false, startAt: back.startAt), origin: back.origin,
+          showsStill: false
+        )
+      }
     }
+    handle(.gallery(focus: nil))
+  }
+
+  private var playerOrigin: Origin? {
+    if case let .player(_, origin) = screen, origin != .multiview { origin } else { nil }
   }
 
   func returnToMultiview() {

@@ -5,35 +5,46 @@ struct TileTitle: View {
   let tile: TileModel
   let hasSound: Bool
   let width: CGFloat
+  let height: CGFloat
 
   private let assistive = AssistiveState.shared
 
-  private var showsBadge: Bool { tile.video.isLive && tile.behind == nil && tile.phase == .playing }
+  private var isLiveNow: Bool { tile.video.isLive && tile.phase == .playing }
+  private var label: String? { isLiveNow ? tile.headsUp : nil }
 
   var body: some View {
-    FittedTitle(tile.video.shortTitle ?? tile.video.title, limit: width - speakerWidth, scale: .caption) {
-      accessories
+    Group {
+      if let label, TileLayout.isNarrow(width) {
+        HStack(spacing: 12) {
+          speaker
+          Text(label).typeStyle(.caption).lineLimit(1).truncationMode(.tail)
+        }
+      } else {
+        FittedTitle(tile.video.shortTitle ?? tile.video.title, limit: width - speakerWidth, scale: .caption) {
+          accessories(label)
+        }
+      }
     }
     .foregroundStyle(Palette.text(hasSound ? .primary : .unheard, increaseContrast: assistive.increaseContrast))
-    .heldToTileTextSize()
-    .frame(width: width, height: TileLayout.titleHeight, alignment: .leading)
+    .frame(width: width, height: height, alignment: .leading)
   }
 
   private var speakerWidth: CGFloat { hasSound ? 44 : 0 }
 
-  private var accessories: some View {
-    HStack(spacing: 12) {
-      if hasSound { Image(systemName: "speaker.wave.2.fill").imageScale(.small) }
-      if showsBadge { LiveBadge() }
-      if let behind = tile.behind, tile.phase == .playing { Text(behind).typeStyle(.label) }
-    }
+  @ViewBuilder private var speaker: some View {
+    if hasSound { Image(systemName: "speaker.wave.2.fill").imageScale(.small) }
   }
-}
 
-extension View {
-  /// The strips between pictures are 34 high and the pictures stay put at every text size, so larger text would
-  /// overrun the badge, the neighbouring picture and the "more live" line.
-  func heldToTileTextSize() -> some View {
-    dynamicTypeSize(...DynamicTypeSize.large)
+  private func accessories(_ label: String?) -> some View {
+    HStack(spacing: 12) {
+      speaker
+      if let label {
+        Text(label).typeStyle(.label)
+      } else if let behind = tile.behind, isLiveNow {
+        Text(behind).typeStyle(.label)
+      } else if isLiveNow {
+        LiveBadge()
+      }
+    }
   }
 }

@@ -113,6 +113,18 @@ public struct TilePlayback: Sendable, Equatable {
     return finish(.cannotPlay)
   }
 
+  @discardableResult
+  public mutating func retry() -> TileOutcome {
+    guard phase == .cannotPlay else { return .none }
+    reconnector = Reconnector()
+    held = nil
+    played = nil
+    waited = 0
+    isRelapsing = false
+    phase = .reconnecting
+    return outcome(of: reconnector.itemFailed())
+  }
+
   public mutating func lend() {
     isLent = true
   }
