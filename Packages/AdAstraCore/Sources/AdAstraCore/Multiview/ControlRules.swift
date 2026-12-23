@@ -77,6 +77,10 @@ public enum ControlRules {
     }
   }
 
+  public static func button(for mode: MultiviewMode) -> ControlButton {
+    mode == .two ? .two : .upToFour
+  }
+
   public static func replaces(_ picture: SoundPicture, ofPictures count: Int) -> Bool {
     count >= TileLayout.maxPictures || picture.isOver
   }

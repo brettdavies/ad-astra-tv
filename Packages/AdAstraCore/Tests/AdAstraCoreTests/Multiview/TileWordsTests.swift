@@ -73,4 +73,18 @@ final class TileWordsTests: XCTestCase {
     XCTAssertEqual(TileWords.controlsFor("Starship Flight 16"), "Controls are for Starship Flight 16.")
     XCTAssertEqual(TileWords.addAVideo, "Add a video.")
   }
+
+  func testAFinishedVideoShowsItsPlaceAndLength() {
+    XCTAssertEqual(TileWords.progress(position: 83, duration: 3600), "1:23 of 1:00:00")
+    XCTAssertEqual(TileWords.progress(position: 0, duration: 95), "0:00 of 1:35")
+    XCTAssertEqual(TileWords.progress(position: 3725.9, duration: 7200), "1:02:05 of 2:00:00")
+  }
+
+  func testAVideoWithNoLengthOrAnOddPlaceShowsNothing() {
+    XCTAssertNil(TileWords.progress(position: 5, duration: nil))
+    XCTAssertNil(TileWords.progress(position: 5, duration: 0))
+    XCTAssertNil(TileWords.progress(position: .nan, duration: 60))
+    XCTAssertEqual(TileWords.progress(position: -3, duration: 60), "0:00 of 1:00")
+    XCTAssertEqual(TileWords.progress(position: 90, duration: 60), "1:00 of 1:00")
+  }
 }

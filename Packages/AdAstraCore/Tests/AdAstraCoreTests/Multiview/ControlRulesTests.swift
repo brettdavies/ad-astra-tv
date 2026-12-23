@@ -121,4 +121,9 @@ final class ControlRulesTests: XCTestCase {
     XCTAssertEqual(ControlRules.lineSeconds, 15)
     XCTAssertEqual(ControlRules.rowLimit, GalleryRules.rowLimit)
   }
+
+  func testEachModeHasItsButton() {
+    XCTAssertEqual(ControlRules.button(for: .two), .two)
+    XCTAssertEqual(ControlRules.button(for: .upToFour), .upToFour)
+  }
 }
