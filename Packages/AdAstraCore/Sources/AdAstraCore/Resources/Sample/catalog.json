@@ -1,0 +1,355 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-23T06:00:00Z",
+  "refreshSeconds": 60,
+  "videos": [
+    {
+      "id": "sample-01",
+      "kind": "broadcast",
+      "title": "Orbital Test 1",
+      "description": "A made-up broadcast for the sample library, number 1.",
+      "date": "2026-12-20T18:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+      "durationSeconds": 1800,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-01-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-01-small.jpg"
+      }
+    },
+    {
+      "id": "sample-02",
+      "kind": "broadcast",
+      "title": "Relay Mission 2",
+      "description": "A made-up broadcast for the sample library, number 2.",
+      "date": "2026-12-12T20:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_adv_example_hevc/master.m3u8",
+      "durationSeconds": 2711,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-02-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-02-small.jpg"
+      }
+    },
+    {
+      "id": "sample-03",
+      "kind": "broadcast",
+      "title": "Crew Mission 3",
+      "description": "A made-up broadcast for the sample library, number 3.",
+      "date": "2026-12-04T22:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8",
+      "durationSeconds": 3622,
+      "launchId": "sample-a",
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-03-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-03-small.jpg"
+      }
+    },
+    {
+      "id": "sample-04",
+      "kind": "broadcast",
+      "title": "Survey Mission 4",
+      "description": "A made-up broadcast for the sample library, number 4.",
+      "date": "2026-11-27T00:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+      "durationSeconds": 4533,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-04-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-04-small.jpg"
+      }
+    },
+    {
+      "id": "sample-05",
+      "kind": "broadcast",
+      "title": "Carpool Mission 5",
+      "description": "A made-up broadcast for the sample library, number 5.",
+      "date": "2026-11-19T02:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_adv_example_hevc/master.m3u8",
+      "durationSeconds": 5444,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-05-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-05-small.jpg"
+      }
+    },
+    {
+      "id": "sample-06",
+      "kind": "posted-video",
+      "title": "Short Film 6",
+      "description": "A short film made for guests, number 6.",
+      "date": "2026-11-11T04:00:00Z",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8",
+      "durationSeconds": 245,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-06-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-06-small.jpg"
+      }
+    },
+    {
+      "id": "sample-07",
+      "kind": "broadcast",
+      "title": "Orbital Test 7",
+      "description": "A made-up broadcast for the sample library, number 7.",
+      "date": "2026-11-03T06:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+      "durationSeconds": 7266,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-07-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-07-small.jpg"
+      }
+    },
+    {
+      "id": "sample-08",
+      "kind": "broadcast",
+      "title": "Engineering Talk: How Reusable Boosters Are Inspected After Flight",
+      "shortTitle": "Booster Inspection Talk",
+      "description": "A made-up broadcast for the sample library, number 8.",
+      "date": "2026-10-26T08:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_adv_example_hevc/master.m3u8",
+      "durationSeconds": 8177,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-08-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-08-small.jpg"
+      }
+    },
+    {
+      "id": "sample-09",
+      "kind": "broadcast",
+      "title": "Crew Mission 9",
+      "description": "A made-up broadcast for the sample library, number 9.",
+      "date": "2026-10-18T10:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8",
+      "durationSeconds": 9088,
+      "launchId": "sample-b",
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-09-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-09-small.jpg"
+      }
+    },
+    {
+      "id": "sample-10",
+      "kind": "broadcast",
+      "title": "Survey Mission 10",
+      "description": "A made-up broadcast for the sample library, number 10.",
+      "date": "2026-10-10T12:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+      "durationSeconds": 9999,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-10-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-10-small.jpg"
+      }
+    },
+    {
+      "id": "sample-11",
+      "kind": "broadcast",
+      "title": "Carpool Mission 11",
+      "description": "A made-up broadcast for the sample library, number 11.",
+      "date": "2026-10-02T14:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_adv_example_hevc/master.m3u8",
+      "durationSeconds": 1910,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-11-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-11-small.jpg"
+      }
+    },
+    {
+      "id": "sample-12",
+      "kind": "posted-video",
+      "title": "Behind the Scenes 12",
+      "description": "A short film made for guests, number 12.",
+      "date": "2026-09-24T16:00:00Z",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8",
+      "durationSeconds": 67,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-12-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-12-small.jpg"
+      },
+      "momentsUrl": "https://catalog.example/v1/videos/sample-12/moments.json"
+    },
+    {
+      "id": "sample-13",
+      "kind": "broadcast",
+      "title": "Orbital Test 13",
+      "description": "A made-up broadcast for the sample library, number 13.",
+      "date": "2026-09-16T18:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+      "durationSeconds": 3732,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-13-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-13-small.jpg"
+      }
+    },
+    {
+      "id": "sample-14",
+      "kind": "broadcast",
+      "title": "Relay Mission 14",
+      "description": "A made-up broadcast for the sample library, number 14.",
+      "date": "2026-09-08T20:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_adv_example_hevc/master.m3u8",
+      "durationSeconds": 4643,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-14-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-14-small.jpg"
+      }
+    },
+    {
+      "id": "sample-15",
+      "kind": "broadcast",
+      "title": "Crew Mission 15",
+      "description": "A made-up broadcast for the sample library, number 15.",
+      "date": "2026-08-31T22:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8",
+      "durationSeconds": 5554,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-15-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-15-small.jpg"
+      }
+    },
+    {
+      "id": "sample-16",
+      "kind": "broadcast",
+      "title": "Survey Mission 16",
+      "description": "A made-up broadcast for the sample library, number 16.",
+      "date": "2026-08-24T00:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+      "durationSeconds": 6465,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-16-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-16-small.jpg"
+      }
+    },
+    {
+      "id": "sample-17",
+      "kind": "broadcast",
+      "title": "Carpool Mission 17",
+      "description": "A made-up broadcast for the sample library, number 17.",
+      "date": "2026-08-16T02:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_adv_example_hevc/master.m3u8",
+      "durationSeconds": 7376,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-17-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-17-small.jpg"
+      }
+    },
+    {
+      "id": "sample-18",
+      "kind": "posted-video",
+      "title": "Time-lapse 18",
+      "description": "A short film made for guests, number 18.",
+      "date": "2026-08-08T04:00:00Z",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8",
+      "durationSeconds": 289,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-18-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-18-small.jpg"
+      }
+    },
+    {
+      "id": "sample-19",
+      "kind": "broadcast",
+      "title": "Orbital Test 19",
+      "description": "A made-up broadcast for the sample library, number 19.",
+      "date": "2026-07-31T06:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+      "durationSeconds": 9198,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-19-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-19-small.jpg"
+      }
+    },
+    {
+      "id": "sample-20",
+      "kind": "broadcast",
+      "title": "Relay Mission 20",
+      "description": "A made-up broadcast for the sample library, number 20.",
+      "date": "2026-07-23T08:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_adv_example_hevc/master.m3u8",
+      "durationSeconds": 10109,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-20-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-20-small.jpg"
+      }
+    },
+    {
+      "id": "sample-21",
+      "kind": "broadcast",
+      "title": "Crew Mission 21",
+      "description": "A made-up broadcast for the sample library, number 21.",
+      "date": "2026-07-15T10:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8",
+      "durationSeconds": 2020,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-21-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-21-small.jpg"
+      }
+    },
+    {
+      "id": "sample-22",
+      "kind": "broadcast",
+      "title": "Survey Mission 22",
+      "description": "A made-up broadcast for the sample library, number 22.",
+      "date": "2026-07-07T12:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+      "durationSeconds": 2931,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-22-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-22-small.jpg"
+      }
+    },
+    {
+      "id": "sample-23",
+      "kind": "broadcast",
+      "title": "Carpool Mission 23",
+      "description": "A made-up broadcast for the sample library, number 23.",
+      "date": "2026-06-29T14:00:00Z",
+      "state": "ended",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_adv_example_hevc/master.m3u8",
+      "durationSeconds": 3842,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-23-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-23-small.jpg"
+      }
+    },
+    {
+      "id": "sample-24",
+      "kind": "posted-video",
+      "title": "Mission Recap 24",
+      "description": "A short film made for guests, number 24.",
+      "date": "2026-06-21T16:00:00Z",
+      "streamUrl": "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8",
+      "durationSeconds": 111,
+      "images": {
+        "wide": "https://catalog.example/v1/images/sample-24-wide.jpg",
+        "small": "https://catalog.example/v1/images/sample-24-small.jpg"
+      }
+    }
+  ],
+  "launches": [
+    {
+      "id": "sample-a",
+      "title": "Crew Mission 3",
+      "url": "https://catalog.example/v1/launches/sample-a.json"
+    },
+    {
+      "id": "sample-b",
+      "title": "Crew Mission 9",
+      "url": "https://catalog.example/v1/launches/sample-b.json"
+    }
+  ]
+}

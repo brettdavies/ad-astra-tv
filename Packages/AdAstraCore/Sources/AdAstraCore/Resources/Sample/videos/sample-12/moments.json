@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "videoId": "sample-12",
+  "moments": [
+    {
+      "title": "Opening",
+      "at": 0
+    },
+    {
+      "title": "The Middle",
+      "at": 45,
+      "clipAfter": 20
+    },
+    {
+      "title": "The End",
+      "at": 120
+    }
+  ]
+}
