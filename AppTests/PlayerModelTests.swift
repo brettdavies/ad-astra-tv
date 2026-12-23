@@ -364,4 +364,34 @@ final class PlayerModelTests: XCTestCase {
     controller.ownsSkips = false
     XCTAssertEqual(controller.skippingBehavior, .default)
   }
+
+  private func interrupt(_ center: NotificationCenter, _ type: AVAudioSession.InterruptionType, resume: Bool = false) {
+    center.post(
+      name: AVAudioSession.interruptionNotification, object: nil,
+      userInfo: [
+        AVAudioSessionInterruptionTypeKey: type.rawValue,
+        AVAudioSessionInterruptionOptionKey: resume ? AVAudioSession.InterruptionOptions.shouldResume.rawValue : 0,
+      ])
+  }
+
+  func testAnInterruptionResumesAPlayingVideoAndLeavesAPausedOneAlone() async throws {
+    let center = NotificationCenter()
+    let fixture = try PlayerFixture.make(session: PlaybackSession(center: center), test: self)
+    fixture.model.start()
+    XCTAssertEqual(fixture.player.state, .playing)
+
+    interrupt(center, .began)
+    try await Task.sleep(for: .milliseconds(100))
+    fixture.player.pause()
+    interrupt(center, .ended, resume: true)
+    let resumed = await waitUntil { fixture.player.state == .playing }
+    XCTAssertTrue(resumed, "a playing video was not resumed")
+
+    fixture.player.pause()
+    interrupt(center, .began)
+    try await Task.sleep(for: .milliseconds(100))
+    interrupt(center, .ended, resume: true)
+    try await Task.sleep(for: .milliseconds(300))
+    XCTAssertEqual(fixture.player.state, .paused, "a video the viewer paused started playing")
+  }
 }

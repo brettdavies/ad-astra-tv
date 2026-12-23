@@ -163,7 +163,9 @@ final class PlayerModel: PlayerContext {
   private func openSession() {
     guard let session else { return }
     do { try session.activate() } catch { DebugLog.write("audio session: \(error.localizedDescription)") }
-    session.resumeAfterInterruption { [weak self] in self?.player.play() }
+    session.resumeAfterInterruption(
+      wasPlaying: { [weak self] in self.map { $0.player.state != .paused } ?? false },
+      resume: { [weak self] in self?.player.play() })
   }
 
   private func saveNow() {

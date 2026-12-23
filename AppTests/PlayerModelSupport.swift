@@ -117,6 +117,7 @@ struct PlayerFixture {
     video: Video = .recorded,
     options: WatchOptions = WatchOptions(),
     lender: (any PlayerLender)? = nil,
+    session: PlaybackSession? = nil,
     player: FakePlayer = FakePlayer(),
     featureTypes: [any PlayerFeature.Type] = [ProbeFeature.self],
     test: XCTestCase
@@ -140,7 +141,7 @@ struct PlayerFixture {
     let log = RequestLog()
     let model = PlayerModel(
       video: video, player: player, services: services, options: options, lender: lender,
-      featureTypes: featureTypes, request: { log.record($0) })
+      session: session, featureTypes: featureTypes, request: { log.record($0) })
     let surface = FakeSurface()
     ProbeFeature.reset()
     test.addTeardownBlock { @MainActor in

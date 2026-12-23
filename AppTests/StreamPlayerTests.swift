@@ -6,6 +6,15 @@ import XCTest
 @testable import AdAstraTV
 
 @MainActor
+final class Flag {
+  var value: Bool
+
+  init(_ value: Bool) {
+    self.value = value
+  }
+}
+
+@MainActor
 final class EventLog {
   private(set) var events: [PlaybackEvent] = []
   private(set) var isFinished = false
@@ -216,22 +225,36 @@ final class PlaybackSessionTests: XCTestCase {
     XCTAssertEqual(AVAudioSession.sharedInstance().mode, .moviePlayback)
   }
 
-  func testResumesOnlyWhenTheSystemSaysTo() async throws {
+  func testResumesOnlyWhenTheSystemSaysToAndTheVideoWasPlaying() async throws {
     let center = NotificationCenter()
     let session = PlaybackSession(center: center)
+    let playing = Flag(true)
     var resumed = 0
-    session.resumeAfterInterruption { resumed += 1 }
+    session.resumeAfterInterruption(wasPlaying: { playing.value }, resume: { resumed += 1 })
 
     post(center, type: .began)
     post(center, type: .ended)
     try await Task.sleep(for: .milliseconds(200))
-    XCTAssertEqual(resumed, 0)
+    XCTAssertEqual(resumed, 0, "resumed without the system's say")
 
+    post(center, type: .began)
     post(center, type: .ended, options: .shouldResume)
     let heard = await waitUntil { resumed == 1 }
     XCTAssertTrue(heard)
 
+    playing.value = false
+    post(center, type: .began)
+    post(center, type: .ended, options: .shouldResume)
+    try await Task.sleep(for: .milliseconds(200))
+    XCTAssertEqual(resumed, 1, "resumed a video that was paused")
+
+    post(center, type: .ended, options: .shouldResume)
+    try await Task.sleep(for: .milliseconds(200))
+    XCTAssertEqual(resumed, 1, "resumed without an interruption having begun")
+
+    playing.value = true
     session.stop()
+    post(center, type: .began)
     post(center, type: .ended, options: .shouldResume)
     try await Task.sleep(for: .milliseconds(200))
     XCTAssertEqual(resumed, 1)

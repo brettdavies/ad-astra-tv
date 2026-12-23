@@ -5,6 +5,7 @@ final class PlaybackSession {
   private let session: AVAudioSession
   private let center: NotificationCenter
   private var observer: (any NSObjectProtocol)?
+  private var wasPlaying = false
 
   init(session: AVAudioSession = .sharedInstance(), center: NotificationCenter = .default) {
     self.session = session
@@ -16,13 +17,24 @@ final class PlaybackSession {
     try session.setActive(true)
   }
 
-  func resumeAfterInterruption(_ resume: @escaping @MainActor () -> Void) {
+  func resumeAfterInterruption(
+    wasPlaying isPlaying: @escaping @MainActor () -> Bool, resume: @escaping @MainActor () -> Void
+  ) {
     stop()
-    observer = center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { note in
+    observer = center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) {
+      [weak self] note in
       let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
       let options = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt
-      guard Self.shouldResume(type: type, options: options) else { return }
-      MainActor.assumeIsolated { resume() }
+      MainActor.assumeIsolated {
+        guard let self else { return }
+        if type == AVAudioSession.InterruptionType.began.rawValue {
+          self.wasPlaying = isPlaying()
+        } else if Self.shouldResume(type: type, options: options) {
+          let shouldPlay = self.wasPlaying
+          self.wasPlaying = false
+          if shouldPlay { resume() }
+        }
+      }
     }
   }
 
