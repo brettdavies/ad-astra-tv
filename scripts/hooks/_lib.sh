@@ -723,7 +723,8 @@ print(s["passedTests"], s["failedTests"], s["skippedTests"])' <<<"$summary") || 
   read -r passed failed skipped <<<"$counts"
   note "app tests: $passed passed, $failed failed, $skipped skipped"
   [ "$skipped" -eq 0 ] && return 0
-  printf 'app tests: %s skipped. A skipped test fails the stage; tests that need the server skip when its address is missing. Skipped:\n' "$skipped" >&2
+  printf 'app tests: %s skipped, and a skipped test fails the stage. Tests that need the server skip when TEST_RUNNER_DEVSERVER (%s) is missing or does not reach them; the server'"'"'s output is in %s. Skipped:\n' \
+    "$skipped" "${TEST_RUNNER_DEVSERVER:-not set}" "$(devserver_log)" >&2
   xcrun xcresulttool get test-results tests --path "$bundle" | python3 -B -I -c 'import json, sys
 def walk(nodes):
     for node in nodes:

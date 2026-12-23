@@ -95,6 +95,7 @@ usage() {
 case "${1:-}" in
   -h | --help)
     echo "usage: scripts/check.sh [lint|core|app]   (no argument runs all three, one after another)"
+    echo "environment: DESTINATION names the simulator; DEVSERVER_PORT (8791 by default) is the port of the development server the app stage starts"
     exit 0
     ;;
   "") stages=(lint core app) ;;
