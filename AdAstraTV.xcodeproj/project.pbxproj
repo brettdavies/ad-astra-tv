@@ -167,6 +167,7 @@
 				FC88439B00D08C1D9D369B80 /* Frameworks */,
 				DA3F81F1B80D4FE3A36C605C /* Resources */,
 				DF4CA0B76195E9ECF3869952 /* Embed Foundation Extensions */,
+				A19C0DE5B4A07E21F13D6B80 /* Number the build */,
 			);
 			buildRules = (
 			);
@@ -236,6 +237,7 @@
 				FE1E81B7A9DEF8E5D0411100 /* Sources */,
 				80F138D319960A643171C09D /* Frameworks */,
 				2B0255331E1E63CB3650AB67 /* Resources */,
+				B27D1E9A6C5F40D38A1E7C04 /* Number the build */,
 			);
 			buildRules = (
 			);
@@ -326,6 +328,58 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		A19C0DE5B4A07E21F13D6B80 /* Number the build */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/scripts/number-icon.swift",
+				"$(SRCROOT)/App/Assets.xcassets",
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Assets.car",
+			);
+			name = "Number the build";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/number-icon/label",
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Assets.car",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "[ \"$CONFIGURATION\" = Debug ] || exit 0\nsrc=\"$SRCROOT/scripts/number-icon.swift\"\ntool=\"$DERIVED_FILE_DIR/number-icon-tool\"\nif [ ! \"$tool\" -nt \"$src\" ]; then\n  xcrun --sdk macosx swiftc -Onone \"$src\" -o \"$tool\" || { echo \"warning: scripts/number-icon.swift did not compile, so the build keeps no number\"; exit 0; }\nfi\n\"$tool\" || echo \"warning: scripts/number-icon.swift failed, so the build keeps no number\"\n";
+		};
+		B27D1E9A6C5F40D38A1E7C04 /* Number the build */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/scripts/number-icon.swift",
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Number the build";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/number-icon/label",
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "[ \"$CONFIGURATION\" = Debug ] || exit 0\nsrc=\"$SRCROOT/scripts/number-icon.swift\"\ntool=\"$DERIVED_FILE_DIR/number-icon-tool\"\nif [ ! \"$tool\" -nt \"$src\" ]; then\n  xcrun --sdk macosx swiftc -Onone \"$src\" -o \"$tool\" || { echo \"warning: scripts/number-icon.swift did not compile, so the build keeps no number\"; exit 0; }\nfi\n\"$tool\" || echo \"warning: scripts/number-icon.swift failed, so the build keeps no number\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		C1CADA3A079B4693BFA732B6 /* Sources */ = {

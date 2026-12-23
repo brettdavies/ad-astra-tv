@@ -58,6 +58,13 @@ build tools and the simulator, and do not change the result.
 | `APP_BUNDLE_ID` | `com.example.adastratv` | Bundle identifier. The app extension appends a suffix to it. |
 | `CATALOG_URL`   | empty                   | Address of the data files. Empty uses the bundled samples.   |
 
+A Debug build shows its build number on the app icon, centered in front of the picture, and sets `CFBundleVersion` to
+the same number: the count of commits in the built commit's history, with a `+` after it when the tree has uncommitted
+changes. The run script phase "Number the build" runs `scripts/number-icon.swift` after the resources are copied, and
+changes only the built product, never the files in `App/Assets.xcassets`. Release builds keep the plain icon and the
+`CURRENT_PROJECT_VERSION` in `Config/Shared.xcconfig`. Without git history, Debug uses that same version and prints a
+note. The phase needs the git history and writes into the product, so the script sandbox stays off for these targets.
+
 The repository sets no signing team. For a device build, pass your own team and your own `APP_BUNDLE_ID` on the
 `xcodebuild` command line. Xcode's Signing & Capabilities tab shows the name of the team setting.
 
