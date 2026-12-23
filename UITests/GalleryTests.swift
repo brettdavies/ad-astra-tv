@@ -116,17 +116,32 @@ final class GalleryTests: XCTestCase {
     XCTAssertFalse(gallery.exists)
   }
 
-  func testLongTitlesLeaveNoButtonOverlappingAnotherOrTheTitle() async throws {
-    try await reachGalleryFromLive(scenario: "long-titles", extra: [])
-    assertNothingOverlaps(at: "normal text")
-    app.terminate()
+  func testDownFromAButtonReturnsToTheStillThatHadFocus() async throws {
+    try await openGallery(scenario: "nothing-live")
+    for _ in 0 ..< 3 { XCUIRemote.shared.press(.right) }
+    XCTAssertTrue(wait(until: { self.app.buttons["sample-5"].hasFocus }, upTo: 5), "the fourth still did not get focus")
 
-    try await reachGalleryFromLive(scenario: "long-titles", extra: ["-AATTextSize", "largest"])
-    assertNothingOverlaps(at: "the largest text")
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(
+      wait(until: { self.app.buttons["filterBroadcasts"].hasFocus || self.app.buttons["filterVideos"].hasFocus }, upTo: 5),
+      "Up did not reach a button"
+    )
+    XCUIRemote.shared.press(.down)
+
+    XCTAssertTrue(wait(until: { self.app.buttons["sample-5"].hasFocus }, upTo: 5), "Down did not return to the same still")
   }
 
-  private func reachGalleryFromLive(scenario: String, extra: [String]) async throws {
-    try await DevServer.control(["scenario": scenario])
+  func testLongTitlesLeaveNoButtonOverlappingAnotherOrTheTitleAndStayInTheSafeArea() async throws {
+    try await reachGalleryWithTheNoticeWords(extra: [])
+    assertLayout(at: "normal text")
+    app.terminate()
+
+    try await reachGalleryWithTheNoticeWords(extra: ["-AATTextSize", "largest"])
+    assertLayout(at: "the largest text")
+  }
+
+  private func reachGalleryWithTheNoticeWords(extra: [String]) async throws {
+    try await DevServer.control(["scenario": "long-titles"])
     app.launchArguments = ["-AATReset", "YES"] + extra
     app.launch()
     XCTAssertTrue(position.waitForExistence(timeout: 20), "the live video did not open")
@@ -136,16 +151,24 @@ final class GalleryTests: XCTestCase {
     }
     XCTAssertTrue(gallery.exists, "Back did not reach the Gallery")
     XCTAssertTrue(watchLive.waitForExistence(timeout: 10), "the live button is missing")
+    try await DevServer.control(["golive": "sample-4"])
+    XCTAssertTrue(liveWords.waitForExistence(timeout: 30), "the notice has no words")
   }
 
-  private func assertNothingOverlaps(at setting: String) {
-    let parts = ["filterBroadcasts", "filterVideos", "watchLive", "galleryHero"]
+  private func assertLayout(at setting: String) {
+    let parts = ["filterBroadcasts", "filterVideos", "liveNotice", "galleryHero", "sample-3"]
     let frames = parts.map { ($0, app.descendants(matching: .any)[$0].frame) }
     for (name, frame) in frames {
       XCTAssertFalse(frame.isEmpty, "\(name) has no frame at \(setting)")
-      XCTAssertGreaterThanOrEqual(frame.minX, 79, "\(name) leaves the safe area at \(setting)")
-      XCTAssertLessThanOrEqual(frame.maxX, 1841, "\(name) leaves the safe area at \(setting)")
+      XCTAssertGreaterThanOrEqual(frame.minY, 59.5, "\(name) is above the safe area at \(setting)")
+      XCTAssertLessThanOrEqual(frame.maxY, 1020.5, "\(name) is below the safe area at \(setting)")
+      if name != "sample-3" {
+        XCTAssertGreaterThanOrEqual(frame.minX, 79.5, "\(name) is left of the safe area at \(setting)")
+        XCTAssertLessThanOrEqual(frame.maxX, 1840.5, "\(name) is right of the safe area at \(setting)")
+      }
     }
+    XCTAssertEqual(frames[0].1.minX, 80, accuracy: 2, "the filters do not start at the left margin at \(setting)")
+    XCTAssertEqual(frames[2].1.maxX, 1840, accuracy: 2, "the notice does not end at the right margin at \(setting)")
     for (index, first) in frames.enumerated() {
       for second in frames[(index + 1)...] {
         XCTAssertFalse(
@@ -153,7 +176,7 @@ final class GalleryTests: XCTestCase {
         )
       }
     }
-    XCTAssertLessThanOrEqual(watchLive.frame.width, 790, "the notice is wider than its limit at \(setting)")
+    XCTAssertLessThanOrEqual(frames[2].1.width, 790.5, "the notice is wider than its limit at \(setting)")
   }
 
   private func wait(until condition: () -> Bool, upTo limit: TimeInterval) -> Bool {

@@ -31,6 +31,8 @@ struct LiveNotice: View {
     }
     .frame(maxWidth: textSize.isAccessibilitySize ? Self.largestTextWidth : Self.width, alignment: .trailing)
     .animation(.easeOut(duration: assistive.reduceMotion ? 0.12 : 0.4), value: showsWords)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("liveNotice")
   }
 
   private var words: some View {

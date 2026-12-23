@@ -4,24 +4,23 @@ import SwiftUI
 struct StillRow: View {
   static let spacing: CGFloat = 40
   static let margin: CGFloat = 80
+  private static let stillWidth: CGFloat = 320
   private static let allVideosID = "all-videos"
 
   let items: [StillRowItem]
   let focus: FocusState<GalleryFocus?>.Binding
   let onSelect: (Video) -> Void
-  var stillWidth: CGFloat = 320
-  var onAllVideos: (() -> Void)?
+  let onAllVideos: (() -> Void)?
 
   @State private var leading: String?
   @State private var lastStill: GalleryFocus?
 
   init(
     items: [StillRowItem], focus: FocusState<GalleryFocus?>.Binding, start: GalleryFocus?,
-    stillWidth: CGFloat = 320, onAllVideos: (() -> Void)? = nil, onSelect: @escaping (Video) -> Void
+    onAllVideos: (() -> Void)? = nil, onSelect: @escaping (Video) -> Void
   ) {
     self.items = items
     self.focus = focus
-    self.stillWidth = stillWidth
     self.onAllVideos = onAllVideos
     self.onSelect = onSelect
     _lastStill = State(initialValue: start)
@@ -83,10 +82,10 @@ struct StillRow: View {
     } label: {
       StillCard(
         title: item.video.title, kind: item.caption, pictureURL: item.pictureURL, isLive: item.isLive,
-        progress: item.progress, width: stillWidth
+        progress: item.progress, width: Self.stillWidth
       )
     }
-    .buttonStyle(StillRowButtonStyle(stillWidth: stillWidth))
+    .buttonStyle(StillRowButtonStyle(stillWidth: Self.stillWidth))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(item.label)
     .accessibilityIdentifier(item.id)
@@ -96,15 +95,15 @@ struct StillRow: View {
 
   private func allVideosButton(_ action: @escaping () -> Void) -> some View {
     Button(action: action) {
-      StillCard(title: "All Videos", kind: "", pictureURL: nil, isLive: false, progress: nil, width: stillWidth)
+      StillCard(title: "All Videos", kind: "", pictureURL: nil, isLive: false, progress: nil, width: Self.stillWidth)
         .overlay(alignment: .top) {
           Image(systemName: "square.grid.2x2")
             .typeStyle(.title3)
             .foregroundStyle(Palette.coolWhite)
-            .frame(width: stillWidth, height: (stillWidth * 9 / 16).rounded())
+            .frame(width: Self.stillWidth, height: (stillWidth * 9 / 16).rounded())
         }
     }
-    .buttonStyle(StillRowButtonStyle(stillWidth: stillWidth))
+    .buttonStyle(StillRowButtonStyle(stillWidth: Self.stillWidth))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("All Videos")
     .accessibilityIdentifier("allVideos")

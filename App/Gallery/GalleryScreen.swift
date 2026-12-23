@@ -61,6 +61,7 @@ struct GalleryScreen: View {
       }
       .padding(.vertical, 60)
     }
+    .ignoresSafeArea()
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("gallery")
     .onChange(of: focused) { _, new in
@@ -69,7 +70,7 @@ struct GalleryScreen: View {
     .onChange(of: live.isEmpty) { _, none in
       if none { words.hide() }
     }
-    .onReceive(Self.viewerClockChanges) { _ in clock += 1 }
+    .onReceive(Self.viewerClockChanges.receive(on: DispatchQueue.main)) { _ in clock += 1 }
     .task { await announceGoingLive() }
     .task(id: services.catalog.state.catalog?.generatedAt) { await keepTimeMoving() }
   }
