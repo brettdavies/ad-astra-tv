@@ -26,13 +26,13 @@ struct RootView: View {
   @ViewBuilder private var content: some View {
     switch model.screen {
     case .opening: OpeningView()
-    case .trouble: TroubleView()
+    case .trouble: TroubleView(model: model)
     case let .gallery(focus): GalleryScreen(model: model, focus: focus)
     case let .player(player, _): PlayerStage(player: player, still: model.openingStill, time: model.services.time)
     case let .multiview(start): MultiviewScreen(model: model, start: start)
     case let .countdown(launchID): CountdownScreen(model: model, launchID: launchID)
     case .settings: SettingsScreen(model: model)
-    case .allVideos: AllVideosScreen(model: model)
+    case let .allVideos(focus): AllVideosScreen(model: model, focus: focus)
     }
   }
 
