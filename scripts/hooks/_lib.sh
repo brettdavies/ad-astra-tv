@@ -665,6 +665,9 @@ devserver_start() {
     return 1
   fi
   mkdir -p .build || return 1
+  # Emptied here: the redirection below can run after the wait has begun to read
+  # a "Serving" line left by the previous run.
+  : >"$(devserver_log)"
   python3 -B Tools/devserver/devserver.py --scenario one-live --port "$port" \
     </dev/null >"$(devserver_log)" 2>&1 &
   _DEVSERVER_PID=$!
