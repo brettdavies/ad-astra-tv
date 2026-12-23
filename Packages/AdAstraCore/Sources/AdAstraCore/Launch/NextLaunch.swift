@@ -4,6 +4,7 @@ public struct NextLaunch: Sendable, Equatable {
   public static let manifestLifetime: Double = 600
   public static let daysFrom: Double = 86400
   public static let startsUntilAfter: Double = 3600
+  private static let yieldsAfter: Double = 86400
 
   public enum State: Sendable, Equatable {
     case none
@@ -40,6 +41,7 @@ public struct NextLaunch: Sendable, Equatable {
     dismissed.prune(keeping: Set(catalog.launches.map(\.id)), now: now)
     if let id = launchID { keepOrDismiss(id, catalog: catalog, file: launchFile, now: now) }
     if let other = otherItemFile(launchFile, now: now) { dismissed.reopen(for: other) }
+    yieldToSooner(catalog: catalog, file: launchFile, now: now, calendar: calendar)
     if launchID == nil { choose(from: catalog, now: now, calendar: calendar) }
     if let other = otherItemFile(launchFile, now: now) {
       dismissed.absorb(other, planned: catalog.launches.first { $0.id == other.id }?.plannedLiftoffAt)
@@ -109,17 +111,40 @@ public struct NextLaunch: Sendable, Equatable {
       dismissed.record(id, times: times, endedAt: current.generatedAt)
     }
     guard entry == nil || liftedOff || expired else { return }
+    clear()
+  }
+
+  private mutating func clear() {
     (launchID, plan, movedFrom, file) = (nil, nil, nil, nil)
     (seenManifestPlan, knownTimes, calledOffTimes) = (nil, [], nil)
   }
 
+  private mutating func yieldToSooner(catalog: Catalog, file incoming: LaunchFile?, now: Date, calendar: Calendar) {
+    guard let id = launchID, let planned = plan, isFarAhead(planned, now: now, calendar: calendar),
+          let key = catalog.launches.first(where: { $0.id == id })?.plannedLiftoffAt,
+          let sooner = soonest(in: catalog, now: now, calendar: calendar), sooner.id != id,
+          let time = sooner.plannedLiftoffAt, time < key
+    else { return }
+    let current = accepted(incoming, for: id, now: now)
+    let isOnHold = current?.status == .holding && current?.clockIsFresh(now: now) == true
+    if !isOnHold, current?.status != .scrubbed { clear() }
+  }
+
+  private func isFarAhead(_ planned: Plan, now: Date, calendar: Calendar) -> Bool {
+    let start = planned.precision == .day ? calendar.startOfDay(for: planned.time) : planned.time
+    return start.timeIntervalSince(now) > Self.yieldsAfter
+  }
+
   private mutating func choose(from catalog: Catalog, now: Date, calendar: Calendar) {
-    let next = catalog.launches.filter { entry in
+    launchID = soonest(in: catalog, now: now, calendar: calendar)?.id
+  }
+
+  private func soonest(in catalog: Catalog, now: Date, calendar: Calendar) -> LaunchEntry? {
+    catalog.launches.filter { entry in
       guard let time = entry.plannedLiftoffAt else { return false }
       let isAhead = time > now || (entry.plannedPrecision == .day && calendar.isDate(now, inSameDayAs: time))
       return isAhead && !dismissed.blocks(entry.id, at: time)
     }.min { ($0.plannedLiftoffAt ?? .distantFuture) < ($1.plannedLiftoffAt ?? .distantFuture) }
-    launchID = next?.id
   }
 
   private func accepted(_ incoming: LaunchFile?, for id: String, now: Date) -> LaunchFile? {

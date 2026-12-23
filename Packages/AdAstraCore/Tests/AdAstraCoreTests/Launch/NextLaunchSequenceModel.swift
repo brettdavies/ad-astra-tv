@@ -130,8 +130,28 @@ struct SequenceNode {
 
   mutating func feed(texts: Bool = false) -> SequenceOutputs {
     for id in endings.keys.sorted() where id != next.launchID && world.files[id] != nil { offer(id) }
-    offer(next.launchID)
+    var chosen = next.launchID
+    offer(chosen)
+    for _ in 0 ..< 3 where next.launchID != chosen {
+      chosen = next.launchID
+      offer(chosen)
+    }
     return SequenceOutputs(next, world.now, Self.calendar, texts: texts)
+  }
+
+  private func isEligible(_ id: String, _ plan: SequencePlan) -> Bool {
+    let day = plan.precision == .day && Self.calendar.isDate(world.now, inSameDayAs: plan.time)
+    return (plan.time > world.now || day) && !isBlocked(id, at: plan.time)
+  }
+
+  private func isMoreThanADayAway(_ state: NextLaunch.State) -> Bool {
+    let aDay = 86400.0
+    switch state {
+    case let .dateOnly(planned): return Self.calendar.startOfDay(for: planned).timeIntervalSince(world.now) > aDay
+    case let .days(_, planned), let .ticking(_, planned), let .comingUp(planned), let .clockOld(planned):
+      return planned.timeIntervalSince(world.now) > aDay
+    default: return false
+    }
   }
 
   func problems() -> [String] {
@@ -141,11 +161,13 @@ struct SequenceNode {
       if state != .none, state != .calledOff { found.append("\(id) is over but shows \(state)") }
       if next.startsAutomatically(now: world.now) { found.append("\(id) is over but starts automatically") }
     }
-    if next.launchID == nil {
-      for (id, plan) in world.manifest where !isBlocked(id, at: plan.time) {
-        let day = plan.precision == .day && Self.calendar.isDate(world.now, inSameDayAs: plan.time)
-        if plan.time > world.now || day { found.append("\(id) is eligible but nothing is chosen") }
+    if let id = next.launchID, let key = world.manifest[id]?.time, isMoreThanADayAway(next.state(now: world.now, calendar: Self.calendar)) {
+      for (other, plan) in world.manifest where other != id && plan.time < key && isEligible(other, plan) {
+        found.append("\(other) is sooner than the chosen \(id) but is not chosen")
       }
+    }
+    if next.launchID == nil {
+      for (id, plan) in world.manifest where isEligible(id, plan) { found.append("\(id) is eligible but nothing is chosen") }
     }
     return found
   }

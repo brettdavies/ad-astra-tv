@@ -4,10 +4,11 @@ import XCTest
 private struct Step {
   let name: String
   let isFuture: Bool
+  let isShortOnly: Bool
   let run: (inout SequenceWorld) -> Void
 
-  init(_ name: String, isFuture: Bool = false, run: @escaping (inout SequenceWorld) -> Void) {
-    (self.name, self.isFuture, self.run) = (name, isFuture, run)
+  init(_ name: String, isFuture: Bool = false, isShortOnly: Bool = false, run: @escaping (inout SequenceWorld) -> Void) {
+    (self.name, self.isFuture, self.isShortOnly, self.run) = (name, isFuture, isShortOnly, run)
   }
 
   static func forLaunch(_ id: String) -> [Step] {
@@ -23,15 +24,16 @@ private struct Step {
       Step("catch up \(id)") { $0.catchUp(id) },
       Step("date only \(id)") { $0.manifest[id]?.precision = .day },
       Step("future stamp \(id)", isFuture: true) {
-        $0.files[id] = LaunchFile(id: id, generatedAt: $0.now.addingTimeInterval(86400), status: .scrubbed)
+        $0.files[id] = LaunchFile(id: id, generatedAt: $0.now.addingTimeInterval(10 * 86400), status: .scrubbed)
       },
+      Step("far date \(id)", isShortOnly: true) { $0.manifest[id] = SequencePlan(time: $0.now.addingTimeInterval(3 * 86400), precision: .minute) },
       Step("leaves \(id)") { $0.leave(id) },
       Step("returns \(id)") { $0.comeBack(id) },
     ]
   }
 
   static func all() -> [Step] {
-    let second = ["call off b", "new date b", "lift off b", "slip b", "hold b", "date only b", "future stamp b"]
+    let second = ["call off b", "new date b", "lift off b", "slip b", "hold b", "date only b", "future stamp b", "far date b"]
     return forLaunch("a") + forLaunch("b").filter { second.contains($0.name) } + [
       Step("file gone") { $0.files = [:] }, Step("31 s pass") { $0.now.addTimeInterval(31) },
       Step("a day passes") { $0.now.addTimeInterval(90000) },
@@ -53,7 +55,7 @@ final class NextLaunchSequenceTests: XCTestCase {
   }
 
   private func explore(_ node: SequenceNode, path: [Step]) {
-    guard path.count < 4 else { return }
+    guard path.count < (path.contains { $0.isShortOnly } ? 3 : 4) else { return }
     for step in steps {
       var child = node
       child.world.now.addTimeInterval(1)
