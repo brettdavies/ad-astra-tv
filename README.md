@@ -69,16 +69,24 @@ and name no tool themselves.
 | Stage  | Runs                                                                                                         |
 | ------ | ------------------------------------------------------------------------------------------------------------ |
 | `lint` | SwiftFormat, SwiftLint, shellcheck, shfmt, actionlint, markdownlint, plist and JSON validity, core-env guard |
-| `core` | The Xcode version matches `.xcode-version`, then the package tests                                           |
-| `app`  | `xcodebuild test` on the simulator named by `DESTINATION`                                                    |
+| `core` | The Xcode version matches `.xcode-version`, then the package tests and the development server's own tests    |
+| `app`  | The development server, then `xcodebuild test` on the simulator named by `DESTINATION`, against that server  |
 
 `DESTINATION` defaults to `platform=tvOS Simulator,name=Apple TV 4K (4th generation)`. Set it to the simulator you
 use, for example `DESTINATION='platform=tvOS Simulator,id=<simulator-id>' scripts/check.sh app`.
 
+The `app` stage starts `Tools/devserver/devserver.py` on port `DEVSERVER_PORT` (8791 by default), passes the app its
+`CATALOG_URL` and the tests their `TEST_RUNNER_DEVSERVER`, and stops the server when the stage ends, whether it passes,
+fails, or is interrupted. It fails when the port is already in use, so a second push on the same Mac sets another one:
+`DEVSERVER_PORT=8792 git push`. It also fails when any test is skipped, because tests that need the server skip without
+its address and `xcodebuild` still reports success. The output names the skipped tests and ends with the counts of
+passed, failed, and skipped.
+
 - Commit: `lint` on the staged content.
-- Push: `lint`, `core`, and `app` together, with `app` left out when the push changes nothing the app builds or reads.
-  The hook stops first if the working tree has changes or untracked files, or if the push sends a commit other than the
-  checked-out one, because the checks read the checked-out files.
+- Push: `lint`, `core`, and `app` together, with `app` left out when the push changes nothing the app builds or reads,
+  the development server in `Tools/devserver/` included. The hook stops first if the working tree has changes or
+  untracked files, or if the push sends a commit other than the checked-out one, because the checks read the checked-out
+  files.
 
 Only the Xcode in `.xcode-version` and the simulator `DESTINATION` names are tested. Xcode 26 and tvOS 26 are not.
 

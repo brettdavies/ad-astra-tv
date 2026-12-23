@@ -7,10 +7,13 @@
 #   lint  SwiftFormat, SwiftLint, shellcheck, shfmt, actionlint, markdownlint,
 #         plist and JSON validity, core-env guard. Needs the pinned tools
 #         (scripts/tools.sh install). Reads the files of the tree it runs in.
-#   core  the selected Xcode is the one in .xcode-version, then `swift test` for
-#         the package.
-#   app   `xcodebuild test` of AdAstraTV: builds every target, runs the app and
-#         UI tests on the simulator named by $DESTINATION.
+#   core  the selected Xcode is the one in .xcode-version, then, together, `swift
+#         test` for the package and the development server's own tests.
+#   app   starts Tools/devserver/devserver.py on port $DEVSERVER_PORT (8791 by
+#         default), then `xcodebuild test` of AdAstraTV against it: builds every
+#         target, runs the app and UI tests on the simulator named by
+#         $DESTINATION. A skipped test fails the stage. The server stops when
+#         the stage ends, however it ends.
 #
 # Every failing check of a stage is reported, then the stage exits 1.
 #
@@ -60,14 +63,26 @@ stage_core() {
   local fail=0
   banner "core"
   step "xcode $(tr -d '[:space:]' <.xcode-version 2>/dev/null)" "Xcode check failed (rerun: scripts/check.sh core)" check_xcode_pin || fail=1
-  step "package tests" "package tests failed (rerun: swift test --package-path Packages/AdAstraCore)" check_package_tests || fail=1
+  step_bg "package tests" "package tests failed (rerun: swift test --package-path Packages/AdAstraCore)" check_package_tests
+  step_bg "server tests" "server tests failed (rerun: python3 -B -m unittest discover -s Tools/devserver)" check_devserver_tests
+  step_wait || fail=1
   return "$fail"
 }
 
 stage_app() {
   local fail=0
   banner "app"
-  step "app tests" "app tests failed (rerun: scripts/check.sh app; DESTINATION names the simulator)" check_app_tests || fail=1
+  # Set here, after any step_bg of an earlier stage replaced the EXIT trap. The
+  # server ignores the INT of a Ctrl-C, so a signal exits, and the exit stops it.
+  trap 'devserver_stop' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  if step "development server at $(devserver_catalog_url)" "development server did not start (rerun: scripts/check.sh app; DEVSERVER_PORT names a free port)" devserver_start; then
+    step "app tests" "app tests failed (rerun: scripts/check.sh app; DESTINATION names the simulator, DEVSERVER_PORT the server's port; the server's output is in $(devserver_log))" check_app_tests || fail=1
+  else
+    fail=1
+  fi
+  devserver_stop
   return "$fail"
 }
 

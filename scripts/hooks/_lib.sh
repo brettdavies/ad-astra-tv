@@ -632,9 +632,123 @@ check_package_tests() {
   run_captured swift test --package-path Packages/AdAstraCore
 }
 
-# DESTINATION names the simulator; a builder sets the one it was given.
+check_devserver_tests() {
+  local out ran
+  out=$(python3 -B -m unittest discover -s Tools/devserver 2>&1) || {
+    printf '%s\n' "$out"
+    return 1
+  }
+  ran=$(awk '/^Ran /{print $2}' <<<"$out")
+  note "server tests: ${ran:-?} passed"
+}
+
+# Two builders may push at once, so the port is a variable.
+devserver_port() { printf '%s' "${DEVSERVER_PORT:-8791}"; }
+devserver_url() { printf 'http://127.0.0.1:%s' "$(devserver_port)"; }
+devserver_catalog_url() { printf '%s/v1/catalog.json' "$(devserver_url)"; }
+
+# The server's own output stays after the stage, so a failed run can be read.
+devserver_log() { printf '.build/devserver.log'; }
+
+_DEVSERVER_PID=''
+
+# Starts the development server in the calling shell. Run inside $(...), it
+# would hold the capture's pipe open and the capture would never end.
+# Ready means this process printed its "Serving" line, which comes after the
+# bind: a port that answers may be another builder's server.
+devserver_start() {
+  local port deadline
+  port=$(devserver_port)
+  if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+    printf 'DEVSERVER_PORT=%s is already in use. See what holds it: lsof -nP -iTCP:%s -sTCP:LISTEN\n' "$port" "$port" >&2
+    printf 'Stop it, or pick another port, for example: DEVSERVER_PORT=%s git push (or scripts/check.sh app).\n' "$((port + 1))" >&2
+    return 1
+  fi
+  mkdir -p .build || return 1
+  python3 -B Tools/devserver/devserver.py --scenario one-live --port "$port" \
+    </dev/null >"$(devserver_log)" 2>&1 &
+  _DEVSERVER_PID=$!
+  deadline=$((SECONDS + 5))
+  until grep -q '^Serving ' "$(devserver_log)"; do
+    if ! kill -0 "$_DEVSERVER_PID" 2>/dev/null || ((SECONDS >= deadline)); then
+      printf 'The development server did not start on port %s (DEVSERVER_PORT). Its output, kept in %s:\n' "$port" "$(devserver_log)" >&2
+      cat "$(devserver_log)" >&2
+      devserver_stop
+      return 1
+    fi
+    sleep 0.2
+  done
+  curl -sf --max-time 2 -o /dev/null "$(devserver_catalog_url)" || {
+    printf 'The development server on port %s (DEVSERVER_PORT) does not serve %s.\n' "$port" "$(devserver_catalog_url)" >&2
+    devserver_stop
+    return 1
+  }
+}
+
+# Safe to call twice and from a trap. The server takes TERM, never the INT a
+# background job of a script ignores.
+devserver_stop() {
+  local pid=$_DEVSERVER_PID i
+  _DEVSERVER_PID=''
+  if [ -n "$pid" ]; then
+    kill -TERM "$pid" 2>/dev/null
+    for ((i = 0; i < 25; i++)); do
+      kill -0 "$pid" 2>/dev/null || break
+      sleep 0.2
+    done
+    ! kill -0 "$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null
+    wait "$pid" 2>/dev/null
+  fi
+  return 0
+}
+
+# Prints passed, failed, and skipped from a result bundle. `xcodebuild` reports
+# success when tests skip, which they do when the server's address is missing,
+# so a skipped test fails here, named.
+app_test_results() {
+  local bundle=$1 summary counts passed failed skipped
+  summary=$(xcrun xcresulttool get test-results summary --path "$bundle" 2>&1) || {
+    printf 'app tests: cannot read the result bundle %s:\n%s\n' "$bundle" "$summary" >&2
+    return 1
+  }
+  counts=$(python3 -B -I -c 'import json, sys
+s = json.load(sys.stdin)
+print(s["passedTests"], s["failedTests"], s["skippedTests"])' <<<"$summary") || {
+    printf 'app tests: the result bundle %s has no test counts\n' "$bundle" >&2
+    return 1
+  }
+  read -r passed failed skipped <<<"$counts"
+  note "app tests: $passed passed, $failed failed, $skipped skipped"
+  [ "$skipped" -eq 0 ] && return 0
+  printf 'app tests: %s skipped. A skipped test fails the stage; tests that need the server skip when its address is missing. Skipped:\n' "$skipped" >&2
+  xcrun xcresulttool get test-results tests --path "$bundle" | python3 -B -I -c 'import json, sys
+def walk(nodes):
+    for node in nodes:
+        if node.get("nodeType") == "Test Case" and node.get("result") == "Skipped":
+            print("  " + node.get("nodeIdentifier", node["name"]), file=sys.stderr)
+        walk(node.get("children", []))
+walk(json.load(sys.stdin)["testNodes"])'
+  return 1
+}
+
+# DESTINATION names the simulator; a builder sets the one it was given. The
+# development server is up (devserver_start): the app reads its catalog, and the
+# tests that need it read TEST_RUNNER_DEVSERVER.
 check_app_tests() {
+  local bundle=.build/app-tests.xcresult rc
+  local -x TEST_RUNNER_DEVSERVER
+  TEST_RUNNER_DEVSERVER=$(devserver_url)
+  rm -rf "$bundle"
   run_captured xcodebuild test -quiet -project AdAstraTV.xcodeproj -scheme AdAstraTV \
     -destination "${DESTINATION:-platform=tvOS Simulator,name=Apple TV 4K (4th generation)}" \
-    -derivedDataPath .build/dd
+    -derivedDataPath .build/dd -resultBundlePath "$bundle" \
+    "CATALOG_URL=$(devserver_catalog_url)"
+  rc=$?
+  if [ -d "$bundle" ]; then
+    app_test_results "$bundle" || rc=1
+  elif [ "$rc" -eq 0 ]; then
+    printf 'app tests: xcodebuild left no result bundle at %s, so skipped tests cannot be counted\n' "$bundle" >&2
+    rc=1
+  fi
+  return "$rc"
 }
