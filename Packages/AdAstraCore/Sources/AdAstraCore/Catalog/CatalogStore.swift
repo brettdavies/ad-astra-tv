@@ -11,25 +11,38 @@ public final class CatalogStore {
   public private(set) var state: CatalogState = .waiting
 
   @ObservationIgnored private let location: CatalogLocation
-  @ObservationIgnored private let decoder: CatalogDecoder
+  @ObservationIgnored private let reading: @Sendable (Data) throws -> Catalog
   @ObservationIgnored private let fetcher: any Fetcher
   @ObservationIgnored private let time: CorrectedTime
   @ObservationIgnored private let reachability: any Reachability
   @ObservationIgnored private let savedFile: URL
-  @ObservationIgnored private var saved: Catalog?
   @ObservationIgnored private var current: Catalog?
   @ObservationIgnored private var lastFresh: Catalog?
   @ObservationIgnored private var loop: Task<Void, Never>?
   @ObservationIgnored private var watcher: Task<Void, Never>?
+  @ObservationIgnored private var savedRead: Task<Void, Never>?
+  @ObservationIgnored private var savedReadDone = false
+  @ObservationIgnored private var isOffline = false
   @ObservationIgnored private var savedCopyTimer: Task<Void, Never>?
   @ObservationIgnored private var listeners: [UUID: AsyncStream<CatalogEvent>.Continuation] = [:]
 
-  public init(
+  public convenience init(
     location: CatalogLocation, isDebug: Bool, fetcher: any Fetcher, time: CorrectedTime,
     reachability: any Reachability, folder: URL
   ) {
+    let decoder = CatalogDecoder(hosts: location.streamHosts(isDebug: isDebug))
+    self.init(
+      location: location, fetcher: fetcher, time: time, reachability: reachability, folder: folder,
+      reading: { try decoder.decode($0) }
+    )
+  }
+
+  init(
+    location: CatalogLocation, fetcher: any Fetcher, time: CorrectedTime,
+    reachability: any Reachability, folder: URL, reading: @escaping @Sendable (Data) throws -> Catalog
+  ) {
     self.location = location
-    decoder = CatalogDecoder(hosts: location.streamHosts(isDebug: isDebug))
+    self.reading = reading
     self.fetcher = fetcher
     self.time = time
     self.reachability = reachability
@@ -38,8 +51,8 @@ public final class CatalogStore {
 
   public func start() {
     guard watcher == nil else { return }
-    saved = (try? Data(contentsOf: savedFile)).flatMap { try? decoder.decode($0) }
-    current = saved
+    let startedAt = time.now
+    savedReadDone = false
     let changes = reachability.changes()
     watcher = Task { [weak self] in
       for await isOnline in changes {
@@ -47,20 +60,22 @@ public final class CatalogStore {
         if isOnline { run() } else { goOffline() }
       }
     }
-    if reachability.isOnline {
-      armSavedCopyTimer()
-      run()
-    } else {
-      goOffline()
+    savedRead = Task { [weak self, savedFile, reading] in
+      let copy = await Self.catalog(from: .file(savedFile), using: reading)
+      guard !Task.isCancelled else { return }
+      self?.finishSavedRead(copy, startedAt: startedAt)
     }
+    if reachability.isOnline { run() } else { goOffline() }
   }
 
   public func stop() {
     loop?.cancel()
     watcher?.cancel()
+    savedRead?.cancel()
     savedCopyTimer?.cancel()
     loop = nil
     watcher = nil
+    savedRead = nil
     for listener in listeners.values { listener.finish() }
     listeners = [:]
   }
@@ -86,10 +101,12 @@ public final class CatalogStore {
     loop?.cancel()
     savedCopyTimer?.cancel()
     loop = nil
-    state = .noConnection(current)
+    isOffline = true
+    if savedReadDone || current != nil { state = .noConnection(current) }
   }
 
   private func run(firstAttemptDone: AsyncStream<Void>.Continuation? = nil) {
+    isOffline = false
     loop?.cancel()
     let time = time
     loop = Task { [weak self] in
@@ -105,23 +122,35 @@ public final class CatalogStore {
   private func attempt() async -> Double {
     let file = await fetchManifest()
     guard !Task.isCancelled else { return Self.retrySeconds }
-    if let file {
-      if let catalog = try? decoder.decode(file.data) {
-        if let serverDate = file.serverDate { time.observe(serverDate: serverDate) }
-        accept(catalog, from: file.data)
-        return delay(after: catalog)
-      }
+    if let file, let catalog = await Self.catalog(from: .data(file.data), using: reading) {
+      guard !Task.isCancelled else { return Self.retrySeconds }
+      if let serverDate = file.serverDate { time.observe(serverDate: serverDate) }
+      accept(catalog, from: file.data)
+      return delay(after: catalog)
     }
+    if !savedReadDone { await savedRead?.value }
+    guard !Task.isCancelled else { return Self.retrySeconds }
     fallBack()
     return current.map(delay(after:)) ?? Self.retrySeconds
   }
 
-  private func armSavedCopyTimer() {
-    guard let saved else { return }
+  private func finishSavedRead(_ copy: Catalog?, startedAt: Date) {
+    savedReadDone = true
+    if current == nil { current = copy }
+    if isOffline {
+      if state == .waiting { state = .noConnection(current) }
+      return
+    }
+    guard let copy, state == .waiting else { return }
+    armSavedCopyTimer(copy, startedAt: startedAt)
+  }
+
+  private func armSavedCopyTimer(_ copy: Catalog, startedAt: Date) {
     let time = time
+    let remaining = max(0, Self.savedCopyAfterSeconds - time.now.timeIntervalSince(startedAt))
     savedCopyTimer = Task { [weak self] in
-      do { try await time.sleep(for: Self.savedCopyAfterSeconds) } catch { return }
-      self?.publishSavedCopyIfWaiting(saved)
+      do { try await time.sleep(for: remaining) } catch { return }
+      self?.publishSavedCopyIfWaiting(copy)
     }
   }
 
@@ -168,6 +197,21 @@ public final class CatalogStore {
       return
     }
     state = .ready(current, .saved)
+  }
+
+  private enum Source: Sendable {
+    case file(URL)
+    case data(Data)
+  }
+
+  @concurrent
+  private nonisolated static func catalog(
+    from source: Source, using reading: @Sendable (Data) throws -> Catalog
+  ) async -> Catalog? {
+    switch source {
+    case let .file(url): (try? Data(contentsOf: url)).flatMap { try? reading($0) }
+    case let .data(data): try? reading(data)
+    }
   }
 
   private func delay(after catalog: Catalog) -> Double {

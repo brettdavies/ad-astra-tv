@@ -10,8 +10,8 @@ public enum CatalogError: Error, Equatable {
 public struct CatalogDecoder: Sendable {
   public static let supportedVersion = 1
   public static let maxBytes = 1_000_000
-  public static let maxVideos = 500
-  public static let maxLaunches = 200
+  public static let maxVideos = 1000
+  public static let maxLaunches = 1000
   public static let maxDurationSeconds = 2_592_000
 
   private let hosts: StreamHosts

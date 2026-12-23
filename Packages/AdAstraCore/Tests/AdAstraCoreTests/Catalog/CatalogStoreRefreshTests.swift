@@ -6,14 +6,16 @@ import XCTest
 final class CatalogStoreRefreshTests: XCTestCase {
   private typealias Build = ManifestBuilder
 
-  func testOfflineWithASavedCopyCarriesItAndOfflineWithNoneCarriesNothing() throws {
+  func testOfflineWithASavedCopyCarriesItAndOfflineWithNoneCarriesNothing() async throws {
     let withSaved = try StoreHarness(online: false, test: self)
     try withSaved.save(Build.listing(["saved"]))
     withSaved.store.start()
-    XCTAssertEqual(withSaved.store.state, try .noConnection(withSaved.catalog(Build.listing(["saved"]))))
+    var ok = try await withSaved.waitForState(.noConnection(withSaved.catalog(Build.listing(["saved"]))))
+    XCTAssertTrue(ok)
     let bare = try StoreHarness(online: false, test: self)
     bare.store.start()
-    XCTAssertEqual(bare.store.state, .noConnection(nil))
+    ok = await bare.waitForState(.noConnection(nil))
+    XCTAssertTrue(ok)
     XCTAssertTrue(bare.fetcher.requests.isEmpty)
   }
 
