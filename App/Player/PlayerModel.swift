@@ -182,7 +182,10 @@ final class PlayerModel: PlayerContext {
     session.resumeAfterInterruption(
       wantsToPlay: { [weak self] in self?.player.wantsToPlay ?? false },
       resume: { [weak self] in self?.player.play() },
-      pause: { [weak self] in self?.player.pause() })
+      pause: { [weak self] in
+        guard let player = self?.player, player.state != .playing else { return }
+        player.pause()
+      })
   }
 
   private func saveNow() {

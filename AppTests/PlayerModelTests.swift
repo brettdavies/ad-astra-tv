@@ -511,6 +511,20 @@ final class PlayerModelTests: XCTestCase {
     XCTAssertFalse(fixture.player.wantsToPlay, "the player still wanted to play after the system declined")
   }
 
+  func testAnInterruptionThatEndsWithoutTheSystemsSayLeavesAVideoTheViewerRestarted() async throws {
+    let center = NotificationCenter()
+    let fixture = try PlayerFixture.make(session: PlaybackSession(center: center), test: self)
+    fixture.model.start()
+
+    interrupt(center, .began)
+    fixture.player.state = .paused
+    try await Task.sleep(for: .milliseconds(100))
+    fixture.player.play()
+    interrupt(center, .ended)
+    try await Task.sleep(for: .milliseconds(300))
+    XCTAssertEqual(fixture.player.state, .playing, "a video the viewer restarted during the interruption was paused")
+  }
+
   private func interrupt(_ center: NotificationCenter, _ type: AVAudioSession.InterruptionType, resume: Bool = false) {
     center.post(
       name: AVAudioSession.interruptionNotification, object: nil,
