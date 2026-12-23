@@ -7,7 +7,7 @@ extension MultiviewModel {
     playbackSession.resumeAfterInterruption(
       wantsToPlay: { [weak self] in self?.tiles.contains { $0.player.wantsToPlay } ?? false },
       resume: { [weak self] in
-        for tile in self?.tiles ?? [] where !tile.playback.isOver { tile.player.play() }
+        for tile in self?.tiles ?? [] where !tile.playback.isOver && tile.player.wantsToPlay { tile.player.play() }
       },
       pause: { [weak self] in
         for tile in self?.tiles ?? [] where tile.player.state != .playing { tile.player.pause() }

@@ -55,7 +55,9 @@ final class TileModel: Identifiable {
     self.report = report
     opened = video
     playback = TilePlayback(isLive: video.isLive)
-    spot = ResumeSpot(sampling: player, isLive: video.isLive)
+    var firstSpot = ResumeSpot(sampling: player, isLive: video.isLive)
+    firstSpot.wantsToPlay = true
+    spot = firstSpot
     keeper = video.isLive ? nil : PlaceKeeper(places: services.savedPlaces, videoID: video.id)
   }
 
@@ -66,6 +68,7 @@ final class TileModel: Identifiable {
     player.load(url, isLive: video.isLive)
     player.play()
     if !video.isLive, let place = services.savedPlaces.place(for: video.id), place > 0 {
+      spot.position = place
       Task { _ = await player.seek(to: place, tolerance: 0) }
     }
     spinner = Task { [weak self] in
@@ -132,16 +135,17 @@ final class TileModel: Identifiable {
   }
 
   func apply(_ outcome: TileOutcome) {
+    guard !isClosed else { return }
     switch outcome {
     case .none:
       return
-    case let .attempt(isFirst):
-      if isFirst { WakeLock.shared.add(wakeReason) }
+    case .attempt:
+      WakeLock.shared.add(wakeReason)
       startAttempt()
     case .recovered, .ended, .cannotPlay:
       cancelAttempt()
       WakeLock.shared.remove(wakeReason)
-      isFirstTry = true
+      if !playback.isRelapsing { isFirstTry = true }
       if outcome != .recovered { showsSpinner = false }
     }
     report(self, .outcome(outcome))
@@ -150,8 +154,9 @@ final class TileModel: Identifiable {
   func watchEvents() {
     events?.cancel()
     let stream = player.events()
+    let watched = player
     events = Task { [weak self] in
-      for await event in stream { self?.handle(event) }
+      for await event in stream { self?.handle(event, from: watched) }
     }
   }
 
@@ -159,11 +164,13 @@ final class TileModel: Identifiable {
     let old = player
     player = new
     swaps += 1
+    playback.replaced()
     watchEvents()
     old.close()
   }
 
-  private func handle(_ event: PlaybackEvent) {
+  private func handle(_ event: PlaybackEvent, from watched: any PlayerControlling) {
+    guard !isClosed, watched === player else { return }
     switch event {
     case .firstFrame, .state(.playing):
       apply(playback.started())

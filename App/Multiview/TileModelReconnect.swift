@@ -76,6 +76,8 @@ extension TileModel {
     candidate = second
     let events = second.events()
     second.isMuted = true
+    second.maximumHeight = player.maximumHeight
+    second.forwardBuffer = player.forwardBuffer
     second.load(url, isLive: video.isLive)
     guard await isReady(events, on: newest), isCurrent(id) else { return discard(second) }
     await jump(second)
@@ -93,7 +95,7 @@ extension TileModel {
       case .ready:
         return true
       case let .failed(message):
-        playback.attemptFailed(on: video, closedByRedirect: message == StreamPlayer.redirectFailure)
+        apply(playback.attemptFailed(on: video, closedByRedirect: message == StreamPlayer.redirectFailure))
         return false
       default:
         continue

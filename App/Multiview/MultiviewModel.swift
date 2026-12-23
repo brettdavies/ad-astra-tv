@@ -127,7 +127,7 @@ final class MultiviewModel {
     case .attempt(isFirst: true):
       Announcer.post(TileWords.dropped(title))
     case .recovered:
-      Announcer.post(TileWords.back(title))
+      if !tile.playback.isRelapsing { Announcer.post(TileWords.back(title)) }
     case .ended, .cannotPlay:
       let moved = session.finish(tile.id)
       applyToAll()

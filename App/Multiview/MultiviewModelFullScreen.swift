@@ -7,6 +7,10 @@ extension MultiviewModel: PlayerLender {
     fullScreenID = id
     for hidden in tiles { hidden.setAttached(false) }
     tile.lend()
+    if tile.wasPlayingBeforeBackground {
+      tile.wasPlayingBeforeBackground = false
+      tile.player.play()
+    }
     tile.configure(hasSound: true, maximumHeight: nil, buffer: 0)
     applyToAll()
     noteActivity()
