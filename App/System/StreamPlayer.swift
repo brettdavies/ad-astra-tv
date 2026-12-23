@@ -48,7 +48,7 @@ final class StreamPlayer: PlayerControlling {
   private var rateToken: (any NSObjectProtocol)?
   private var itemObservation: NSKeyValueObservation?
   private var itemTokens: [any NSObjectProtocol] = []
-  private var wantsToPlay = false
+  private(set) var wantsToPlay = false
   private var isStalled = false
   private var hasShownFirstFrame = false
   private var loadedAt = ContinuousClock.now

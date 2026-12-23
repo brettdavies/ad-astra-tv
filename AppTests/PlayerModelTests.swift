@@ -380,9 +380,9 @@ final class PlayerModelTests: XCTestCase {
     fixture.model.start()
     XCTAssertEqual(fixture.player.state, .playing)
 
+    fixture.player.state = .paused
     interrupt(center, .began)
     try await Task.sleep(for: .milliseconds(100))
-    fixture.player.pause()
     interrupt(center, .ended, resume: true)
     let resumed = await waitUntil { fixture.player.state == .playing }
     XCTAssertTrue(resumed, "a playing video was not resumed")

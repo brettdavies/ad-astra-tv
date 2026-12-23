@@ -12,6 +12,7 @@ public enum PlaybackEvent: Sendable, Equatable {
   var seekableRange: ClosedRange<Double>? { get }
   var duration: Double? { get } // nil while live
   var state: PlayState { get }
+  var wantsToPlay: Bool { get }          // the app's last request; a system pause leaves it set
   var stallCount: Int { get }
   var hostTime: Double { get }
   var isMuted: Bool { get set }
@@ -29,4 +30,8 @@ public enum PlaybackEvent: Sendable, Equatable {
   func preroll() async -> Bool
   func start(at seconds: Double, hostTime: Double)
   func close()
+}
+
+extension PlayerControlling {
+  public var wantsToPlay: Bool { state != .paused }
 }
