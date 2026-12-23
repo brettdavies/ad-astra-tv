@@ -4,6 +4,7 @@ import CoreMedia
 
 @MainActor
 final class StreamPlayer: PlayerControlling {
+  static let redirectFailure = "The video moved to a host that is not allowed."
   private(set) static var openCount = 0
 
   let avPlayer = AVPlayer()
@@ -52,7 +53,7 @@ final class StreamPlayer: PlayerControlling {
   private var loadedAt = ContinuousClock.now
   private(set) var state: PlayState = .paused
 
-  init(hosts: StreamHosts? = nil) {
+  init(hosts: StreamHosts?) {
     self.hosts = hosts
     avPlayer.audiovisualBackgroundPlaybackPolicy = .pauses
     Self.openCount += 1
@@ -104,7 +105,10 @@ final class StreamPlayer: PlayerControlling {
 
   func load(_ url: URL, isLive: Bool) {
     guard !isClosed else { return }
-    if let hosts, !hosts.allowsStream(url) {
+    guard allows(url) else {
+      pause()
+      removeItemObservers()
+      avPlayer.replaceCurrentItem(with: nil)
       send(.failed("The address is not on the list of video hosts."))
       return
     }
@@ -287,16 +291,22 @@ final class StreamPlayer: PlayerControlling {
 
   @discardableResult
   private func checkRedirect() -> Bool {
-    guard !isClosed, let hosts, let events = avPlayer.currentItem?.accessLog()?.events else { return true }
+    guard !isClosed, hosts != nil, let events = avPlayer.currentItem?.accessLog()?.events else { return true }
     for event in events {
-      guard let address = event.uri, let url = URL(string: address) else { continue }
-      if !hosts.allowsStream(url) {
-        DebugLog.write("redirected to \(url.host ?? "?"), closing")
-        send(.failed("The video moved to a host that is not allowed."))
+      guard let address = event.uri else { continue }
+      let url = URL(string: address)
+      if url.map(allows) != true {
+        DebugLog.write("redirected to \(url?.host ?? "?"), closing")
+        send(.failed(Self.redirectFailure))
         close()
         return false
       }
     }
     return true
+  }
+
+  private func allows(_ url: URL) -> Bool {
+    guard let hosts else { return true }
+    return hosts.allowsStream(url) || hosts.allowsCatalogFile(url)
   }
 }

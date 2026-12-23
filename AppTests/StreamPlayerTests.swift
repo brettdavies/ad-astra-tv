@@ -115,7 +115,7 @@ final class StreamPlayerTests: XCTestCase {
 
   func testPlayerOpenCountReturnsToItsStartAfterClose() {
     let before = StreamPlayer.openCount
-    let player = StreamPlayer()
+    let player = StreamPlayer(hosts: nil)
     XCTAssertEqual(StreamPlayer.openCount, before + 1)
     player.close()
     XCTAssertEqual(StreamPlayer.openCount, before)
@@ -146,6 +146,17 @@ final class StreamPlayerTests: XCTestCase {
     XCTAssertNil(player.avPlayer.currentItem)
     let failed = await eventually { log.events.contains { if case .failed = $0 { true } else { false } } }
     XCTAssertTrue(failed)
+  }
+
+  func testTheCatalogHostMayServeAStreamAndAnotherHostMayNot() throws {
+    let hosts = StreamHosts(
+      catalogURL: try XCTUnwrap(URL(string: "https://catalog.example/v1/catalog.json")), isDebug: false,
+      allowsSampleStreams: false)
+    let player = makePlayer(hosts: hosts)
+    player.load(try XCTUnwrap(URL(string: "https://catalog.example/captioned/master.m3u8")), isLive: false)
+    XCTAssertNotNil(player.avPlayer.currentItem)
+    player.load(try XCTUnwrap(URL(string: "https://stranger.example/video.m3u8")), isLive: false)
+    XCTAssertNil(player.avPlayer.currentItem, "a refused address left the earlier item loaded")
   }
 
   func testEveryPlayerPausesInTheBackground() {

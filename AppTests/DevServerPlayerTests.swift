@@ -85,11 +85,10 @@ final class DevServerPlayerTests: XCTestCase {
     let player = makePlayer()
     let log = EventLog(player.events())
     player.load(try XCTUnwrap(video.streamURL), isLive: true)
-    let closed = await eventually { player.isClosed }
-    let uris = player.avPlayer.currentItem?.accessLog()?.events.compactMap(\.uri) ?? []
-    print("ACCESSLOG after redirect: \(uris), closed=\(closed)")
-    XCTAssertTrue(closed)
-    XCTAssertTrue(log.events.contains { if case .failed = $0 { true } else { false } })
+    let finished = await eventually { log.isFinished }
+    XCTAssertTrue(finished)
+    XCTAssertTrue(player.isClosed)
+    XCTAssertTrue(log.events.contains(.failed(StreamPlayer.redirectFailure)))
     try await control(["restore": video.id])
   }
 }
