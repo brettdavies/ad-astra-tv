@@ -20,6 +20,7 @@ final class PlayerModel: PlayerContext {
 
   var fromMultiview: Bool { lender != nil }
   var playerHandlesBack: Bool { transportBarVisible && cover == nil }
+  var handlesPlayPause: Bool { video.isLive && cover == nil }
   #if DEBUG
   var contextualActionCount: Int { applied.contextual.count }
   #endif
@@ -342,7 +343,22 @@ extension PlayerModel {
       title: InfoActions.title(for: action, isLive: video.isLive),
       identifier: UIAction.Identifier("info.\(action)")
     ) { [weak self] _ in
-      self?.infoHandlers[action]?()
+      guard let self else { return }
+      let replacesPlayer = action == .watchLive && !video.isLive
+      surface?.closeInfoPanel(animated: !replacesPlayer)
+      infoHandlers[action]?()
     }
   }
+
+  func playPausePressed() {
+    let pressed = player
+    let wasWanted = pressed.wantsToPlay
+    Task { [weak self] in
+      try? await self?.services.time.sleep(for: Self.playPauseDelay)
+      guard let self, !isClosed, cover == nil, player === pressed, pressed.wantsToPlay == wasWanted else { return }
+      if pressed.wantsToPlay { pressed.pause() } else { pressed.play() }
+    }
+  }
+
+  static let playPauseDelay = 0.25
 }

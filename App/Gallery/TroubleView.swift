@@ -6,7 +6,8 @@ struct TroubleView: View {
 
   var body: some View {
     TroubleNoticeView(
-      notice: notice, wantsFocus: model != nil, onButton: model.map { model in { model.services.perform($0) } }
+      notice: notice, wantsFocus: model != nil, isCentered: true,
+      onButton: model.map { model in { model.services.perform($0) } }
     )
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Palette.nearBlack)

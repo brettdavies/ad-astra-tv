@@ -5,6 +5,7 @@ enum GlassMetrics {
   static let buttonInset: CGFloat = 32
   static let buttonSpacing: CGFloat = 28
   static let outlineWidth: CGFloat = 2
+  static let restShadeOpacity = 0.59
 
   static func contentWidth(buttonWidth: CGFloat) -> CGFloat {
     buttonWidth - 2 * buttonInset
@@ -19,14 +20,14 @@ private struct GlassSurface<S: InsettableShape>: ViewModifier {
   func body(content: Content) -> some View {
     if isFocused {
       content.background(shape.fill(Palette.focusWhite))
-    } else if assistive.reduceTransparency {
+    } else if assistive.reduceTransparency || assistive.increaseContrast {
       content
         .background(shape.fill(Palette.solidControl))
         .overlay(outline)
     } else {
       content
+        .background(shape.fill(Palette.nearBlack.opacity(GlassMetrics.restShadeOpacity)))
         .glassEffect(.regular, in: shape)
-        .overlay(outline)
     }
   }
 
