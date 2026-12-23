@@ -65,9 +65,11 @@ public final class CatalogStore {
     listeners = [:]
   }
 
-  public func refresh() {
+  public func refresh() async {
     guard watcher != nil, reachability.isOnline else { return }
-    run()
+    let (finished, signal) = AsyncStream.makeStream(of: Void.self)
+    run(firstAttemptDone: signal)
+    for await _ in finished {}
   }
 
   public func events() -> AsyncStream<CatalogEvent> {
@@ -87,12 +89,14 @@ public final class CatalogStore {
     state = .noConnection(current)
   }
 
-  private func run() {
+  private func run(firstAttemptDone: AsyncStream<Void>.Continuation? = nil) {
     loop?.cancel()
     let time = time
     loop = Task { [weak self] in
+      defer { firstAttemptDone?.finish() }
       while !Task.isCancelled {
         guard let delay = await self?.attempt() else { return }
+        firstAttemptDone?.finish()
         do { try await time.sleep(for: delay) } catch { return }
       }
     }

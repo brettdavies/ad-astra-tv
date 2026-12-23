@@ -1,0 +1,138 @@
+import AdAstraCore
+import AdAstraTestSupport
+@testable import AdAstraTV
+import Foundation
+import XCTest
+
+enum ManifestFeed {
+  static let root = "http://127.0.0.1:8791"
+  static let now = Date(timeIntervalSince1970: 1_798_056_000)
+
+  static func video(
+    _ id: String, kind: String = "broadcast", state: String = "ended", minutesAgo: Double = 60, stream: Bool = true
+  ) -> [String: Any] {
+    var video: [String: Any] = [
+      "id": id, "kind": kind, "title": "Title \(id)", "description": "About \(id).",
+      "date": now.addingTimeInterval(-minutesAgo * 60).formatted(.iso8601),
+    ]
+    if kind == "broadcast" { video["state"] = state }
+    if stream { video["streamUrl"] = "\(root)/media/\(id)/master.m3u8" }
+    if state != "live" { video["durationSeconds"] = 3600 }
+    return video
+  }
+
+  static func live(_ id: String, minutesAgo: Double = 5) -> [String: Any] {
+    video(id, state: "live", minutesAgo: minutesAgo)
+  }
+
+  static func launch(_ id: String) -> [String: Any] {
+    ["id": id, "title": "Launch \(id)", "plannedLiftoffAt": now.addingTimeInterval(7200).formatted(.iso8601),
+     "plannedPrecision": "minute"]
+  }
+
+  static func data(
+    _ videos: [[String: Any]], launches: [[String: Any]] = [], generatedAt: String = "2026-12-23T19:59:30Z"
+  ) -> Data {
+    let root: [String: Any] = [
+      "schemaVersion": 1, "generatedAt": generatedAt, "refreshSeconds": 60, "videos": videos, "launches": launches,
+    ]
+    do {
+      return try JSONSerialization.data(withJSONObject: root)
+    } catch {
+      preconditionFailure("the fixture manifest did not encode: \(error)")
+    }
+  }
+}
+
+@MainActor
+final class PlayerBin {
+  private(set) var players: [FakePlayer] = []
+  private(set) var closedBeforeEachNewPlayer: [Bool] = []
+
+  func make() -> FakePlayer {
+    closedBeforeEachNewPlayer.append(players.allSatisfy(\.isClosed))
+    let player = FakePlayer()
+    players.append(player)
+    return player
+  }
+}
+
+@MainActor
+final class AppFixture {
+  let time = ManualTime(now: ManifestFeed.now)
+  let fetcher = StubFetcher()
+  let reachability: StubReachability
+  let bin: PlayerBin
+  let catalog: CatalogStore
+  let model: AppModel
+
+  init(online: Bool = true, saved: Data? = nil, test: XCTestCase) throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "app-\(UUID().uuidString)")
+    if let saved {
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      try saved.write(to: folder.appending(path: CatalogStore.savedFileName))
+    }
+    let suite = "AppModelTests.\(UUID().uuidString)"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    let reachability = StubReachability(isOnline: online)
+    let corrected = CorrectedTime(base: time)
+    let bin = PlayerBin()
+    let location = try CatalogLocation(address: "\(ManifestFeed.root)/v1/catalog.json")
+    let catalog = CatalogStore(
+      location: location, isDebug: true,
+      fetcher: fetcher, time: corrected, reachability: reachability, folder: folder
+    )
+    let preferences = Preferences(defaults: defaults)
+    let services = AppServices(
+      time: corrected, fetcher: fetcher, reachability: reachability, makePlayer: { bin.make() },
+      catalog: catalog, savedPlaces: SavedPlaces(defaults: defaults), preferences: preferences,
+      launches: LaunchStore(location: location, fetcher: fetcher, time: corrected)
+    )
+    self.reachability = reachability
+    self.bin = bin
+    self.catalog = catalog
+    model = AppModel(services: services)
+    test.addTeardownBlock { @MainActor [model] in
+      model.stop()
+      try? FileManager.default.removeItem(at: folder)
+      defaults.removePersistentDomain(forName: suite)
+    }
+  }
+
+  static func inTheList(test: XCTestCase) async throws -> AppFixture {
+    let fixture = try AppFixture(test: test)
+    fixture.serve(ManifestFeed.data([ManifestFeed.video("old")]))
+    fixture.model.start()
+    let ok = await waitUntil { fixture.model.screen.name == "gallery" }
+    XCTAssertTrue(ok)
+    return fixture
+  }
+
+  var catalogIsFresh: Bool {
+    if case .ready(_, .fresh) = catalog.state { true } else { false }
+  }
+
+  func serve(_ data: Data) {
+    fetcher.reply(.file(data))
+  }
+
+  func answer(_ data: Data) {
+    serve(data)
+    fetcher.answer(.file(data))
+  }
+
+  func startHanging(sleepers: Int) async throws {
+    fetcher.reply(.hang)
+    model.start()
+    let ok = await waitForSleepers(sleepers)
+    XCTAssertTrue(ok, "expected \(sleepers) timers, found \(time.pendingSleepers)")
+  }
+
+  func waitForSleepers(_ count: Int) async -> Bool {
+    await waitUntil { self.time.pendingSleepers == count }
+  }
+
+  func advance(by seconds: Double) async {
+    await time.advance(by: seconds)
+  }
+}

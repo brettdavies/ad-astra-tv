@@ -2,13 +2,15 @@ import XCTest
 
 @MainActor
 final class LaunchTests: XCTestCase {
-  override func setUp() {
+  override func setUp() async throws {
     continueAfterFailure = false
   }
 
-  func testPlaybackAdvancesWithinFifteenSeconds() {
+  func testPlaybackAdvancesWithinFifteenSeconds() async throws {
+    try await DevServer.control(["scenario": "one-live"])
     let launched = Date()
     let app = XCUIApplication()
+    app.launchArguments = ["-AATReset", "YES"]
     app.launch()
 
     let position = app.otherElements["playerPosition"]
@@ -22,9 +24,13 @@ final class LaunchTests: XCTestCase {
     )
   }
 
-  func testSelectShowsTransportBar() {
+  func testSelectShowsTransportBar() async throws {
+    try await DevServer.control(["scenario": "nothing-live"])
     let app = XCUIApplication()
+    app.launchArguments = ["-AATReset", "YES"]
     app.launch()
+    XCTAssertTrue(app.descendants(matching: .any)["gallery"].waitForExistence(timeout: 15), "no list")
+    try app.open(XCTUnwrap(URL(string: "adastratv://video/sample-3")))
 
     let position = app.otherElements["playerPosition"]
     XCTAssertTrue(position.waitForExistence(timeout: 15), "no player position element")

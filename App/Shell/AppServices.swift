@@ -10,6 +10,7 @@ final class AppServices {
   let catalog: CatalogStore
   let savedPlaces: SavedPlaces
   let preferences: Preferences
+  let launches: LaunchStore
 
   init(
     time: CorrectedTime,
@@ -18,7 +19,8 @@ final class AppServices {
     makePlayer: @escaping @MainActor () -> any PlayerControlling,
     catalog: CatalogStore,
     savedPlaces: SavedPlaces,
-    preferences: Preferences
+    preferences: Preferences,
+    launches: LaunchStore
   ) {
     self.time = time
     self.fetcher = fetcher
@@ -27,6 +29,7 @@ final class AppServices {
     self.catalog = catalog
     self.savedPlaces = savedPlaces
     self.preferences = preferences
+    self.launches = launches
   }
 }
 
@@ -41,9 +44,16 @@ extension AppServices {
     let hosts = location.streamHosts(isDebug: isDebug)
     let time = CorrectedTime(base: SystemTime())
     let fetcher = URLSessionFetcher()
-    let reachability = NetworkReachability()
     let folder = URL.cachesDirectory.appending(path: "AdAstraTV", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let reachability: any Reachability
+    #if DEBUG
+    if LaunchArguments.resetsSavedState { resetSavedState(folder: folder) }
+    reachability = LaunchArguments.isOffline ? OfflineReachability() : NetworkReachability()
+    ImageStore.shared.isOffline = LaunchArguments.isOffline
+    #else
+    reachability = NetworkReachability()
+    #endif
     return AppServices(
       time: time,
       fetcher: fetcher,
@@ -54,7 +64,8 @@ extension AppServices {
         folder: folder
       ),
       savedPlaces: SavedPlaces(defaults: .standard),
-      preferences: Preferences(defaults: .standard)
+      preferences: Preferences(defaults: .standard),
+      launches: LaunchStore(location: location, fetcher: fetcher, time: time)
     )
   }
 }

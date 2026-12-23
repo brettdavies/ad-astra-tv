@@ -160,7 +160,7 @@ final class CatalogStoreOpeningTests: XCTestCase {
     XCTAssertTrue(ok)
     XCTAssertEqual(harness.corrected.offsetSeconds, 0)
     harness.serve(Build.listing(["a"]), serverDate: Build.date("2026-12-23T19:00:00Z"))
-    harness.store.refresh()
+    await harness.store.refresh()
     ok = await waitUntil { harness.corrected.offsetSeconds != 0 }
     XCTAssertTrue(ok)
   }
