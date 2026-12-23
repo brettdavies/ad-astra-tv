@@ -40,4 +40,28 @@ final class ShortVersionTests: ShortVersionCase {
     showTheBar()
     XCTAssertTrue(subtitle(containing: "Catch Up, 1 of 3").waitForExistence(timeout: 5), "no first subtitle")
   }
+
+  func testCatchUpWalksThePartsAndLandsAtTheLiveEdge() async throws {
+    try await walkToTheLiveEdge()
+  }
+
+  private func walkToTheLiveEdge() async throws {
+    try await openBroadcast()
+    let started = Date()
+    let edge = seconds()
+    choose("Catch Up")
+    XCTAssertTrue(wait(until: { seconds() < edge - 100 }, upTo: 20), "Catch Up did not go back")
+    XCTAssertTrue(partName.waitForExistence(timeout: 10), "no first part name")
+    var names = [partName.label]
+    for number in 2 ... 3 {
+      XCUIRemote.shared.press(.right)
+      let previous = names[names.count - 1]
+      XCTAssertTrue(wait(until: { partName.exists && partName.label != previous }, upTo: 25), "Right did not reach part \(number)")
+      names.append(partName.label)
+      settle(0.8)
+    }
+    XCUIRemote.shared.press(.right)
+    let expected = { edge + Date().timeIntervalSince(started) }
+    XCTAssertTrue(wait(until: { abs(seconds() - expected()) < 15 }, upTo: 30), "Catch Up did not reach the live edge")
+  }
 }
