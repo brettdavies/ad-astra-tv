@@ -14,6 +14,7 @@ final class Reconnecting: PlayerFeature {
   let display = ReconnectingDisplay()
   var reconnector = Reconnector()
   var address = StreamAddress()
+  var opened: Video
   var spot: ResumeSpot
   var attempt: Task<Void, Never>?
   var candidate: (any PlayerControlling)?
@@ -51,6 +52,7 @@ final class Reconnecting: PlayerFeature {
   init(context: any PlayerContext) {
     self.context = context
     hasStarted = context.player.state == .playing
+    opened = context.video
     spot = ResumeSpot(sampling: context.player, isLive: context.video.isLive)
     spot.wantsToPlay = true
     display.title = context.video.title
@@ -124,7 +126,9 @@ final class Reconnecting: PlayerFeature {
       hasStarted = true
       recovered()
     case let .failed(message):
-      address.failed(beforeStart: !hasStarted, closedByRedirect: message == StreamPlayer.redirectFailure)
+      address.failed(
+        on: opened, beforeStart: !hasStarted, closedByRedirect: message == StreamPlayer.redirectFailure
+      )
       guard ownsFailures else { return }
       playbackStopped(failed: true)
       act(on: reconnector.itemFailed())

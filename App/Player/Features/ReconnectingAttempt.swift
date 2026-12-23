@@ -47,16 +47,19 @@ extension Reconnecting {
     guard isCurrent(id) else { return }
     let video = newestVideo()
     if context.video.isLive, video.state == .ended { return leave(nil) }
-    guard let url = address.url(for: video) else { return }
+    guard let url = address.url(for: video) else {
+      if address.isClosed(for: video) { leave(.couldNotReconnect(context.video)) }
+      return
+    }
     let player = context.makePlayer()
     candidate = player
     let events = player.events()
     player.isMuted = true
     player.load(url, isLive: context.video.isLive)
-    guard await isReady(events), isCurrent(id) else { return discard(player) }
+    guard await isReady(events, on: video), isCurrent(id) else { return discard(player) }
     await jump(player)
     guard isCurrent(id) else { return discard(player) }
-    swapIn(player)
+    swapIn(player, opened: video)
   }
 
   private func newestVideo() -> Video {
@@ -69,13 +72,13 @@ extension Reconnecting {
     return catalog?.videos.first { $0.id == context.video.id } ?? context.video
   }
 
-  private func isReady(_ events: AsyncStream<PlaybackEvent>) async -> Bool {
+  private func isReady(_ events: AsyncStream<PlaybackEvent>, on video: Video) async -> Bool {
     for await event in events {
       switch event {
       case .ready:
         return true
       case let .failed(message):
-        address.failed(beforeStart: false, closedByRedirect: message == StreamPlayer.redirectFailure)
+        address.failed(on: video, beforeStart: false, closedByRedirect: message == StreamPlayer.redirectFailure)
         return false
       default:
         continue
@@ -93,7 +96,8 @@ extension Reconnecting {
     }
   }
 
-  private func swapIn(_ player: any PlayerControlling) {
+  private func swapIn(_ player: any PlayerControlling, opened video: Video) {
+    opened = video
     player.isMuted = context.player.isMuted
     player.volume = context.player.volume
     candidate = nil

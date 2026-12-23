@@ -26,34 +26,70 @@ final class ReconnectorAddressTests: XCTestCase {
 
   func testAStreamThatNeverStartedMovesEveryLaterTryToThePlainAddress() {
     var address = StreamAddress()
-    address.failed(beforeStart: true, closedByRedirect: false)
+    address.failed(on: video(), beforeStart: true, closedByRedirect: false)
     XCTAssertEqual(address.url(for: video()), plain)
   }
 
   func testAStreamTheRedirectCheckClosedMovesEveryLaterTryToThePlainAddress() {
     var address = StreamAddress()
-    address.failed(beforeStart: false, closedByRedirect: true)
+    address.failed(on: video(), beforeStart: false, closedByRedirect: true)
     XCTAssertEqual(address.url(for: video()), plain)
   }
 
   func testAFailureAfterTheStartKeepsTheCaptions() {
     var address = StreamAddress()
-    address.failed(beforeStart: false, closedByRedirect: false)
+    address.failed(on: video(), beforeStart: false, closedByRedirect: false)
     XCTAssertEqual(address.url(for: video()), captioned)
   }
 
   func testTheNewestVideoSuppliesTheAddress() {
     var address = StreamAddress()
-    address.failed(beforeStart: false, closedByRedirect: true)
+    address.failed(on: video(), beforeStart: false, closedByRedirect: true)
     var newer = video()
     newer.streamURL = URL(string: ReconnectorAddressTests.address("newer"))
     XCTAssertEqual(address.url(for: newer), newer.streamURL)
   }
 
-  func testWithOnlyACaptionedAddressThatIsUsedEvenAfterAFailure() {
+  func testWithNoPlainAddressAFailureLeavesNothingToOpen() {
     var address = StreamAddress()
-    address.failed(beforeStart: true, closedByRedirect: true)
-    XCTAssertEqual(address.url(for: video(plain: false)), captioned)
+    address.failed(on: video(plain: false), beforeStart: true, closedByRedirect: false)
+    XCTAssertNil(address.url(for: video(plain: false)))
+    XCTAssertFalse(address.isClosed(for: video(plain: false)))
+  }
+
+  func testAnAddressTheRedirectCheckClosedIsNeverOpenedAgain() {
+    var address = StreamAddress()
+    address.failed(on: video(), beforeStart: false, closedByRedirect: true)
+    XCTAssertEqual(address.url(for: video()), plain)
+    XCTAssertFalse(address.isClosed(for: video()))
+    address.failed(on: video(), beforeStart: false, closedByRedirect: true)
+    XCTAssertNil(address.url(for: video()))
+    XCTAssertTrue(address.isClosed(for: video()))
+  }
+
+  func testWithoutCaptionsTheClosedPlainAddressLeavesNothingToOpen() {
+    var address = StreamAddress()
+    address.failed(on: video(captioned: false), beforeStart: false, closedByRedirect: true)
+    XCTAssertNil(address.url(for: video(captioned: false)))
+    XCTAssertTrue(address.isClosed(for: video(captioned: false)))
+  }
+
+  func testANewAddressFromTheCatalogIsNotClosed() {
+    var address = StreamAddress()
+    address.failed(on: video(captioned: false), beforeStart: false, closedByRedirect: true)
+    var newer = video(captioned: false)
+    newer.streamURL = URL(string: ReconnectorAddressTests.address("newer"))
+    XCTAssertEqual(address.url(for: newer), newer.streamURL)
+    XCTAssertFalse(address.isClosed(for: newer))
+  }
+
+  func testFailuresThatAreNotRedirectsNeverCloseAnAddress() {
+    var address = StreamAddress()
+    for _ in 0 ..< 3 {
+      address.failed(on: video(captioned: false), beforeStart: true, closedByRedirect: false)
+    }
+    XCTAssertEqual(address.url(for: video(captioned: false)), plain)
+    XCTAssertFalse(address.isClosed(for: video(captioned: false)))
   }
 
   func testNoAddressAtAll() {

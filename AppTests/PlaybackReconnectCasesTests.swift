@@ -149,6 +149,27 @@ final class PlaybackReconnectCasesTests: XCTestCase {
     XCTAssertEqual(candidate.seekTargets, [120])
   }
 
+  func testAPlainStreamTheRedirectCheckClosedEndsTheTriesWithTheAlert() async throws {
+    let fixture = try PlaybackFixture.make(video: .captioned, featureTypes: [Reconnecting.self], test: self)
+    fixture.startAndAttach()
+    fixture.player.duration = 600
+    fixture.player.send(.firstFrame)
+    fixture.player.position = 120
+    await fixture.tick()
+    fixture.player.send(.failed(StreamPlayer.redirectFailure))
+    let plain = await fixture.candidate()
+    plain.send(.failed(StreamPlayer.redirectFailure))
+    await fixture.tick(5)
+    _ = await waitUntil { fixture.requests.leaves > 0 }
+    XCTAssertEqual(fixture.requests.leaves, 1)
+    guard case let .leavePlayer(alert: .couldNotReconnect(video)) = try XCTUnwrap(fixture.requests.requests.last) else {
+      return XCTFail("no alert for the closed address")
+    }
+    XCTAssertEqual(video.id, "captioned")
+    XCTAssertEqual(fixture.made.all.count, 1)
+    assertNoPlayerLeaked(fixture)
+  }
+
   func testARecordingThatNeverStartedIsLeftToTheFailureScreen() async throws {
     let fixture = try PlaybackFixture.make(featureTypes: [Reconnecting.self], test: self)
     fixture.startAndAttach()
