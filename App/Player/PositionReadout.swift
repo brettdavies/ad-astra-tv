@@ -1,9 +1,8 @@
 #if DEBUG
-import AVFoundation
 import SwiftUI
 
 struct PositionReadout: View {
-  let player: AVPlayer
+  let model: PlayerModel
   @State private var seconds = 0.0
 
   var body: some View {
@@ -14,7 +13,7 @@ struct PositionReadout: View {
       .accessibilityValue(String(format: "%.1f", seconds))
       .task {
         while !Task.isCancelled {
-          seconds = player.currentTime().seconds
+          seconds = model.player.position
           try? await Task.sleep(for: .milliseconds(250))
         }
       }

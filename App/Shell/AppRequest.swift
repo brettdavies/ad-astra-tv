@@ -1,0 +1,28 @@
+import AdAstraCore
+
+struct WatchOptions: Sendable {
+  var showsOffer = true
+  var soundRise: Double = 0
+  var startAt: Double?
+}
+
+enum GalleryFocus: Sendable, Equatable {
+  case video(String), nextLaunch, multiview, settings, allVideos
+}
+
+enum AppAlert: Sendable {
+  case couldNotReconnect(Video), cannotPlay(Video)
+}
+
+enum MultiviewStart: Sendable {
+  case live(soundOn: String?), with(Video)
+}
+
+enum AppRequest: Sendable {
+  case watch(Video, WatchOptions)
+  case leavePlayer(alert: AppAlert?)
+  case gallery(focus: GalleryFocus?)
+  case multiview(MultiviewStart)
+  case countdown(launchID: String)
+  case settings, allVideos
+}

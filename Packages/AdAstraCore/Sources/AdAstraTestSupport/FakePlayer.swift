@@ -8,6 +8,7 @@ public final class FakePlayer: PlayerControlling {
   public var seekableRange: ClosedRange<Double>?
   public var duration: Double?
   public var state: PlayState = .paused
+  public private(set) var wantsToPlay = false
   public var stallCount = 0
   public var hostTime: Double = 0
   public var isMuted = false
@@ -62,6 +63,7 @@ public final class FakePlayer: PlayerControlling {
     }
     if let duration, position >= duration {
       position = duration
+      wantsToPlay = false
       state = .paused
       send(.ended)
     }
@@ -69,16 +71,19 @@ public final class FakePlayer: PlayerControlling {
 
   public func load(_ url: URL, isLive: Bool) {
     loaded = (url, isLive)
+    wantsToPlay = false
     state = .waiting
     position = 0
     if isLive { duration = nil }
   }
 
   public func play() {
+    wantsToPlay = true
     state = .playing
   }
 
   public func pause() {
+    wantsToPlay = false
     state = .paused
   }
 
@@ -103,11 +108,13 @@ public final class FakePlayer: PlayerControlling {
   public func start(at seconds: Double, hostTime: Double) {
     startedAt = (seconds, hostTime)
     position = seconds
+    wantsToPlay = true
     state = .playing
   }
 
   public func close() {
     isClosed = true
+    wantsToPlay = false
     state = .paused
     for listener in listeners.values { listener.finish() }
     listeners = [:]

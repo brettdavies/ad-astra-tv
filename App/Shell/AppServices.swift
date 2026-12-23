@@ -1,0 +1,60 @@
+import AdAstraCore
+import Foundation
+
+@MainActor
+final class AppServices {
+  let time: CorrectedTime
+  let fetcher: any Fetcher
+  let reachability: any Reachability
+  let makePlayer: @MainActor () -> any PlayerControlling
+  let catalog: CatalogStore
+  let savedPlaces: SavedPlaces
+  let preferences: Preferences
+
+  init(
+    time: CorrectedTime,
+    fetcher: any Fetcher,
+    reachability: any Reachability,
+    makePlayer: @escaping @MainActor () -> any PlayerControlling,
+    catalog: CatalogStore,
+    savedPlaces: SavedPlaces,
+    preferences: Preferences
+  ) {
+    self.time = time
+    self.fetcher = fetcher
+    self.reachability = reachability
+    self.makePlayer = makePlayer
+    self.catalog = catalog
+    self.savedPlaces = savedPlaces
+    self.preferences = preferences
+  }
+}
+
+extension AppServices {
+  static func live(bundle: Bundle = .main) throws -> AppServices {
+    let location = try CatalogLocation(bundle: bundle)
+    #if DEBUG
+    let isDebug = true
+    #else
+    let isDebug = false
+    #endif
+    let hosts = location.streamHosts(isDebug: isDebug)
+    let time = CorrectedTime(base: SystemTime())
+    let fetcher = URLSessionFetcher()
+    let reachability = NetworkReachability()
+    let folder = URL.cachesDirectory.appending(path: "AdAstraTV", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    return AppServices(
+      time: time,
+      fetcher: fetcher,
+      reachability: reachability,
+      makePlayer: { StreamPlayer(hosts: hosts) },
+      catalog: CatalogStore(
+        location: location, isDebug: isDebug, fetcher: fetcher, time: time, reachability: reachability,
+        folder: folder
+      ),
+      savedPlaces: SavedPlaces(defaults: .standard),
+      preferences: Preferences(defaults: .standard)
+    )
+  }
+}
