@@ -21,6 +21,7 @@ public final class NoticeWords {
     timer?.cancel()
     timer = Task { [weak self, time] in
       do { try await time.sleep(for: Self.seconds) } catch { return }
+      guard !Task.isCancelled else { return }
       self?.leave()
     }
   }

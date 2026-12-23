@@ -42,8 +42,8 @@ final class GalleryRulesTests: XCTestCase {
 
   func testTwentyFiveVideosAndTwoLiveGiveTwentyStillsWithLiveFirst() {
     var videos = (1 ... 25).map { video("v\($0)", at: String(format: "2026-11-%02dT10:00:00Z", $0)) }
-    videos.append(video("liveA", state: .live, at: "2026-12-23T18:00:00Z"))
-    videos.append(video("liveB", state: .live, at: "2026-12-23T19:00:00Z"))
+    videos.append(video("liveA", state: .live, at: "2026-11-02T10:00:00Z"))
+    videos.append(video("liveB", state: .live, at: "2026-11-03T10:00:00Z"))
 
     let row = GalleryRules.row(in: catalog(videos), filters: VideoFilters(), now: now)
 
