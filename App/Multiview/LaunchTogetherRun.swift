@@ -1,0 +1,125 @@
+import AdAstraCore
+
+extension LaunchTogether {
+  func cancelWork() {
+    serial += 1
+    for job in jobs { job.cancel() }
+    jobs = []
+    run = nil
+    holding = nil
+    joining = []
+    for tile in tiles { tile.isHeldByTogether = false }
+  }
+
+  func deadline(_ mine: Int, then act: @escaping @MainActor (LaunchTogether) -> Void) -> Task<Void, Never> {
+    Task { [weak self] in
+      guard let time = self?.services.time else { return }
+      do { try await time.sleep(for: Self.holdSeconds) } catch { return }
+      guard let self, mine == serial else { return }
+      act(self)
+    }
+  }
+
+  /// Pauses everything, moves each picture to the launch clock `requested` (or the start), and starts all at one host time.
+  func begin(clock requested: Double?) {
+    cancelWork()
+    let mine = serial
+    let group = tiles.filter { !$0.isLent && liftoff(of: $0) != nil }
+    let target = requested ?? TogetherRules.startClock(leadIns: group.compactMap(leadIn(of:)))
+    var pending: Set<String> = []
+    for tile in group {
+      if passesEnd(tile, clock: target) {
+        if !tile.playback.isOver {
+          tile.player.pause()
+          tile.endAtItsEnd()
+        }
+        continue
+      }
+      if tile.playback.isOver { revive(tile) }
+      tile.isHeldByTogether = true
+      tile.player.pause()
+      pending.insert(tile.id)
+    }
+    viewerWantsPlay = true
+    guard !pending.isEmpty else { return }
+    run = Run(serial: mine, pending: pending)
+    for tile in group where pending.contains(tile.id) {
+      jobs.append(Task { [weak self] in await self?.prepare(tile, serial: mine, target: target) })
+    }
+    jobs.append(deadline(mine) { $0.finish(mine) })
+  }
+
+  private func revive(_ tile: TileModel) {
+    tile.revive()
+    multiview.session.reopen(tile.id)
+    multiview.applyToAll()
+  }
+
+  private func leadIn(of tile: TileModel) -> Double? {
+    guard let liftoff = liftoff(of: tile), let date = tile.player.currentDate else { return nil }
+    return liftoff.timeIntervalSince(date) + tile.player.position
+  }
+
+  private func passesEnd(_ tile: TileModel, clock target: Double) -> Bool {
+    guard let liftoff = liftoff(of: tile), let date = tile.player.currentDate else { return false }
+    let place = TogetherRules.startPlace(
+      position: tile.player.position, date: date, target: liftoff.addingTimeInterval(target)
+    )
+    return TogetherRules.isPast(place: place, duration: tile.player.duration)
+  }
+
+  private func prepare(_ tile: TileModel, serial mine: Int, target: Double) async {
+    await waitUntilReady(tile.player)
+    guard mine == serial, !Task.isCancelled else { return }
+    let place = await placeAfterJump(of: tile, at: target)
+    guard mine == serial, !Task.isCancelled else { return }
+    prepared(tile.id, place: place, serial: mine)
+  }
+
+  func waitUntilReady(_ player: any PlayerControlling) async {
+    let events = player.events()
+    guard player.seekableRange == nil, player.currentDate == nil else { return }
+    for await event in events where event == .ready { return }
+  }
+
+  /// The place to start at once the picture has been moved to launch clock `target`, or nil when it cannot be.
+  func placeAfterJump(of tile: TileModel, at target: Double) async -> Double? {
+    guard let liftoff = liftoff(of: tile) else { return nil }
+    let date = liftoff.addingTimeInterval(target)
+    let player = tile.player
+    let seeker = DateSeeker(player: player)
+    var jumped = await seeker.jump(to: date)
+    if !jumped, !Task.isCancelled { jumped = await seeker.jump(to: date) }
+    guard jumped, let landed = player.currentDate else { return nil }
+    let place = TogetherRules.startPlace(position: player.position, date: landed, target: date)
+    var prerolled = await player.preroll()
+    if !prerolled, !Task.isCancelled { prerolled = await player.preroll() }
+    return prerolled ? place : nil
+  }
+
+  private func prepared(_ id: String, place: Double?, serial mine: Int) {
+    guard var current = run, current.serial == mine else { return }
+    current.pending.remove(id)
+    if let place { current.placed[id] = place } else { current.failed.insert(id) }
+    run = current
+    if current.pending.isEmpty { finish(mine) }
+  }
+
+  func finish(_ mine: Int) {
+    guard let done = run, done.serial == mine else { return }
+    run = nil
+    for job in jobs { job.cancel() }
+    jobs = []
+    for tile in tiles { tile.isHeldByTogether = false }
+    for tile in tiles where done.pending.contains(tile.id) || done.failed.contains(tile.id) { tile.handOver() }
+    let going = tiles.filter { done.placed[$0.id] != nil }
+    guard let lead = leader(among: going) else { return }
+    let host = lead.player.hostTime
+    for tile in going {
+      tile.player.start(at: done.placed[tile.id] ?? 0, hostTime: host + StepKeeper.headStart)
+    }
+    keeper.started(at: host)
+    pendingCheck = true
+    refreshReadout()
+  }
+}

@@ -27,11 +27,12 @@ extension TileModel {
     cancelAttempt()
   }
 
-  func resumeFromBackground() {
+  func resumeFromBackground(plays: Bool = true) {
     guard !playback.isOver, !playback.isLent else { return }
     if playback.phase == .reconnecting { startAttempt() }
     guard wasPlayingBeforeBackground else { return }
     wasPlayingBeforeBackground = false
+    guard plays else { return }
     player.play()
     guard video.isLive else { return }
     let live = player
@@ -48,7 +49,7 @@ extension TileModel {
   func takeBack() {
     apply(playback.takeBack(isPlaying: player.state == .playing))
     spot = ResumeSpot(sampling: player, isLive: video.isLive)
-    keeper?.setPolicy(.after(seconds: Self.returnedPlaceDelay))
+    keeper?.setPolicy(isTogether ? .never : .after(seconds: Self.returnedPlaceDelay))
   }
 
   private func isCurrent(_ id: Int) -> Bool {
@@ -119,6 +120,7 @@ extension TileModel {
     candidate = nil
     adopt(second)
     report(self, .replaced)
+    if isTogether { return }
     if spot.wantsToPlay { second.play() } else { apply(playback.started()) }
   }
 
