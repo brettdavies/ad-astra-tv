@@ -50,7 +50,9 @@ extension StreamPlayer {
   }
 
   func seek(to date: Date) async -> Bool {
-    await avPlayer.seek(to: date)
+    // AVPlayer.seek(to: Date) never calls back on a growing event playlist; a seek by position does.
+    guard let now = currentDate else { return await avPlayer.seek(to: date) }
+    return await seek(to: position + date.timeIntervalSince(now), tolerance: 1)
   }
 
   func preroll() async -> Bool {
