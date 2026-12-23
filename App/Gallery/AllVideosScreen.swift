@@ -33,7 +33,7 @@ struct AllVideosScreen: View {
     let calendar = Calendar.autoupdatingCurrent
     let state = services.catalog.state
     let filters = services.preferences.filters
-    let list = state.catalog.map { VideoList.videos(in: $0, filters: filters, now: now) } ?? []
+    let list = services.fullList(at: now)
     let isDimmed = TroubleRules.dimsStills(in: state)
     let live = isDimmed ? [] : list.filter(\.isLive)
     ScrollView {
@@ -49,6 +49,7 @@ struct AllVideosScreen: View {
       .padding(.bottom, 60)
     }
     .scrollPosition($position)
+    .defaultFocus($focused, isDimmed ? nil : returnTarget ?? list.first?.id, priority: .userInitiated)
     .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 1 } action: { _, new in
       atTop = new
     }

@@ -34,6 +34,8 @@ struct TroubleNoticeView: View {
       }
     }
     .multilineTextAlignment(.leading)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .focusSection()
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("troubleNotice")
     .task(id: wantsFocus) { if wantsFocus { buttonIsFocused = true } }

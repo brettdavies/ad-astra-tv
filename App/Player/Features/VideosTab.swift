@@ -55,7 +55,7 @@ final class VideosTab: PlayerFeature {
 
   private func refreshIfRowChanged() {
     let now = state.services.time.now
-    let ids = VideosTabView.row(in: state.services, now: now).map(\.id)
+    let ids = state.services.galleryRow(at: now).map(\.id)
     guard ids != shownIDs else { return }
     shownIDs = ids
     state.now = now

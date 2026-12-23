@@ -102,7 +102,8 @@ struct StillRow: View {
   private func stillButton(_ item: StillRowItem) -> some View {
     StillRowButton(
       item: item, width: stillWidth, showsKind: layout.showsKind,
-      titleLines: layout.titleLines(largeText: largeText), isDimmed: isDimmed
+      titleLines: layout.titleLines(largeText: largeText), isDimmed: isDimmed,
+      fixesHeight: layout.fixesHeight
     ) {
       onSelect(item.video)
     }

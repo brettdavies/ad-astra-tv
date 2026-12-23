@@ -28,6 +28,12 @@ final class TroubleTests: XCTestCase {
       app.staticTexts["Videos will be ready to play when this Apple TV is back online."].exists, "wrong words"
     )
     XCTAssertTrue(eventually(5) { self.tryAgain.hasFocus }, "Try Again has no focus")
+    let title = app.staticTexts["No Connection"].frame
+    let words = app.staticTexts["Videos will be ready to play when this Apple TV is back online."].frame
+    XCTAssertTrue(
+      title.minY < words.minY && words.minY < tryAgain.frame.minY, "the message is not read before its button"
+    )
+    XCTAssertEqual(tryAgain.label, "Try Again")
     XCTAssertFalse(app.buttons["sample-1"].exists, "a dimmed still is reachable")
     XCTAssertFalse(filter("filterBroadcasts").exists, "a filter shows while offline")
     for press in [XCUIRemote.Button.down, .right, .left, .up] {

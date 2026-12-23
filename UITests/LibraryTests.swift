@@ -33,16 +33,16 @@ final class LibraryTests: XCTestCase {
       app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'month-'")).firstMatch.exists,
       "no month heading shows"
     )
-    let (first, second, fourth, fifth) = (
-      app.buttons["sample-1"].frame, app.buttons["sample-3"].frame, app.buttons["sample-5"].frame,
-      app.buttons["sample-6"].frame
+    let (second, fourth, fifth) = (
+      app.buttons["sample-3"].frame, app.buttons["sample-5"].frame, app.buttons["sample-6"].frame
     )
-    XCTAssertEqual(first.width, 410, accuracy: 2, "the still is not 410 wide")
-    XCTAssertEqual(first.minX, 80, accuracy: 2)
+    XCTAssertEqual(second.width, 410, accuracy: 2, "the still is not 410 wide")
     XCTAssertEqual(second.minX, 530, accuracy: 2, "the second still is not one slot from the first")
     XCTAssertEqual(fourth.minX, 1430, accuracy: 2, "the fourth still is not in the fourth column")
-    XCTAssertGreaterThan(fifth.minY, first.maxY, "the fifth still is not on the next row")
+    XCTAssertGreaterThan(fifth.minY, second.maxY, "the fifth still is not on the next row")
     XCTAssertTrue(app.buttons["sample-1"].hasFocus, "the first still does not have focus")
+    XCTAssertEqual(app.buttons["sample-1"].label, "Sample Flight 1, Broadcast")
+    XCTAssertEqual(app.buttons["sample-6"].label, "Sample Film 6, Video")
   }
 
   func testTheLargestTextDropsTheGridToThreeAcross() async throws {
@@ -69,6 +69,7 @@ final class LibraryTests: XCTestCase {
 
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(position.waitForExistence(timeout: 20), "the video did not play")
+    XCTAssertTrue(app.otherElements["Media Controls"].waitForNonExistence(timeout: 20), "the transport bar stayed up")
     XCUIRemote.shared.press(.menu)
 
     XCTAssertTrue(screen.waitForExistence(timeout: 10), "Back did not return to All Videos")

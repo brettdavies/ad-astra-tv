@@ -6,6 +6,7 @@ struct StillRowButton: View {
   var showsKind = true
   var titleLines = 2
   var isDimmed = false
+  var fixesHeight = false
   let action: () -> Void
 
   var body: some View {
@@ -14,6 +15,7 @@ struct StillRowButton: View {
         title: item.video.title, kind: showsKind ? item.caption : "", pictureURL: item.pictureURL,
         isLive: item.isLive, progress: item.progress, width: width, titleLines: titleLines, isDimmed: isDimmed
       )
+      .fixedSize(horizontal: false, vertical: fixesHeight)
     }
     .buttonStyle(StillRowButtonStyle(stillWidth: width))
     .accessibilityElement(children: .ignore)

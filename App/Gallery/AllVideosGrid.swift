@@ -30,7 +30,6 @@ struct AllVideosGrid: View {
           Text(group.title)
             .typeStyle(.headline)
             .foregroundStyle(Palette.coolWhite)
-            .padding(.top, 34 - 36)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("month-\(group.id)")
         }

@@ -3,7 +3,7 @@ import SwiftUI
 
 struct VideosTabView: View {
   static let width: CGFloat = 1760
-  private static let regularHeight: CGFloat = 252
+  private static let regularHeight: CGFloat = 268
   private static let largeTextHeight: CGFloat = 300
 
   let state: VideosTabState
@@ -14,14 +14,9 @@ struct VideosTabView: View {
 
   static func height(largeText: Bool) -> CGFloat { largeText ? largeTextHeight : regularHeight }
 
-  static func row(in services: AppServices, now: Date) -> [Video] {
-    guard let catalog = services.catalog.state.catalog else { return [] }
-    return GalleryRules.row(in: catalog, filters: services.preferences.filters, now: now)
-  }
-
   var body: some View {
     let services = state.services
-    let row = Self.row(in: services, now: state.now)
+    let row = services.galleryRow(at: state.now)
     HStack(alignment: .top, spacing: 26) {
       VStack(alignment: .leading, spacing: 14) {
         FilterButtons(filters: filters)

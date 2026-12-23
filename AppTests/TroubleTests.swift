@@ -51,6 +51,10 @@ final class TroubleTests: XCTestCase {
     XCTAssertTrue(ok, "the list did not show")
     XCTAssertTrue(fixture.bin.players.isEmpty, "a video started after the first ten seconds")
     XCTAssertEqual(fixture.model.history, ["opening", "trouble", "gallery"])
+    XCTAssertTrue(fixture.model.arrivedFromTrouble, "the list does not know it followed the message")
+    fixture.model.handle(.settings)
+    fixture.model.handle(.gallery(focus: nil))
+    XCTAssertFalse(fixture.model.arrivedFromTrouble)
   }
 
   func testServerTroubleAnsweredAtOnceThenAFreshAnswerWithinTenSecondsStartsTheLiveVideo() async throws {
@@ -99,6 +103,35 @@ final class TroubleTests: XCTestCase {
       if case let .player(player, _) = fixture.model.screen { player.video.id == "old" } else { false }
     }
     XCTAssertTrue(ok, "the link was not carried out")
+  }
+
+  func testALinkWaitingWhenServerTroubleShowsIsCarriedOutOnAFreshAnswerWithinTenSeconds() async throws {
+    let fixture = try AppFixture(test: self)
+    fixture.model.start()
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/old")))
+    var ok = await waitUntil { fixture.model.screen.name == "trouble" }
+    XCTAssertTrue(ok)
+    await fixture.advance(by: 5)
+    fixture.serve(liveAndOld)
+    await fixture.catalog.refresh()
+    ok = await waitUntil {
+      if case let .player(player, _) = fixture.model.screen { player.video.id == "old" } else { false }
+    }
+    XCTAssertTrue(ok, "the link was not carried out")
+  }
+
+  func testALinkStillWaitingWhenTheMessageShowsAtTenSecondsIsDropped() async throws {
+    let fixture = try AppFixture(test: self)
+    try await fixture.startHanging(sleepers: 2)
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/old")))
+    await fixture.advance(by: 10)
+    var ok = await waitUntil { fixture.model.screen.name == "trouble" }
+    XCTAssertTrue(ok)
+    fixture.serve(liveAndOld)
+    await fixture.advance(by: CatalogStore.retrySeconds)
+    ok = await waitUntil { fixture.model.screen.name == "gallery" }
+    XCTAssertTrue(ok, "the list did not show")
+    XCTAssertTrue(fixture.bin.players.isEmpty, "a link held for a minute took effect")
   }
 
   func testLeavingAVideoOpenedFromAllVideosReturnsToThatVideosStill() async throws {

@@ -35,7 +35,7 @@ struct GalleryScreen: View {
     let calendar = Calendar.autoupdatingCurrent
     let state = services.catalog.state
     let isDimmed = TroubleRules.dimsStills(in: state)
-    let row = row(in: state, at: now)
+    let row = services.galleryRow(at: now)
     let live = isDimmed ? [] : row.filter(\.isLive)
     let startID = startTarget(in: row).flatMap(Self.videoID)
     let hero = row.first { $0.id == (shownID ?? startID) } ?? row.first
@@ -123,15 +123,8 @@ struct GalleryScreen: View {
   }
 
   private func allVideosFact(now: Date) -> String {
-    let count = services.catalog.state.catalog.map {
-      VideoList.videos(in: $0, filters: services.preferences.filters, now: now).count
-    } ?? 0
+    let count = services.fullList(at: now).count
     return "\(count) \(count == 1 ? "video" : "videos"), newest first"
-  }
-
-  private func row(in state: CatalogState, at now: Date) -> [Video] {
-    guard let catalog = state.catalog else { return [] }
-    return GalleryRules.row(in: catalog, filters: services.preferences.filters, now: now)
   }
 
   private func startTarget(in row: [Video]) -> GalleryFocus? {

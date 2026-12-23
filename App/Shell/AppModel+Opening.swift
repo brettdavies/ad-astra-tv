@@ -93,6 +93,7 @@ extension AppModel {
     case let (.late, .ready(catalog, .fresh)):
       let reopens = !viewerActed
       phase = .settled
+      if isReturning, pendingLink != nil { break }
       decide(catalog, waitsForFresh: false, reopens: reopens)
     case let (_, .ready(catalog, freshness)):
       guard pendingLink != nil || screen.isTrouble, !isReturning else { break }
@@ -102,7 +103,7 @@ extension AppModel {
 
   private func stopWaiting(for state: CatalogState) {
     guard case .opening = screen else {
-      pendingLink = nil
+      if !(screen.isTrouble && lateWindowIsOpen) { pendingLink = nil }
       return
     }
     if case let .noConnection(saved) = state { openOffline(with: saved) } else { showTrouble() }
@@ -110,7 +111,7 @@ extension AppModel {
 
   private func showTrouble() {
     phase = lateWindowIsOpen ? .late : .settled
-    pendingLink = nil
+    if !lateWindowIsOpen { pendingLink = nil }
     setScreen(.trouble)
   }
 

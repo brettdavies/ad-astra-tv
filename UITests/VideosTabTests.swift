@@ -46,7 +46,9 @@ final class VideosTabTests: XCTestCase {
     XCTAssertTrue(eventually(5) { self.app.buttons["sample-1"].hasFocus }, "focus did not start on the first still")
     let before = seconds()
     XCTAssertTrue(eventually(8) { self.seconds() > before + 2 }, "the position stopped while the tab was open")
-    XCTAssertEqual(app.buttons["sample-1"].frame.width, 260, accuracy: 2, "the still is not 260 wide")
+    XCTAssertEqual(app.buttons["sample-3"].frame.width, 260, accuracy: 2, "the still is not 260 wide")
+    XCTAssertEqual(app.buttons["sample-1"].label, "Sample Flight 1, Broadcast", "the still reads differently here")
+    XCTAssertFalse(app.buttons["allVideos"].exists, "the panel has an All Videos still")
 
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(bar.waitForExistence(timeout: 5), "Back from the tab did not return to the transport bar")

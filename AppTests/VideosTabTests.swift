@@ -39,9 +39,9 @@ final class VideosTabTests: XCTestCase {
     XCTAssertEqual(fixture.surface.assignments.tabs, 1, "the tab was assigned again")
   }
 
-  func testTheRowHoldsTheNewestTwentyWithTheLiveVideoFirstAndNoAllVideosStill() async throws {
+  func testTheRowHoldsTheNewestTwentyWithTheLiveVideoFirst() async throws {
     let fixture = try await opened(entries(finished: 25, live: true))
-    let row = VideosTabView.row(in: fixture.model.services, now: fixture.model.services.time.now)
+    let row = fixture.model.services.galleryRow(at: fixture.model.services.time.now)
     XCTAssertEqual(row.count, 20)
     XCTAssertEqual(row.first?.id, "now")
     XCTAssertEqual(row[1].id, "old1")
@@ -62,20 +62,20 @@ final class VideosTabTests: XCTestCase {
     let fixture = try await opened(entries(finished: 2, live: true))
     let state = try tab(fixture).rootView.state
     let before = state.now
-    XCTAssertEqual(VideosTabView.row(in: state.services, now: state.now).first?.id, "now")
+    XCTAssertEqual(state.services.galleryRow(at: state.now).first?.id, "now")
 
     await fixture.time.advance(by: VideoList.liveEntryLifetime + 1)
-    _ = await waitUntil { state.now > before }
+    await fixture.tick()
 
     XCTAssertGreaterThan(state.now, before, "the tab kept its old time")
-    XCTAssertEqual(VideosTabView.row(in: state.services, now: state.now).map(\.id), ["old1", "old2"])
+    XCTAssertEqual(state.services.galleryRow(at: state.now).map(\.id), ["old1", "old2"])
   }
 
   func testAFilterOffHidesItsKindFromTheRowAndTheTabKeepsOneTitleForTheEmptyLine() async throws {
     let fixture = try await opened(entries(finished: 2))
     let services = fixture.model.services
     services.preferences.filters = VideoFilters(showsBroadcasts: false)
-    XCTAssertTrue(VideosTabView.row(in: services, now: services.time.now).isEmpty)
+    XCTAssertTrue(services.galleryRow(at: services.time.now).isEmpty)
     XCTAssertEqual(TroubleRules.tabLine(filters: services.preferences.filters), "Nothing to show yet.")
   }
 
