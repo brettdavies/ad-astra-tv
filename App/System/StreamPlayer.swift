@@ -45,6 +45,7 @@ final class StreamPlayer: PlayerControlling {
   private let hosts: StreamHosts?
   private var listeners: [UUID: AsyncStream<PlaybackEvent>.Continuation] = [:]
   private var playerObservation: NSKeyValueObservation?
+  private var rateToken: (any NSObjectProtocol)?
   private var itemObservation: NSKeyValueObservation?
   private var itemTokens: [any NSObjectProtocol] = []
   private var wantsToPlay = false
@@ -59,6 +60,13 @@ final class StreamPlayer: PlayerControlling {
     Self.openCount += 1
     playerObservation = avPlayer.observe(\.timeControlStatus) { [weak self] _, _ in
       Task { @MainActor in self?.timeControlChanged() }
+    }
+    let reasonKey = AVPlayer.rateDidChangeReasonKey
+    rateToken = NotificationCenter.default.addObserver(
+      forName: AVPlayer.rateDidChangeNotification, object: avPlayer, queue: .main
+    ) { [weak self] note in
+      let reason = note.userInfo?[reasonKey] as? String
+      MainActor.assumeIsolated { self?.rateChanged(reason: reason) }
     }
     DebugLog.write("player opened, open=\(Self.openCount)")
   }
@@ -109,7 +117,7 @@ final class StreamPlayer: PlayerControlling {
       pause()
       removeItemObservers()
       avPlayer.replaceCurrentItem(with: nil)
-      send(.failed("The address is not on the list of video hosts."))
+      fail("The address is not on the list of video hosts.")
       return
     }
     removeItemObservers()
@@ -135,8 +143,8 @@ final class StreamPlayer: PlayerControlling {
 
   func pause() {
     wantsToPlay = false
-    isStalled = false
     avPlayer.pause()
+    if state == .waiting { setState(.paused) }
   }
 
   func seek(to seconds: Double, tolerance: Double) async -> Bool {
@@ -170,6 +178,8 @@ final class StreamPlayer: PlayerControlling {
     wantsToPlay = false
     avPlayer.pause()
     playerObservation = nil
+    if let rateToken { NotificationCenter.default.removeObserver(rateToken) }
+    rateToken = nil
     removeItemObservers()
     avPlayer.replaceCurrentItem(with: nil)
     for continuation in listeners.values { continuation.finish() }
@@ -196,16 +206,21 @@ final class StreamPlayer: PlayerControlling {
     itemObservation = item.observe(\.status) { [weak self] _, _ in
       Task { @MainActor in self?.itemStatusChanged() }
     }
-    listen(.AVPlayerItemPlaybackStalled, item: item) { $0.reportStall() }
-    listen(.AVPlayerItemDidPlayToEndTime, item: item) { $0.reportEnded() }
-    listen(.AVPlayerItemFailedToPlayToEndTime, item: item) { $0.reportFailure($0.avPlayer.currentItem?.error) }
-    listen(.AVPlayerItemNewAccessLogEntry, item: item) { $0.checkRedirect() }
+    listen(.AVPlayerItemPlaybackStalled, item: item) { player, _ in player.reportStall() }
+    listen(.AVPlayerItemDidPlayToEndTime, item: item) { player, _ in player.reportEnded() }
+    listen(.AVPlayerItemFailedToPlayToEndTime, item: item) { player, cause in
+      player.fail(cause ?? player.avPlayer.currentItem?.error?.localizedDescription)
+    }
+    listen(.AVPlayerItemNewAccessLogEntry, item: item) { player, _ in player.checkRedirect() }
   }
 
-  private func listen(_ name: Notification.Name, item: AVPlayerItem, handler: @escaping @MainActor (StreamPlayer) -> Void) {
-    let token = NotificationCenter.default.addObserver(forName: name, object: item, queue: .main) { [weak self] _ in
+  private func listen(
+    _ name: Notification.Name, item: AVPlayerItem, handler: @escaping @MainActor (StreamPlayer, String?) -> Void
+  ) {
+    let token = NotificationCenter.default.addObserver(forName: name, object: item, queue: .main) { [weak self] note in
+      let cause = (note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? NSError)?.localizedDescription
       MainActor.assumeIsolated {
-        if let self { handler(self) }
+        if let self { handler(self, cause) }
       }
     }
     itemTokens.append(token)
@@ -225,7 +240,7 @@ final class StreamPlayer: PlayerControlling {
       let size = item.presentationSize
       DebugLog.write("ready after \(loadedAt.duration(to: .now)), \(Int(size.width))x\(Int(size.height))")
     case .failed:
-      reportFailure(item.error)
+      fail(item.error?.localizedDescription)
     default:
       break
     }
@@ -248,14 +263,31 @@ final class StreamPlayer: PlayerControlling {
     case .waitingToPlayAtSpecifiedRate:
       setState(.waiting)
     case .paused:
-      if wantsToPlay, !avPlayer.automaticallyWaitsToMinimizeStalling, !isAtEnd {
-        reportStall()
+      if isStallCandidate {
+        Task { @MainActor [weak self] in
+          try? await Task.sleep(for: .milliseconds(200))
+          self?.confirmPause()
+        }
       } else {
         setState(.paused)
       }
     @unknown default:
       break
     }
+  }
+
+  private var isStallCandidate: Bool {
+    wantsToPlay && !avPlayer.automaticallyWaitsToMinimizeStalling && !isAtEnd
+  }
+
+  private func confirmPause() {
+    guard !isClosed, avPlayer.timeControlStatus == .paused else { return }
+    if isStallCandidate { reportStall() } else { setState(.paused) }
+  }
+
+  private func rateChanged(reason: String?) {
+    guard !isClosed, reason == AVPlayer.RateDidChangeReason.setRateCalled.rawValue else { return }
+    wantsToPlay = avPlayer.rate > 0
   }
 
   private var isAtEnd: Bool {
@@ -278,9 +310,10 @@ final class StreamPlayer: PlayerControlling {
     send(.ended)
   }
 
-  private func reportFailure(_ error: (any Error)?) {
-    DebugLog.write("failed: \(error?.localizedDescription ?? "unknown")")
-    send(.failed(error?.localizedDescription ?? "The video could not be played."))
+  private func fail(_ cause: String?) {
+    let message = cause ?? "The video could not be played."
+    DebugLog.write("failed: \(message)")
+    send(.failed(message))
   }
 
   private func setState(_ new: PlayState) {
@@ -297,7 +330,7 @@ final class StreamPlayer: PlayerControlling {
       let url = URL(string: address)
       if url.map(allows) != true {
         DebugLog.write("redirected to \(url?.host ?? "?"), closing")
-        send(.failed(Self.redirectFailure))
+        fail(Self.redirectFailure)
         close()
         return false
       }

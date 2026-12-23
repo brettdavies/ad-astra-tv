@@ -113,6 +113,31 @@ final class StreamPlayerTests: XCTestCase {
     XCTAssertFalse(whilePlaying)
   }
 
+  func testAPauseFromThePlayerControlsIsNotAStallEvenWithWaitingOff() async throws {
+    let player = makePlayer()
+    player.waitsToMinimizeStalling = false
+    let log = EventLog(player.events())
+    try await loadAndWaitUntilReady(player)
+    player.play()
+    let moving = await eventually { player.position > 0.3 }
+    XCTAssertTrue(moving)
+
+    player.avPlayer.pause()
+    try await Task.sleep(for: .milliseconds(800))
+    XCTAssertEqual(player.stallCount, 0)
+    XCTAssertEqual(player.state, .paused)
+    XCTAssertFalse(log.events.contains(.stalled))
+  }
+
+  func testPausingEndsTheWaitingState() async throws {
+    let player = makePlayer()
+    try await loadAndWaitUntilReady(player)
+    player.play()
+    player.pause()
+    let paused = await eventually { player.state == .paused }
+    XCTAssertTrue(paused)
+  }
+
   func testPlayerOpenCountReturnsToItsStartAfterClose() {
     let before = StreamPlayer.openCount
     let player = StreamPlayer(hosts: nil)
