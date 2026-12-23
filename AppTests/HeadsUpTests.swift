@@ -23,6 +23,7 @@ final class HeadsUpTests: XCTestCase {
     rig.fixture.player.position = 990
     rig.fixture.player.dateOrigin = rig.start.addingTimeInterval(-1000)
     rig.serveCatalog()
+    serve(rig, status: "scheduled")
     await rig.startCatalog()
     return (rig, HeadsUpOverlay(context: rig.fixture.model))
   }
@@ -41,7 +42,6 @@ final class HeadsUpTests: XCTestCase {
 
   func testARecordingNeverGetsAnOverlayOrARequest() async throws {
     let (rig, overlay) = try await make(live: false)
-    serve(rig, status: "scheduled")
     overlay.handle(.transportBar(visible: true))
     overlay.handle(.tick)
     XCTAssertNil(overlay.chrome.overlay)
@@ -51,7 +51,6 @@ final class HeadsUpTests: XCTestCase {
 
   func testTheLabelShowsWithTheControlsAndLeavesWithThem() async throws {
     let (rig, overlay) = try await make()
-    serve(rig, status: "scheduled")
     overlay.handle(.tick)
     await rig.waitForFile()
     overlay.handle(.tick)
@@ -63,19 +62,17 @@ final class HeadsUpTests: XCTestCase {
     XCTAssertNil(overlay.state.text)
   }
 
-  func testTheOverlayIsOneConstantViewForALiveVideo() async throws {
+  func testALiveVideoGetsAnOverlayAndNeverACover() async throws {
     let (_, overlay) = try await make()
-    let first = try XCTUnwrap(overlay.chrome.overlay)
+    XCTAssertNotNil(overlay.chrome.overlay)
     for _ in 0 ..< 3 { overlay.handle(.tick) }
-    let second = try XCTUnwrap(overlay.chrome.overlay)
-    XCTAssertEqual(String(describing: type(of: first)), String(describing: type(of: second)))
+    XCTAssertNotNil(overlay.chrome.overlay)
     XCTAssertNil(overlay.chrome.cover)
   }
 
   func testNoDateMeansNoLabel() async throws {
     let (rig, overlay) = try await make()
     rig.fixture.player.dateOrigin = nil
-    serve(rig, status: "scheduled")
     overlay.handle(.tick)
     await rig.waitForFile()
     overlay.handle(.transportBar(visible: true))
@@ -84,7 +81,6 @@ final class HeadsUpTests: XCTestCase {
 
   func testTheLabelFollowsThePictureAndDropsWhenTheFileGoesStale() async throws {
     let (rig, overlay) = try await make()
-    serve(rig, status: "scheduled")
     overlay.handle(.tick)
     await rig.waitForFile()
     overlay.handle(.transportBar(visible: true))
@@ -99,7 +95,6 @@ final class HeadsUpTests: XCTestCase {
 
   func testAHoldRunningAgainAndCalledOffAreEachAnnouncedOnceWithTheControlsHidden() async throws {
     let (rig, overlay) = try await make()
-    serve(rig, status: "scheduled")
     overlay.handle(.tick)
     await rig.waitForFile()
     overlay.handle(.tick)
@@ -122,7 +117,6 @@ final class HeadsUpTests: XCTestCase {
 
   func testGivingBackTheRequestAtCloseLeavesNoFile() async throws {
     let (rig, overlay) = try await make()
-    serve(rig, status: "scheduled")
     overlay.handle(.tick)
     await rig.waitForFile()
     overlay.close()

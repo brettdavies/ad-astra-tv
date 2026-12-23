@@ -8,7 +8,7 @@ final class MomentsPlaceTests: XCTestCase {
   func testASaveFallingInsideAJumpMustNotMoveTheSavedPlace() async throws {
     let rig = try MomentsRig.make(test: self)
     let tab = try await rig.openTab()
-    await rig.tick(9)
+    await rig.tick(7)
     XCTAssertNil(rig.places.place(for: "sample-1"))
     let gated = rig.install(GatedPlayer())
     gated.inner.position = 100

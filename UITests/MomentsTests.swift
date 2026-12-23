@@ -16,7 +16,7 @@ final class MomentsTests: XCTestCase {
     try await DevServer.control(["scenario": scenario])
     app.launch()
     XCTAssertTrue(app.descendants(matching: .any)["gallery"].waitForExistence(timeout: 15), "no list")
-    app.open(XCTUnwrap(URL(string: "adastratv://play/\(video)")))
+    try app.open(XCTUnwrap(URL(string: "adastratv://play/\(video)")))
     XCTAssertTrue(position.waitForExistence(timeout: 15), "the player did not open")
     XCTAssertTrue(wait(until: { seconds() >= 2 }, upTo: 20), "the position did not advance")
   }
