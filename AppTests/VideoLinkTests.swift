@@ -33,11 +33,12 @@ final class VideoLinkTests: XCTestCase {
 
   func testAVideoLinkOpensTheGalleryOnThatVideoAndStartsNothing() async throws {
     let fixture = try await openApp([Feed.live("now"), Feed.video("old"), Feed.video("clip", kind: "posted-video")])
+    let opened = fixture.bin.players.count
     for id in ["old", "clip", "now"] {
       fixture.model.handle(.settings)
       try await follow("adastratv://video/\(id)", in: fixture)
       XCTAssertEqual(galleryFocus(fixture), .video(id), id)
-      XCTAssertTrue(fixture.bin.players.isEmpty, "\(id) started a video")
+      XCTAssertEqual(fixture.bin.players.count, opened, "\(id) started a video")
       XCTAssertNil(fixture.model.openingStill, id)
     }
   }
@@ -69,9 +70,10 @@ final class VideoLinkTests: XCTestCase {
       let fixture = try await openApp(
         [Feed.live("now"), Feed.video("gone", stream: false), Feed.video("later", state: "upcoming")]
       )
+      let opened = fixture.bin.players.count
       try await follow("adastratv://video/\(id)", in: fixture)
       XCTAssertEqual(fixture.model.screen.name, "player", id)
-      XCTAssertEqual(fixture.bin.players.count, 1, "\(id) did something other than open")
+      XCTAssertEqual(fixture.bin.players.count, opened + 1, "\(id) did something other than open")
     }
   }
 

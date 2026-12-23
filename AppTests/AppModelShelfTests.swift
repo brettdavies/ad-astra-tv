@@ -76,6 +76,33 @@ final class AppModelShelfTests: XCTestCase {
     XCTAssertEqual(calls.count, 3)
   }
 
+  func testASoonerLaunchTheAppDoesNotSwitchToStillTellsTheSystem() async throws {
+    let calls = Calls()
+    let fixture = try await openApp(Feed.data([Feed.video("old")], launches: [Feed.launch("a")]), calls: calls)
+    var sooner = Feed.launch("b")
+    sooner["plannedLiftoffAt"] = Feed.now.addingTimeInterval(3600).formatted(.iso8601)
+    await refresh(fixture, with: Feed.data(
+      [Feed.video("old")], launches: [Feed.launch("a"), sooner], generatedAt: "2026-12-23T19:59:40Z"
+    ))
+    XCTAssertEqual(fixture.model.nextLaunch.launchID, "a", "the app switched, so the case under test did not arise")
+    XCTAssertEqual(calls.count, 2, "the shelf kept the launch the app no longer shows first")
+    sooner["plannedLiftoffAt"] = Feed.now.addingTimeInterval(5400).formatted(.iso8601)
+    await refresh(fixture, with: Feed.data(
+      [Feed.video("old")], launches: [Feed.launch("a"), sooner], generatedAt: "2026-12-23T19:59:50Z"
+    ))
+    XCTAssertEqual(calls.count, 3, "a slip of the launch the shelf shows was not passed on")
+  }
+
+  func testALaunchThatLosesItsTimeOfDayTellsTheSystemEvenWithTheSameInstant() async throws {
+    let calls = Calls()
+    var launch = Feed.launch("next")
+    launch["plannedLiftoffAt"] = Feed.now.addingTimeInterval(3 * 86400).formatted(.iso8601)
+    let fixture = try await openApp(Feed.data([Feed.video("old")], launches: [launch]), calls: calls)
+    launch["plannedPrecision"] = "day"
+    await refresh(fixture, with: Feed.data([Feed.video("old")], launches: [launch], generatedAt: "2026-12-23T19:59:40Z"))
+    XCTAssertEqual(calls.count, 2, "the shelf kept a time the schedule no longer promises")
+  }
+
   func testAChangeInTheRecentVideosTellsTheSystemAndSoDoesARemoval() async throws {
     let calls = Calls()
     let fixture = try await openApp(Feed.data([Feed.video("old")]), calls: calls)

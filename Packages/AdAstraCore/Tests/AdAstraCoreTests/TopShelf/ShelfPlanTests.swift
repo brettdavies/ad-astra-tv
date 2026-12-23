@@ -72,7 +72,7 @@ final class ShelfPlanTests: XCTestCase {
       [
         Shelf.video("old", minutesAgo: 900, launch: "next"),
         Shelf.video("coming", minutesAgo: -600, launch: "next", state: .upcoming),
-        Shelf.video("other", launch: "else"),
+        Shelf.video("other", minutesAgo: -700, launch: "else", state: .upcoming),
       ],
       launches: [Shelf.launch("next", at: "2026-12-23T20:02:00Z")]
     )
@@ -96,9 +96,5 @@ final class ShelfPlanTests: XCTestCase {
     let identifiers = Shelf.items(catalog).map(\.identifier)
     XCTAssertEqual(identifiers, ["launch-a", "video-a"])
     XCTAssertEqual(Set(identifiers).count, identifiers.count)
-  }
-
-  func testLinkSchemeIsTheAppsOwn() {
-    XCTAssertEqual(ShelfPlan.linkScheme, "adastratv")
   }
 }

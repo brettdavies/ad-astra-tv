@@ -98,6 +98,8 @@ final class LinkTests: XCTestCase {
     open("video/sample-24")
     XCTAssertTrue(allVideos.waitForExistence(timeout: 10), "All Videos did not open")
     XCTAssertTrue(eventually(10) { app.buttons["sample-24"].hasFocus }, "focus did not reach the video")
+    open("video/sample-23")
+    XCTAssertTrue(eventually(10) { app.buttons["sample-23"].hasFocus }, "a second link left focus on the first video")
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(gallery.waitForExistence(timeout: 10), "Back did not return to the Gallery")
   }

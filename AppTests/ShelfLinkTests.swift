@@ -11,10 +11,6 @@ final class ShelfLinkTests: XCTestCase {
     return ShelfPlan.items(in: catalog, now: Feed.now, calendar: .current)
   }
 
-  func testTheShelfBuildsLinksWithTheAppsOwnScheme() {
-    XCTAssertEqual(ShelfPlan.linkScheme, DeepLink.scheme)
-  }
-
   func testEveryLinkTheShelfBuildsIsOneTheAppReadsAsTheSameThing() throws {
     let live = try shelf([Feed.live("now"), Feed.video("old")], launches: [Feed.launch("next")])
     let rest = try shelf([Feed.video("old"), Feed.video("clip", kind: "posted-video", minutesAgo: 90)], launches: [Feed.launch("next")])

@@ -19,7 +19,6 @@ public struct ShelfItem: Sendable, Equatable {
 }
 
 public enum ShelfPlan {
-  /// The app's own copy is `DeepLink.scheme`; a test holds the two equal.
   public static let linkScheme = "adastratv"
   public static let itemLimit = 5
   public static let titleLimit = 80
