@@ -181,12 +181,18 @@ final class PlayerModelTests: XCTestCase {
 
     fixture.player.send(.firstFrame)
     _ = await waitUntil { fixture.time.pendingSleepers >= 2 }
-    await fixture.time.advance(by: 1)
-    await Task.yield()
-    XCTAssertEqual(fixture.player.volume, 0.5, accuracy: 0.01)
-    await fixture.time.advance(by: 1)
-    await Task.yield()
-    XCTAssertEqual(fixture.player.volume, 1, accuracy: 0.01)
+    let waiting = fixture.time.pendingSleepers
+    for step in 1 ... 8 {
+      await fixture.time.advance(by: 0.125)
+      await settle()
+      XCTAssertEqual(fixture.player.volume, Float(step - 1) / 8, accuracy: 0.001, "rose before step \(step) was due")
+      await fixture.time.advance(by: 0.125)
+      let arrived = await waitUntil {
+        abs(fixture.player.volume - Float(step) / 8) < 0.001 && (step == 8 || fixture.time.pendingSleepers >= waiting)
+      }
+      XCTAssertTrue(arrived, "step \(step) of the rise did not arrive, volume \(fixture.player.volume)")
+    }
+    XCTAssertEqual(fixture.player.volume, 1, accuracy: 0.001)
   }
 
   func testASwapAfterTheModelClosedClosesTheNewPlayer() throws {
