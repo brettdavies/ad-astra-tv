@@ -71,6 +71,17 @@ final class PlaybackReconnectTests: XCTestCase {
     XCTAssertEqual(fixture.made.all.count, 1, "twelve seconds did not count as a drop")
   }
 
+  func testTheLaunchSettingLeavesTheFirstLoadAlone() async throws {
+    let normal = Reconnecting.speed
+    Reconnecting.speed = 6
+    addTeardownBlock { Reconnecting.speed = normal }
+    let fixture = try PlaybackFixture.make(video: .live, featureTypes: [Reconnecting.self], test: self)
+    fixture.startAndAttach()
+    fixture.player.state = .waiting
+    await fixture.tick(2)
+    XCTAssertTrue(fixture.made.all.isEmpty, "the first load counted as a drop")
+  }
+
   func testTheLaunchSettingBringsTheCoverAtTenTicks() async throws {
     let normal = Reconnecting.speed
     Reconnecting.speed = 6
