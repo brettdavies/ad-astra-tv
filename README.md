@@ -87,7 +87,8 @@ The `app` stage starts `Tools/devserver/devserver.py` on port `DEVSERVER_PORT` (
 fails, or is interrupted. It fails when the port is already in use, so a second push on the same Mac sets another one:
 `DEVSERVER_PORT=8792 git push`. It also fails when any test is skipped, because tests that need the server skip without
 its address and `xcodebuild` still reports success. The output names the skipped tests and ends with the counts of
-passed, failed, and skipped.
+passed, failed, and skipped. A test that runs past 120 s fails, and no test is given more than 180 s, so one that never
+ends cannot hold the stage; the output names it.
 
 - Commit: `lint` on the staged content.
 - Push: `lint`, `core`, and `app` together, with `app` left out when the push changes nothing the app builds or reads,
