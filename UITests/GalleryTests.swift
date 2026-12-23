@@ -6,6 +6,7 @@ final class GalleryTests: XCTestCase {
   private var gallery: XCUIElement { app.descendants(matching: .any)["gallery"] }
   private var position: XCUIElement { app.otherElements["playerPosition"] }
   private var watchLive: XCUIElement { app.buttons["watchLive"] }
+  private func filter(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
   private var liveWords: XCUIElement {
     app.descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH 'Live now'")).firstMatch
   }
@@ -33,22 +34,22 @@ final class GalleryTests: XCTestCase {
     XCTAssertEqual(app.buttons["sample-6"].label, "Sample Film 6, Video")
     XCTAssertTrue(app.buttons["sample-1"].hasFocus, "the first still does not have focus")
     XCTAssertLessThan(app.buttons["sample-1"].frame.minX, app.buttons["sample-3"].frame.minX)
-    XCTAssertEqual(app.buttons["sample-1"].frame.width, 320, accuracy: 24, "the still is not 320 wide")
-    XCTAssertEqual(app.buttons["filterBroadcasts"].value as? String, "on")
-    XCTAssertEqual(app.buttons["filterVideos"].value as? String, "on")
+    XCTAssertEqual(app.buttons["sample-3"].frame.width, 320, accuracy: 24, "the still is not 320 wide")
+    XCTAssertEqual(filter("filterBroadcasts").value as? String, "on")
+    XCTAssertEqual(filter("filterVideos").value as? String, "on")
   }
 
   func testAFilterHidesItsKindAndTheChoiceIsKept() async throws {
     try await openGallery(scenario: "nothing-live")
 
     XCUIRemote.shared.press(.up)
-    XCTAssertTrue(wait(until: { self.app.buttons["filterBroadcasts"].hasFocus }, upTo: 5), "Up did not reach a filter")
+    XCTAssertTrue(wait(until: { self.filter("filterBroadcasts").hasFocus }, upTo: 5), "Up did not reach a filter")
     XCUIRemote.shared.press(.select)
 
     XCTAssertTrue(wait(until: { !self.app.buttons["sample-1"].exists }, upTo: 5), "a broadcast is still shown")
     XCTAssertTrue(app.buttons["sample-6"].exists, "the Videos still is gone")
-    XCTAssertEqual(app.buttons["filterBroadcasts"].value as? String, "off")
-    XCTAssertTrue(app.buttons["filterBroadcasts"].hasFocus, "pressing a filter moved focus")
+    XCTAssertEqual(filter("filterBroadcasts").value as? String, "off")
+    XCTAssertTrue(filter("filterBroadcasts").hasFocus, "pressing a filter moved focus")
 
     app.terminate()
     app.launchArguments = []
@@ -56,7 +57,7 @@ final class GalleryTests: XCTestCase {
     XCTAssertTrue(gallery.waitForExistence(timeout: 15))
     XCTAssertTrue(app.buttons["sample-6"].waitForExistence(timeout: 10))
     XCTAssertFalse(app.buttons["sample-1"].exists, "the filter was not kept")
-    XCTAssertEqual(app.buttons["filterBroadcasts"].value as? String, "off")
+    XCTAssertEqual(filter("filterBroadcasts").value as? String, "off")
   }
 
   func testGoingLiveKeepsFocusOnTheSameVideoShowsTheNoticeThenItsWordsLeave() async throws {
@@ -98,7 +99,7 @@ final class GalleryTests: XCTestCase {
   func testBackFromAFilterLeavesTheApp() async throws {
     try await openGallery(scenario: "nothing-live")
     XCUIRemote.shared.press(.up)
-    XCTAssertTrue(wait(until: { self.app.buttons["filterBroadcasts"].hasFocus }, upTo: 5), "Up did not reach a filter")
+    XCTAssertTrue(wait(until: { self.filter("filterBroadcasts").hasFocus }, upTo: 5), "Up did not reach a filter")
 
     XCUIRemote.shared.press(.menu)
 
@@ -123,7 +124,7 @@ final class GalleryTests: XCTestCase {
 
     XCUIRemote.shared.press(.up)
     XCTAssertTrue(
-      wait(until: { self.app.buttons["filterBroadcasts"].hasFocus || self.app.buttons["filterVideos"].hasFocus }, upTo: 5),
+      wait(until: { self.filter("filterBroadcasts").hasFocus || self.filter("filterVideos").hasFocus }, upTo: 5),
       "Up did not reach a button"
     )
     XCUIRemote.shared.press(.down)

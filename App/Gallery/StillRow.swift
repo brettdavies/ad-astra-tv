@@ -12,7 +12,8 @@ struct StillRow: View {
   let onSelect: (Video) -> Void
   let onAllVideos: (() -> Void)?
 
-  @State private var leading: String?
+  @State private var position = ScrollPosition(edge: .leading)
+  @State private var offset: CGFloat = 0
   @State private var lastStill: GalleryFocus?
 
   init(
@@ -36,7 +37,9 @@ struct StillRow: View {
     }
     .contentMargins(.horizontal, Self.margin, for: .scrollContent)
     .scrollClipDisabled()
-    .scrollPosition(id: $leading, anchor: .leading)
+    .scrollPosition($position)
+    .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x + $0.contentInsets.leading } action: { _, new in offset = new }
+    .onChange(of: items.map(\.id)) { old, new in keepInPlace(old: old, new: new) }
     .focusSection()
     .defaultFocus(focus, returnTarget, priority: .userInitiated)
     .onChange(of: focus.wrappedValue) { _, new in
@@ -66,8 +69,15 @@ struct StillRow: View {
   private var backToFirst: (() -> Void)? {
     guard let firstTarget, let current = focus.wrappedValue, current != firstTarget else { return nil }
     return {
-      withTransaction(Transaction(animation: nil)) { leading = items.first?.id }
+      withTransaction(Transaction(animation: nil)) { position.scrollTo(edge: .leading) }
       focus.wrappedValue = firstTarget
+    }
+  }
+
+  private func keepInPlace(old: [String], new: [String]) {
+    guard let first = old.first, let added = new.firstIndex(of: first), added > 0 else { return }
+    withTransaction(Transaction(animation: nil)) {
+      position.scrollTo(x: offset + CGFloat(added) * (Self.stillWidth + Self.spacing))
     }
   }
 
@@ -100,7 +110,7 @@ struct StillRow: View {
           Image(systemName: "square.grid.2x2")
             .typeStyle(.title3)
             .foregroundStyle(Palette.coolWhite)
-            .frame(width: Self.stillWidth, height: (stillWidth * 9 / 16).rounded())
+            .frame(width: Self.stillWidth, height: (Self.stillWidth * 9 / 16).rounded())
         }
     }
     .buttonStyle(StillRowButtonStyle(stillWidth: Self.stillWidth))
