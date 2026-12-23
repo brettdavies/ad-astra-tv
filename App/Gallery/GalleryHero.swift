@@ -28,7 +28,6 @@ struct GalleryHero: View {
         .truncationMode(.tail)
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
-        .accessibilityHidden(true)
       HStack(spacing: 36) {
         if isLive { LiveBadge() }
         ForEach(facts, id: \.self) { Text($0) }
@@ -36,7 +35,6 @@ struct GalleryHero: View {
       .typeStyle(.callout)
       .foregroundStyle(supporting)
       .lineLimit(1)
-      .accessibilityHidden(true)
       if let guestLine {
         Text(guestLine)
           .typeStyle(.callout)
@@ -46,5 +44,7 @@ struct GalleryHero: View {
       }
     }
     .frame(maxWidth: Self.width, alignment: .leading)
+    .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("galleryHero")
   }
 }

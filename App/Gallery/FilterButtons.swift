@@ -25,6 +25,7 @@ private struct FilterToggle: View {
     }
     .buttonStyle(.capsuleGlass)
     .accessibilityLabel(title)
+    .accessibilityIdentifier("filter\(title)")
     .accessibilityValue(isOn ? "on" : "off")
     .accessibilityAddTraits(.isToggle)
   }

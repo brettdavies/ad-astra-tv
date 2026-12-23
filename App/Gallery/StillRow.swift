@@ -15,6 +15,18 @@ struct StillRow: View {
   @State private var leading: String?
   @State private var lastStill: GalleryFocus?
 
+  init(
+    items: [StillRowItem], focus: FocusState<GalleryFocus?>.Binding, start: GalleryFocus?,
+    stillWidth: CGFloat = 320, onAllVideos: (() -> Void)? = nil, onSelect: @escaping (Video) -> Void
+  ) {
+    self.items = items
+    self.focus = focus
+    self.stillWidth = stillWidth
+    self.onAllVideos = onAllVideos
+    self.onSelect = onSelect
+    _lastStill = State(initialValue: start)
+  }
+
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(alignment: .top, spacing: Self.spacing) {
@@ -77,6 +89,7 @@ struct StillRow: View {
     .buttonStyle(StillRowButtonStyle(stillWidth: stillWidth))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(item.label)
+    .accessibilityIdentifier(item.id)
     .accessibilityAddTraits(.isButton)
     .focused(focus, equals: .video(item.id))
   }
@@ -94,6 +107,7 @@ struct StillRow: View {
     .buttonStyle(StillRowButtonStyle(stillWidth: stillWidth))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("All Videos")
+    .accessibilityIdentifier("allVideos")
     .accessibilityAddTraits(.isButton)
     .focused(focus, equals: .allVideos)
     .id(Self.allVideosID)
