@@ -9,7 +9,8 @@ enum ManifestFeed {
   static let now = Date(timeIntervalSince1970: 1_798_056_000)
 
   static func video(
-    _ id: String, kind: String = "broadcast", state: String = "ended", minutesAgo: Double = 60, stream: Bool = true
+    _ id: String, kind: String = "broadcast", state: String = "ended", minutesAgo: Double = 60, stream: Bool = true,
+    launchID: String? = nil
   ) -> [String: Any] {
     var video: [String: Any] = [
       "id": id, "kind": kind, "title": "Title \(id)", "description": "About \(id).",
@@ -18,6 +19,7 @@ enum ManifestFeed {
     if kind == "broadcast" { video["state"] = state }
     if stream { video["streamUrl"] = "\(root)/media/\(id)/master.m3u8" }
     if state != "live" { video["durationSeconds"] = 3600 }
+    if let launchID { video["launchId"] = launchID }
     return video
   }
 

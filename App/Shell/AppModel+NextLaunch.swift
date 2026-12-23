@@ -4,8 +4,14 @@ import Foundation
 extension AppModel {
   static let nextLaunchTickSeconds: Double = 1
 
+  func hold(linkedLaunch id: String) {
+    linkedLaunch = id
+    refreshNextLaunch()
+  }
+
   func refreshNextLaunch() {
-    guard let catalog = services.catalog.state.catalog else { return }
+    guard let stored = services.catalog.state.catalog else { return }
+    let catalog = holdingLinkedLaunch(in: stored)
     let now = services.time.now
     let calendar = Calendar.autoupdatingCurrent
     let launches = services.launches
@@ -26,6 +32,18 @@ extension AppModel {
   func releaseLaunchFiles() {
     isTickingNextLaunch = false
     launchFiles.releaseAll(store: services.launches)
+  }
+
+  /// A launch named by a link stays the app's while its countdown is shown, even when a sooner one is listed.
+  private func holdingLinkedLaunch(in catalog: Catalog) -> Catalog {
+    guard let id = linkedLaunch else { return catalog }
+    guard case .countdown(id) = screen, let time = catalog.launches.first(where: { $0.id == id })?.plannedLiftoffAt else {
+      linkedLaunch = nil
+      return catalog
+    }
+    var held = catalog
+    held.launches = catalog.launches.filter { $0.id == id || $0.plannedLiftoffAt.map { $0 > time } ?? true }
+    return held
   }
 
   private var knowsALaunch: Bool {

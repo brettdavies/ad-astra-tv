@@ -97,7 +97,7 @@ final class TroubleTests: XCTestCase {
     fixture.model.scenePhaseChanged(.background)
     fixture.serve(liveAndOld)
     fixture.reachability.set(isOnline: true)
-    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/old")))
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://play/old")))
     fixture.model.scenePhaseChanged(.active)
     let ok = await waitUntil {
       if case let .player(player, _) = fixture.model.screen { player.video.id == "old" } else { false }
@@ -108,7 +108,7 @@ final class TroubleTests: XCTestCase {
   func testALinkWaitingWhenServerTroubleShowsIsCarriedOutOnAFreshAnswerWithinTenSeconds() async throws {
     let fixture = try AppFixture(test: self)
     fixture.model.start()
-    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/old")))
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://play/old")))
     var ok = await waitUntil { fixture.model.screen.name == "trouble" }
     XCTAssertTrue(ok)
     await fixture.advance(by: 5)
@@ -123,7 +123,7 @@ final class TroubleTests: XCTestCase {
   func testALinkStillWaitingWhenTheMessageShowsAtTenSecondsIsDropped() async throws {
     let fixture = try AppFixture(test: self)
     try await fixture.startHanging(sleepers: 2)
-    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://video/old")))
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://play/old")))
     await fixture.advance(by: 10)
     var ok = await waitUntil { fixture.model.screen.name == "trouble" }
     XCTAssertTrue(ok)
