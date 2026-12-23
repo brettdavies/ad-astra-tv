@@ -1,0 +1,212 @@
+import AVFoundation
+import AdAstraCore
+import AdAstraTestSupport
+import XCTest
+
+@testable import AdAstraTV
+
+@MainActor
+private final class EventLog {
+  private(set) var events: [PlaybackEvent] = []
+  private(set) var isFinished = false
+  private var task: Task<Void, Never>?
+
+  init(_ stream: AsyncStream<PlaybackEvent>) {
+    task = Task { [weak self] in
+      for await event in stream { self?.events.append(event) }
+      self?.isFinished = true
+    }
+  }
+
+  deinit {
+    task?.cancel()
+  }
+}
+
+@MainActor
+final class StreamPlayerTests: XCTestCase {
+  private func silentSound(seconds: Int = 60) throws -> URL {
+    let rate = 8000
+    let byteCount = seconds * rate * 2
+    var data = Data()
+    func append(_ text: String) { data.append(Data(text.utf8)) }
+    func append(_ value: UInt32) { withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) } }
+    func append(_ value: UInt16) { withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) } }
+    append("RIFF")
+    append(UInt32(36 + byteCount))
+    append("WAVEfmt ")
+    append(UInt32(16))
+    append(UInt16(1))
+    append(UInt16(1))
+    append(UInt32(rate))
+    append(UInt32(rate * 2))
+    append(UInt16(2))
+    append(UInt16(16))
+    append("data")
+    append(UInt32(byteCount))
+    data.append(Data(count: byteCount))
+    let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).wav")
+    try data.write(to: url)
+    addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+    return url
+  }
+
+  private func makePlayer(hosts: StreamHosts? = nil) -> StreamPlayer {
+    let player = StreamPlayer(hosts: hosts)
+    addTeardownBlock { @MainActor in player.close() }
+    return player
+  }
+
+  private func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
+    for _ in 0..<5 where await waitUntil(condition) { return true }
+    return false
+  }
+
+  private func loadAndWaitUntilReady(_ player: StreamPlayer) async throws {
+    player.load(try silentSound(), isLive: false)
+    let ready = await eventually { player.avPlayer.currentItem?.status == .readyToPlay }
+    XCTAssertTrue(ready)
+  }
+
+  func testPositionAdvancesWhilePlaying() async throws {
+    let player = makePlayer()
+    player.load(try silentSound(), isLive: false)
+    player.play()
+    let moved = await eventually { player.position > 0.5 }
+    XCTAssertTrue(moved)
+    XCTAssertEqual(player.state, .playing)
+    XCTAssertEqual(try XCTUnwrap(player.duration), 60, accuracy: 0.1)
+  }
+
+  func testAZeroToleranceSeekLandsOnTheTarget() async throws {
+    let player = makePlayer()
+    try await loadAndWaitUntilReady(player)
+    let landed = await player.seek(to: 30, tolerance: 0)
+    XCTAssertTrue(landed)
+    XCTAssertEqual(player.position, 30, accuracy: 0.01)
+  }
+
+  func testStartDoesNothingWhileWaitingIsOnAndRaisesNothingWhenItIsOff() async throws {
+    let player = makePlayer()
+    try await loadAndWaitUntilReady(player)
+
+    player.start(at: 5, hostTime: player.hostTime + 0.2)
+    try await Task.sleep(for: .milliseconds(500))
+    XCTAssertEqual(player.position, 0, accuracy: 0.01)
+    XCTAssertEqual(player.state, .paused)
+
+    player.waitsToMinimizeStalling = false
+    let prerolled = await player.preroll()
+    XCTAssertTrue(prerolled)
+    player.start(at: 5, hostTime: player.hostTime + 0.2)
+    let moved = await eventually { player.position > 5.2 }
+    XCTAssertTrue(moved)
+  }
+
+  func testPrerollNeedsAReadyItemAtRateZero() async throws {
+    let player = makePlayer()
+    let beforeLoad = await player.preroll()
+    XCTAssertFalse(beforeLoad)
+    try await loadAndWaitUntilReady(player)
+    player.play()
+    let whilePlaying = await player.preroll()
+    XCTAssertFalse(whilePlaying)
+  }
+
+  func testPlayerOpenCountReturnsToItsStartAfterClose() {
+    let before = StreamPlayer.openCount
+    let player = StreamPlayer()
+    XCTAssertEqual(StreamPlayer.openCount, before + 1)
+    player.close()
+    XCTAssertEqual(StreamPlayer.openCount, before)
+    player.close()
+    XCTAssertEqual(StreamPlayer.openCount, before)
+  }
+
+  func testClosingEndsEveryEventStreamAndRemovesTheItem() async throws {
+    let player = makePlayer()
+    try await loadAndWaitUntilReady(player)
+    let before = EventLog(player.events())
+    player.close()
+    XCTAssertNil(player.avPlayer.currentItem)
+    let ended = await eventually { before.isFinished }
+    XCTAssertTrue(ended)
+    let after = EventLog(player.events())
+    let alsoEnded = await eventually { after.isFinished }
+    XCTAssertTrue(alsoEnded)
+  }
+
+  func testAnAddressOffTheListIsRefusedBeforeLoading() async throws {
+    let hosts = StreamHosts(
+      catalogURL: try XCTUnwrap(URL(string: "https://catalog.example/v1/catalog.json")), isDebug: false,
+      allowsSampleStreams: false)
+    let player = makePlayer(hosts: hosts)
+    let log = EventLog(player.events())
+    player.load(try XCTUnwrap(URL(string: "https://stranger.example/video.m3u8")), isLive: false)
+    XCTAssertNil(player.avPlayer.currentItem)
+    let failed = await eventually { log.events.contains { if case .failed = $0 { true } else { false } } }
+    XCTAssertTrue(failed)
+  }
+
+  func testEveryPlayerPausesInTheBackground() {
+    let player = makePlayer()
+    XCTAssertEqual(player.avPlayer.audiovisualBackgroundPlaybackPolicy, .pauses)
+  }
+
+  func testLiveServicesMakeAStreamPlayer() throws {
+    let services = try AppServices.live()
+    let player = services.makePlayer()
+    XCTAssertTrue(player is StreamPlayer)
+    player.close()
+  }
+}
+
+@MainActor
+final class PlaybackSessionTests: XCTestCase {
+  private func post(
+    _ center: NotificationCenter, type: AVAudioSession.InterruptionType, options: AVAudioSession.InterruptionOptions = []
+  ) {
+    center.post(
+      name: AVAudioSession.interruptionNotification, object: nil,
+      userInfo: [
+        AVAudioSessionInterruptionTypeKey: type.rawValue, AVAudioSessionInterruptionOptionKey: options.rawValue,
+      ])
+  }
+
+  func testActivatingSetsThePlaybackCategoryAndMovieMode() throws {
+    let session = PlaybackSession()
+    try session.activate()
+    XCTAssertEqual(AVAudioSession.sharedInstance().category, .playback)
+    XCTAssertEqual(AVAudioSession.sharedInstance().mode, .moviePlayback)
+  }
+
+  func testResumesOnlyWhenTheSystemSaysTo() async throws {
+    let center = NotificationCenter()
+    let session = PlaybackSession(center: center)
+    var resumed = 0
+    session.resumeAfterInterruption { resumed += 1 }
+
+    post(center, type: .began)
+    post(center, type: .ended)
+    try await Task.sleep(for: .milliseconds(200))
+    XCTAssertEqual(resumed, 0)
+
+    post(center, type: .ended, options: .shouldResume)
+    let heard = await waitUntil { resumed == 1 }
+    XCTAssertTrue(heard)
+
+    session.stop()
+    post(center, type: .ended, options: .shouldResume)
+    try await Task.sleep(for: .milliseconds(200))
+    XCTAssertEqual(resumed, 1)
+  }
+
+  func testShouldResumeReadsTheRawNotificationValues() {
+    let ended = AVAudioSession.InterruptionType.ended.rawValue
+    let resume = AVAudioSession.InterruptionOptions.shouldResume.rawValue
+    XCTAssertTrue(PlaybackSession.shouldResume(type: ended, options: resume))
+    XCTAssertFalse(PlaybackSession.shouldResume(type: ended, options: 0))
+    XCTAssertFalse(PlaybackSession.shouldResume(type: AVAudioSession.InterruptionType.began.rawValue, options: resume))
+    XCTAssertFalse(PlaybackSession.shouldResume(type: nil, options: nil))
+  }
+}
