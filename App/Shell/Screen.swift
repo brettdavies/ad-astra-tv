@@ -12,7 +12,7 @@ enum Screen {
   case multiview(MultiviewStart)
   case countdown(launchID: String)
   case settings
-  case allVideos
+  case allVideos(focus: String?)
 
   var isTrouble: Bool {
     if case .trouble = self { true } else { false }

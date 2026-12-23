@@ -178,7 +178,7 @@ final class AppModelTests: XCTestCase {
 
   func testAnotherVideoStartsOnlyAfterTheOldPlayerClosedAndKeepsTheFirstPlaceToReturnTo() async throws {
     let fixture = try await AppFixture.inTheList(test: self)
-    fixture.model.show(.allVideos)
+    fixture.model.show(.allVideos(focus: nil))
     fixture.model.handle(.watch(.recorded, WatchOptions()))
     fixture.model.handle(.watch(.live, WatchOptions()))
     XCTAssertEqual(fixture.bin.closedBeforeEachNewPlayer, [true, true])

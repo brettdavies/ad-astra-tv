@@ -3,33 +3,38 @@ import SwiftUI
 
 struct StillRow: View {
   static let spacing: CGFloat = 40
-  static let margin: CGFloat = 80
-  private static let regularWidth: CGFloat = 320
-  private static let largeTextWidth: CGFloat = 410
+  static let margin = StillRowLayout.gallery.margin
   private static let allVideosID = "all-videos"
 
   let items: [StillRowItem]
   let focus: FocusState<GalleryFocus?>.Binding
   let onSelect: (Video) -> Void
   let onAllVideos: (() -> Void)?
+  let layout: StillRowLayout
+  let isDimmed: Bool
 
   @Environment(\.dynamicTypeSize) private var textSize
-  @State private var position = ScrollPosition(edge: .leading)
+  @State private var position: ScrollPosition
   @State private var offset: CGFloat = 0
   @State private var lastStill: GalleryFocus?
 
   init(
     items: [StillRowItem], focus: FocusState<GalleryFocus?>.Binding, start: GalleryFocus?,
+    layout: StillRowLayout = .gallery, isDimmed: Bool = false,
     onAllVideos: (() -> Void)? = nil, onSelect: @escaping (Video) -> Void
   ) {
     self.items = items
     self.focus = focus
+    self.layout = layout
+    self.isDimmed = isDimmed
     self.onAllVideos = onAllVideos
     self.onSelect = onSelect
     _lastStill = State(initialValue: start)
+    _position = State(initialValue: ScrollPosition(edge: start == .allVideos ? .trailing : .leading))
   }
 
-  private var stillWidth: CGFloat { textSize.isAccessibilitySize ? Self.largeTextWidth : Self.regularWidth }
+  private var largeText: Bool { textSize.isAccessibilitySize }
+  private var stillWidth: CGFloat { layout.stillWidth(largeText: largeText) }
 
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
@@ -39,8 +44,9 @@ struct StillRow: View {
       }
       .scrollTargetLayout()
     }
-    .contentMargins(.horizontal, Self.margin, for: .scrollContent)
-    .scrollClipDisabled()
+    .contentMargins(.horizontal, layout.margin, for: .scrollContent)
+    .contentMargins(.vertical, layout.verticalInset, for: .scrollContent)
+    .scrollClipDisabled(!layout.clipsContent)
     .scrollPosition($position)
     .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x + $0.contentInsets.leading } action: { _, new in offset = new }
     .onChange(of: items.map(\.id)) { old, new in keepInPlace(old: old, new: new) }
@@ -49,9 +55,12 @@ struct StillRow: View {
     .onChange(of: focus.wrappedValue) { _, new in
       if let new, isInRow(new) { lastStill = new }
     }
-    .onExitCommand(perform: backToFirst)
-    .onPlayPauseCommand(perform: playFocused)
+    .onExitCommand(perform: exitAction)
+    .onPlayPauseCommand(perform: playPauseAction)
   }
+
+  private var exitAction: (() -> Void)? { layout.handlesBack ? backToFirst : nil }
+  private var playPauseAction: (() -> Void)? { layout.handlesPlayPause ? { playFocused() } : nil }
 
   private var firstTarget: GalleryFocus? {
     items.first.map { .video($0.id) }
@@ -91,19 +100,12 @@ struct StillRow: View {
   }
 
   private func stillButton(_ item: StillRowItem) -> some View {
-    Button {
+    StillRowButton(
+      item: item, width: stillWidth, showsKind: layout.showsKind,
+      titleLines: layout.titleLines(largeText: largeText), isDimmed: isDimmed
+    ) {
       onSelect(item.video)
-    } label: {
-      StillCard(
-        title: item.video.title, kind: item.caption, pictureURL: item.pictureURL, isLive: item.isLive,
-        progress: item.progress, width: stillWidth
-      )
     }
-    .buttonStyle(StillRowButtonStyle(stillWidth: stillWidth))
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(item.label)
-    .accessibilityIdentifier(item.id)
-    .accessibilityAddTraits(.isButton)
     .focused(focus, equals: .video(item.id))
   }
 

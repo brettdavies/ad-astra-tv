@@ -1,5 +1,4 @@
 import AdAstraCore
-import Combine
 import SwiftUI
 
 struct GalleryScreen: View {
@@ -11,12 +10,6 @@ struct GalleryScreen: View {
   @State private var shownID: String?
   @State private var clock = 0
   @State private var words: NoticeWords
-
-  private static let viewerClockChanges = Publishers.MergeMany([
-    NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange),
-    NotificationCenter.default.publisher(for: .NSCalendarDayChanged),
-    NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification),
-  ])
 
   init(model: AppModel, focus: GalleryFocus?) {
     self.model = model
@@ -40,15 +33,20 @@ struct GalleryScreen: View {
   var body: some View {
     let now = now
     let calendar = Calendar.autoupdatingCurrent
-    let row = row(at: now)
-    let live = row.filter(\.isLive)
+    let state = services.catalog.state
+    let isDimmed = TroubleRules.dimsStills(in: state)
+    let row = row(in: state, at: now)
+    let live = isDimmed ? [] : row.filter(\.isLive)
     let startID = startTarget(in: row).flatMap(Self.videoID)
     let hero = row.first { $0.id == (shownID ?? startID) } ?? row.first
+    let notice = TroubleRules.notice(for: state, filters: services.preferences.filters, now: now)
     ZStack(alignment: .topLeading) {
       GalleryBackdrop(video: hero)
+        .grayscale(isDimmed ? 1 : 0)
+        .colorMultiply(isDimmed ? Color(white: 0.45) : .white)
       VStack(alignment: .leading, spacing: textSize.isAccessibilitySize ? 24 : 60) {
-        topBand(live: live, hero: hero)
-        heroText(hero, now: now, calendar: calendar)
+        topBand(live: live, hero: hero, isDimmed: isDimmed)
+        heroSlot(hero, notice: notice, isDimmed: isDimmed, now: now, calendar: calendar)
         StillRow(
           items: row.map { video in
             StillRowItem(
@@ -57,6 +55,8 @@ struct GalleryScreen: View {
           },
           focus: $focused,
           start: startTarget(in: row),
+          isDimmed: isDimmed,
+          onAllVideos: row.isEmpty || isDimmed ? nil : { model.handle(.allVideos) },
           onSelect: { model.handle(.watch($0, WatchOptions())) }
         )
       }
@@ -68,33 +68,44 @@ struct GalleryScreen: View {
     .onChange(of: focused) { _, new in
       if let id = Self.videoID(new) { shownID = id }
     }
-    .onChange(of: live.isEmpty) { _, none in
-      if none { words.hide() }
+    .onChange(of: isDimmed) { _, dimmed in
+      if !dimmed { focused = startTarget(in: row) }
     }
-    .onReceive(Self.viewerClockChanges.receive(on: DispatchQueue.main)) { _ in clock += 1 }
-    .task { await announceGoingLive() }
-    .task(id: services.catalog.state.catalog?.generatedAt) { await keepTimeMoving() }
+    .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty, arrivedFromTrouble: model.arrivedFromTrouble)
+    .movesWithTime(services: services, clock: $clock)
   }
 
-  private func topBand(live: [Video], hero: Video?) -> some View {
+  private func topBand(live: [Video], hero: Video?, isDimmed: Bool) -> some View {
     HStack(alignment: .top, spacing: 40) {
-      FilterBar(filters: filters, onMultiview: hero.map { video in { model.handle(.multiview(.with(video))) } })
-      Spacer(minLength: 0)
-      if let newest = live.first {
-        LiveNotice(name: newest.shortTitle ?? newest.title, showsWords: words.isShowing) {
-          if let request = AppRequest.watchLive(live) { model.handle(request) }
+      if !isDimmed {
+        FilterBar(filters: filters, onMultiview: hero.map { video in { model.handle(.multiview(.with(video))) } })
+        Spacer(minLength: 0)
+        if let newest = live.first {
+          LiveNotice(name: newest.shortTitle ?? newest.title, showsWords: words.isShowing) {
+            if let request = AppRequest.watchLive(live) { model.handle(request) }
+          }
+        } else {
+          NextLaunchButton()
         }
-      } else {
-        NextLaunchButton()
       }
     }
+    .frame(minHeight: GlassMetrics.buttonHeight, alignment: .top)
     .padding(.horizontal, StillRow.margin)
     .focusSection()
   }
 
-  private func heroText(_ hero: Video?, now: Date, calendar: Calendar) -> some View {
+  private func heroSlot(
+    _ hero: Video?, notice: TroubleNotice?, isDimmed: Bool, now: Date, calendar: Calendar
+  ) -> some View {
     Group {
-      if let hero {
+      if let notice {
+        TroubleNoticeView(
+          notice: notice, size: isDimmed ? .hero : .message, wantsFocus: notice.button == .tryAgain,
+          onButton: { services.perform($0) }
+        )
+      } else if focused == .allVideos {
+        GalleryHero(title: "All Videos", facts: [allVideosFact(now: now)], isLive: false, guestLine: nil)
+      } else if let hero {
         GalleryHero(
           title: hero.title,
           facts: GalleryRules.facts(
@@ -103,43 +114,33 @@ struct GalleryScreen: View {
           isLive: hero.isLive,
           guestLine: services.preferences.videoDescriptions && !hero.description.isEmpty ? hero.description : nil
         )
-        .padding(.horizontal, StillRow.margin)
       } else {
         Color.clear
       }
     }
+    .padding(.horizontal, StillRow.margin)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
   }
 
-  private func row(at now: Date) -> [Video] {
-    guard let catalog = services.catalog.state.catalog else { return [] }
+  private func allVideosFact(now: Date) -> String {
+    let count = services.catalog.state.catalog.map {
+      VideoList.videos(in: $0, filters: services.preferences.filters, now: now).count
+    } ?? 0
+    return "\(count) \(count == 1 ? "video" : "videos"), newest first"
+  }
+
+  private func row(in state: CatalogState, at now: Date) -> [Video] {
+    guard let catalog = state.catalog else { return [] }
     return GalleryRules.row(in: catalog, filters: services.preferences.filters, now: now)
   }
 
   private func startTarget(in row: [Video]) -> GalleryFocus? {
     if case let .video(id)? = focus, row.contains(where: { $0.id == id }) { return focus }
+    if focus == .allVideos, !row.isEmpty { return focus }
     return row.first.map { .video($0.id) }
   }
 
   private static func videoID(_ target: GalleryFocus?) -> String? {
     if case let .video(id)? = target { id } else { nil }
-  }
-
-  private func announceGoingLive() async {
-    for await event in services.catalog.events() {
-      guard case let .wentLive(videos) = event, let newest = videos.first else { continue }
-      words.show()
-      Announcer.post("\(newest.shortTitle ?? newest.title) is live.")
-    }
-  }
-
-  private func keepTimeMoving() async {
-    while !Task.isCancelled {
-      guard let catalog = services.catalog.state.catalog,
-            let wait = GalleryRules.secondsUntilRowChanges(in: catalog, now: services.time.now)
-      else { return }
-      do { try await services.time.sleep(for: wait) } catch { return }
-      clock += 1
-    }
   }
 }
