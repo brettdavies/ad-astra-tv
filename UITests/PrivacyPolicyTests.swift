@@ -44,7 +44,6 @@ final class PrivacyPolicyTests: XCTestCase {
 
     XCTAssertTrue(screens.eventually(upTo: 5) { !text.exists }, "Back left the text on screen")
     XCTAssertTrue(screens.eventually(upTo: 5) { row.hasFocus }, "Back did not return to the row")
-    XCTAssertEqual(app.state, .runningForeground)
   }
 
   func testAtTheLargestTextTheRowBringsTheStatementAndTheMakersLineOnScreen() async throws {

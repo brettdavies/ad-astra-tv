@@ -128,7 +128,9 @@ final class CountdownModel {
     now = services.time.now
     refreshLive(in: catalog)
     setWake(model.nextLaunch.launchID == launchID && model.nextLaunch.startsAutomatically(now: now))
-    if let words = announcements.words(for: state, name: title) { announce(words) }
+    if model.nextLaunch.launchID == launchID, let words = announcements.words(for: state, name: title) {
+      announce(words)
+    }
     if let own = OpeningRules.liveVideos(in: catalog, now: now).first(where: { $0.launchID == launchID }) {
       return begin(own)
     }

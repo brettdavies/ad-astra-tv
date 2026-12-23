@@ -217,4 +217,19 @@ final class CountdownModelTests: XCTestCase {
     await bed.fixture.pass(6)
     XCTAssertEqual(bed.spoken.words, ["Launch a: countdown on hold.", "Launch a: countdown running again."])
   }
+
+  func testAnotherLaunchBecomingTheChosenOneIsNotAnnouncedUnderThisName() async throws {
+    let bed = try await open([("a", 600), ("b", 7200)])
+    let fixture = bed.fixture
+    fixture.serveFile("a", "holding", planned: fixture.clock.addingTimeInterval(598))
+    await fixture.pass(6)
+    XCTAssertEqual(bed.spoken.words, ["Launch a: countdown on hold."])
+
+    fixture.publish(launches: [Feed.plannedLaunch("b", at: fixture.clock.addingTimeInterval(7200))])
+    await fixture.refreshCatalog()
+    await fixture.pass(2)
+
+    XCTAssertEqual(fixture.model.screen.name, "gallery")
+    XCTAssertEqual(bed.spoken.words, ["Launch a: countdown on hold."], "another launch's state was read out")
+  }
 }

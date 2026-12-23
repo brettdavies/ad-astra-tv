@@ -56,7 +56,8 @@ extension AppModel {
     else { return wanted }
     let isOpen = if case .countdown(id) = screen { true } else { false }
     let needed = CountdownFileRules.isNeeded(
-      state: next.state(now: now, calendar: calendar), manifestHasTime: entry.plannedLiftoffAt != nil, isOpen: isOpen
+      state: next.state(now: now, calendar: calendar), manifestHasTime: entry.plannedLiftoffAt != nil, isOpen: isOpen,
+      now: now
     )
     if needed { wanted[id] = address }
     return wanted

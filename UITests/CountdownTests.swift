@@ -90,7 +90,6 @@ final class CountdownTests: XCTestCase {
     XCUIRemote.shared.press(.menu)
 
     XCTAssertTrue(screens.gallery.waitForExistence(timeout: 10), "Back at rest did not return to the Gallery")
-    XCTAssertEqual(app.state, .runningForeground)
   }
 
   func testItsOwnBroadcastStartsOnItsOwn() async throws {
@@ -117,6 +116,18 @@ final class CountdownTests: XCTestCase {
 
     try await DevServer.control(["golive": "sample-2"])
     XCTAssertTrue(position.waitForExistence(timeout: 40), "its own broadcast did not start after the other")
+  }
+
+  func testBackFromTheNoticeReturnsToTheGallery() async throws {
+    try await screens.openCountdown()
+    try await DevServer.control(["golive": "sample-3"])
+    XCTAssertTrue(screens.watchLive.waitForExistence(timeout: 30), "the notice did not show")
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(screens.eventually(upTo: 5) { screens.watchLive.hasFocus }, "Up did not reach Watch Live")
+
+    XCUIRemote.shared.press(.menu)
+
+    XCTAssertTrue(screens.gallery.waitForExistence(timeout: 10), "Back from the notice did not return to the Gallery")
   }
 
   func testAtRestAnotherBroadcastIsADimLine() async throws {

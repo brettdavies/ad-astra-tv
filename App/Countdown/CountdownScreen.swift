@@ -43,6 +43,7 @@ private struct CountdownContent: View {
       }
     }
     .defaultFocus($focus, .gallery)
+    .onExitCommand(perform: leave)
     .background(PressObserver { countdown.pressedWhileAwake() })
     .task { countdown.start() }
     .onDisappear { countdown.stop() }
@@ -97,7 +98,6 @@ private struct CountdownContent: View {
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .scrollBounceBehavior(.basedOnSize)
-    .onExitCommand(perform: leave)
   }
 
   private func leave() {

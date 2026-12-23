@@ -38,14 +38,17 @@ final class NextLaunchTests: XCTestCase {
 
   func testWithNoLaunchThereIsNoTextAndNoTimerIsStarted() async throws {
     let fixture = try AppFixture(test: self)
-    _ = await fixture.openWith(launches: [])
+    let isOpen = await fixture.openWith(launches: [])
+    XCTAssertTrue(isOpen)
     await settle()
+    XCTAssertFalse(fixture.model.isTickingNextLaunch, "a timer started with no launch known")
 
     XCTAssertNil(fixture.model.nextLaunch.launchID)
     XCTAssertNil(fixture.model.nextLaunchText)
     let withoutLaunch = fixture.time.pendingSleepers
     await fixture.pass(5)
     XCTAssertEqual(fixture.time.pendingSleepers, withoutLaunch, "a timer runs with no launch known")
+    XCTAssertFalse(fixture.model.isTickingNextLaunch)
   }
 
   func testTheTextChangesWithTheClockAndTheLaunchIsLeftWhenItsTimePasses() async throws {
@@ -97,14 +100,17 @@ final class NextLaunchTests: XCTestCase {
     XCTAssertTrue(fixture.hasRequested("a"), "no file 16 minutes ahead")
   }
 
-  func testAMissingTimeInTheListAsksForTheFile() async throws {
-    let fixture = try AppFixture(test: self)
-    fixture.serveFile("a", "scheduled", planned: planned(7200, fixture))
-    let launches = [Feed.plannedLaunch("a", at: nil)]
-    _ = await fixture.openWith(launches: launches)
+  func testAChosenLaunchWhoseListEntryLosesItsTimeAsksForTheFile() async throws {
+    let fixture = try await opened([("a", 7200)])
+    XCTAssertEqual(fixture.model.nextLaunch.launchID, "a")
+    XCTAssertFalse(fixture.hasRequested("a"))
+
+    fixture.publish(launches: [Feed.plannedLaunch("a", at: nil)])
+    await fixture.refreshCatalog()
     await fixture.pass(2)
 
-    XCTAssertTrue(fixture.hasRequested("a"))
+    XCTAssertEqual(fixture.model.nextLaunch.launchID, "a", "the launch was dropped with its time")
+    XCTAssertTrue(fixture.hasRequested("a"), "no file was asked for without a time in the list")
   }
 
   func testStoppingReleasesEveryFile() async throws {

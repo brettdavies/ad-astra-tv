@@ -5,7 +5,7 @@ final class CountdownFileRulesTests: XCTestCase {
   private let planned = NextFixture.now.addingTimeInterval(86400)
 
   private func needed(_ state: NextLaunch.State, hasTime: Bool = true, isOpen: Bool = false) -> Bool {
-    CountdownFileRules.isNeeded(state: state, manifestHasTime: hasTime, isOpen: isOpen)
+    CountdownFileRules.isNeeded(state: state, manifestHasTime: hasTime, isOpen: isOpen, now: NextFixture.now)
   }
 
   func testAFarAwayLaunchNeedsNoFileUntilItsCountdownIsOpen() {
@@ -25,10 +25,21 @@ final class CountdownFileRulesTests: XCTestCase {
 
   func testEveryOtherStateNeedsTheFile() {
     for state in [
-      NextLaunch.State.comingUp(planned: planned), .hold, .calledOff, .clockOld(planned: planned), .passed, .none,
+      NextLaunch.State.comingUp(planned: planned), .hold, .calledOff, .passed, .none,
     ] {
       XCTAssertTrue(needed(state), "\(state)")
     }
+  }
+
+  func testAnOldClockNeedsTheFileOnlyWhenThePlannedTimeIsNear() {
+    let near = NextFixture.now.addingTimeInterval(CountdownFileRules.askAheadSeconds)
+    let justPast = near.addingTimeInterval(1)
+    XCTAssertTrue(needed(.clockOld(planned: near)))
+    XCTAssertTrue(needed(.clockOld(planned: NextFixture.now.addingTimeInterval(-60))))
+    XCTAssertFalse(needed(.clockOld(planned: justPast)))
+    XCTAssertFalse(needed(.clockOld(planned: planned)))
+    XCTAssertTrue(needed(.clockOld(planned: planned), isOpen: true))
+    XCTAssertTrue(needed(.clockOld(planned: planned), hasTime: false))
   }
 
   func testAMissingManifestTimeNeedsTheFileWhateverTheState() {
