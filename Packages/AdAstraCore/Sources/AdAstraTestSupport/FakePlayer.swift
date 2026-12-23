@@ -25,10 +25,28 @@ public final class FakePlayer: PlayerControlling {
   public private(set) var loaded: (url: URL, isLive: Bool)?
   public private(set) var seekTargets: [Double] = []
   public private(set) var dateTargets: [Date] = []
-  public private(set) var startedAt: (seconds: Double, hostTime: Double)?
+  public private(set) var starts: [Start] = []
+  public var prerollFailures = 0
+  public var seekFailures = 0
   public private(set) var isClosed = false
 
   private var listeners: [UUID: AsyncStream<PlaybackEvent>.Continuation] = [:]
+
+  public struct Start: Equatable, Sendable {
+    public let seconds: Double
+    public let hostTime: Double
+    public let waited: Bool
+
+    public init(seconds: Double, hostTime: Double, waited: Bool) {
+      self.seconds = seconds
+      self.hostTime = hostTime
+      self.waited = waited
+    }
+  }
+
+  public var startedAt: (seconds: Double, hostTime: Double)? {
+    starts.last.map { ($0.seconds, $0.hostTime) }
+  }
 
   public init() {}
 
@@ -89,27 +107,37 @@ public final class FakePlayer: PlayerControlling {
 
   public func seek(to seconds: Double, tolerance: Double) async -> Bool {
     seekTargets.append(seconds)
-    guard seeksSucceed else { return false }
+    guard seeksSucceed, !failsThisSeek() else { return false }
     position = seconds + seekLandsOff
     return true
   }
 
   public func seek(to date: Date) async -> Bool {
     dateTargets.append(date)
-    guard seeksSucceed, let dateOrigin else { return false }
+    guard seeksSucceed, !failsThisSeek(), let dateOrigin else { return false }
     position = date.timeIntervalSince(dateOrigin) + seekLandsOff
     return true
   }
 
   public func preroll() async -> Bool {
-    prerollSucceeds
+    if prerollFailures > 0 {
+      prerollFailures -= 1
+      return false
+    }
+    return prerollSucceeds
   }
 
   public func start(at seconds: Double, hostTime: Double) {
-    startedAt = (seconds, hostTime)
+    starts.append(Start(seconds: seconds, hostTime: hostTime, waited: waitsToMinimizeStalling))
     position = seconds
     wantsToPlay = true
     state = .playing
+  }
+
+  private func failsThisSeek() -> Bool {
+    guard seekFailures > 0 else { return false }
+    seekFailures -= 1
+    return true
   }
 
   public func close() {

@@ -57,4 +57,38 @@ final class FakePlayerTests: XCTestCase {
     XCTAssertEqual(seen, [.failed("boom")])
     XCTAssertTrue(player.isClosed)
   }
+
+  func testEveryStartIsListedWithWhetherWaitingWasOnAtThatMoment() {
+    let player = FakePlayer()
+    player.waitsToMinimizeStalling = false
+    player.start(at: 1, hostTime: 5)
+    player.waitsToMinimizeStalling = true
+    player.start(at: 2, hostTime: 6)
+    XCTAssertEqual(player.starts, [
+      FakePlayer.Start(seconds: 1, hostTime: 5, waited: false), FakePlayer.Start(seconds: 2, hostTime: 6, waited: true),
+    ])
+    XCTAssertEqual(player.startedAt?.seconds, 2)
+    XCTAssertEqual(player.startedAt?.hostTime, 6)
+  }
+
+  func testAPrerollCanFailAFewTimesAndThenWork() async {
+    let player = FakePlayer()
+    player.prerollFailures = 2
+    let results = await [player.preroll(), player.preroll(), player.preroll()]
+    XCTAssertEqual(results, [false, false, true])
+    player.prerollSucceeds = false
+    let always = await player.preroll()
+    XCTAssertFalse(always)
+  }
+
+  func testASeekCanFailAFewTimesWithoutMovingAndThenWork() async {
+    let player = FakePlayer()
+    player.seekFailures = 1
+    let first = await player.seek(to: 5, tolerance: 0)
+    XCTAssertFalse(first)
+    XCTAssertEqual(player.position, 0)
+    let second = await player.seek(to: 5, tolerance: 0)
+    XCTAssertTrue(second)
+    XCTAssertEqual(player.position, 5)
+  }
 }

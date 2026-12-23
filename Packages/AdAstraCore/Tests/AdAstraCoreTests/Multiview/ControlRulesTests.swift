@@ -9,7 +9,10 @@ final class ControlRulesTests: XCTestCase {
   func testTheButtonsComeInTheDesignedOrder() {
     XCTAssertEqual(
       ControlButton.allCases,
-      [.two, .upToFour, .tryAgain, .watchLive, .watchFromStart, .playFromStart, .makeLarge, .remove]
+      [
+        .two, .upToFour, .launchTogether, .liftoff, .nextMoment, .tryAgain, .watchLive, .watchFromStart, .playFromStart,
+        .makeLarge, .remove,
+      ]
     )
   }
 
