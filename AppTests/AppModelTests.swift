@@ -272,6 +272,8 @@ final class AppModelTests: XCTestCase {
     let fixture = try await AppFixture.inTheList(test: self)
     fixture.model.handle(.watch(.recorded, WatchOptions()))
     fixture.reachability.set(isOnline: false)
+    let noticed = await waitUntil { if case .noConnection = fixture.catalog.state { true } else { false } }
+    XCTAssertTrue(noticed)
     fixture.model.scenePhaseChanged(.background)
     fixture.model.scenePhaseChanged(.active)
     await settle()
