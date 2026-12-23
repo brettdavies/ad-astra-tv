@@ -4,6 +4,12 @@ import XCTest
 
 @MainActor
 final class AssistiveStateTests: XCTestCase {
+  func testNothingHoldsTheTimersByDefault() {
+    let state = AssistiveState()
+    XCTAssertFalse(state.voiceOver)
+    XCTAssertFalse(state.holdsTimers)
+  }
+
   func testTimersStayHeldAfterVoiceOverTurnsOff() {
     let defaults = UserDefaults.standard
     defaults.set("YES", forKey: "AATVoiceOver")

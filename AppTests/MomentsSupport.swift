@@ -110,9 +110,11 @@ struct MomentsRig {
   func tick(_ seconds: Int = 1) async {
     await settle()
     for _ in 0 ..< seconds {
+      let armed = fixture.time.pendingSleepers
       await fixture.time.advance(by: 1)
-      await settle()
+      for _ in 0 ..< 200 where fixture.time.pendingSleepers < armed { await Task.yield() }
     }
+    await settle()
   }
 
   func waitForFile() async {

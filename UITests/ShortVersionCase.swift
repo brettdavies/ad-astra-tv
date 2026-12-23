@@ -1,7 +1,7 @@
 import XCTest
 
 @MainActor
-class ShortVersionCase: XCTestCase {
+class ShortVersionCase: XCTestCase, Polling {
   let app = XCUIApplication()
   var position: XCUIElement { app.otherElements["playerPosition"] }
   var panel: XCUIElement { app.otherElements["AVInfoPanelDescriptionView"] }
@@ -41,12 +41,13 @@ class ShortVersionCase: XCTestCase {
     guard wait(until: { offerIsUp }, upTo: 4) else { return }
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(wait(until: { !offerIsUp }, upTo: 5), "Back left the offer up")
+    app.waitForFocus()
   }
 
   func showTheBar() {
     for _ in 0 ..< 3 where !bar.exists {
       XCUIRemote.shared.press(.select)
-      _ = bar.waitForExistence(timeout: 3)
+      _ = bar.appears(within: 3)
     }
     XCTAssertTrue(bar.exists, "the transport bar did not come back")
   }
@@ -54,33 +55,35 @@ class ShortVersionCase: XCTestCase {
   func choose(_ title: String) {
     for _ in 0 ..< 3 where !panel.exists {
       XCUIRemote.shared.press(.down)
-      _ = panel.waitForExistence(timeout: 4)
+      _ = panel.appears(within: 4)
     }
     XCTAssertTrue(panel.exists, "the panel did not open")
+    app.waitForFocusInPanel()
     XCUIRemote.shared.press(.down)
+    app.waitForFocus()
     let target = button(title)
-    XCTAssertTrue(target.waitForExistence(timeout: 5), "the panel has no \(title) button")
+    XCTAssertTrue(target.appears(within: 5), "the panel has no \(title) button")
     for _ in 0 ..< 4 where !target.hasFocus { XCUIRemote.shared.press(.right) }
     XCTAssertTrue(target.hasFocus, "focus never reached \(title)")
     XCUIRemote.shared.press(.select)
     Thread.sleep(forTimeInterval: 1.5)
     XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(panel.waitForNonExistence(timeout: 5), "Back left the panel open")
+    XCTAssertTrue(panel.vanishes(within: 5), "Back left the panel open")
   }
 
   func openRecording() async throws {
     try await DevServer.control(["scenario": "past-launch"])
     app.launch()
-    XCTAssertTrue(app.descendants(matching: .any)["gallery"].waitForExistence(timeout: 15), "no list")
+    XCTAssertTrue(app.descendants(matching: .any)["gallery"].appears(within: 15), "no list")
     try app.open(XCTUnwrap(URL(string: "adastratv://play/sample-1")))
-    XCTAssertTrue(position.waitForExistence(timeout: 15), "the player did not open")
+    XCTAssertTrue(position.appears(within: 15), "the player did not open")
     waitForTheBarToHide()
   }
 
   func openBroadcast() async throws {
     try await DevServer.control(["scenario": "one-live"])
     app.launch()
-    XCTAssertTrue(position.waitForExistence(timeout: 15), "the player did not open")
+    XCTAssertTrue(position.appears(within: 15), "the player did not open")
     waitForTheBarToHide()
     dismissTheOffer()
   }
@@ -91,14 +94,5 @@ class ShortVersionCase: XCTestCase {
 
   func seconds() -> Double {
     Double(position.value as? String ?? "") ?? 0
-  }
-
-  func wait(until condition: () -> Bool, upTo limit: TimeInterval) -> Bool {
-    let deadline = Date().addingTimeInterval(limit)
-    while Date() < deadline {
-      if condition() { return true }
-      Thread.sleep(forTimeInterval: 0.25)
-    }
-    return false
   }
 }

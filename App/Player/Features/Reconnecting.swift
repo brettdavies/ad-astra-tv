@@ -8,6 +8,7 @@ final class Reconnecting: PlayerFeature {
   static let refreshGap = 10
   #if DEBUG
   static let showsReadout = ProcessInfo.processInfo.environment["PLAYBACK_READOUT"] != nil
+  static var speed = ProcessInfo.processInfo.environment["RECONNECT_SPEED"].flatMap(Int.init).map { max(1, $0) } ?? 1
   #endif
 
   let context: any PlayerContext
@@ -155,6 +156,9 @@ final class Reconnecting: PlayerFeature {
     if !reconnector.isDown, player.state != .waiting { spot = ResumeSpot(sampling: player, isLive: isLive) }
     let isWaiting = ownsFailures && player.state == .waiting
     if isWaiting { playbackStopped() }
+    #if DEBUG
+    if hasStarted { addTicks(isWaiting: isWaiting) }
+    #endif
     let step = reconnector.tick(isWaiting: isWaiting, isHeld: isHeld)
     if reconnector.isDown {
       attemptAge += 1
@@ -162,6 +166,15 @@ final class Reconnecting: PlayerFeature {
     }
     act(on: step)
   }
+
+  #if DEBUG
+  private func addTicks(isWaiting: Bool) {
+    for _ in 1 ..< Self.speed {
+      act(on: reconnector.tick(isWaiting: isWaiting, isHeld: isHeld))
+      if reconnector.isDown { display.secondsDown = reconnector.secondsDown }
+    }
+  }
+  #endif
 
   private func act(on step: Reconnector.Step) {
     guard !isFinished else { return }

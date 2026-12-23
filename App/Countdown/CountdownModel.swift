@@ -4,7 +4,11 @@ import Observation
 
 @MainActor @Observable
 final class CountdownModel {
+  #if DEBUG
+  static let restSeconds: Double = ProcessInfo.processInfo.environment["REST_AFTER"].flatMap(Double.init) ?? 20
+  #else
   static let restSeconds: Double = 20
+  #endif
   static let moveSeconds: Double = 30
   static let spotCount = 4
   static let wakeReason = "countdown"

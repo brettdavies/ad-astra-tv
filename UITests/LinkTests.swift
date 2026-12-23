@@ -33,14 +33,14 @@ final class LinkTests: XCTestCase {
 
   private func openGallery(scenario: String = "nothing-live") async throws {
     try await launch(scenario: scenario)
-    XCTAssertTrue(gallery.waitForExistence(timeout: 15), "the Gallery did not appear")
-    XCTAssertTrue(app.buttons["sample-1"].waitForExistence(timeout: 10), "the first still did not appear")
+    XCTAssertTrue(gallery.appears(within: 15), "the Gallery did not appear")
+    XCTAssertTrue(app.buttons["sample-1"].appears(within: 10), "the first still did not appear")
     XCTAssertTrue(eventually(5) { app.buttons["sample-1"].hasFocus }, "the first still has no focus")
   }
 
   func testPlayWithSeveralLiveOpensTheSplitWithThatOneHeard() async throws {
     try await launch(scenario: "two-live")
-    XCTAssertTrue(readout.waitForExistence(timeout: 20), "the split did not open")
+    XCTAssertTrue(readout.appears(within: 20), "the split did not open")
     XCTAssertTrue(eventually(10) { field("sound=") == "sample-3" }, "the newest did not have the sound")
     open("play/sample-1")
     XCTAssertTrue(eventually(10) { field("sound=") == "sample-1" }, "the link did not choose the sound")
@@ -49,7 +49,7 @@ final class LinkTests: XCTestCase {
 
   func testPlayWithMoreLiveThanFitGivesTheNamedVideoAPictureAndTheSound() async throws {
     try await launch(scenario: "five-live")
-    XCTAssertTrue(readout.waitForExistence(timeout: 20), "the split did not open")
+    XCTAssertTrue(readout.appears(within: 20), "the split did not open")
     XCTAssertTrue(eventually(10) { tileIDs.count == 4 }, "four pictures did not show")
     XCTAssertFalse(tileIDs.contains("sample-6"), "the oldest was among the newest four")
     open("play/sample-6")
@@ -61,10 +61,11 @@ final class LinkTests: XCTestCase {
   func testACountdownLinkOpensTheCountdownAndBackReturnsToTheGallery() async throws {
     try await openGallery()
     open("countdown/launch-2")
-    XCTAssertTrue(countdown.waitForExistence(timeout: 10), "the countdown did not open")
-    XCTAssertTrue(app.buttons["goToGallery"].waitForExistence(timeout: 5))
+    XCTAssertTrue(countdown.appears(within: 10), "the countdown did not open")
+    XCTAssertTrue(app.buttons["goToGallery"].appears(within: 5))
+    app.waitForFocus()
     XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(gallery.waitForExistence(timeout: 10), "Back did not return to the Gallery")
+    XCTAssertTrue(gallery.appears(within: 10), "Back did not return to the Gallery")
     XCTAssertTrue(eventually(5) { app.buttons["nextLaunchButton"].hasFocus }, "focus is not on the button")
   }
 
@@ -74,10 +75,11 @@ final class LinkTests: XCTestCase {
     XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "focus did not reach the video")
     XCTAssertFalse(position.exists, "the link started the video")
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(position.waitForExistence(timeout: 15), "Select did not play the video")
+    XCTAssertTrue(position.appears(within: 15), "Select did not play the video")
+    app.waitForFocus()
     for _ in 0 ..< 3 where !gallery.exists {
       XCUIRemote.shared.press(.menu)
-      _ = gallery.waitForExistence(timeout: 4)
+      _ = gallery.appears(within: 4)
     }
     XCTAssertTrue(gallery.exists, "Back did not return to the Gallery")
     XCTAssertTrue(eventually(5) { app.buttons["sample-4"].hasFocus }, "focus did not return to the video")
@@ -91,7 +93,7 @@ final class LinkTests: XCTestCase {
     XCTAssertTrue(eventually(5) { app.buttons["sample-5"].hasFocus }, "Right did not move focus")
     XCUIRemote.shared.press(.home)
     open("video/sample-4")
-    XCTAssertTrue(gallery.waitForExistence(timeout: 15), "the Gallery did not come back")
+    XCTAssertTrue(gallery.appears(within: 15), "the Gallery did not come back")
     XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "the same link did not move focus again")
   }
 
@@ -109,9 +111,9 @@ final class LinkTests: XCTestCase {
     try await openGallery()
     XCTAssertFalse(app.buttons["sample-24"].exists, "the video is in the row")
     open("video/sample-24")
-    XCTAssertTrue(allVideos.waitForExistence(timeout: 10), "All Videos did not open")
+    XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open")
     XCTAssertTrue(eventually(10) { app.buttons["sample-24"].hasFocus }, "focus did not reach the video")
     XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(gallery.waitForExistence(timeout: 10), "Back did not return to the Gallery")
+    XCTAssertTrue(gallery.appears(within: 10), "Back did not return to the Gallery")
   }
 }

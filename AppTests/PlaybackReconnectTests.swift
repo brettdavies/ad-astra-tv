@@ -58,6 +58,42 @@ final class PlaybackReconnectTests: XCTestCase {
     XCTAssertTrue(fixture.overlayShown)
   }
 
+  func testTheLaunchSettingCountsEachTickAsSeveralSeconds() async throws {
+    let normal = Reconnecting.speed
+    Reconnecting.speed = 6
+    addTeardownBlock { Reconnecting.speed = normal }
+    let fixture = try await playingLive()
+    fixture.player.state = .waiting
+    await fixture.tick()
+    XCTAssertTrue(fixture.made.all.isEmpty, "six seconds counted as ten")
+    await fixture.tick()
+    _ = await waitUntil { fixture.made.all.count == 1 }
+    XCTAssertEqual(fixture.made.all.count, 1, "twelve seconds did not count as a drop")
+  }
+
+  func testTheLaunchSettingLeavesTheFirstLoadAlone() async throws {
+    let normal = Reconnecting.speed
+    Reconnecting.speed = 6
+    addTeardownBlock { Reconnecting.speed = normal }
+    let fixture = try PlaybackFixture.make(video: .live, featureTypes: [Reconnecting.self], test: self)
+    fixture.startAndAttach()
+    fixture.player.state = .waiting
+    await fixture.tick(2)
+    XCTAssertTrue(fixture.made.all.isEmpty, "the first load counted as a drop")
+  }
+
+  func testTheLaunchSettingBringsTheCoverAtTenTicks() async throws {
+    let normal = Reconnecting.speed
+    Reconnecting.speed = 6
+    addTeardownBlock { Reconnecting.speed = normal }
+    let fixture = try await playingLive()
+    fixture.player.fail("down")
+    await fixture.tick(9)
+    XCTAssertFalse(fixture.coverShown, "the cover came before sixty seconds")
+    await fixture.tick()
+    XCTAssertTrue(fixture.coverShown, "sixty seconds did not bring the cover")
+  }
+
   func testAUserMoveRestartsTheTenSeconds() async throws {
     let fixture = try await playingLive()
     fixture.player.state = .waiting
