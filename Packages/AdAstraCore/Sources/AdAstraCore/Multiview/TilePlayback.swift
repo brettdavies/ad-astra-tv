@@ -106,6 +106,7 @@ public struct TilePlayback: Sendable, Equatable {
   @discardableResult
   public mutating func handedOver() -> TileOutcome {
     guard !isOver else { return .none }
+    if played != nil, phase == .playing { return relapse() }
     return outcome(of: reconnector.itemFailed())
   }
 
