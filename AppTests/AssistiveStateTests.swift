@@ -1,7 +1,6 @@
+@testable import AdAstraTV
 import UIKit
 import XCTest
-
-@testable import AdAstraTV
 
 @MainActor
 final class AssistiveStateTests: XCTestCase {

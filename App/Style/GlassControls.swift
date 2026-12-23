@@ -38,7 +38,7 @@ private struct GlassSurface<S: InsettableShape>: ViewModifier {
 }
 
 extension View {
-  func glassSurface<S: InsettableShape>(in shape: S, isFocused: Bool = false) -> some View {
+  func glassSurface(in shape: some InsettableShape, isFocused: Bool = false) -> some View {
     modifier(GlassSurface(shape: shape, isFocused: isFocused))
   }
 }

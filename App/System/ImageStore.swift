@@ -57,7 +57,7 @@ final class ImageStore {
     case unreachable
 
     var data: Data? {
-      if case .data(let data) = self { data } else { nil }
+      if case let .data(data) = self { data } else { nil }
     }
   }
 }
@@ -69,9 +69,9 @@ enum PictureDecoder {
 
   static func tint(from data: Data) -> FootageTint {
     guard let small = thumbnail(from: data, maxPixelSize: 16),
-      let average = average(of: small)
+          let tint = average(of: small)
     else { return .fallback }
-    return FootageTint(averaging: average.red, average.green, average.blue)
+    return tint
   }
 
   private static func thumbnail(from data: Data, maxPixelSize: Int) -> CGImage? {
@@ -85,7 +85,7 @@ enum PictureDecoder {
     return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
   }
 
-  private static func average(of image: CGImage) -> (red: Double, green: Double, blue: Double)? {
+  private static func average(of image: CGImage) -> FootageTint? {
     guard
       let context = CGContext(
         data: nil,
@@ -100,6 +100,6 @@ enum PictureDecoder {
     else { return nil }
     context.interpolationQuality = .medium
     context.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-    return (Double(pixels[0]) / 255, Double(pixels[1]) / 255, Double(pixels[2]) / 255)
+    return FootageTint(averaging: Double(pixels[0]) / 255, Double(pixels[1]) / 255, Double(pixels[2]) / 255)
   }
 }
