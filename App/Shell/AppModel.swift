@@ -20,6 +20,7 @@ final class AppModel {
   @ObservationIgnored var returning: Task<Void, Never>?
   @ObservationIgnored var actedWhileReturning = false
   @ObservationIgnored var isStarted = false
+  @ObservationIgnored var lateWindowIsOpen = true
   @ObservationIgnored var watchers: [Task<Void, Never>] = []
   @ObservationIgnored var launchFiles = LaunchFileRequests()
   @ObservationIgnored var isTickingNextLaunch = false
@@ -74,7 +75,7 @@ final class AppModel {
     case let .multiview(start): showMultiview(start, showsStill: false)
     case let .countdown(launchID): show(.countdown(launchID: launchID))
     case .settings: show(.settings)
-    case .allVideos: show(.allVideos)
+    case .allVideos: show(.allVideos(focus: nil))
     }
   }
 
@@ -120,7 +121,7 @@ final class AppModel {
     guard case let .player(model, origin) = screen else { return }
     switch origin {
     case .gallery: show(.gallery(focus: .video(model.video.id)))
-    case .allVideos: show(.allVideos)
+    case .allVideos: show(.allVideos(focus: model.video.id))
     case .multiview: return returnToMultiview()
     }
     self.alert = alert

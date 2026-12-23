@@ -48,7 +48,7 @@ extension AppModel {
   private func leaveForGallery() {
     switch screen {
     case let .player(model, _): show(.gallery(focus: .video(model.video.id)))
-    case .multiview: show(.gallery(focus: nil))
+    case .multiview, .trouble: show(.gallery(focus: nil))
     default: break
     }
   }
@@ -60,4 +60,8 @@ extension AppModel {
       if let end = player.seekableRange?.upperBound { _ = await player.seek(to: end, tolerance: 0) }
     }
   }
+}
+
+extension AppModel {
+  var arrivedFromTrouble: Bool { history.dropLast().last == Screen.trouble.name }
 }

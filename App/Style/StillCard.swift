@@ -8,8 +8,12 @@ struct StillCard: View {
   let isLive: Bool
   let progress: Double?
   var width: CGFloat = 320
+  var titleLines = 2
+  var isDimmed = false
 
   private static let frameShape = RoundedRectangle(cornerRadius: 14)
+  private static let dimmedOpacity = 0.32
+  private static let dimmedCaptionOpacity = 0.62
 
   @Environment(\.displayScale) private var displayScale
   @State private var picture: UIImage?
@@ -24,7 +28,7 @@ struct StillCard: View {
     }
     .frame(width: width, alignment: .leading)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(title), \(isLive ? "live broadcast" : kind)")
+    .accessibilityLabel(kind.isEmpty && !isLive ? title : "\(title), \(isLive ? "live broadcast" : kind)")
     .task(id: pictureURL) { await loadPicture() }
   }
 
@@ -42,6 +46,8 @@ struct StillCard: View {
             .padding(.bottom, 13)
         }
       }
+      .opacity(isDimmed ? Self.dimmedOpacity : 1)
+      .grayscale(isDimmed ? 1 : 0)
       .clipShape(Self.frameShape)
   }
 
@@ -60,15 +66,20 @@ struct StillCard: View {
   }
 
   private var captions: some View {
-    let color = Palette.text(.supporting, increaseContrast: assistive.increaseContrast)
+    let color =
+      isDimmed
+        ? Palette.coolWhite.opacity(assistive.increaseContrast ? 1 : Self.dimmedCaptionOpacity)
+        : Palette.text(.supporting, increaseContrast: assistive.increaseContrast)
     return VStack(alignment: .leading, spacing: 0) {
       Text(title)
         .typeStyle(.caption)
-        .lineLimit(2)
+        .lineLimit(titleLines)
         .truncationMode(.tail)
-      Text(kind)
-        .typeStyle(.captionSmall)
-        .lineLimit(1)
+      if !kind.isEmpty {
+        Text(kind)
+          .typeStyle(.captionSmall)
+          .lineLimit(1)
+      }
     }
     .foregroundStyle(color)
   }
