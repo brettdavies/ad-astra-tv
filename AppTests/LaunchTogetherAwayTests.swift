@@ -42,8 +42,9 @@ final class LaunchTogetherAwayTests: XCTestCase {
 
   func testTurningItOffWhilePictureIsReconnectingLeavesItPlayingWhenItComesBack() async throws {
     let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
-    rig.fake("b").seeksSucceed = false
+    rig.fake("b").prerollHangs = true
     await rig.turnOn()
+    await rig.rig.tick(11)
     XCTAssertEqual(rig.tile("b").phase, .reconnecting)
     await rig.perform(.launchTogether)
     XCTAssertFalse(rig.together.isOn)
@@ -106,5 +107,31 @@ final class LaunchTogetherAwayTests: XCTestCase {
     XCTAssertFalse(rig.fake("b").waitsToMinimizeStalling)
     rig.model.exitFullScreen()
     XCTAssertFalse(rig.fake("a").waitsToMinimizeStalling)
+  }
+
+  func testAPictureOpenedInFullScreenDuringTheStartPlaysWhenTheStartIsDone() async throws {
+    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
+    rig.fake("b").prerollHangs = true
+    await rig.turnOn()
+    _ = try XCTUnwrap(rig.model.enterFullScreen("a"))
+    await rig.rig.advance(10.2)
+    XCTAssertTrue(rig.fake("a").wantsToPlay, "the picture in full screen stayed paused")
+    rig.model.exitFullScreen()
+    await settle()
+    XCTAssertTrue(rig.together.viewerWantsPlay)
+    XCTAssertTrue(rig.fake("a").wantsToPlay)
+  }
+
+  func testComingBackFromFullScreenBeforeTheStartIsDoneIsNotAPause() async throws {
+    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
+    rig.fake("b").prerollHangs = true
+    await rig.turnOn()
+    _ = try XCTUnwrap(rig.model.enterFullScreen("a"))
+    rig.model.exitFullScreen()
+    await settle()
+    XCTAssertTrue(rig.together.viewerWantsPlay)
+    await rig.rig.advance(10.2)
+    XCTAssertEqual(rig.startsCount("a"), 1)
+    XCTAssertTrue(rig.fake("a").wantsToPlay)
   }
 }
