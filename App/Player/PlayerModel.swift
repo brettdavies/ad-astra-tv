@@ -131,6 +131,7 @@ final class PlayerModel: PlayerContext {
 
   func transportBar(visible: Bool) {
     let shown = visible && cover == nil
+    DebugLog.write("bar callback visible=\(visible) cover=\(cover != nil) flag=\(transportBarVisible)")
     guard shown != transportBarVisible else { return }
     transportBarVisible = shown
     send(.transportBar(visible: shown))
@@ -288,6 +289,9 @@ extension PlayerModel {
   private func showViews(_ chrome: PlayerChrome) {
     guard overlay != nil || cover != nil || chrome.overlay != nil || chrome.cover != nil else { return }
     let coverAppears = cover == nil && chrome.cover != nil
+    if coverAppears || (cover != nil && chrome.cover == nil) {
+      DebugLog.write("cover \(coverAppears ? "up" : "gone") bar flag=\(transportBarVisible)")
+    }
     overlay = chrome.overlay
     cover = chrome.cover
     if coverAppears { transportBar(visible: false) }
