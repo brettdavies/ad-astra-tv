@@ -103,11 +103,19 @@ final class MultiviewRig {
   func tick(_ seconds: Int = 1) async {
     await settle()
     for _ in 0 ..< seconds {
-      _ = await waitUntil { self.time.pendingSleepers > 0 }
+      _ = await waitBriefly { self.time.pendingSleepers > 0 }
       let armed = time.pendingSleepers
       await time.advance(by: 1)
-      _ = await waitUntil { self.time.pendingSleepers >= armed }
+      _ = await waitBriefly { self.time.pendingSleepers >= armed }
     }
     await settle()
+  }
+
+  private func waitBriefly(_ condition: @MainActor () -> Bool) async -> Bool {
+    for _ in 0 ..< 200 {
+      if condition() { return true }
+      try? await Task.sleep(for: .milliseconds(1))
+    }
+    return condition()
   }
 }
