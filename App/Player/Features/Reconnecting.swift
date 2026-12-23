@@ -1,10 +1,14 @@
 import AdAstraCore
+import Foundation
 import SwiftUI
 
 @MainActor
 final class Reconnecting: PlayerFeature {
   static let attemptLimit = 20
   static let refreshGap = 10
+  #if DEBUG
+  static let showsReadout = ProcessInfo.processInfo.environment["PLAYBACK_READOUT"] != nil
+  #endif
 
   let context: any PlayerContext
   let display = ReconnectingDisplay()
@@ -39,7 +43,7 @@ final class Reconnecting: PlayerFeature {
     case .watching, .gaveUp: break
     }
     #if DEBUG
-    if chrome.overlay == nil { chrome.overlay = overlayView }
+    if Self.showsReadout, chrome.overlay == nil { chrome.overlay = overlayView }
     #endif
     return chrome
   }
