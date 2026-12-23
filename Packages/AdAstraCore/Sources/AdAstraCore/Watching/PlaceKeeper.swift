@@ -48,7 +48,7 @@ public final class PlaceKeeper {
 
   private var mayChangePlace: Bool {
     switch policy {
-    case .save: true
+    case .save: watched >= Self.saveInterval
     case .never: false
     case .after(let seconds): watched >= seconds
     }
