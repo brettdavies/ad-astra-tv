@@ -6,7 +6,7 @@ final class ShortVersionLookTests: ShortVersionCase {
     app.launchArguments += arguments
     try await openBroadcast()
     choose("Catch Up")
-    XCTAssertTrue(partName.waitForExistence(timeout: 20), "no part name")
+    XCTAssertTrue(partName.appears(within: 20), "no part name")
     settle(0.2)
     shoot(name)
   }

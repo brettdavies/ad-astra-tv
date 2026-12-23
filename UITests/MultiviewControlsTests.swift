@@ -30,7 +30,7 @@ final class MultiviewControlsTests: MultiviewUITestCase {
 
   func testAFocusedButtonKeepsItsFocusWhileTheLabelsUpdateEverySecond() async throws {
     try await openOneVideo()
-    XCTAssertTrue(element("controlsShelf").waitForExistence(timeout: 10), "the controls were not open alone")
+    XCTAssertTrue(element("controlsShelf").appears(within: 10), "the controls were not open alone")
     XCTAssertTrue(controlsAreOpen)
     moveFocus(to: "control-playFromStart", pressing: .down)
     let button = element("control-playFromStart")
@@ -49,19 +49,19 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     XCTAssertTrue(wait { controlsAreOpen })
     XCTAssertTrue(wait { focusIsInTheControls }, "focus did not settle in the controls")
     XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(gallery.waitForExistence(timeout: 10), "Back did not leave at once")
+    XCTAssertTrue(gallery.appears(within: 10), "Back did not leave at once")
   }
 
   func testBackWithOneVideoOpenedFromThePlayerBarReturnsToThePlayer() async throws {
     try await DevServer.control(["scenario": "nothing-live"])
     app.launch()
-    XCTAssertTrue(gallery.waitForExistence(timeout: 15))
+    XCTAssertTrue(gallery.appears(within: 15))
     moveFocus(to: "sample-3", pressing: .down, upTo: 3)
     moveFocus(to: "sample-3", pressing: .right, upTo: 6)
     XCTAssertTrue(element("sample-3").hasFocus, "focus did not reach the recording")
     XCUIRemote.shared.press(.select)
     let position = app.otherElements["playerPosition"]
-    XCTAssertTrue(position.waitForExistence(timeout: 15), "the player did not open")
+    XCTAssertTrue(position.appears(within: 15), "the player did not open")
     XCTAssertTrue(wait { (Double(position.value as? String ?? "") ?? 0) > 1 }, "the video did not play")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait { barIsUp }, "the player's bar did not show")
@@ -75,11 +75,11 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     }
     XCTAssertTrue(barItemFocused, "focus did not reach the button")
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(readout.waitForExistence(timeout: 20), "the split did not open")
+    XCTAssertTrue(readout.appears(within: 20), "the split did not open")
     XCTAssertTrue(wait { tiles.map(\.id) == ["sample-3"] }, "it did not open with the one video: \(tiles.map(\.id))")
     XCTAssertTrue(wait { focusIsInTheControls }, "focus did not settle in the controls")
     XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(position.waitForExistence(timeout: 15), "Back did not return to the player")
+    XCTAssertTrue(position.appears(within: 15), "Back did not return to the player")
     XCTAssertTrue(wait { !readout.exists }, "the split stayed")
   }
 
@@ -88,7 +88,7 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     try await openOneVideo()
     XCTAssertTrue(wait { controlsAreOpen })
     let heading = element("addVideoHeading")
-    XCTAssertTrue(heading.waitForExistence(timeout: 10), "the heading is missing")
+    XCTAssertTrue(heading.appears(within: 10), "the heading is missing")
     let brightest = brightestGreen(in: heading.frame)
     XCTAssertGreaterThan(brightest, 225, "the heading is not full white: \(brightest)")
   }
@@ -118,7 +118,7 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     XCTAssertTrue(readout.exists)
     XCTAssertTrue(wait { element("tile-\(sound ?? "")").hasFocus }, "focus did not return to the picture")
     XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(gallery.waitForExistence(timeout: 10), "the second Back did not show the list")
+    XCTAssertTrue(gallery.appears(within: 10), "the second Back did not show the list")
   }
 
   func testAPressOnAPictureWithTheControlsOpenGoesToTheButtonsAndNotFullScreen() async throws {
@@ -168,7 +168,7 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     XCTAssertTrue(wait { tiles.count == 2 && sound != nil })
     let heard = try XCTUnwrap(sound)
     try await DevServer.control(["golive": "sample-2"])
-    XCTAssertTrue(line.waitForExistence(timeout: 30), "no line for the broadcast that went live")
+    XCTAssertTrue(line.appears(within: 30), "no line for the broadcast that went live")
     XCTAssertEqual(line.label, "Sample Flight 2 is live. Press Down to add it.")
     XCTAssertTrue(element("tile-\(heard)").hasFocus, "the line moved focus")
     XCTAssertEqual(sound, heard, "the line moved the sound")
@@ -187,7 +187,7 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     let ids = tiles.map(\.id)
     XCTAssertTrue(wait { element("tile-\(ids[0])").hasFocus })
     try await DevServer.control(["golive": "sample-2"])
-    XCTAssertTrue(line.waitForExistence(timeout: 30), "no line for the broadcast that went live")
+    XCTAssertTrue(line.appears(within: 30), "no line for the broadcast that went live")
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(wait { element("tile-\(ids[2])").hasFocus }, "Down did not move to the picture below")
     XCTAssertEqual(sound, ids[2], "the sound did not move with focus")
