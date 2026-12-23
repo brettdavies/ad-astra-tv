@@ -7,12 +7,17 @@ final class BackTests: XCTestCase {
   private var bar: XCUIElement { app.otherElements["Media Controls"] }
   // Apple's own accessibility identifier for the Info tab's content.
   private var panel: XCUIElement { app.otherElements["AVInfoPanelDescriptionView"] }
+  private var coverButton: XCUIElement { app.buttons["coverButton"] }
 
   override func setUp() {
     continueAfterFailure = false
   }
 
-  private func launchAndSettle() {
+  private func launchAndSettle(coverAt: Int? = nil, coverWhen: String = "hidden") {
+    if let coverAt {
+      app.launchEnvironment["COVER_AT"] = String(coverAt)
+      app.launchEnvironment["COVER_WHEN"] = coverWhen
+    }
     app.launch()
     XCTAssertTrue(position.waitForExistence(timeout: 15), "no player position element")
     XCTAssertTrue(wait(until: { seconds() >= 3 && !bar.exists }, upTo: 20), "transport bar did not hide")
@@ -65,6 +70,28 @@ final class BackTests: XCTestCase {
     XCTAssertEqual(leaves(), 0, "second Back reached the handler")
     pressBack(case: "panel open", press: 3)
     XCTAssertTrue(wait(until: { leaves() == 1 }, upTo: 3), "third Back did not reach the handler")
+  }
+
+  func testCoverTakesFocusAndBackReachesTheHandlerWithTheBarHidden() {
+    launchAndSettle(coverAt: 9)
+    XCTAssertTrue(coverButton.waitForExistence(timeout: 15), "cover did not appear")
+    XCTAssertTrue(wait(until: { coverButton.hasFocus }, upTo: 3), "cover button has no focus")
+    XCTAssertEqual(leaves(), 0)
+    pressBack(case: "cover, bar hidden", press: 1)
+    XCTAssertTrue(wait(until: { leaves() == 1 }, upTo: 3), "Back did not reach the handler")
+  }
+
+  func testCoverTakesFocusAndBackReachesTheHandlerWithTheBarShowing() {
+    launchAndSettle(coverAt: 9, coverWhen: "bar")
+    XCTAssertFalse(coverButton.exists, "cover appeared with the bar hidden")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(bar.waitForExistence(timeout: 5), "transport bar missing after Select")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(coverButton.waitForExistence(timeout: 10), "cover did not appear")
+    XCTAssertTrue(wait(until: { coverButton.hasFocus }, upTo: 3), "cover button has no focus")
+    XCTAssertEqual(leaves(), 0)
+    pressBack(case: "cover, bar showing", press: 1)
+    XCTAssertTrue(wait(until: { leaves() == 1 }, upTo: 3), "Back did not reach the handler")
   }
 
   private func pressBack(case name: String, press: Int) {

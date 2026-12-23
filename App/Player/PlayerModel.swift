@@ -19,6 +19,7 @@ final class PlayerModel: PlayerContext {
   private(set) var leaveRequests = 0
 
   var fromMultiview: Bool { lender != nil }
+  var playerHandlesBack: Bool { transportBarVisible && cover == nil }
 
   @ObservationIgnored private let lender: (any PlayerLender)?
   @ObservationIgnored private let session: PlaybackSession?
@@ -91,6 +92,10 @@ final class PlayerModel: PlayerContext {
   func makePlayer() -> any PlayerControlling { services.makePlayer() }
 
   func swapPlayer(to new: any PlayerControlling) {
+    guard !isClosed else {
+      new.close()
+      return
+    }
     let old = player
     player = new
     watchPlayer()
@@ -122,7 +127,10 @@ final class PlayerModel: PlayerContext {
     send(.transportBar(visible: visible))
   }
 
-  func userMoved(to seconds: Double) { send(.userMoved(to: seconds)) }
+  func userMoved(to seconds: Double) {
+    guard seconds.isFinite else { return }
+    send(.userMoved(to: seconds))
+  }
 
   func skip(forward: Bool) { send(.skip(forward: forward)) }
 

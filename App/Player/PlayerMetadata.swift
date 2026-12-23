@@ -2,20 +2,34 @@ import AVFoundation
 import AdAstraCore
 
 struct PlayerMetadata: Equatable {
+  static let titleLimit = 200
+  static let explanationLimit = 2000
+
   var title: String
   var subtitle: String?
   var description: String
   var date: Date
 
   init(video: Video, subtitle: String?, showsExplanation: Bool) {
-    title = video.title
+    title = Self.cleaned(video.title, limit: Self.titleLimit)
     self.subtitle = subtitle
     description = Self.description(
       facts: Self.facts(for: video),
-      title: video.title,
-      explanation: showsExplanation ? video.description : nil
+      title: title,
+      explanation: showsExplanation ? Self.cleaned(video.description, limit: Self.explanationLimit) : nil
     )
     date = video.date
+  }
+
+  static func cleaned(_ text: String, limit: Int) -> String {
+    let scalars = text.unicodeScalars.compactMap { scalar -> Unicode.Scalar? in
+      switch scalar.properties.generalCategory {
+      case .control: " "
+      case .format: nil
+      default: scalar
+      }
+    }
+    return String(String.UnicodeScalarView(scalars).prefix(limit))
   }
 
   static func description(facts: String, title: String, explanation: String?) -> String {

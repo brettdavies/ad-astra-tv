@@ -29,6 +29,7 @@ final class ProbeFeature: PlayerFeature {
 
   func handle(_ signal: PlayerSignal) {
     signals.append(signal)
+    if case .actionsDismissed = signal { Self.offer.contextualActions = [] }
   }
 
   func close() {

@@ -17,11 +17,16 @@ enum InterimModel {
       date: Date(timeIntervalSince1970: 1_700_000_000),
       streamURL: sampleStream
     )
+    var features = PlayerFeatures.all
+    #if DEBUG
+    if TestCover.isRequested { features.append(TestCover.self) }
+    #endif
     return PlayerModel(
       video: video,
       player: services.makePlayer(),
       services: services,
       session: PlaybackSession(),
+      featureTypes: features,
       request: { _ in }
     )
   }

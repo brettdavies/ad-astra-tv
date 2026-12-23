@@ -27,12 +27,13 @@ private struct PlayerContent: View {
   var body: some View {
     ZStack {
       if let player = model.player as? StreamPlayer {
-        SystemPlayer(model: model, player: player, metadata: model.metadata, overlay: model.overlay)
+        SystemPlayer(
+          model: model, player: player, metadata: model.metadata, overlay: model.overlay, coverShown: model.cover != nil)
       }
       if let cover = model.cover { cover }
     }
     .ignoresSafeArea()
-    .onExitCommand(perform: model.transportBarVisible ? nil : { model.backPressed() })
+    .onExitCommand(perform: model.playerHandlesBack ? nil : { model.backPressed() })
     .onAppear { model.start() }
     .onDisappear { model.close() }
     #if DEBUG

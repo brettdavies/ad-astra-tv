@@ -6,6 +6,7 @@ struct SystemPlayer: UIViewControllerRepresentable {
   let player: StreamPlayer
   let metadata: PlayerMetadata
   let overlay: AnyView?
+  let coverShown: Bool
 
   func makeCoordinator() -> Coordinator { Coordinator(model: model) }
 
@@ -23,6 +24,8 @@ struct SystemPlayer: UIViewControllerRepresentable {
   func updateUIViewController(_ controller: AVPlayerViewController, context: Context) {
     if controller.player !== player.avPlayer { controller.player = player.avPlayer }
     if player.metadata != metadata { player.metadata = metadata }
+    controller.showsPlaybackControls = !coverShown
+    controller.view.isUserInteractionEnabled = !coverShown
     context.coordinator.overlayHost.rootView = overlay ?? AnyView(EmptyView())
   }
 

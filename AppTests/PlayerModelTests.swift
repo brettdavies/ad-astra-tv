@@ -50,7 +50,6 @@ final class PlayerModelTests: XCTestCase {
     XCTAssertFalse(fixture.player.isClosed)
     XCTAssertEqual(fixture.requests.leaves, 0)
 
-    ProbeFeature.offer.contextualActions = []
     fixture.model.backPressed()
     XCTAssertEqual(fixture.requests.leaves, 1)
     XCTAssertEqual(fixture.model.leaveRequests, 1)
@@ -261,5 +260,53 @@ final class PlayerModelTests: XCTestCase {
     fixture.model.transportBar(visible: false)
     fixture.model.transportBar(visible: false)
     XCTAssertEqual(count(), 2)
+  }
+
+  func testASwapAfterTheModelClosedClosesTheNewPlayer() throws {
+    let fixture = try PlayerFixture.make(test: self)
+    fixture.startAndAttach()
+    fixture.model.close()
+    let late = FakePlayer()
+    fixture.feature.context.swapPlayer(to: late)
+    XCTAssertTrue(late.isClosed)
+    XCTAssertTrue(fixture.model.player === fixture.player)
+  }
+
+  func testAUserMoveToANonNumberIsIgnored() throws {
+    let fixture = try PlayerFixture.make(test: self)
+    fixture.startAndAttach()
+    fixture.model.userMoved(to: .nan)
+    fixture.model.userMoved(to: .infinity)
+    fixture.model.userMoved(to: 42)
+    let moves = fixture.feature.signals.compactMap { signal -> Double? in
+      if case .userMoved(let seconds) = signal { seconds } else { nil }
+    }
+    XCTAssertEqual(moves, [42])
+  }
+
+  func testTheSystemPlayerOwnsBackOnlyWhileItsBarShowsAndNoCoverIsUp() throws {
+    let fixture = try PlayerFixture.make(test: self)
+    ProbeFeature.offer.cover = AnyView(Text("cover"))
+    fixture.model.start()
+    XCTAssertFalse(fixture.model.playerHandlesBack)
+    fixture.model.transportBar(visible: true)
+    XCTAssertFalse(fixture.model.playerHandlesBack, "a cover is up")
+    ProbeFeature.offer.cover = nil
+    fixture.model.transportBar(visible: false)
+    fixture.model.transportBar(visible: true)
+    XCTAssertTrue(fixture.model.playerHandlesBack)
+  }
+
+  func testTitleAndDescriptionLoseControlAndDirectionCharactersAndAreCapped() {
+    let video = Video(
+      id: "x", kind: .postedVideo, title: "Line\none\u{202E}evil" + String(repeating: "t", count: 500),
+      description: "A\u{200B}B\tC" + String(repeating: "d", count: 5000),
+      date: Date(timeIntervalSince1970: 1_800_000_000), streamURL: URL(string: "https://video.twimg.com/x.m3u8"))
+    let metadata = PlayerMetadata(video: video, subtitle: nil, showsExplanation: true)
+    XCTAssertTrue(metadata.title.hasPrefix("Line oneevil"))
+    XCTAssertEqual(metadata.title.count, PlayerMetadata.titleLimit)
+    let explanation = metadata.description.split(separator: "\n", maxSplits: 1).last.map(String.init) ?? ""
+    XCTAssertTrue(explanation.hasPrefix("AB C"))
+    XCTAssertEqual(explanation.count, PlayerMetadata.explanationLimit)
   }
 }
