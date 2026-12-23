@@ -1,8 +1,7 @@
+@testable import AdAstraTV
 import os
 import UIKit
 import XCTest
-
-@testable import AdAstraTV
 
 @MainActor
 final class ImageStoreTests: XCTestCase {
@@ -104,9 +103,9 @@ private final class StubPictures: URLProtocol {
     state.withLock { $0 = State(replies: replies) }
   }
 
-  override class func canInit(with request: URLRequest) -> Bool { true }
+  override static func canInit(with request: URLRequest) -> Bool { true }
 
-  override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+  override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
   override func startLoading() {
     if request.cachePolicy == .returnCacheDataDontLoad {
@@ -119,12 +118,12 @@ private final class StubPictures: URLProtocol {
       return state.replies.removeFirst()
     }
     guard let reply, let url = request.url,
-      let response = HTTPURLResponse(
-        url: url,
-        statusCode: reply.status,
-        httpVersion: "HTTP/1.1",
-        headerFields: ["Cache-Control": "max-age=86400"]
-      )
+          let response = HTTPURLResponse(
+            url: url,
+            statusCode: reply.status,
+            httpVersion: "HTTP/1.1",
+            headerFields: ["Cache-Control": "max-age=86400"]
+          )
     else {
       client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
       return

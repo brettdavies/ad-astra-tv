@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# Canonical version: 2026.12.19 (generic)
+#
+# The pre-push gate: the format, lint, build, and test checks run here, at the
+# tool versions scripts/tools.sh pins and the Xcode version .xcode-version names.
+# The stages of scripts/check.sh (lint, core, app; what each holds is in its
+# header) run together, so the slowest one sets the wall-clock. The app stage runs
+# on the simulator $DESTINATION names, and is left out when the pushed commits
+# change nothing the app builds or reads; the hook says so.
+#
+# Its fast companion is scripts/hooks/pre-commit, which runs lint on the staged
+# content. Nothing here covers tvOS 26 or Xcode 26: only the pinned Xcode and the
+# simulator $DESTINATION names are tested.
+#
+# The checks read the files on disk, so the hook stops when the working tree has
+# any change or untracked file, and refuses a push that sends a commit other than
+# the checked-out one, because those are the files the checks read.
+#
+# Activate per clone via: git config core.hooksPath scripts/hooks
+# core.hooksPath is machine-local git config: it does NOT travel with the
+# clone and is not enforced by cloning. An unset core.hooksPath is the single
+# most common reason a tracked hook never fires. Run the command above once per
+# fresh clone, and install the pinned tools with scripts/tools.sh install.
+#
+# Failures aggregate. One run reports every failing stage rather than stopping
+# at the first, so a push is fixed in one pass instead of one stage at a time.
+#
+# A commit any remote-tracking branch of the pushed remote reaches counts as
+# already checked, so a tag or new branch at one runs nothing.
+#
+# Exit codes: 0 = all pass, 1 = failure
+#
+# Requires bash >= 4.4 (mapfile, and empty-array expansion under `set -u`). The
+# guard re-execs under Homebrew's bash when `#!/usr/bin/env bash` found an older
+# one, such as the macOS /bin/bash 3.2, and otherwise stops with the install hint.
+if ((BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4))); then
+  for b in /opt/homebrew/bin/bash /usr/local/bin/bash; do
+    [ -x "$b" ] && exec "$b" "$0" "$@"
+  done
+  echo "ERROR: needs bash >= 4.4 (running $BASH_VERSION); install it with: brew install bash" >&2
+  exit 1
+fi
+
+# A linked worktree can find core.hooksPath set to the main checkout's
+# absolute path (worktree tooling writes it), and git then runs the main
+# checkout's copy of this hook with the worktree as its working directory.
+# Hand off to the copy that worktree has checked out, so a push or commit is
+# gated by the hook its own branch carries.
+hook_self_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
+hook_worktree_root=$(pwd -P)
+hook_own_copy="$hook_worktree_root/scripts/hooks/$(basename "${BASH_SOURCE[0]}")"
+if [[ "$hook_worktree_root" != "$hook_self_root" && -x "$hook_own_copy" ]]; then
+  exec "$hook_own_copy" "$@"
+fi
+
+# From a linked worktree git exports GIT_DIR, which sends a tool's git calls in
+# any directory to this repository: cargo-deny 0.19.1 through 0.19.5 reset the
+# pushed branch during the advisory fetch (fixed in 0.19.6,
+# https://github.com/EmbarkStudios/cargo-deny/pull/858). Pre-push has no
+# temporary index, and discovery from the hook's cwd (the worktree root) finds
+# the same repository.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY \
+  GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_PREFIX GIT_NAMESPACE
+
+set -uo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root" || exit 1
+# A CI action that checks one file at a time without -x reports SC1091 here.
+# shellcheck source=scripts/hooks/_lib.sh disable=SC1091
+. ./scripts/hooks/_lib.sh || exit 1
+# The two files are one pair. A library without `note` would leave that call a
+# `command not found` that fails no step.
+declare -F note >/dev/null || {
+  echo "pre-push: scripts/hooks/_lib.sh and scripts/hooks/pre-push must come from the same canon version; _lib.sh has no note function." >&2
+  exit 1
+}
+
+if push_only_deletes; then
+  echo "Nothing to check: the push only deletes."
+  exit 0
+fi
+
+# A real push passes the remote's name and URL. With no ref lines after them,
+# no ref would update, so there is nothing to check. A hand run passes neither
+# and checks everything.
+if [ "$#" -ge 2 ] && [ -z "${HOOK_PUSH_REFS:-}" ]; then
+  echo "pre-push: nothing to push"
+  exit 0
+fi
+
+# A tag, or a new branch, at a commit the remote already has brings no commit
+# for any check to read.
+if push_only_known_commits "${1:-}"; then
+  echo "Nothing to check: every pushed commit is already on $1."
+  exit 0
+fi
+
+# The checks read the checked-out files, so every pushed commit has to be the
+# checked-out one; a tag counts by the commit it points at.
+head_sha=$(git rev-parse HEAD)
+while read -r local_ref local_sha _; do
+  [ -n "${local_sha:-}" ] || continue
+  [[ "$local_sha" =~ ^0+$ ]] && continue
+  brings_new_commits "${1:-}" "$local_sha" || continue
+  if [ "$(git rev-parse "$local_sha^{commit}" 2>/dev/null)" != "$head_sha" ]; then
+    case $local_ref in
+      refs/heads/*) switch="git switch ${local_ref#refs/heads/}" ;;
+      *) switch="git switch --detach $local_ref" ;;
+    esac
+    echo "pre-push: $local_ref is not the checked-out commit, and the checks read the checked-out files. Check out what you are pushing ($switch), then push again." >&2
+    exit 1
+  fi
+done <<<"${HOOK_PUSH_REFS:-}"
+
+# The checks read the files on disk, and a Swift file in a synchronized folder
+# is compiled whether or not it is tracked.
+if [ -n "$(git status --porcelain)" ]; then
+  git status --short >&2
+  echo "pre-push: the working tree has changes or untracked files that the checks would read; commit them, stash them (git stash -u), or remove them." >&2
+  exit 1
+fi
+
+# Everything the app stage builds or reads. When the pushed paths are unknown, it runs.
+run_app=true
+app_inputs='^(AdAstraTV\.xcodeproj/|App/|TopShelf/|AppTests/|UITests/|Config/|Packages/|scripts/|\.xcode-version$)'
+if changed=$(pushed_paths "${1:-}") && ! grep -qE "$app_inputs" <<<"$changed"; then
+  run_app=false
+fi
+
+stages=(lint core)
+if $run_app; then
+  stages+=(app)
+else
+  note "app tests: this push changes no app input"
+fi
+
+# set -m gives each stage its own process group, so one signal ends a stage and
+# the build under it: a background job of a script ignores Ctrl-C otherwise and
+# an interrupted push would leave xcodebuild running.
+set -m
+out_dir=$(mktemp -d) || exit 1
+pids=()
+stop_stages() {
+  local pid
+  for pid in "${pids[@]}"; do
+    kill -TERM -- "-$pid" 2>/dev/null
+  done
+}
+trap 'stop_stages; rm -rf "$out_dir"' EXIT
+trap 'exit 130' INT TERM
+
+banner "Running local checks (${stages[*]})..."
+for stage in "${stages[@]}"; do
+  (
+    ./scripts/check.sh "$stage" >"$out_dir/$stage.out" 2>&1
+    echo "$?" >"$out_dir/$stage.rc"
+  ) &
+  pids+=($!)
+done
+wait
+
+fail=0
+for stage in "${stages[@]}"; do
+  cat "$out_dir/$stage.out"
+  [ "$(cat "$out_dir/$stage.rc" 2>/dev/null)" = 0 ] || fail=1
+done
+
+[ "$fail" -eq 0 ] || {
+  echo "pre-push checks failed: fix what the ✗ lines name, then push again (checks: scripts/check.sh)." >&2
+  exit 1
+}
+
+banner "All checks passed."

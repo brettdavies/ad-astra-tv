@@ -1,11 +1,10 @@
+@testable import AdAstraCore
 import AdAstraTestSupport
 import XCTest
 
-@testable import AdAstraCore
-
 @MainActor
 final class CatalogStoreBehaviorTests: XCTestCase {
-  private typealias B = ManifestBuilder
+  private typealias Build = ManifestBuilder
 
   private func hangingStart(saved: Data? = nil) async throws -> StoreHarness {
     let harness = try StoreHarness(test: self)
@@ -22,34 +21,34 @@ final class CatalogStoreBehaviorTests: XCTestCase {
     await harness.time.advance(by: 2.9)
     XCTAssertEqual(harness.store.state, .waiting)
     await harness.time.advance(by: 0.1)
-    let ok = await harness.waitForState(.ready(try harness.catalog(saved), .saved))
+    let ok = try await harness.waitForState(.ready(harness.catalog(saved), .saved))
     XCTAssertTrue(ok)
   }
 
   func testARefreshDuringTheFirstRequestDoesNotDelayTheSavedCopy() async throws {
-    let saved = B.listing(["saved"])
+    let saved = Build.listing(["saved"])
     let harness = try await hangingStart(saved: saved)
     harness.store.refresh()
     try await assertSavedCopyAppearsAtThreeSeconds(harness, saved)
   }
 
   func testAnOnlineEventDuringTheFirstRequestDoesNotDelayTheSavedCopy() async throws {
-    let saved = B.listing(["saved"])
+    let saved = Build.listing(["saved"])
     let harness = try await hangingStart(saved: saved)
     harness.reachability.set(isOnline: true)
     try await assertSavedCopyAppearsAtThreeSeconds(harness, saved)
   }
 
   func testLosingTheNetworkDuringARequestStaysOfflineAndDropsTheRequest() async throws {
-    let saved = B.listing(["saved"])
+    let saved = Build.listing(["saved"])
     let harness = try await hangingStart(saved: saved)
     harness.reachability.set(isOnline: false)
-    var ok = await harness.waitForState(.noConnection(try harness.catalog(saved)))
+    var ok = try await harness.waitForState(.noConnection(harness.catalog(saved)))
     XCTAssertTrue(ok)
     ok = await waitUntil { harness.time.pendingSleepers == 0 && harness.fetcher.pendingRequests == 0 }
     XCTAssertTrue(ok)
     await harness.time.advance(by: 60)
-    XCTAssertEqual(harness.store.state, .noConnection(try harness.catalog(saved)))
+    XCTAssertEqual(harness.store.state, try .noConnection(harness.catalog(saved)))
   }
 
   func testAFailedFirstLoadWithNothingSavedTriesAgainAfterThirtySeconds() async throws {
@@ -70,7 +69,7 @@ final class CatalogStoreBehaviorTests: XCTestCase {
 
   func testRefreshWhileOfflineAsksNothingUntilTheNetworkReturns() async throws {
     let harness = try StoreHarness(online: false, test: self)
-    harness.serve(B.listing(["a"]))
+    harness.serve(Build.listing(["a"]))
     harness.store.start()
     harness.store.refresh()
     await settle()

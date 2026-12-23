@@ -57,8 +57,8 @@ public final class StubFetcher: Fetcher, @unchecked Sendable {
 
   private static func outcome(of reply: Reply) -> Result<FetchedFile, any Error> {
     switch reply {
-    case .file(let data, let serverDate): .success(FetchedFile(data: data, serverDate: serverDate))
-    case .failure(let error): .failure(error)
+    case let .file(data, serverDate): .success(FetchedFile(data: data, serverDate: serverDate))
+    case let .failure(error): .failure(error)
     case .hang: .failure(CancellationError())
     }
   }

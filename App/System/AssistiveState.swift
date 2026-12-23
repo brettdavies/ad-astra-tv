@@ -38,8 +38,8 @@ final class AssistiveState {
     switchControl = UIAccessibility.isSwitchControlRunning
     textSize =
       overrides.textSize
-      ?? DynamicTypeSize(UIApplication.shared.preferredContentSizeCategory)
-      ?? .large
+        ?? DynamicTypeSize(UIApplication.shared.preferredContentSizeCategory)
+        ?? .large
     increaseContrast = overrides.contrast ?? UIAccessibility.isDarkerSystemColorsEnabled
     reduceTransparency = overrides.solid ?? UIAccessibility.isReduceTransparencyEnabled
     reduceMotion = overrides.reduceMotion ?? UIAccessibility.isReduceMotionEnabled

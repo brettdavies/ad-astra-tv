@@ -53,15 +53,15 @@ enum TypeScale: CaseIterable {
   var font: Font {
     switch face {
     case .fixed: .custom(Self.dDin, fixedSize: size)
-    case .scaled(let style): .custom(Self.dDin, size: size, relativeTo: style)
-    case .apple(let style, let weight): .system(style, weight: weight)
+    case let .scaled(style): .custom(Self.dDin, size: size, relativeTo: style)
+    case let .apple(style, weight): .system(style, weight: weight)
     }
   }
 
   fileprivate var metricStyle: Font.TextStyle {
     switch face {
     case .fixed: .body
-    case .scaled(let style), .apple(let style, _): style
+    case let .scaled(style), let .apple(style, _): style
     }
   }
 

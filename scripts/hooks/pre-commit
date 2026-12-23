@@ -1,29 +1,21 @@
 #!/usr/bin/env bash
 # Canonical version: 2026.12.19 (generic)
 #
-# Pre-commit hook: fast, staged-file-scoped checks that catch the cheap
-# mistakes before they reach a commit. The whole-repo CI mirror lives in the
-# pre-push hook (scripts/hooks/pre-push); keep this hook fast enough that it
-# is never the reason someone reaches for --no-verify.
+# Pre-commit hook: runs `scripts/check.sh lint` on the staged content. It checks
+# a copy of the index in a temporary folder, so a fault that is staged but fixed
+# on disk still fails, and a fix that is on disk but not staged does not pass.
+# The whole tree is checked each time, so there is no file list to get wrong.
+# The same stage runs in the pre-push hook (scripts/hooks/pre-push); no check is
+# named here.
 #
-# Every check comes from scripts/hooks/_lib.sh, which both hooks source. The
-# two hooks differ in scope, not in what a check means: pre-commit passes the
-# staged set, pre-push passes the tracked set.
+# The stage reads pinned tools: install them once with `scripts/tools.sh install`.
 #
 # Activate per clone via: git config core.hooksPath scripts/hooks
 # (This is machine-local git config: it does NOT travel with the clone, and
 # an unset core.hooksPath is the single most common reason a hook never fires.
 # Run the command above once per fresh clone, human and agent workspace alike.)
 #
-# Defensive no-ops: each check guards on its own tool being present and on the
-# relevant file type being staged, then skips cleanly. The library announces a
-# skip caused by a missing tool, and a skipped check never prints a pass line:
-# a silent skip is indistinguishable from a passing check.
-#
-# Failures aggregate. One run reports every failing check rather than stopping
-# at the first, so a commit is fixed in one pass.
-#
-# Exit codes: 0 = all staged checks pass (or cleanly skipped), 1 = failure.
+# Exit codes: 0 = all checks pass, 1 = failure.
 #
 # Requires bash >= 4.4 (mapfile, and empty-array expansion under `set -u`). The
 # guard re-execs under Homebrew's bash when `#!/usr/bin/env bash` found an older
@@ -52,63 +44,30 @@ set -uo pipefail
 
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root" || exit 1
-# A CI action that checks one file at a time without -x reports SC1091 here.
-# shellcheck source=scripts/hooks/_lib.sh disable=SC1091
-. ./scripts/hooks/_lib.sh || exit 1
 
-fail=0
+# During `commit -a` and `commit <paths>`, GIT_INDEX_FILE names the temporary
+# index the commit is built from, and for a plain commit it is relative. Resolve
+# both it and the git folder before the working tree changes, then point git at
+# the copy: the checks read git's index for staged content (check_markdown) and
+# the files for everything else.
+git_dir="$(git rev-parse --absolute-git-dir)" || exit 1
+index_file="${GIT_INDEX_FILE:-$(git rev-parse --git-path index)}"
+[[ "$index_file" == /* ]] || index_file="$repo_root/$index_file"
 
-# Git's repository variables stay set in this hook: during `commit -a` and
-# `commit <paths>`, GIT_INDEX_FILE names the temporary index the commit is built
-# from, and `staged` has to read it. So does check_markdown, whose `git show
-# :<path>` and `git ls-files` read the staged blobs and the tracked lint
-# configs from that index. The concurrency check asks git only for this
-# repository's root, from that root. A check whose tool runs git elsewhere (a
-# test suite that builds scratch repositories, cargo resolving a git
-# dependency) runs through without_git_repo_env, so the tool's git calls find
-# its own repository rather than this one:
-#
-#   step "test" "bun test" without_git_repo_env bun test || fail=1
+tree="$(mktemp -d)" || exit 1
+trap 'rm -rf "$tree"' EXIT
 
-# Every check here reads files and none writes, so they all run together and
-# the slowest one sets the wall-clock. step_wait replays them in the order
-# queued below. `cargo fmt` compiles nothing, so it takes no build lock and
-# belongs in the queue with the rest.
+GIT_INDEX_FILE="$index_file" git checkout-index --all --prefix="$tree/" || exit 1
+export GIT_DIR="$git_dir" GIT_INDEX_FILE="$index_file" GIT_WORK_TREE="$tree"
+cd "$tree" || exit 1
 
-# Rust: format check when a .rs file is staged, each crate under its own
-# edition.
-mapfile -t rs < <(staged '*.rs')
-step_bg "rustfmt" "cargo fmt" check_rustfmt "${rs[@]}"
-
-# Shell: correctness and layout on the staged scripts, hooks included.
-mapfile -t sh < <(staged '*.sh' 'scripts/hooks/pre-commit' 'scripts/hooks/pre-push' 'scripts/hooks/_lib.sh')
-step_bg "shellcheck" "shellcheck --severity=warning" check_shell "${sh[@]}"
-step_bg "shfmt" "shfmt -i 2 -ci -bn -d" check_shfmt "${sh[@]}"
-
-# Tests: no staged test file resets a core environment variable.
-mapfile -t tests < <(staged '*.bats' '*.bash' '*tests/*.sh' '*test/*.sh')
-step_bg "core-env guard" "scripts/hooks/core-env-guard.sh" check_core_env "${tests[@]}"
-
-# Workflows: lint the staged workflow files.
-mapfile -t wf < <(staged '.github/workflows/*.yml' '.github/workflows/*.yaml')
-step_bg "actionlint" "actionlint" check_actionlint "${wf[@]}"
-step_bg "concurrency namespacing" "scripts/check-workflow-concurrency.sh" check_workflow_concurrency "${wf[@]}"
-
-# Markdown: lint the staged docs. check_markdown lints their staged blobs in a
-# scratch tree, so a config's `fix: true` cannot rewrite the checkout.
-#
-# CHANGELOG.md is excluded because generate-changelog.py writes it with one
-# logical line per bullet, so MD013 reports hundreds of characters no author
-# typed. The release flow stages it on the one commit that carries a release,
-# which is the worst place to leave `--no-verify` as the only way through.
-mapfile -t md < <(staged '*.md' ':!:CHANGELOG.md')
-step_bg "markdownlint" "markdownlint-cli2" check_markdown "${md[@]}"
-
-step_wait || fail=1
-
-[ "$fail" -eq 0 ] || {
-  echo "pre-commit checks failed: rerun the command each failing line names (checks: scripts/hooks/pre-commit)." >&2
+# A child process, not exec: the trap above removes the copy afterwards. The
+# tools print paths inside the copy, which is gone once the hook ends, so the
+# prefix is cut and the paths read relative to the repository root.
+./scripts/check.sh lint 2>&1 | sed -e "s#/private$tree/##g" -e "s#$tree/##g"
+if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+  echo "pre-commit checks failed: fix what the ✗ lines name, git add the fixed files, and commit again (checks: scripts/check.sh)." >&2
   exit 1
-}
+fi
 
 echo "pre-commit: staged checks passed"

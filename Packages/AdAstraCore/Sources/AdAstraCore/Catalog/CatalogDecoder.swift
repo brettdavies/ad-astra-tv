@@ -67,7 +67,7 @@ public struct CatalogDecoder: Sendable {
       date: raw.date,
       state: state,
       streamURL: streamURL,
-      durationSeconds: raw.durationSeconds.flatMap { (1...Self.maxDurationSeconds).contains($0) ? $0 : nil },
+      durationSeconds: raw.durationSeconds.flatMap { (1 ... Self.maxDurationSeconds).contains($0) ? $0 : nil },
       launchID: raw.launchId.flatMap { Self.isValidID($0) ? $0 : nil },
       images: VideoImages(
         wide: Self.url(raw.images?.wide, allowedBy: hosts.allowsCatalogFile),
@@ -100,32 +100,33 @@ public struct CatalogDecoder: Sendable {
 
   private static func url(_ string: String?, allowedBy allows: (URL) -> Bool) -> URL? {
     guard let string, string.rangeOfCharacter(from: .whitespacesAndNewlines) == nil,
-      let url = URL(string: string, encodingInvalidCharacters: false), allows(url)
+          let url = URL(string: string, encodingInvalidCharacters: false), allows(url)
     else { return nil }
     return url
   }
 
   static func isValidID(_ id: String) -> Bool {
-    (1...64).contains(id.utf8.count)
+    (1 ... 64).contains(id.utf8.count)
       && id.utf8.allSatisfy { ($0 >= 48 && $0 <= 57) || ($0 >= 65 && $0 <= 90) || ($0 >= 97 && $0 <= 122) || $0 == 45 || $0 == 95 }
   }
 
   static func decodeTime(_ decoder: any Decoder) throws -> Date {
     let string = try decoder.singleValueContainer().decode(String.self)
     guard string.wholeMatch(of: /[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z/) != nil,
-      let date = try? Date(string, strategy: .iso8601)
+          let date = try? Date(string, strategy: .iso8601)
     else {
       throw DecodingError.dataCorrupted(
-        .init(codingPath: decoder.codingPath, debugDescription: "Not a UTC time in whole seconds"))
+        .init(codingPath: decoder.codingPath, debugDescription: "Not a UTC time in whole seconds")
+      )
     }
     return date
   }
 
   private static func fieldName(of error: DecodingError) -> String {
-    if case .keyNotFound(let key, _) = error { return key.stringValue }
+    if case let .keyNotFound(key, _) = error { return key.stringValue }
     switch error {
-    case .typeMismatch(_, let context), .valueNotFound(_, let context), .dataCorrupted(let context),
-      .keyNotFound(_, let context):
+    case let .typeMismatch(_, context), let .valueNotFound(_, context), let .dataCorrupted(context),
+         let .keyNotFound(_, context):
       return context.codingPath.first?.stringValue ?? "catalog"
     @unknown default:
       return "catalog"

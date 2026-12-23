@@ -4,9 +4,9 @@ import XCTest
 
 @MainActor
 final class StoreHarness {
-  typealias B = ManifestBuilder
+  typealias Build = ManifestBuilder
 
-  let time = ManualTime(now: B.date("2026-12-23T20:00:00Z"))
+  let time = ManualTime(now: Build.date("2026-12-23T20:00:00Z"))
   let fetcher = StubFetcher()
   let reachability: StubReachability
   let folder: URL
@@ -20,9 +20,10 @@ final class StoreHarness {
     corrected = CorrectedTime(base: time)
     let folder = folder ?? FileManager.default.temporaryDirectory.appending(path: "store-\(UUID().uuidString)")
     self.folder = folder
-    store = CatalogStore(
-      location: try CatalogLocation(address: address), isDebug: false, fetcher: fetcher,
-      time: corrected, reachability: reachability, folder: folder)
+    store = try CatalogStore(
+      location: CatalogLocation(address: address), isDebug: false, fetcher: fetcher,
+      time: corrected, reachability: reachability, folder: folder
+    )
     let stream = store.events()
     collector = Task { [weak self] in
       for await event in stream { self?.events.append(event) }
@@ -69,7 +70,7 @@ final class StoreHarness {
   }
 
   func catalog(_ data: Data) throws -> Catalog {
-    let hosts = StreamHosts(catalogURL: B.server, isDebug: false, allowsSampleStreams: false)
+    let hosts = StreamHosts(catalogURL: Build.server, isDebug: false, allowsSampleStreams: false)
     return try CatalogDecoder(hosts: hosts).decode(data)
   }
 }

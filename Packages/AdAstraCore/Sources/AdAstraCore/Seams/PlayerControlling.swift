@@ -10,17 +10,17 @@ public enum PlaybackEvent: Sendable, Equatable {
   var position: Double { get }
   var currentDate: Date? { get }
   var seekableRange: ClosedRange<Double>? { get }
-  var duration: Double? { get }          // nil while live
+  var duration: Double? { get } // nil while live
   var state: PlayState { get }
   var stallCount: Int { get }
   var hostTime: Double { get }
   var isMuted: Bool { get set }
   var volume: Float { get set }
-  var maximumHeight: Int? { get set }    // nil: no limit
-  var forwardBuffer: Double { get set }  // 0: the player decides
+  var maximumHeight: Int? { get set } // nil: no limit
+  var forwardBuffer: Double { get set } // 0: the player decides
   var hasHighNetworkPriority: Bool { get set }
   var waitsToMinimizeStalling: Bool { get set }
-  func events() -> AsyncStream<PlaybackEvent>   // a new stream per call
+  func events() -> AsyncStream<PlaybackEvent> // a new stream per call
   func load(_ url: URL, isLive: Bool)
   func play()
   func pause()

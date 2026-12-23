@@ -28,7 +28,8 @@ struct RawCatalog: Decodable {
     refreshSeconds = try container.decode(Int.self, forKey: .refreshSeconds)
     videos = try Self.firstItems(of: container.nestedUnkeyedContainer(forKey: .videos), limit: CatalogDecoder.maxVideos)
     launches = try Self.firstItems(
-      of: container.nestedUnkeyedContainer(forKey: .launches), limit: CatalogDecoder.maxLaunches)
+      of: container.nestedUnkeyedContainer(forKey: .launches), limit: CatalogDecoder.maxLaunches
+    )
   }
 
   private static func firstItems<Item: Decodable>(
@@ -37,7 +38,7 @@ struct RawCatalog: Decodable {
     var list = list
     var items: [Lossy<Item>] = []
     while !list.isAtEnd, items.count < limit {
-      items.append(try list.decode(Lossy<Item>.self))
+      try items.append(list.decode(Lossy<Item>.self))
     }
     return items
   }

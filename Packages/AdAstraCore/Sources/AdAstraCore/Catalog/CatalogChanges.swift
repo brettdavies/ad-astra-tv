@@ -1,7 +1,7 @@
 import Foundation
 
-extension CatalogEvent {
-  public static func changes(from old: Catalog, to new: Catalog) -> [CatalogEvent] {
+public extension CatalogEvent {
+  static func changes(from old: Catalog, to new: Catalog) -> [CatalogEvent] {
     let before = Dictionary(old.videos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     let remaining = Set(new.videos.map(\.id))
     let wentLive = new.videos.filter { $0.isLive && before[$0.id]?.isLive != true }
@@ -12,6 +12,6 @@ extension CatalogEvent {
       wentLive.isEmpty ? nil : .wentLive(wentLive),
       ended.isEmpty ? nil : .ended(ended),
       removed.isEmpty ? nil : .removed(removed),
-    ].compactMap { $0 }
+    ].compactMap(\.self)
   }
 }

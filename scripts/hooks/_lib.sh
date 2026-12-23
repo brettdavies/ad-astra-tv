@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Canonical version: 2026.12.20 (generic)
 #
-# Shared helpers for the git hook pair. Sourced by scripts/hooks/pre-commit and
+# Shared helpers for the checks. Sourced by scripts/check.sh and
 # scripts/hooks/pre-push, never executed directly.
 #
 # Seeded to: scripts/hooks/_lib.sh
@@ -261,7 +261,7 @@ pushed_paths() {
     if [[ "${remote_sha:-}" =~ ^0+$ ]]; then
       files=$(new_ref_paths "$remote" "$local_sha") || return 1
     else
-      files=$(git diff --name-only "$remote_sha..$local_sha" 2>/dev/null) || return 1
+      files=$(git diff --name-only --no-renames "$remote_sha..$local_sha" 2>/dev/null) || return 1
     fi
     out+="$files"$'\n'
   done <<<"$HOOK_PUSH_REFS"
@@ -286,7 +286,7 @@ new_ref_paths() {
     [ -n "$(git for-each-ref --count=1 "refs/remotes/$remote/")" ] || return 1
     known=(--remotes="$remote")
   fi
-  git log --format= --name-only --diff-merges=first-parent "$sha" --not "${known[@]}" 2>/dev/null
+  git log --format= --name-only --no-renames --diff-merges=first-parent "$sha" --not "${known[@]}" 2>/dev/null
 }
 
 # needs_cargo: true when the paths in $1 (one per line) can change what cargo
@@ -305,14 +305,9 @@ needs_cargo() {
 # File selection
 # ---------------------------------------------------------------------------
 
-# Staged paths matching the given pathspecs. ACMR only: a deletion cannot fail
-# a lint, and the linter would fail trying to open the missing path.
-staged() { git diff --cached --name-only --diff-filter=ACMR -- "$@"; }
-
 # Tracked paths matching the given pathspecs that still exist on disk. A file
 # deleted from the working tree but not yet committed stays in the index, so
-# `git ls-files` still lists it; filtering here is what --diff-filter=ACMR
-# already does for the staged set.
+# `git ls-files` still lists it, and the linter would fail trying to open it.
 tracked() {
   local f
   while IFS= read -r f; do
@@ -458,12 +453,6 @@ check_shfmt_all() {
 # whole value of PATH. The guard ignores paths that are not test files and
 # reads its allowlist from beside itself. The sweep also fails on allowlist
 # entries that no longer match a finding.
-check_core_env() {
-  [ "$#" -gt 0 ] || return "$HOOK_SKIPPED"
-  [ -x scripts/hooks/core-env-guard.sh ] || skip "core-env guard" "scripts/hooks/core-env-guard.sh is not in this checkout" || return
-  ./scripts/hooks/core-env-guard.sh "$@"
-}
-
 check_core_env_all() {
   [ -x scripts/hooks/core-env-guard.sh ] || skip "core-env guard" "scripts/hooks/core-env-guard.sh is not in this checkout" || return
   ./scripts/hooks/core-env-guard.sh
@@ -516,23 +505,6 @@ check_actionlint_all() {
   check_actionlint "${files[@]}"
 }
 
-# Concurrency-group namespacing across the workflow set. The file list decides
-# whether it runs; the script reads every workflow itself, because the rule is
-# a property of the set. Its success line goes to stdout and its findings to
-# stderr, so dropping stdout keeps a pass as quiet as every other check.
-check_workflow_concurrency() {
-  [ "$#" -gt 0 ] || return "$HOOK_SKIPPED"
-  [ -x scripts/check-workflow-concurrency.sh ] \
-    || skip "concurrency namespacing" "scripts/check-workflow-concurrency.sh is not in this checkout" || return
-  ./scripts/check-workflow-concurrency.sh >/dev/null
-}
-
-check_workflow_concurrency_all() {
-  local files
-  mapfile -t files < <(tracked '.github/workflows/*.yml' '.github/workflows/*.yaml')
-  check_workflow_concurrency "${files[@]}"
-}
-
 # Markdown syntax, judged on the staged content in a scratch tree.
 # markdownlint-cli2 rewrites every file it reads when any config on the path
 # sets `fix: true` (the canonical config does), with or without --fix, and a
@@ -563,4 +535,106 @@ check_markdown() {
   fi
   rm -rf "$tree"
   return "$rc"
+}
+
+# ---------------------------------------------------------------------------
+# Swift and project files
+# ---------------------------------------------------------------------------
+
+# The Swift tools read the same tracked set in both hooks, with their caches off:
+# pre-commit checks a new temporary tree each time, so a cache keyed on the path
+# would only grow.
+check_swiftformat() {
+  [ "$#" -gt 0 ] || return "$HOOK_SKIPPED"
+  swiftformat --lint --cache ignore --config .swiftformat "$@" 2>&1
+}
+
+check_swiftlint() {
+  [ "$#" -gt 0 ] || return "$HOOK_SKIPPED"
+  swiftlint lint --strict --no-cache --quiet --force-exclude --config .swiftlint.yml "$@" 2>&1
+}
+
+check_swiftformat_all() {
+  local files
+  mapfile -t files < <(tracked '*.swift')
+  check_swiftformat "${files[@]}"
+}
+
+check_swiftlint_all() {
+  local files
+  mapfile -t files < <(tracked '*.swift')
+  check_swiftlint "${files[@]}"
+}
+
+# CHANGELOG.md is generated; see .markdownlint-cli2.yaml.
+check_markdown_tracked() {
+  local files
+  mapfile -t files < <(tracked '*.md' ':!:CHANGELOG.md')
+  check_markdown "${files[@]}"
+}
+
+check_plists() {
+  local f out rc=0
+  while IFS= read -r f; do
+    out=$(plutil -lint "$f" 2>&1) || {
+      printf '%s\n' "$out"
+      rc=1
+    }
+  done < <(tracked '*.plist' '*.pbxproj')
+  return "$rc"
+}
+
+# One file at a time: json.tool reads a second path as the file to write, and
+# plutil accepts a trailing comma that JSON does not.
+check_json() {
+  local f out rc=0
+  while IFS= read -r f; do
+    out=$(python3 -B -I -m json.tool "$f" 2>&1 >/dev/null) || {
+      printf '%s: %s\n' "$f" "$out"
+      rc=1
+    }
+  done < <(tracked '*.json')
+  return "$rc"
+}
+
+# ---------------------------------------------------------------------------
+# Xcode, package, and app tests
+# ---------------------------------------------------------------------------
+
+# Runs a command and shows its output only when it fails.
+run_captured() {
+  local out
+  out=$("$@" 2>&1) || {
+    printf '%s\n' "$out"
+    return 1
+  }
+}
+
+check_xcode_pin() {
+  local want out got
+  [ -f .xcode-version ] || {
+    echo ".xcode-version is missing" >&2
+    return 1
+  }
+  want=$(tr -d '[:space:]' <.xcode-version)
+  out=$(xcodebuild -version 2>&1) || {
+    printf 'xcodebuild -version failed, so the Xcode version cannot be checked:\n%s\n' "$out"
+    return 1
+  }
+  got=$(awk 'NR == 1 {print $2}' <<<"$out")
+  [ "$got" = "$want" ] && return 0
+  printf 'Xcode %s is selected, but .xcode-version pins %s.\n' "$got" "$want"
+  printf 'Select Xcode %s with xcode-select -s <path to that Xcode>/Contents/Developer, or set DEVELOPER_DIR to that folder for one command, or bump .xcode-version in a PR.\n' "$want"
+  return 1
+}
+
+check_package_tests() {
+  run_captured swift test --package-path Packages/AdAstraCore
+}
+
+# DESTINATION names the simulator; a builder sets the one it was given.
+check_app_tests() {
+  run_captured xcodebuild test -quiet -project AdAstraTV.xcodeproj -scheme AdAstraTV \
+    -destination "${DESTINATION:-platform=tvOS Simulator,name=Apple TV 4K (4th generation)}" \
+    -derivedDataPath .build/dd
 }

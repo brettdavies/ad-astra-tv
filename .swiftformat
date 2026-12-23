@@ -1,0 +1,4 @@
+--swift-version 6.0
+--indent 2
+--ifdef no-indent
+--strip-unused-args closure-only

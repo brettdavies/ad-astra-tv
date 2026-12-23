@@ -27,7 +27,7 @@ final class StyleTests: XCTestCase {
     let card = app.otherElements["card.broken"]
     XCTAssertTrue(card.waitForExistence(timeout: 10), "no card")
 
-    for _ in 0..<2 {
+    for _ in 0 ..< 2 {
       XCTAssertTrue(card.label.hasPrefix("A title for a card whose picture address cannot be reached"), card.label)
       let size = frame("card.broken", in: app)
       XCTAssertEqual(size.width, 320, accuracy: 0.5)

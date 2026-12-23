@@ -12,11 +12,22 @@ An Apple TV app for tvOS.
 
 ## Local setup
 
-The hooks in `scripts/hooks/` run on commit once git points at them:
+Needs Xcode (the version in `.xcode-version`), Homebrew bash 4.4 or later, and Node for one Markdown linter. macOS ships
+bash 3.2, so on a Mac with only Xcode, run `brew install bash node` first. `scripts/tools.sh install` then downloads
+the other checking tools at the versions and checksums it pins, into `~/Library/Caches/ad-astra-tv/`. They are for Apple
+silicon, and no `brew upgrade` changes them.
 
 ```bash
+brew install bash node
+scripts/tools.sh install
 git config core.hooksPath scripts/hooks
 ```
+
+The pre-commit hook runs the `lint` checks on what is staged. The pre-push hook runs every check. A changed pin names
+a new tools folder, so run `scripts/tools.sh install` again after you pull one.
+
+The push hook's app tests need a tvOS simulator runtime (Xcode, Settings, Components) with an Apple TV 4K (4th generation)
+device. To use another simulator, export `DESTINATION` first; see [Checks](#checks).
 
 ## Build and test
 
@@ -49,6 +60,32 @@ build tools and the simulator, and do not change the result.
 
 The repository sets no signing team. For a device build, pass your own team and your own `APP_BUNDLE_ID` on the
 `xcodebuild` command line. Xcode's Signing & Capabilities tab shows the name of the team setting.
+
+## Checks
+
+`scripts/check.sh [lint|core|app]` runs one stage, or all three one after another with no argument. The hooks call it
+and name no tool themselves.
+
+| Stage  | Runs                                                                                                         |
+| ------ | ------------------------------------------------------------------------------------------------------------ |
+| `lint` | SwiftFormat, SwiftLint, shellcheck, shfmt, actionlint, markdownlint, plist and JSON validity, core-env guard |
+| `core` | The Xcode version matches `.xcode-version`, then the package tests                                           |
+| `app`  | `xcodebuild test` on the simulator named by `DESTINATION`                                                    |
+
+`DESTINATION` defaults to `platform=tvOS Simulator,name=Apple TV 4K (4th generation)`. Set it to the simulator you
+use, for example `DESTINATION='platform=tvOS Simulator,id=<simulator-id>' scripts/check.sh app`.
+
+- Commit: `lint` on the staged content.
+- Push: `lint`, `core`, and `app` together, with `app` left out when the push changes nothing the app builds or reads.
+  The hook stops first if the working tree has changes or untracked files, or if the push sends a commit other than the
+  checked-out one, because the checks read the checked-out files.
+
+Only the Xcode in `.xcode-version` and the simulator `DESTINATION` names are tested. Xcode 26 and tvOS 26 are not.
+
+`scripts/tools.sh run swiftformat .` applies the Swift format; the hooks only check.
+
+Times on an Apple silicon Mac with warm build folders: a commit takes about 2 s, a push that runs the app tests about
+25 s, and a push with no app change about 3 s. A first push with empty build folders takes about a minute.
 
 ## Releases
 

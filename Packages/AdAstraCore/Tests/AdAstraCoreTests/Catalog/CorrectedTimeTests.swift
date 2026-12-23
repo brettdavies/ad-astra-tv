@@ -1,7 +1,6 @@
+@testable import AdAstraCore
 import AdAstraTestSupport
 import XCTest
-
-@testable import AdAstraCore
 
 final class CorrectedTimeTests: XCTestCase {
   private let truth = ManifestBuilder.date("2026-12-23T20:00:00Z")

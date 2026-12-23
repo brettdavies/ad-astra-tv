@@ -1,6 +1,5 @@
-import XCTest
-
 @testable import AdAstraCore
+import XCTest
 
 final class CatalogLocationTests: XCTestCase {
   func testEmptyOrMissingMeansTheBundledSample() throws {
@@ -28,11 +27,11 @@ final class CatalogLocationTests: XCTestCase {
   }
 
   func testReadsTheAddressFromABundlesInfoPlist() throws {
-    XCTAssertTrue(try CatalogLocation(bundle: try makeBundle(address: "")).isBundledSample)
-    let server = try CatalogLocation(bundle: try makeBundle(address: "https://data.example.org/v1/catalog.json"))
+    XCTAssertTrue(try CatalogLocation(bundle: makeBundle(address: "")).isBundledSample)
+    let server = try CatalogLocation(bundle: makeBundle(address: "https://data.example.org/v1/catalog.json"))
     XCTAssertEqual(server.manifestURL.host, "data.example.org")
-    XCTAssertThrowsError(try CatalogLocation(bundle: try makeBundle(address: "bad address")))
-    XCTAssertTrue(try CatalogLocation(bundle: try makeBundle(address: nil)).isBundledSample)
+    XCTAssertThrowsError(try CatalogLocation(bundle: makeBundle(address: "bad address")))
+    XCTAssertTrue(try CatalogLocation(bundle: makeBundle(address: nil)).isBundledSample)
   }
 
   func testTheSampleAddressesReadFromTheBundledFiles() throws {
@@ -41,9 +40,9 @@ final class CatalogLocationTests: XCTestCase {
     XCTAssertTrue(manifest.isFileURL)
     XCTAssertEqual(manifest.lastPathComponent, "catalog.json")
     XCTAssertTrue(FileManager.default.fileExists(atPath: manifest.path))
-    let launch = location.resolve(URL(string: "https://catalog.example/v1/launches/sample-a.json")!)
+    let launch = try location.resolve(XCTUnwrap(URL(string: "https://catalog.example/v1/launches/sample-a.json")))
     XCTAssertTrue(FileManager.default.fileExists(atPath: launch.path))
-    let moments = location.resolve(URL(string: "https://CATALOG.example/v1/videos/sample-12/moments.json")!)
+    let moments = try location.resolve(XCTUnwrap(URL(string: "https://CATALOG.example/v1/videos/sample-12/moments.json")))
     XCTAssertTrue(FileManager.default.fileExists(atPath: moments.path))
   }
 
@@ -67,7 +66,7 @@ final class CatalogLocationTests: XCTestCase {
   }
 
   func testOnlyTheBundledSampleAllowsAppleStreams() throws {
-    let stream = URL(string: "https://devstreaming-cdn.apple.com/videos/streaming/examples/a.m3u8")!
+    let stream = try XCTUnwrap(URL(string: "https://devstreaming-cdn.apple.com/videos/streaming/examples/a.m3u8"))
     XCTAssertTrue(try CatalogLocation(address: nil).streamHosts(isDebug: false).allowsStream(stream))
     let server = try CatalogLocation(address: "https://data.example.org/v1/catalog.json")
     XCTAssertFalse(server.streamHosts(isDebug: true).allowsStream(stream))

@@ -4,14 +4,14 @@ import XCTest
 
 @MainActor
 final class FakePlayerTests: XCTestCase {
-  func testLiveVideoMovesItsSeekableWindowWhilePlaying() {
+  func testLiveVideoMovesItsSeekableWindowWhilePlaying() throws {
     let player = FakePlayer()
-    player.load(URL(string: "https://example.com/a.m3u8")!, isLive: true)
-    player.seekableRange = 0...100
+    try player.load(XCTUnwrap(URL(string: "https://example.com/a.m3u8")), isLive: true)
+    player.seekableRange = 0 ... 100
     player.start(at: 100, hostTime: 5)
     player.advance(by: 10)
     XCTAssertEqual(player.position, 110)
-    XCTAssertEqual(player.seekableRange, 10...110)
+    XCTAssertEqual(player.seekableRange, 10 ... 110)
     XCTAssertEqual(player.startedAt?.hostTime, 5)
   }
 
@@ -23,7 +23,7 @@ final class FakePlayerTests: XCTestCase {
 
   func testDateSeeksLandWhereTheOriginPlacesThem() async {
     let player = FakePlayer()
-    let origin = Date(timeIntervalSince1970: 1_000)
+    let origin = Date(timeIntervalSince1970: 1000)
     player.dateOrigin = origin
     player.seekLandsOff = 3
     let reached = await player.seek(to: origin.addingTimeInterval(50))

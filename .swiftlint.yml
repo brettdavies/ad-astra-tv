@@ -1,0 +1,11 @@
+disabled_rules:
+  # SwiftFormat adds these commas.
+  - trailing_comma
+  # Rejects short names such as `t`.
+  - identifier_name
+  # SwiftFormat does not wrap lines, and a long string cannot be wrapped.
+  - line_length
+
+excluded:
+  - .build
+  - Packages/*/.build

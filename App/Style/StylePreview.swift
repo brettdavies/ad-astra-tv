@@ -90,8 +90,7 @@ struct StylePreview: View {
   }
 
   private var fittedButton: some View {
-    Button {
-    } label: {
+    Button {} label: {
       FittedTitle(Self.longTitle, limit: GlassMetrics.contentWidth(buttonWidth: 620)) {
         Text("2:02 PM").typeStyle(.caption).reportFrame("fitted.time")
       }

@@ -1,6 +1,5 @@
-import XCTest
-
 @testable import AdAstraCore
+import XCTest
 
 final class VideoListTests: XCTestCase {
   private let now = ManifestBuilder.date("2026-12-23T20:00:00Z")
@@ -12,7 +11,8 @@ final class VideoListTests: XCTestCase {
   ) -> Video {
     Video(
       id: id, kind: kind, title: id, description: "", date: ManifestBuilder.date(date),
-      state: kind == .postedVideo ? nil : state, streamURL: streams ? stream : nil)
+      state: kind == .postedVideo ? nil : state, streamURL: streams ? stream : nil
+    )
   }
 
   private func catalog(_ videos: [Video], generatedAt: String = "2026-12-23T19:59:00Z") -> Catalog {

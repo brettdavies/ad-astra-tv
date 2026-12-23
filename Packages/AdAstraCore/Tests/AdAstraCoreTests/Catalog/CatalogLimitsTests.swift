@@ -1,12 +1,11 @@
+@testable import AdAstraCore
 import XCTest
 
-@testable import AdAstraCore
-
 final class CatalogLimitsTests: XCTestCase {
-  private typealias B = ManifestBuilder
+  private typealias Build = ManifestBuilder
 
   private func decode(_ data: Data) throws -> Catalog {
-    try CatalogDecoder(hosts: B.hosts()).decode(data)
+    try CatalogDecoder(hosts: Build.hosts()).decode(data)
   }
 
   private func padded(_ data: Data, to size: Int) -> Data {
@@ -14,7 +13,7 @@ final class CatalogLimitsTests: XCTestCase {
   }
 
   func testAFileOverOneMegabyteIsRefusedAndOneAtTheLimitIsRead() throws {
-    let base = B.manifest(videos: [B.video("a")])
+    let base = Build.manifest(videos: [Build.video("a")])
     XCTAssertEqual(CatalogDecoder.maxBytes, 1_000_000)
     XCTAssertEqual(try decode(padded(base, to: 1_000_000)).videos.count, 1)
     XCTAssertThrowsError(try decode(padded(base, to: 1_000_001))) { error in
@@ -23,9 +22,9 @@ final class CatalogLimitsTests: XCTestCase {
   }
 
   func testOnlyTheFirstFiveHundredVideosAndTwoHundredLaunchesAreKept() throws {
-    let videos = (1...501).map { B.video("v\($0)") }
-    let launches = (1...201).map { ["id": "l\($0)", "title": "T"] as [String: Any] }
-    let catalog = try decode(B.manifest(videos: videos, launches: launches))
+    let videos = (1 ... 501).map { Build.video("v\($0)") }
+    let launches = (1 ... 201).map { ["id": "l\($0)", "title": "T"] as [String: Any] }
+    let catalog = try decode(Build.manifest(videos: videos, launches: launches))
     XCTAssertEqual(catalog.videos.count, 500)
     XCTAssertEqual(catalog.videos.last?.id, "v500")
     XCTAssertEqual(catalog.launches.count, 200)
@@ -33,10 +32,10 @@ final class CatalogLimitsTests: XCTestCase {
   }
 
   func testADurationOverThirtyDaysIsDropped() throws {
-    let long = B.video("a", ["durationSeconds": Int.max])
-    let edge = B.video("b", ["durationSeconds": 2_592_000])
-    let over = B.video("c", ["durationSeconds": 2_592_001])
-    let catalog = try decode(B.manifest(videos: [long, edge, over]))
+    let long = Build.video("a", ["durationSeconds": Int.max])
+    let edge = Build.video("b", ["durationSeconds": 2_592_000])
+    let over = Build.video("c", ["durationSeconds": 2_592_001])
+    let catalog = try decode(Build.manifest(videos: [long, edge, over]))
     XCTAssertEqual(catalog.videos.map(\.durationSeconds), [nil, 2_592_000, nil])
   }
 }

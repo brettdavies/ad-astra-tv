@@ -19,7 +19,7 @@ public struct StreamHosts: Sendable {
   public func allowsStream(_ url: URL) -> Bool {
     if allowsLocal(url) { return true }
     guard url.scheme?.lowercased() == "https", Self.effectivePort(of: url) == 443,
-      let host = Self.plainHost(of: url)
+          let host = Self.plainHost(of: url)
     else { return false }
     return streamHosts.contains { host == $0 || host.hasSuffix("." + $0) }
   }
@@ -45,8 +45,8 @@ public struct StreamHosts: Sendable {
 
   private static func plainHost(of url: URL) -> String? {
     guard url.user == nil, url.password == nil,
-      let host = url.host(percentEncoded: true)?.lowercased(), !host.isEmpty,
-      host.utf8.allSatisfy({ ($0 >= 97 && $0 <= 122) || ($0 >= 48 && $0 <= 57) || $0 == 45 || $0 == 46 })
+          let host = url.host(percentEncoded: true)?.lowercased(), !host.isEmpty,
+          host.utf8.allSatisfy({ ($0 >= 97 && $0 <= 122) || ($0 >= 48 && $0 <= 57) || $0 == 45 || $0 == 46 })
     else { return nil }
     return host
   }

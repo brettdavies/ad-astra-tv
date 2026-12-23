@@ -22,7 +22,7 @@ public struct CatalogLocation: Sendable, Equatable {
       return
     }
     guard let url = URL(string: trimmed, encodingInvalidCharacters: false),
-      ["http", "https"].contains(url.scheme?.lowercased()), url.host?.isEmpty == false
+          ["http", "https"].contains(url.scheme?.lowercased()), url.host?.isEmpty == false
     else {
       throw CatalogLocationError.invalidAddress(trimmed)
     }
@@ -44,12 +44,12 @@ public struct CatalogLocation: Sendable, Equatable {
 
   public func resolve(_ url: URL) -> URL {
     guard isBundledSample, url.host?.lowercased() == Self.sampleHost,
-      url.scheme?.lowercased() == "https", url.user == nil,
-      let root = Bundle.module.url(forResource: "Sample", withExtension: nil)
+          url.scheme?.lowercased() == "https", url.user == nil,
+          let root = Bundle.module.url(forResource: "Sample", withExtension: nil)
     else { return url }
     let parts = url.pathComponents.filter { $0 != "/" }
     guard parts.starts(with: Self.samplePrefix), parts.count > Self.samplePrefix.count,
-      !parts.contains(where: { $0 == "." || $0 == ".." || $0.contains("/") })
+          !parts.contains(where: { $0 == "." || $0 == ".." || $0.contains("/") })
     else { return url }
     let file = parts.dropFirst(Self.samplePrefix.count).reduce(root) { $0.appending(path: $1) }.standardizedFileURL
     guard file.path.hasPrefix(root.standardizedFileURL.path + "/") else { return url }

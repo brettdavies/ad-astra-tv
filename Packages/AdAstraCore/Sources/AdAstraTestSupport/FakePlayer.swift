@@ -58,7 +58,7 @@ public final class FakePlayer: PlayerControlling {
     guard state == .playing else { return }
     position += seconds
     if let range = seekableRange, duration == nil {
-      seekableRange = (range.lowerBound + seconds)...(range.upperBound + seconds)
+      seekableRange = (range.lowerBound + seconds) ... (range.upperBound + seconds)
     }
     if let duration, position >= duration {
       position = duration
