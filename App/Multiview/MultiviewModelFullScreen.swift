@@ -12,6 +12,7 @@ extension MultiviewModel: PlayerLender {
       tile.player.play()
     }
     tile.configure(hasSound: true, maximumHeight: nil, buffer: 0)
+    together.entered(tile)
     applyToAll()
     noteActivity()
     DebugLog.write("multiview full screen \(id)")

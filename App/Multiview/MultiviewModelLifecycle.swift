@@ -42,6 +42,7 @@ extension MultiviewModel {
     guard phase == .background, !isInBackground, !isClosed else { return }
     isInBackground = true
     for tile in tiles { tile.pauseForBackground() }
+    together.backgrounded()
   }
 
   func resume() {

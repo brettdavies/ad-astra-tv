@@ -97,7 +97,7 @@ final class TileModel: Identifiable {
 
   func configure(hasSound: Bool, maximumHeight: Int?, buffer: Double) {
     player.isMuted = !hasSound
-    player.waitsToMinimizeStalling = !isTogether
+    player.waitsToMinimizeStalling = !isTogether || isLent
     player.hasHighNetworkPriority = hasSound
     player.maximumHeight = maximumHeight
     player.forwardBuffer = buffer
@@ -167,7 +167,7 @@ final class TileModel: Identifiable {
 
   func adopt(_ new: any PlayerControlling) {
     let old = player
-    new.waitsToMinimizeStalling = !isTogether
+    new.waitsToMinimizeStalling = !isTogether || isLent
     player = new
     swaps += 1
     playback.replaced()

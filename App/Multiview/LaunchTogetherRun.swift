@@ -9,6 +9,8 @@ extension LaunchTogether {
     holding = nil
     joining = []
     for tile in tiles { tile.isHeldByTogether = false }
+    for list in joinJobs.values { for job in list { job.cancel() } }
+    joinJobs = [:]
   }
 
   func deadline(_ mine: Int, then act: @escaping @MainActor (LaunchTogether) -> Void) -> Task<Void, Never> {
@@ -24,7 +26,9 @@ extension LaunchTogether {
   func begin(clock requested: Double?) {
     cancelWork()
     let mine = serial
-    let group = tiles.filter { !$0.isLent && liftoff(of: $0) != nil }
+    let group = tiles.filter {
+      !$0.isLent && $0.phase != .reconnecting && $0.phase != .cannotPlay && liftoff(of: $0) != nil
+    }
     let target = requested ?? TogetherRules.startClock(leadIns: group.compactMap(leadIn(of:)))
     var pending: Set<String> = []
     for tile in group {
@@ -42,7 +46,7 @@ extension LaunchTogether {
     }
     viewerWantsPlay = true
     guard !pending.isEmpty else { return }
-    run = Run(serial: mine, pending: pending)
+    run = Run(serial: mine, target: target, pending: pending)
     for tile in group where pending.contains(tile.id) {
       jobs.append(Task { [weak self] in await self?.prepare(tile, serial: mine, target: target) })
     }
@@ -60,7 +64,7 @@ extension LaunchTogether {
     return liftoff.timeIntervalSince(date) + tile.player.position
   }
 
-  private func passesEnd(_ tile: TileModel, clock target: Double) -> Bool {
+  func passesEnd(_ tile: TileModel, clock target: Double) -> Bool {
     guard let liftoff = liftoff(of: tile), let date = tile.player.currentDate else { return false }
     let place = TogetherRules.startPlace(
       position: tile.player.position, date: date, target: liftoff.addingTimeInterval(target)
@@ -68,9 +72,13 @@ extension LaunchTogether {
     return TogetherRules.isPast(place: place, duration: tile.player.duration)
   }
 
-  private func prepare(_ tile: TileModel, serial mine: Int, target: Double) async {
+  func prepare(_ tile: TileModel, serial mine: Int, target: Double) async {
     await waitUntilReady(tile.player)
     guard mine == serial, !Task.isCancelled else { return }
+    if passesEnd(tile, clock: target) {
+      tile.endAtItsEnd()
+      return prepared(tile.id, place: nil, endsHere: true, serial: mine)
+    }
     let place = await placeAfterJump(of: tile, at: target)
     guard mine == serial, !Task.isCancelled else { return }
     prepared(tile.id, place: place, serial: mine)
@@ -97,10 +105,10 @@ extension LaunchTogether {
     return prerolled ? place : nil
   }
 
-  private func prepared(_ id: String, place: Double?, serial mine: Int) {
+  private func prepared(_ id: String, place: Double?, endsHere: Bool = false, serial mine: Int) {
     guard var current = run, current.serial == mine else { return }
     current.pending.remove(id)
-    if let place { current.placed[id] = place } else { current.failed.insert(id) }
+    if let place { current.placed[id] = place } else if !endsHere { current.failed.insert(id) }
     run = current
     if current.pending.isEmpty { finish(mine) }
   }

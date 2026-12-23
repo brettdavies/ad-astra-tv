@@ -10,6 +10,7 @@ final class LaunchTogether {
 
   struct Run {
     let serial: Int
+    let target: Double
     var pending: Set<String>
     var placed: [String: Double] = [:]
     var failed: Set<String> = []
@@ -27,6 +28,8 @@ final class LaunchTogether {
   @ObservationIgnored var holding: String?
   @ObservationIgnored var joining: Set<String> = []
   @ObservationIgnored var jobs: [Task<Void, Never>] = []
+  @ObservationIgnored var joinJobs: [String: [Task<Void, Never>]] = [:]
+  @ObservationIgnored var lastRead: (clock: Double, at: Date)?
   @ObservationIgnored var rowFiles: Set<String> = []
 
   init(multiview: MultiviewModel) {
@@ -35,10 +38,12 @@ final class LaunchTogether {
 
   var services: AppServices { multiview.services }
   var tiles: [TileModel] { multiview.tiles }
-  var active: [TileModel] { tiles.filter { !$0.playback.isOver && !$0.isLent && liftoff(of: $0) != nil } }
-  var steady: [TileModel] {
-    active.filter { !joining.contains($0.id) && !$0.isHeldByTogether && $0.phase != .reconnecting }
+  var active: [TileModel] {
+    tiles.filter { !$0.playback.isOver && !$0.isLent && $0.phase != .reconnecting && liftoff(of: $0) != nil }
   }
+
+  var members: [TileModel] { active.filter { !joining.contains($0.id) } }
+  var steady: [TileModel] { members.filter { !$0.isHeldByTogether } }
 
   var controls: TogetherControls {
     if isOn { return .on(hasNextMoment: nextMomentSeconds != nil) }
@@ -46,7 +51,7 @@ final class LaunchTogether {
   }
 
   private var nextMomentSeconds: Double? {
-    guard let now = leader(among: active).flatMap(clock(of:)) else { return nil }
+    guard let now = leader(among: members).flatMap(clock(of:)) else { return nil }
     return TogetherRules.nextMoment(after: now, in: active.map(moments(of:)))
   }
 
@@ -88,7 +93,10 @@ final class LaunchTogether {
     guard isOn else { return }
     cancelWork()
     isOn = false
-    for tile in tiles { tile.setTogether(false) }
+    for tile in tiles {
+      tile.setTogether(false)
+      tile.spot.wantsToPlay = viewerWantsPlay
+    }
     if viewerWantsPlay {
       for tile in tiles where !tile.playback.isOver && !tile.isLent && !tile.player.wantsToPlay { tile.player.play() }
     }
@@ -110,7 +118,7 @@ final class LaunchTogether {
   }
 
   func nextMoment() {
-    guard isOn, let now = leader(among: active).flatMap(clock(of:)),
+    guard isOn, let now = leader(among: members).flatMap(clock(of:)),
           let moment = TogetherRules.nextMoment(after: now, in: active.map(moments(of:)))
     else { return }
     begin(clock: TogetherRules.target(forMoment: moment))
@@ -122,19 +130,8 @@ final class LaunchTogether {
       viewerWantsPlay = false
       for tile in active { tile.player.pause() }
     } else {
-      resumeAfterPause(active)
+      resumeAfterPause(steady)
     }
-  }
-
-  func resumeAfterInterruption() {
-    guard isOn, viewerWantsPlay, run == nil, holding == nil else { return }
-    resumeAfterPause(active)
-  }
-
-  func returned(_ tile: TileModel) {
-    guard isOn, !multiview.isInBackground else { return }
-    viewerWantsPlay = tile.player.wantsToPlay
-    if viewerWantsPlay { pendingCheck = true } else { for other in active { other.player.pause() } }
   }
 
   func tick() {
@@ -144,18 +141,6 @@ final class LaunchTogether {
           !multiview.isInBackground
     else { return }
     check()
-  }
-
-  func refreshReadout() {
-    let lead = leader(among: active)
-    let seconds = lead.flatMap(clock(of:))
-    var names: [String: String] = [:]
-    var clocks: [String: Double] = [:]
-    for tile in active {
-      if let seconds, let name = TogetherRules.name(at: seconds, in: moments(of: tile)) { names[tile.id] = name }
-      if let own = clock(of: tile) { clocks[tile.id] = own }
-    }
-    readout.update(seconds: seconds, names: names, clocks: clocks)
   }
 
   private func check() {
