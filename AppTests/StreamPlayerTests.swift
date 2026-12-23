@@ -265,39 +265,54 @@ final class PlaybackSessionTests: XCTestCase {
     XCTAssertEqual(AVAudioSession.sharedInstance().mode, .moviePlayback)
   }
 
-  func testResumesOnlyWhenTheSystemSaysToAndTheVideoWasPlaying() async throws {
+  func testResumesOnlyAfterAnInterruptionThatBeganWhilePlayingAndWhileTheViewerStillWantsToPlay() async throws {
     let center = NotificationCenter()
     let session = PlaybackSession(center: center)
-    let playing = Flag(true)
+    let intent = Flag(true)
     var resumed = 0
-    session.resumeAfterInterruption(wasPlaying: { playing.value }, resume: { resumed += 1 })
+    var paused = 0
+    session.resumeAfterInterruption(
+      wantsToPlay: { intent.value }, resume: { resumed += 1 },
+      pause: {
+        paused += 1
+        intent.value = false
+      })
+    func deliver(_ type: AVAudioSession.InterruptionType, _ options: AVAudioSession.InterruptionOptions = []) async throws {
+      post(center, type: type, options: options)
+      try await Task.sleep(for: .milliseconds(100))
+    }
 
-    post(center, type: .began)
-    post(center, type: .ended)
-    try await Task.sleep(for: .milliseconds(200))
+    try await deliver(.began)
+    try await deliver(.ended)
     XCTAssertEqual(resumed, 0, "resumed without the system's say")
+    XCTAssertEqual(paused, 1, "an end without the system's say left the request to play set")
+    XCTAssertFalse(intent.value)
 
-    post(center, type: .began)
-    post(center, type: .ended, options: .shouldResume)
-    let heard = await waitUntil { resumed == 1 }
-    XCTAssertTrue(heard)
+    intent.value = true
+    try await deliver(.began)
+    try await deliver(.ended, .shouldResume)
+    XCTAssertEqual(resumed, 1, "a video that was playing was not resumed")
 
-    playing.value = false
-    post(center, type: .began)
-    post(center, type: .ended, options: .shouldResume)
-    try await Task.sleep(for: .milliseconds(200))
-    XCTAssertEqual(resumed, 1, "resumed a video that was paused")
+    try await deliver(.began)
+    intent.value = false
+    try await deliver(.ended, .shouldResume)
+    XCTAssertEqual(resumed, 1, "a pause made during the interruption was undone")
 
-    post(center, type: .ended, options: .shouldResume)
-    try await Task.sleep(for: .milliseconds(200))
-    XCTAssertEqual(resumed, 1, "resumed without an interruption having begun")
+    try await deliver(.began)
+    try await deliver(.ended, .shouldResume)
+    XCTAssertEqual(resumed, 1, "resumed a video that was already paused when the interruption began")
 
-    playing.value = true
+    intent.value = true
+    try await deliver(.began)
+    try await deliver(.began)
+    try await deliver(.ended, .shouldResume)
+    try await deliver(.ended, .shouldResume)
+    XCTAssertEqual(resumed, 2, "two starts and two ends should resume once")
+
     session.stop()
-    post(center, type: .began)
-    post(center, type: .ended, options: .shouldResume)
-    try await Task.sleep(for: .milliseconds(200))
-    XCTAssertEqual(resumed, 1)
+    try await deliver(.began)
+    try await deliver(.ended, .shouldResume)
+    XCTAssertEqual(resumed, 2)
   }
 
   func testShouldResumeReadsTheRawNotificationValues() {

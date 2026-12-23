@@ -18,7 +18,9 @@ final class PlaybackSession {
   }
 
   func resumeAfterInterruption(
-    wasPlaying isPlaying: @escaping @MainActor () -> Bool, resume: @escaping @MainActor () -> Void
+    wantsToPlay: @escaping @MainActor () -> Bool,
+    resume: @escaping @MainActor () -> Void,
+    pause: @escaping @MainActor () -> Void
   ) {
     stop()
     observer = center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) {
@@ -28,11 +30,12 @@ final class PlaybackSession {
       MainActor.assumeIsolated {
         guard let self else { return }
         if type == AVAudioSession.InterruptionType.began.rawValue {
-          self.wasPlaying = isPlaying()
-        } else if Self.shouldResume(type: type, options: options) {
-          let shouldPlay = self.wasPlaying
+          self.wasPlaying = wantsToPlay()
+        } else if type == AVAudioSession.InterruptionType.ended.rawValue {
+          let interrupted = self.wasPlaying
           self.wasPlaying = false
-          if shouldPlay { resume() }
+          guard interrupted else { return }
+          if Self.shouldResume(type: type, options: options) && wantsToPlay() { resume() } else { pause() }
         }
       }
     }

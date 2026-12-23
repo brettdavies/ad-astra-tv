@@ -441,6 +441,35 @@ final class PlayerModelTests: XCTestCase {
     XCTAssertEqual(controller.skippingBehavior, .default)
   }
 
+  func testGoingToTheBackgroundDuringAnInterruptionIsNotUndoneWhenItEnds() async throws {
+    let center = NotificationCenter()
+    let fixture = try PlayerFixture.make(session: PlaybackSession(center: center), test: self)
+    fixture.model.start()
+    XCTAssertEqual(fixture.player.state, .playing)
+
+    interrupt(center, .began)
+    try await Task.sleep(for: .milliseconds(100))
+    fixture.model.scenePhaseChanged(.background)
+    interrupt(center, .ended, resume: true)
+    try await Task.sleep(for: .milliseconds(300))
+    XCTAssertEqual(fixture.player.state, .paused, "going to the background was undone when the interruption ended")
+  }
+
+  func testAnInterruptionThatEndsWithoutTheSystemsSayClearsTheRequestToPlay() async throws {
+    let center = NotificationCenter()
+    let fixture = try PlayerFixture.make(session: PlaybackSession(center: center), test: self)
+    fixture.model.start()
+    XCTAssertTrue(fixture.player.wantsToPlay)
+
+    interrupt(center, .began)
+    fixture.player.state = .paused
+    try await Task.sleep(for: .milliseconds(100))
+    interrupt(center, .ended)
+    try await Task.sleep(for: .milliseconds(300))
+    XCTAssertEqual(fixture.player.state, .paused)
+    XCTAssertFalse(fixture.player.wantsToPlay, "the player still wanted to play after the system declined")
+  }
+
   private func interrupt(_ center: NotificationCenter, _ type: AVAudioSession.InterruptionType, resume: Bool = false) {
     center.post(
       name: AVAudioSession.interruptionNotification, object: nil,
