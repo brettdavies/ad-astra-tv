@@ -1,6 +1,10 @@
 import Foundation
 
-final class RedirectGuard: NSObject, URLSessionTaskDelegate, Sendable {
+public final class RedirectGuard: NSObject, URLSessionTaskDelegate, Sendable {
+  override public init() {
+    super.init()
+  }
+
   static func allows(from: URL, to: URL) -> Bool {
     guard let scheme = from.scheme?.lowercased(), scheme == to.scheme?.lowercased(),
           let host = from.host(percentEncoded: true)?.lowercased(),
@@ -10,7 +14,7 @@ final class RedirectGuard: NSObject, URLSessionTaskDelegate, Sendable {
     return (from.port ?? ports[scheme]) == (to.port ?? ports[scheme])
   }
 
-  func urlSession(
+  public func urlSession(
     _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
     newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
   ) {

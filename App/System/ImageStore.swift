@@ -1,3 +1,4 @@
+import AdAstraCore
 import ImageIO
 import UIKit
 
@@ -7,6 +8,8 @@ final class ImageStore {
     cacheDirectory: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
       .appending(path: "Pictures", directoryHint: .isDirectory)
   )
+
+  nonisolated static let maxBytes = 20 * 1024 * 1024
 
   var isOffline = false
   let cache: URLCache
@@ -46,14 +49,39 @@ final class ImageStore {
   private func fetch(_ url: URL, policy: URLRequest.CachePolicy) async -> Answer {
     var request = URLRequest(url: url)
     request.cachePolicy = policy
-    guard let (data, response) = try? await session.data(for: request) else { return .unreachable }
-    if let http = response as? HTTPURLResponse, http.statusCode != 200 { return .refused }
+    return await Self.read(request, with: session)
+  }
+
+  @concurrent
+  private nonisolated static func read(_ request: URLRequest, with session: URLSession) async -> Answer {
+    guard let (bytes, response) = try? await session.bytes(for: request, delegate: RedirectGuard())
+    else { return .unreachable }
+    defer { bytes.task.cancel() }
+    if let http = response as? HTTPURLResponse {
+      if http.statusCode != 200 { return .refused }
+      // URLSession unpacks a compressed body faster than it is read, so the byte limit cannot bound its memory.
+      if let encoding = http.value(forHTTPHeaderField: "Content-Encoding"), encoding.lowercased() != "identity" {
+        return .blocked
+      }
+    }
+    guard response.expectedContentLength <= Int64(maxBytes) else { return .blocked }
+    var data = Data()
+    data.reserveCapacity(Int(max(response.expectedContentLength, 0)))
+    do {
+      for try await byte in bytes {
+        data.append(byte)
+        if data.count > maxBytes { return .blocked }
+      }
+    } catch {
+      return .unreachable
+    }
     return .data(data)
   }
 
   private enum Answer {
     case data(Data)
     case refused
+    case blocked
     case unreachable
 
     var data: Data? {
