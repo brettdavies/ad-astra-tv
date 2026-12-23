@@ -164,6 +164,7 @@ struct MomentsRig {
 final class PolicySpy: PlayerContext {
   private let model: PlayerModel
   private(set) var policies: [PlacePolicy] = []
+  private(set) var holds: [Bool] = []
 
   var video: Video { model.video }
   var player: any PlayerControlling { model.player }
@@ -178,6 +179,11 @@ final class PolicySpy: PlayerContext {
   func makePlayer() -> any PlayerControlling { model.makePlayer() }
   func swapPlayer(to new: any PlayerControlling) { model.swapPlayer(to: new) }
   func request(_ request: AppRequest) { model.request(request) }
+
+  func holdPlaceSaves(_ held: Bool) {
+    holds.append(held)
+    model.holdPlaceSaves(held)
+  }
 
   func setPlacePolicy(_ policy: PlacePolicy) {
     policies.append(policy)

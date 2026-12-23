@@ -111,6 +111,7 @@ final class MomentsJumpTests: XCTestCase {
     let done = await waitUntil { !jump.isRunning }
     XCTAssertTrue(done)
     XCTAssertEqual(spy.policies, [.after(seconds: 300)])
+    XCTAssertEqual(spy.holds, [true, false], "saves were held before the seek and released when it ended")
   }
 
   func testClosingDuringAJumpCancelsItAndSetsNoPolicy() async throws {
@@ -125,6 +126,7 @@ final class MomentsJumpTests: XCTestCase {
     gated.release()
     await settle()
     XCTAssertTrue(spy.policies.isEmpty)
+    XCTAssertEqual(spy.holds, [true, false])
     XCTAssertFalse(jump.isRunning)
   }
 
@@ -140,6 +142,7 @@ final class MomentsJumpTests: XCTestCase {
     gated.release()
     await settle()
     XCTAssertTrue(spy.policies.isEmpty)
+    XCTAssertEqual(spy.holds, [true, false])
   }
 
   func testAJumpThatFailsSetsNoPolicyAndALaterOneMayStart() async throws {
@@ -153,10 +156,12 @@ final class MomentsJumpTests: XCTestCase {
     let done = await waitUntil { !jump.isRunning }
     XCTAssertTrue(done)
     XCTAssertTrue(spy.policies.isEmpty)
+    XCTAssertEqual(spy.holds, [true, false])
     rig.fixture.player.seeksSucceed = true
     jump.start(liftoff)
     let again = await waitUntil { !jump.isRunning && !spy.policies.isEmpty }
     XCTAssertTrue(again)
     XCTAssertEqual(spy.policies, [.after(seconds: 300)])
+    XCTAssertEqual(spy.holds, [true, false, true, false])
   }
 }

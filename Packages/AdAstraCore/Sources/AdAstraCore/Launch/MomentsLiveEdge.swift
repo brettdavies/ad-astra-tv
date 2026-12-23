@@ -19,6 +19,6 @@ public extension Moments {
 
   static func target(of moment: Moment, isLive: Bool, seekable: ClosedRange<Double>?) -> VideoPlace? {
     guard moment.kind == .start, isLive else { return moment.startPlace }
-    return seekable.map { .position($0.lowerBound) }
+    return seekable.map { .position(LiveEdge.start(of: $0)) }
   }
 }

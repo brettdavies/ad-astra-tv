@@ -34,6 +34,8 @@ final class MomentsJump {
     guard let place = Moments.target(of: moment, isLive: context.video.isLive, seekable: player.seekableRange) else {
       return
     }
+    context.holdPlaceSaves(true)
+    defer { context.holdPlaceSaves(false) }
     let landed: Bool = switch place {
     case let .date(date): await DateSeeker(player: player).jump(to: date)
     case let .position(seconds): await player.seek(to: seconds, tolerance: 0)
