@@ -5,10 +5,11 @@ enum DevServer {
 
   static func control(_ body: [String: Any]) async throws {
     let value = Bundle(for: BundleMarker.self).object(forInfoDictionaryKey: "CATALOG_URL") as? String ?? ""
-    guard let catalog = URL(string: value), catalog.host != nil,
+    // Only the development server is plain http; any https address is a real host that must not get test commands.
+    guard let catalog = URL(string: value), catalog.scheme == "http", catalog.host != nil,
           var parts = URLComponents(url: catalog, resolvingAgainstBaseURL: false)
     else {
-      throw XCTSkip("Build with CATALOG_URL set to the development server's catalog address.")
+      throw XCTSkip("Build with CATALOG_URL set to the development server's plain http catalog address.")
     }
     parts.path = "/control"
     parts.query = nil
