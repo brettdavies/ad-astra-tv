@@ -13,6 +13,37 @@ final class TogetherPageStartTests: XCTestCase {
     return rig
   }
 
+  func testStartWithOneLaunchChosenOpensNothing() async throws {
+    let rig = try makeRig()
+    await rig.openPage()
+    rig.choose(["a"])
+    await rig.sync()
+
+    rig.model.startTogether()
+    await settle()
+
+    XCTAssertEqual(rig.model.screen.name, "launchTogether")
+    XCTAssertNil(rig.model.multiview)
+    XCTAssertFalse(rig.together.hasStarted)
+  }
+
+  func testStartWhileTheStillsAreDimmedOpensNothing() async throws {
+    let rig = try makeRig()
+    await rig.openPage()
+    rig.choose(["a", "b"])
+    await rig.sync()
+    rig.fixture.reachability.set(isOnline: false)
+    let dimmed = await waitUntil { TroubleRules.dimsStills(in: rig.services.catalog.state) }
+    XCTAssertTrue(dimmed, "the catalog did not dim")
+
+    rig.model.startTogether()
+    await settle()
+
+    XCTAssertEqual(rig.model.screen.name, "launchTogether")
+    XCTAssertNil(rig.model.multiview)
+    XCTAssertFalse(rig.together.hasStarted)
+  }
+
   func testStartWithTheReadyMadePairHoldsBothPicturesThenLinesThemUp() async throws {
     let rig = try makeRig()
     let multiview = try await rig.opened(choosing: [])
