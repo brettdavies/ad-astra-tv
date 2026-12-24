@@ -12,6 +12,19 @@ final class TogetherRulesTests: XCTestCase {
     XCTAssertEqual(TogetherRules.liftoff(of: past("a"), file: TogetherFixture.file()), liftoff)
   }
 
+  func testTheExactLiftoffIsGivenWhenTheFileHasOneAndLiftoffAtWhenItHasNot() {
+    let exact = liftoff.addingTimeInterval(0.4)
+    XCTAssertEqual(TogetherRules.liftoff(of: past("a"), file: TogetherFixture.file(liftoffExactAt: exact)), exact)
+    XCTAssertEqual(TogetherRules.liftoff(of: past("a"), file: TogetherFixture.file(liftoffExactAt: nil)), liftoff)
+  }
+
+  func testAnExactLiftoffDoesNotChangeWhoTakesPart() {
+    let exact = liftoff.addingTimeInterval(0.4)
+    XCTAssertNil(TogetherRules.liftoff(of: past("a", live: true), file: TogetherFixture.file(liftoffExactAt: exact)))
+    XCTAssertNil(TogetherRules.liftoff(of: past("a", launchID: nil), file: TogetherFixture.file(liftoffExactAt: exact)))
+    XCTAssertNil(TogetherRules.liftoff(of: past("a"), file: TogetherFixture.file(status: .scheduled, liftoffExactAt: exact)))
+  }
+
   func testNothingTakesPartWithoutAFileThatSaysLiftedOffAndGivesTheTime() {
     XCTAssertNil(TogetherRules.liftoff(of: past("a"), file: nil))
     for status in [LaunchStatus.scheduled, .holding, .scrubbed] {

@@ -15,6 +15,8 @@ extension XCTestCase {
       return Int(field?.dropFirst("leaves=".count) ?? "") ?? -1
     }
     for _ in 0 ..< 3 where !gallery.exists {
+      app.waitForFocus()
+      guard !gallery.exists else { return }
       let before = (text: text(), leaves: leaves())
       XCUIRemote.shared.press(.menu)
       _ = Poll.until(upTo: 4) { gallery.exists || text() != before.text }

@@ -21,7 +21,7 @@ public enum TogetherRules {
 
   public static func liftoff(of video: Video, file: LaunchFile?) -> Date? {
     guard !video.isLive, video.launchID != nil, let file, file.status == .liftedOff else { return nil }
-    return file.liftoffAt
+    return file.liftoffExactAt ?? file.liftoffAt
   }
 
   public static func isOffered(for videos: [Video], file: (Video) -> LaunchFile?) -> Bool {

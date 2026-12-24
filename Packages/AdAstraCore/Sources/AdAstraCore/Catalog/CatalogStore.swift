@@ -29,6 +29,7 @@ public final class CatalogStore {
   @ObservationIgnored private var savedReadDone = false
   @ObservationIgnored private var isOffline = false
   @ObservationIgnored private var savedCopyTimer: Task<Void, Never>?
+  @ObservationIgnored private var waiting: [AsyncStream<Void>.Continuation] = []
   @ObservationIgnored private var listeners: [UUID: AsyncStream<CatalogEvent>.Continuation] = [:]
 
   public convenience init(
@@ -90,6 +91,7 @@ public final class CatalogStore {
     loop = nil
     watcher = nil
     savedRead = nil
+    finishWaiting()
     for listener in listeners.values { listener.finish() }
     listeners = [:]
   }
@@ -97,7 +99,8 @@ public final class CatalogStore {
   public func refresh() async {
     guard watcher != nil, reachability.isOnline else { return }
     let (finished, signal) = AsyncStream.makeStream(of: Void.self)
-    run(firstAttemptDone: signal)
+    waiting.append(signal)
+    run()
     for await _ in finished {}
   }
 
@@ -116,22 +119,29 @@ public final class CatalogStore {
     savedCopyTimer?.cancel()
     history.cancelDownload()
     loop = nil
+    finishWaiting()
     isOffline = true
     if savedReadDone || current != nil { state = .noConnection(current) }
   }
 
-  private func run(firstAttemptDone: AsyncStream<Void>.Continuation? = nil) {
+  private func run() {
     isOffline = false
     loop?.cancel()
     let time = time
     loop = Task { [weak self] in
-      defer { firstAttemptDone?.finish() }
       while !Task.isCancelled {
-        guard let delay = await self?.attempt() else { return }
-        firstAttemptDone?.finish()
+        guard let delay = await self?.attempt(), !Task.isCancelled else { return }
+        self?.finishWaiting()
         do { try await time.sleep(for: delay) } catch { return }
       }
     }
+  }
+
+  /// A cancelled loop leaves `waiting` to whatever cancelled it: the next `run()`, `stop()`, or `goOffline()`.
+  private func finishWaiting() {
+    let signals = waiting
+    waiting = []
+    for signal in signals { signal.finish() }
   }
 
   private func attempt() async -> Double {
