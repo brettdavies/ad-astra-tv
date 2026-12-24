@@ -20,11 +20,12 @@ public struct LaunchEvent: Sendable, Equatable {
   public var clipBefore: Int
   public var clipAfter: Int
   public var outcome: EventOutcome?
+  public var exactAt: Date?
 
   public init(
     kind: EventKind = .other, title: String, at: Int, isConfirmed: Bool = false,
     clipBefore: Int = LaunchEvent.defaultClipBefore, clipAfter: Int = LaunchEvent.defaultClipAfter,
-    outcome: EventOutcome? = nil
+    outcome: EventOutcome? = nil, exactAt: Date? = nil
   ) {
     self.kind = kind
     self.title = title
@@ -33,6 +34,7 @@ public struct LaunchEvent: Sendable, Equatable {
     self.clipBefore = clipBefore
     self.clipAfter = clipAfter
     self.outcome = outcome
+    self.exactAt = exactAt
   }
 }
 
@@ -71,7 +73,7 @@ public struct LaunchFile: Sendable, Equatable {
   }
 
   public func date(of event: LaunchEvent) -> Date? {
-    liftoffAt?.addingTimeInterval(Double(event.at))
+    event.exactAt ?? liftoffAt?.addingTimeInterval(Double(event.at))
   }
 
   public func isUpdated(within seconds: Double, now: Date) -> Bool {

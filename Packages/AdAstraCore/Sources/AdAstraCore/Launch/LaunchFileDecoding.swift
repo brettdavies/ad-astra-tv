@@ -12,7 +12,7 @@ extension LaunchFile {
       refreshSeconds: min(max(raw.refreshSeconds, refreshRange.lowerBound), refreshRange.upperBound),
       status: status, plannedLiftoffAt: hasPlan ? raw.plannedLiftoffAt : nil,
       plannedPrecision: hasPlan ? precision : nil, liftoffAt: raw.liftoffAt, clockCheckedAt: raw.clockCheckedAt,
-      events: Array(sorted((raw.events ?? []).compactMap { $0.value.flatMap(event) }, by: \.at).prefix(LaunchWire.maxEvents)),
+      events: Array(sorted((raw.events ?? []).compactMap { $0.value.flatMap { event($0, status: status, liftoff: raw.liftoffAt) } }, by: \.at).prefix(LaunchWire.maxEvents)),
       liftoffExactAt: status == .liftedOff ? exactTime(raw.liftoffExactAt?.value, near: raw.liftoffAt) : nil
     )
     if let missing = file.missingField { throw CatalogError.missingField(missing) }
@@ -37,7 +37,7 @@ extension LaunchFile {
     return abs(date.timeIntervalSince(liftoff)) < LaunchWire.exactTimeReach ? date : nil
   }
 
-  private static func event(_ raw: RawEvent) -> LaunchEvent? {
+  private static func event(_ raw: RawEvent, status: LaunchStatus, liftoff: Date?) -> LaunchEvent? {
     let before = raw.clipBefore ?? LaunchEvent.defaultClipBefore
     let after = raw.clipAfter ?? LaunchEvent.defaultClipAfter
     guard LaunchWire.eventTimes.contains(raw.at), LaunchWire.isValidTitle(raw.title),
@@ -46,9 +46,11 @@ extension LaunchFile {
     let isLanding = raw.kind == .landCatch
     let known = isLanding ? raw.outcome?.value.flatMap(EventOutcome.init(rawValue:)) : nil
     let confirmed = isLanding && raw.confirmed == true
+    let planned = liftoff?.addingTimeInterval(Double(raw.at))
     return LaunchEvent(
       kind: raw.kind, title: raw.title, at: raw.at, isConfirmed: confirmed && known == nil,
-      clipBefore: before, clipAfter: after, outcome: confirmed ? nil : known
+      clipBefore: before, clipAfter: after, outcome: confirmed ? nil : known,
+      exactAt: status == .liftedOff ? exactTime(raw.exactAt?.value, near: planned) : nil
     )
   }
 }
@@ -138,6 +140,7 @@ private struct RawEvent: Decodable {
   let outcome: Lossy<String>?
   let clipBefore: Int?
   let clipAfter: Int?
+  let exactAt: Lossy<String>?
 }
 
 private struct RawMoments: Decodable {

@@ -34,6 +34,12 @@ enum Flights {
 }
 
 @MainActor
+final class Once {
+  var fired = false
+  var seen: String?
+}
+
+@MainActor
 final class PlannedFlights {
   var queue: [Flight] = []
 }
@@ -68,7 +74,10 @@ final class TogetherRig {
     for tile in rig.model.tiles { together.prepare(tile.id) }
     for id in failing { rig.fake(id).fail("cannot play") }
     await settle()
-    rig.show(rig.model.tiles.map(\.id).filter { !failing.contains($0) })
+    let shownIDs = rig.model.tiles.map(\.id).filter { !failing.contains($0) }
+    rig.show(shownIDs)
+    let opened = await waitUntil { shownIDs.allSatisfy { rig.tile($0).phase != .opening } }
+    XCTAssertTrue(opened, "the pictures did not leave .opening: \(shownIDs.map { "\($0) \(rig.tile($0).phase)" })")
     let files = await waitUntil {
       shown.allSatisfy { rig.model.services.launches.launchFile($0.launchID) != nil }
     }
@@ -124,6 +133,21 @@ final class TogetherRig {
       fake(tile.id).hostTime += seconds
     }
     await rig.tick(Int(seconds.rounded(.up)))
+  }
+
+  /// Runs `action` once, from inside the first date read after picture `id` has taken a date jump.
+  func onDateJump(of id: String, _ action: @escaping @MainActor (Once) -> Void) -> Once {
+    let player = fake(id)
+    let baseline = player.dateTargets.count
+    let once = Once()
+    player.dateShift = { _ in
+      if !once.fired, player.dateTargets.count > baseline {
+        once.fired = true
+        action(once)
+      }
+      return 0
+    }
+    return once
   }
 
   func stall(_ id: String) async {

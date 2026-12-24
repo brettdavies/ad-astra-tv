@@ -112,7 +112,7 @@ final class StreamPlayer: PlayerControlling {
     wantsToPlay = true
     avPlayer.setRate(
       1,
-      time: CMTime(seconds: seconds, preferredTimescale: 600),
+      time: CMTime(seconds: seconds, preferredTimescale: Self.timescale),
       atHostTime: CMTime(seconds: hostTime, preferredTimescale: 1_000_000_000)
     )
   }
