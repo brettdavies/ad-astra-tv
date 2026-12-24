@@ -37,7 +37,7 @@ public enum TogetherWords {
     "\(name(video)), \(chosenLabel(position: position)), press to remove"
   }
 
-  public static func announcement(chosen: Int) -> String { "\(chosen) chosen." }
+  public static func announcement(chosen: Int) -> String { chosen < 1 ? "None chosen." : "\(chosen) chosen." }
 
   /// True when a launch file that will play gives a liftoff without decimals. A file not read yet does not count.
   public static func mayBeApart(files: [LaunchFile?]) -> Bool {

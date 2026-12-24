@@ -77,6 +77,10 @@ final class TogetherWordsTests: XCTestCase {
     XCTAssertEqual(TogetherWords.fullAnnouncement, "Four is the most.")
   }
 
+  func testTakingTheLastOneOutSaysNoneAreChosen() {
+    XCTAssertEqual(TogetherWords.announcement(chosen: 0), "None chosen.")
+  }
+
   func testTheFewSecondsLine() {
     XCTAssertEqual(TogetherWords.apartLine, "Some of these may be a few seconds apart.")
   }
