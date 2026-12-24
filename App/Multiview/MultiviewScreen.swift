@@ -36,7 +36,13 @@ private struct MultiviewStage: View {
     ZStack(alignment: .topLeading) {
       Palette.nearBlack
       pictures
-      if !isOpen { LiveLineView(multiview: multiview, strip: strip) }
+      if !isOpen {
+        LiveLineView(multiview: multiview, strip: strip)
+        SharedClockView(
+          clock: multiview.together.readout,
+          frame: TogetherRules.clockFrame(forPictures: multiview.tiles.count, strip: strip)
+        )
+      }
       if isOpen { ControlsShelf(multiview: multiview, focus: $focus, pending: $pending) }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -55,6 +61,7 @@ private struct MultiviewStage: View {
     .accessibilityIdentifier("multiview")
     #if DEBUG
     .overlay(alignment: .topLeading) { MultiviewReadout(multiview: multiview) }
+    .overlay(alignment: .topLeading) { TogetherReadout(clock: multiview.together.readout) }
     #endif
   }
 

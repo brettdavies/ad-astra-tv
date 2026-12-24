@@ -30,6 +30,7 @@ final class MultiviewModel {
   @ObservationIgnored var announce: @MainActor (String) -> Void = { Announcer.post($0) }
   @ObservationIgnored private var idle: Task<Void, Never>?
   @ObservationIgnored private var closing: Task<Void, Never>?
+  @ObservationIgnored lazy var together = LaunchTogether(multiview: self)
   @ObservationIgnored let holdsTimers: @MainActor () -> Bool
   @ObservationIgnored private let onAllEnded: @MainActor () -> Void
 
@@ -46,15 +47,17 @@ final class MultiviewModel {
 
   var soundID: String? { session.soundID }
   var isFullScreen: Bool { fullScreenID != nil }
-  var moreLine: String? { session.moreLiveCount > 0 ? TileWords.moreLive(session.moreLiveCount) : nil }
+  var moreLine: String? { session.moreLiveCount > 0 && !together.isOn ? TileWords.moreLive(session.moreLiveCount) : nil }
   var holdsTitles: Bool { !isIdle || holdsTimers() }
 
   func tile(_ id: String) -> TileModel? { tiles.first { $0.id == id } }
 
   func makeTile(_ video: Video) -> TileModel {
-    TileModel(video: video, player: services.makePlayer(), services: services) { [weak self] tile, report in
+    let tile = TileModel(video: video, player: services.makePlayer(), services: services) { [weak self] tile, report in
       self?.received(report, from: tile)
     }
+    if together.isOn { tile.setTogether(true) }
+    return tile
   }
 
   func start() {
@@ -79,6 +82,7 @@ final class MultiviewModel {
     idle?.cancel()
     closing?.cancel()
     lineTimer?.cancel()
+    together.close()
     for tile in tiles { tile.close() }
     playbackSession.stop()
     DebugLog.write("multiview closed")
@@ -86,6 +90,7 @@ final class MultiviewModel {
 
   func togglePlayPause() {
     noteActivity()
+    if together.isOn { return together.togglePlayPause() }
     soundID.flatMap(tile)?.togglePlayPause()
   }
 
@@ -137,9 +142,11 @@ final class MultiviewModel {
     switch report {
     case .stalled:
       if session.recordStall(at: services.time.now) { applyToAll() }
+      together.stalled(tile)
       DebugLog.write("multiview stall on \(tile.id), height limit \(session.maximumHeight)")
     case .replaced:
       if !tile.isLent { applyToAll() }
+      together.joined(tile)
     case let .outcome(outcome):
       outcomeReported(outcome, tile)
     }

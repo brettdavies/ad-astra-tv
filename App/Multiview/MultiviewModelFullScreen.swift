@@ -12,6 +12,7 @@ extension MultiviewModel: PlayerLender {
       tile.player.play()
     }
     tile.configure(hasSound: true, maximumHeight: nil, buffer: 0)
+    together.entered(tile)
     applyToAll()
     noteActivity()
     DebugLog.write("multiview full screen \(id)")
@@ -25,6 +26,7 @@ extension MultiviewModel: PlayerLender {
     tile.takeBack()
     if isInBackground { tile.wasPlayingBeforeBackground = true }
     applyToAll()
+    together.returned(tile)
     requestFocus(.tile(id))
     noteActivity()
     DebugLog.write("multiview back from full screen \(id)")

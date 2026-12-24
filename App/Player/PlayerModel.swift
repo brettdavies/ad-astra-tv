@@ -62,7 +62,9 @@ final class PlayerModel: PlayerContext {
     self.featureTypes = featureTypes
     self.loadArtwork = loadArtwork
     onRequest = request
-    keeper = PlaceKeeper(places: services.savedPlaces, videoID: video.id)
+    let placeKeeper = PlaceKeeper(places: services.savedPlaces, videoID: video.id)
+    if !options.savesPlace { placeKeeper.setPolicy(.never) }
+    keeper = placeKeeper
     metadata = PlayerMetadata(
       video: video, subtitle: nil, showsExplanation: services.preferences.videoDescriptions
     )
@@ -119,6 +121,7 @@ final class PlayerModel: PlayerContext {
   }
 
   func setPlacePolicy(_ policy: PlacePolicy) {
+    guard options.savesPlace else { return }
     keeper.setPolicy(policy)
   }
 

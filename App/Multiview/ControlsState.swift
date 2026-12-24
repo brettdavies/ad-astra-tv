@@ -8,6 +8,7 @@ struct ControlsState: Equatable {
   var heading = ControlRules.heading(replacing: nil, asksToAdd: false)
   var buttons: [ControlButton] = []
   var selected: MultiviewMode?
+  var selectedButton: ControlButton?
   var row: [Video] = []
 }
 
