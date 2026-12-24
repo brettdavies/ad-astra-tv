@@ -80,6 +80,7 @@ class State:
     launchfile: bool = True
     down: bool = False
     hang: bool = False
+    split: bool = False
     frozen: Optional[Tuple["State", int]] = None
 
     def at(self, offset: int) -> int:
