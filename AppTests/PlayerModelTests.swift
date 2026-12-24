@@ -129,8 +129,8 @@ final class PlayerModelTests: XCTestCase {
     XCTAssertEqual(fixture.feature.context.options.startAt, 90)
 
     let names = PlayerFeatures.all.map { String(describing: $0) }
-    XCTAssertEqual(names.count, 10)
-    XCTAssertEqual(Set(names).count, 10)
+    XCTAssertEqual(names.count, 11)
+    XCTAssertEqual(Set(names).count, 11)
     let moments = try XCTUnwrap(names.firstIndex(of: "MomentsTab"))
     let videos = try XCTUnwrap(names.firstIndex(of: "VideosTab"))
     XCTAssertLessThan(moments, videos)
