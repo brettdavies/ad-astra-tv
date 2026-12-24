@@ -1,0 +1,36 @@
+import AdAstraCore
+import SwiftUI
+
+struct TogetherHeader: View {
+  let page: LaunchPage
+  let isDimmed: Bool
+  let notice: TroubleNotice?
+  let focus: FocusState<String?>.Binding
+  let choose: (LaunchChoice) -> Void
+  let onNoticeButton: (TroubleButton) -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: TogetherLayout.menusGap) {
+      HStack(alignment: .firstTextBaseline, spacing: 22) {
+        Text("Launch Together")
+          .typeStyle(.title1)
+          .foregroundStyle(Palette.coolWhite)
+          .accessibilityAddTraits(.isHeader)
+        Text(page.countLabel)
+          .typeStyle(.body)
+          .foregroundStyle(Palette.coolWhite.opacity(TextTone.supporting.opacity))
+          .accessibilityIdentifier("launchCount")
+      }
+      if !isDimmed {
+        LaunchMenus(page: page, focus: focus, choose: choose)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .focusSection()
+      }
+      if let notice {
+        TroubleNoticeView(notice: notice, wantsFocus: notice.button == .tryAgain, onButton: onNoticeButton)
+      }
+    }
+    .padding(.top, TogetherLayout.titleTop)
+    .padding(.bottom, 40)
+  }
+}

@@ -11,14 +11,20 @@ struct GalleryCard: Identifiable {
 }
 
 enum GalleryCards {
-  private static let all = [
-    GalleryCard(
-      focus: .allVideos, icon: "square.grid.2x2", name: "All Videos", line: "By rocket, landing site, and year",
-      action: .allVideos
-    ),
-  ]
+  static let launchTogetherIcon = "arrow.up.to.line"
 
-  static func shown(hasStills: Bool, isDimmed: Bool) -> [GalleryCard] {
-    hasStills && !isDimmed ? all : []
+  private static let launchTogether = GalleryCard(
+    focus: .launchTogether, icon: launchTogetherIcon, name: "Launch Together",
+    line: "2 to 4 launches, lifting off at once", action: .launchTogether
+  )
+
+  private static let allVideos = GalleryCard(
+    focus: .allVideos, icon: "square.grid.2x2", name: "All Videos", line: "By rocket, landing site, and year",
+    action: .allVideos
+  )
+
+  static func shown(hasStills: Bool, isDimmed: Bool, offersTogether: Bool) -> [GalleryCard] {
+    guard hasStills, !isDimmed else { return [] }
+    return offersTogether ? [launchTogether, allVideos] : [allVideos]
   }
 }

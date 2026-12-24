@@ -1,0 +1,131 @@
+import AdAstraCore
+import AdAstraTestSupport
+@testable import AdAstraTV
+import XCTest
+
+@MainActor
+final class TogetherPageRig {
+  static let liftoff = ManifestFeed.now.addingTimeInterval(-3600)
+  static let leadIn: Double = 400
+
+  let fixture: AppFixture
+  let ids: [String]
+  private let rockets: [String: String]
+  private var readable: Set<String> = []
+
+  var model: AppModel { fixture.model }
+  var services: AppServices { fixture.model.services }
+
+  init(
+    ids: [String] = ["a", "b", "c", "d"], rockets: [String: String] = [:], live: Bool = false, test: XCTestCase
+  ) throws {
+    self.ids = ids
+    self.rockets = rockets
+    fixture = try AppFixture(test: test)
+    fixture.serve(catalogData(live: live))
+  }
+
+  static func address(_ id: String) -> URL {
+    URL(string: "\(ManifestFeed.root)/v1/launches/launch-\(id).json")!
+  }
+
+  private func catalogData(live: Bool) -> Data {
+    var videos = ids.enumerated().map { index, id in
+      ManifestFeed.video(id, minutesAgo: 600 + Double(index) * 100, launchID: "launch-\(id)")
+    }
+    if live { videos.append(ManifestFeed.live("now")) }
+    let entries: [[String: Any]] = ids.map { id in
+      [
+        "id": "launch-\(id)", "title": "Launch \(id)", "url": Self.address(id).absoluteString,
+        "rocket": rockets[id] ?? "falcon-9",
+      ]
+    }
+    return ManifestFeed.data(videos, launches: entries)
+  }
+
+  private func launchFile(_ id: String, liftedOff: Bool) throws -> Data {
+    let stamp = ManifestFeed.now.formatted(.iso8601)
+    var file: [String: Any] = [
+      "schemaVersion": 1, "id": "launch-\(id)", "generatedAt": stamp, "refreshSeconds": 3600,
+      "status": liftedOff ? "lifted-off" : "scrubbed", "clockCheckedAt": stamp, "events": [],
+      "liftoffAtSignedOff": false,
+    ]
+    if liftedOff { file["liftoffAt"] = Self.liftoff.formatted(.iso8601) }
+    return try JSONSerialization.data(withJSONObject: file)
+  }
+
+  func serveFiles(_ served: [String]? = nil, missing: Set<String> = [], scrubbed: Set<String> = []) throws {
+    for id in ids {
+      let works = (served?.contains(id) ?? true) && !missing.contains(id)
+      let file = try launchFile(id, liftedOff: !scrubbed.contains(id))
+      if works { readable.insert("launch-\(id)") } else { readable.remove("launch-\(id)") }
+      try fixture.fetcher.reply(works ? .file(file) : .failure(URLError(.timedOut)), for: Self.address(id))
+    }
+  }
+
+  func openPage() async {
+    model.start()
+    let started = await waitUntil { !["opening", "trouble"].contains(self.model.screen.name) }
+    XCTAssertTrue(started, "the app did not open")
+    model.handle(.launchTogether)
+  }
+
+  var together: TogetherModel {
+    guard let together = model.together else { fatalError("the page has no model") }
+    return together
+  }
+
+  func choose(_ chosen: [String]) {
+    for id in chosen { together.press(id) }
+  }
+
+  /// Returns once every file Start would play, and that the fake server serves, is in the store.
+  func sync() async {
+    model.syncTogetherFiles()
+    let wanted = (model.togetherPlan?.start ?? []).compactMap(\.launchID).filter { readable.contains($0) }
+    let read = await waitUntil { wanted.allSatisfy { self.services.launches.launchFile($0) != nil } }
+    XCTAssertTrue(read, "the launch files were not read")
+    await settle()
+  }
+
+  func walk(_ seconds: Double) async {
+    for _ in 0 ..< Int(seconds / MultiviewModel.togetherPollSeconds) {
+      await fixture.advance(by: MultiviewModel.togetherPollSeconds)
+    }
+    await settle()
+  }
+
+  func start() async throws -> MultiviewModel {
+    model.startTogether()
+    let opened = await waitUntil { self.model.multiview?.tiles.isEmpty == false }
+    XCTAssertTrue(opened, "the pictures did not open")
+    return try XCTUnwrap(model.multiview)
+  }
+
+  func fake(_ id: String) -> FakePlayer {
+    guard let player = model.multiview?.tile(id)?.player as? FakePlayer else { fatalError("no picture \(id)") }
+    return player
+  }
+
+  func giveDates(to pictures: [String]) {
+    for id in pictures { fake(id).dateOrigin = Self.liftoff.addingTimeInterval(-Self.leadIn) }
+  }
+}
+
+extension TogetherPageRig {
+  func opened(choosing chosen: [String]) async throws -> MultiviewModel {
+    await openPage()
+    choose(chosen)
+    await sync()
+    return try await start()
+  }
+
+  func assertLinedUp(_ pictures: [String], file: StaticString = #filePath, line: UInt = #line) {
+    for id in pictures {
+      XCTAssertEqual(
+        fake(id).starts.last?.seconds ?? -1, Self.leadIn - 30, accuracy: 0.5, "\(id) did not start 30 seconds before liftoff",
+        file: file, line: line
+      )
+    }
+  }
+}

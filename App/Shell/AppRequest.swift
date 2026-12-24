@@ -8,7 +8,7 @@ struct WatchOptions: Sendable {
 }
 
 enum GalleryFocus: Sendable, Equatable {
-  case video(String), nextLaunch, multiview, settings, allVideos
+  case video(String), nextLaunch, multiview, settings, allVideos, launchTogether
 }
 
 enum AppAlert: Sendable {
@@ -16,7 +16,7 @@ enum AppAlert: Sendable {
 }
 
 enum MultiviewStart: Sendable {
-  case live(soundOn: String?), with(Video)
+  case live(soundOn: String?), with(Video), together([Video])
 }
 
 enum AppRequest: Sendable {
@@ -25,5 +25,5 @@ enum AppRequest: Sendable {
   case gallery(focus: GalleryFocus?)
   case multiview(MultiviewStart)
   case countdown(launchID: String)
-  case settings, allVideos
+  case settings, allVideos, launchTogether
 }

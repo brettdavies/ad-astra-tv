@@ -9,16 +9,22 @@ extension AppModel {
       switch start {
       case let .live(id): MultiviewSession(live: live, soundOn: id, mode: mode)
       case let .with(video): MultiviewSession(live: live, first: video, mode: mode)
+      case let .together(videos): chosenSession(videos)
       }
     present(session, as: start)
   }
 
   /// Opens the two videos, and Launch Together on them as soon as both can start together.
   func showTogether(_ first: Video, _ second: Video) {
-    var session = MultiviewSession(live: [], first: first, mode: services.preferences.multiviewMode)
-    session.add(second)
-    present(session, as: .with(first))
+    present(chosenSession([first, second]), as: .with(first))
     multiview?.turnOnTogetherWhenReady()
+  }
+
+  /// The chosen videos and no live one, the first with the sound.
+  private func chosenSession(_ videos: [Video]) -> MultiviewSession {
+    var session = MultiviewSession(live: [], first: videos[0], mode: services.preferences.multiviewMode)
+    for video in videos.dropFirst() { session.add(video) }
+    return session
   }
 
   private func present(_ session: MultiviewSession, as start: MultiviewStart) {
@@ -27,9 +33,14 @@ extension AppModel {
     closeMultiview()
     guard !session.videos.isEmpty else { return show(.gallery(focus: nil)) }
     let model = MultiviewModel(services: services, session: session) { [weak self] in
-      self?.show(.gallery(focus: nil))
+      guard let self else { return }
+      show(splitCameFromTogetherPage ? .launchTogether : .gallery(focus: nil))
     }
     model.openedFrom = openedFrom
+    if case .together = start {
+      model.cameFromTogetherPage = true
+      model.holdsStart = true
+    }
     multiview = model
     setScreen(.multiview(start))
     model.start()
@@ -58,7 +69,7 @@ extension AppModel {
         )
       }
     }
-    handle(.gallery(focus: nil))
+    handle(splitCameFromTogetherPage ? .launchTogether : .gallery(focus: nil))
   }
 
   private var playerOrigin: Origin? {
