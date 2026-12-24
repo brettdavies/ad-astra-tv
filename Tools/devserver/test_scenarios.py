@@ -3,6 +3,7 @@ import sys
 sys.dont_write_bytecode = True
 
 import copy
+import json
 import unittest
 
 import render
@@ -124,12 +125,12 @@ def videos_in(files):
 
 
 class EveryScenarioTests(unittest.TestCase):
-    def test_the_fourteen_scenarios_exist(self):
+    def test_the_fifteen_scenarios_exist(self):
         self.assertEqual(
             sorted(scenarios.SCENARIOS),
             sorted(
                 "nothing-live one-live two-live five-live hold scrub day-only slip "
-                "past-launch extras short-title long-titles large empty".split()
+                "past-launch extras short-title long-titles large years empty".split()
             ),
         )
 
@@ -284,6 +285,34 @@ class ContentTests(unittest.TestCase):
     def test_large_has_300_finished_videos(self):
         videos = videos_in(build("large")[1]).values()
         self.assertEqual(len([v for v in videos if v.get("state") != "upcoming"]), 300)
+
+    def test_years_has_600_finished_videos_480_of_them_with_a_launch(self):
+        _, files = build("years")
+        catalog = files["catalog.json"]
+        finished = [v for v in catalog["videos"] if v.get("state") != "upcoming"]
+        self.assertEqual(len(finished), 600)
+        self.assertEqual([v["kind"] for v in finished].count("posted-video"), 120)
+        flights = [v for v in finished if "launchId" in v]
+        self.assertEqual(len(flights), 480)
+        self.assertEqual(
+            {v["launchId"] for v in flights}, {e["id"] for e in catalog["launches"]}
+        )
+        self.assertEqual(len(catalog["launches"]), 480)
+        ids = [v["id"] for v in catalog["videos"]]
+        self.assertIn("sample-1", ids)
+        self.assertIn("sample-601", ids)
+        films = [v["id"] for v in finished if v["kind"] == "posted-video"]
+        self.assertEqual(films[:3], ["sample-6", "sample-11", "sample-16"])
+
+    def test_years_spans_forty_months_newest_first_inside_the_size_limit(self):
+        _, files = build("years")
+        catalog = files["catalog.json"]
+        finished = [v for v in catalog["videos"] if v.get("state") != "upcoming"]
+        dates = [v["date"] for v in finished]
+        self.assertEqual(dates, sorted(dates, reverse=True))
+        self.assertGreaterEqual(len({d[:7] for d in dates}), 39)
+        served = json.dumps(catalog, indent=2) + "\n"
+        self.assertLess(len(served.encode()), 1_000_000)
 
     def test_extras_has_moments_and_captions(self):
         _, files = build("extras")

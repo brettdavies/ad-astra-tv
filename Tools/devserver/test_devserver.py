@@ -672,6 +672,7 @@ class CommandLineTests(unittest.TestCase):
             "launchfile",
             "one-live",
             "large",
+            "years",
             "--streams",
             "--write",
         ):

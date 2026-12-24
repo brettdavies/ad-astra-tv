@@ -1,4 +1,4 @@
-import AdAstraCore
+@testable import AdAstraCore
 import AdAstraTestSupport
 import XCTest
 
@@ -15,15 +15,26 @@ final class StoreHarness {
   private(set) var events: [CatalogEvent] = []
   private var collector: Task<Void, Never>?
 
-  init(online: Bool = true, folder: URL? = nil, address: String? = "https://data.example.org/v1/catalog.json", test: XCTestCase) throws {
+  init(
+    online: Bool = true, folder: URL? = nil, address: String? = "https://data.example.org/v1/catalog.json",
+    reading: (@Sendable (Data) throws -> Catalog)? = nil, test: XCTestCase
+  ) throws {
     reachability = StubReachability(isOnline: online)
     corrected = CorrectedTime(base: time)
     let folder = folder ?? FileManager.default.temporaryDirectory.appending(path: "store-\(UUID().uuidString)")
     self.folder = folder
-    store = try CatalogStore(
-      location: CatalogLocation(address: address), isDebug: false, fetcher: fetcher,
-      time: corrected, reachability: reachability, folder: folder
-    )
+    let location = try CatalogLocation(address: address)
+    if let reading {
+      store = CatalogStore(
+        location: location, fetcher: fetcher, time: corrected, reachability: reachability, folder: folder,
+        reading: reading
+      )
+    } else {
+      store = CatalogStore(
+        location: location, isDebug: false, fetcher: fetcher, time: corrected, reachability: reachability,
+        folder: folder
+      )
+    }
     let stream = store.events()
     collector = Task { [weak self] in
       for await event in stream { self?.events.append(event) }
