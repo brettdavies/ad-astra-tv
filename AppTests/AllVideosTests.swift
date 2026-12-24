@@ -73,7 +73,7 @@ final class AllVideosTests: XCTestCase {
     XCTAssertEqual(AllVideosBack.destination(focused: "v2", groups: list, columns: 4, hasYearMenu: true), .top)
   }
 
-  func testAStillShowsTheDayInPlaceOfTheKindOnlyWhenAskedAndALiveOneKeepsItsStartedLine() {
+  func testAStillShowsAndSpeaksTheDayOnlyWhenAskedAndALiveOneKeepsItsStartedLine() {
     let calendar = Calendar(identifier: .gregorian)
     let date = Date(timeIntervalSince1970: 1_798_000_000)
     let ended = Video(id: "a", kind: .broadcast, title: "Flight", description: "", date: date, state: .ended)
@@ -83,7 +83,10 @@ final class AllVideosTests: XCTestCase {
     let liveDated = StillRowItem(video: live, placeSeconds: nil, now: date, calendar: calendar, showsDate: true)
     XCTAssertEqual(plain.caption, "Broadcast")
     XCTAssertEqual(dated.caption, LaunchDateText.day(date, calendar: calendar))
-    XCTAssertEqual(dated.label, plain.label)
+    XCTAssertEqual(dated.label, "\(plain.label), \(LaunchDateText.day(date, calendar: calendar))")
+    let playing = StillRowItem(video: ended, placeSeconds: nil, now: date, calendar: calendar, isPlaying: true, showsDate: true)
+    XCTAssertEqual(playing.label, "\(dated.label), playing")
+    XCTAssertEqual(liveDated.label, StillRowItem(video: live, placeSeconds: nil, now: date, calendar: calendar).label)
     XCTAssertEqual(liveDated.caption, StillRowItem(video: live, placeSeconds: nil, now: date, calendar: calendar).caption)
   }
 }
