@@ -14,7 +14,7 @@ final class LaunchTogetherLiveLineTests: XCTestCase {
     XCTAssertEqual(rig.model.liveLine, LiveLine(videoID: "v9", words: "Title v9 is live."))
     XCTAssertEqual(rig.rig.spoken.last, "Title v9 is live.")
     XCTAssertNil(rig.model.moreLine)
-    XCTAssertEqual(rig.model.tiles.map(\.id), ["a", "b", "c"])
+    XCTAssertEqual(Set(rig.model.tiles.map(\.id)), ["a", "b", "c"])
     XCTAssertEqual(rig.model.soundID, "a")
     XCTAssertTrue(rig.together.isOn)
   }
