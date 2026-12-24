@@ -4,8 +4,37 @@ public enum LaunchNarrowing {
   public static func page(
     in catalog: Catalog, filters: VideoFilters, choice: LaunchChoice, now: Date, calendar: Calendar
   ) -> LaunchPage {
-    let lookup = Lookup(catalog.launches)
-    let plain = VideoList.videos(in: catalog, filters: VideoFilters(), now: now)
+    page(
+      of: Source(
+        plain: VideoList.videos(in: catalog, filters: VideoFilters(), now: now),
+        atRest: VideoList.videos(in: catalog, filters: filters, now: now), launches: catalog.launches,
+        countsEveryLaunch: false
+      ),
+      choice: choice, now: now, calendar: calendar
+    )
+  }
+
+  public static func togetherPage(
+    in catalog: Catalog, choice: LaunchChoice, now: Date, calendar: Calendar
+  ) -> LaunchPage {
+    let offered = TogetherLibrary.videos(in: catalog)
+    return page(
+      of: Source(plain: offered, atRest: offered, launches: catalog.launches, countsEveryLaunch: true),
+      choice: choice, now: now, calendar: calendar
+    )
+  }
+
+  private struct Source {
+    /// Everything the menus may offer, whatever the filters say.
+    let plain: [Video]
+    let atRest: [Video]
+    let launches: [LaunchEntry]
+    let countsEveryLaunch: Bool
+  }
+
+  private static func page(of source: Source, choice: LaunchChoice, now: Date, calendar: Calendar) -> LaunchPage {
+    let lookup = Lookup(source.launches)
+    let plain = source.plain
     let broadcasts = plain.filter { $0.kind == .broadcast }.compactMap { video in
       lookup.launch(of: video).map { (video, $0) }
     }
@@ -18,7 +47,7 @@ public enum LaunchNarrowing {
 
     let base = narrowing.isNarrowing
       ? plain.filter { $0.isLive || ($0.kind == .broadcast && fits($0)) }
-      : VideoList.videos(in: catalog, filters: filters, now: now)
+      : source.atRest
     let year = { (video: Video) in calendar.component(.year, from: video.date) }
     let years = Set(base.filter { !$0.isLive }.map(year)).sorted(by: >)
     let recentStart = Self.recentStart(now: now, calendar: calendar)
@@ -33,11 +62,12 @@ public enum LaunchNarrowing {
       case .allYears: base
       case let .year(wanted): base.filter { $0.isLive || year($0) == wanted }
       }
-    let launches = Set(videos.compactMap { narrowing.isNarrowing && fits($0) ? $0.launchID : nil })
-    let count = narrowing.isNarrowing ? launches.count : videos.count
+    let countsLaunches = source.countsEveryLaunch || narrowing.isNarrowing
+    let launches = Set(videos.compactMap { countsLaunches && fits($0) ? $0.launchID : nil })
+    let count = countsLaunches ? launches.count : videos.count
     let catalogYears = Set(plain.filter { !$0.isLive }.map(year))
     return LaunchPage(
-      videos: videos, count: count, countsLaunches: narrowing.isNarrowing,
+      videos: videos, count: count, countsLaunches: countsLaunches,
       rockets: Rocket.allCases.filter(rockets.contains), sites: LandingSite.allCases.filter(sites.contains),
       years: years, offersRecent: offersRecent, showsYearMenu: catalogYears.count > 1,
       choice: LaunchChoice(rocket: rocket, site: site, year: chosen), window: window,
@@ -76,7 +106,7 @@ public enum LaunchNarrowing {
       && (narrowing.site == nil || launch.landingSite == narrowing.site)
   }
 
-  private struct Lookup {
+  struct Lookup {
     private let launches: [String: LaunchEntry]
 
     init(_ list: [LaunchEntry]) {
