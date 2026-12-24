@@ -20,10 +20,6 @@ class ShortVersionCase: XCTestCase, Polling {
     add(shot)
   }
 
-  func button(_ title: String) -> XCUIElement {
-    app.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR identifier CONTAINS %@", title, title)).firstMatch
-  }
-
   func subtitle(containing words: String) -> XCUIElement {
     app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
   }
@@ -53,22 +49,9 @@ class ShortVersionCase: XCTestCase, Polling {
   }
 
   func choose(_ title: String) {
-    for _ in 0 ..< 3 where !panel.exists {
-      XCUIRemote.shared.press(.down)
-      _ = panel.appears(within: 4)
-    }
-    XCTAssertTrue(panel.exists, "the panel did not open")
-    app.waitForFocusInPanel()
-    XCUIRemote.shared.press(.down)
-    app.waitForFocus()
-    let target = button(title)
-    XCTAssertTrue(target.appears(within: 5), "the panel has no \(title) button")
-    for _ in 0 ..< 4 where !target.hasFocus { XCUIRemote.shared.press(.right) }
-    XCTAssertTrue(target.hasFocus, "focus never reached \(title)")
-    XCUIRemote.shared.press(.select)
-    Thread.sleep(forTimeInterval: 1.5)
-    XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(panel.vanishes(within: 5), "Back left the panel open")
+    let problem = app.chooseInPanel(title)
+    if problem != nil { shoot("panel-\(title)") }
+    XCTAssertNil(problem)
   }
 
   func openRecording() async throws {
@@ -94,5 +77,54 @@ class ShortVersionCase: XCTestCase, Polling {
 
   func seconds() -> Double {
     Double(position.value as? String ?? "") ?? 0
+  }
+}
+
+@MainActor
+extension XCUIApplication {
+  private var infoPanel: XCUIElement { otherElements["AVInfoPanelDescriptionView"] }
+
+  /// "Watch Live" is also an item of the transport bar and "Catch Up" part of "Stop Catch Up", so labels match exactly.
+  func actionButtons(labeled title: String) -> XCUIElementQuery {
+    buttons.matching(NSPredicate(format: "label == %@", title))
+  }
+
+  func focusedButtonLabels() -> [String] {
+    buttons.matching(NSPredicate(format: "hasFocus == true")).allElementsBoundByIndex.map(\.label)
+  }
+
+  /// Opens the panel with this action's button in it. The panel keeps the actions it opened with, so a missing button means close it and open it again.
+  private func openPanel(offering title: String) -> String? {
+    for attempt in 0 ..< 3 {
+      for _ in 0 ..< 3 where !infoPanel.exists {
+        XCUIRemote.shared.press(.down)
+        _ = infoPanel.appears(within: 4)
+      }
+      guard infoPanel.exists else { return "the panel did not open" }
+      waitForFocusInPanel()
+      XCUIRemote.shared.press(.down)
+      if Poll.until(upTo: 3, { actionButtons(labeled: title).count > 0 }) { return nil }
+      guard attempt < 2 else { break }
+      XCUIRemote.shared.press(.menu)
+      _ = infoPanel.vanishes(within: 5)
+      waitForFocus()
+    }
+    return "the panel has no \(title) button"
+  }
+
+  /// Opens the panel, presses the action button with this label, and waits for the panel to close. Returns what went wrong.
+  func chooseInPanel(_ title: String) -> String? {
+    if let problem = openPanel(offering: title) { return problem }
+    _ = Poll.until(upTo: 3) { !focusedButtonLabels().isEmpty }
+    for direction in [XCUIRemote.Button.right, .down, .right, .down] where !focusedButtonLabels().contains(title) {
+      let before = focusedButtonLabels()
+      XCUIRemote.shared.press(direction)
+      _ = Poll.until(upTo: 1.5) { focusedButtonLabels() != before }
+    }
+    guard focusedButtonLabels().contains(title), infoPanel.exists else {
+      return "focus never reached \(title) in the panel; focused \(focusedButtonLabels())"
+    }
+    XCUIRemote.shared.press(.select)
+    return infoPanel.vanishes(within: 5) ? nil : "\(title) left the panel open"
   }
 }

@@ -32,10 +32,9 @@ class MultiviewUITestCase: XCTestCase, Polling {
   }
 
   var focusIsInTheControls: Bool {
-    let controls = app.descendants(matching: .any).matching(
-      NSPredicate(format: "identifier BEGINSWITH 'add-' OR identifier BEGINSWITH 'control-'")
-    )
-    return controls.allElementsBoundByIndex.contains { $0.hasFocus }
+    app.descendants(matching: .any).matching(
+      NSPredicate(format: "(identifier BEGINSWITH 'add-' OR identifier BEGINSWITH 'control-') AND hasFocus == true")
+    ).count > 0
   }
 
   var soundHasFocus: Bool { sound.map { element("tile-\($0)").hasFocus } ?? false }
