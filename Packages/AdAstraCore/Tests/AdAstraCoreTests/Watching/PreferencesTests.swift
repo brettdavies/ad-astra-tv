@@ -9,9 +9,10 @@ final class PreferencesTests: XCTestCase {
     return UserDefaults(suiteName: name)!
   }
 
-  func testFirstOpeningStartsWithBothFiltersOnAndTheRestOff() {
+  func testFirstOpeningStartsWithBroadcastsOnVideosOffAndTheRestOff() {
     let preferences = Preferences(defaults: makeDefaults())
-    XCTAssertEqual(preferences.filters, VideoFilters(showsBroadcasts: true, showsVideos: true))
+    XCTAssertEqual(preferences.filters, VideoFilters(showsBroadcasts: true, showsVideos: false))
+    XCTAssertEqual(preferences.filters, .firstChoice)
     XCTAssertNil(preferences.multiviewMode)
     XCTAssertFalse(preferences.multiviewControlsShown)
     XCTAssertFalse(preferences.videoDescriptions)
@@ -57,6 +58,48 @@ final class PreferencesTests: XCTestCase {
     let first = Preferences(defaults: defaults)
     first.filters = VideoFilters(showsBroadcasts: true, showsVideos: false)
     XCTAssertEqual(Preferences(defaults: defaults).filters, VideoFilters(showsBroadcasts: true, showsVideos: false))
+  }
+
+  func testAStoredChoiceWinsOverTheFirstChoiceEitherWay() {
+    for broadcasts in [true, false] {
+      for videos in [true, false] {
+        let defaults = makeDefaults()
+        defaults.set(broadcasts, forKey: Preferences.showsBroadcastsKey)
+        defaults.set(videos, forKey: Preferences.showsVideosKey)
+        XCTAssertEqual(
+          Preferences(defaults: defaults).filters, VideoFilters(showsBroadcasts: broadcasts, showsVideos: videos)
+        )
+      }
+    }
+  }
+
+  func testEachFilterFallsBackOnItsOwnWhenOnlyTheOtherIsStored() {
+    let onlyVideos = makeDefaults()
+    onlyVideos.set(true, forKey: Preferences.showsVideosKey)
+    XCTAssertEqual(Preferences(defaults: onlyVideos).filters, VideoFilters(showsBroadcasts: true, showsVideos: true))
+    let onlyBroadcasts = makeDefaults()
+    onlyBroadcasts.set(false, forKey: Preferences.showsBroadcastsKey)
+    XCTAssertEqual(
+      Preferences(defaults: onlyBroadcasts).filters, VideoFilters(showsBroadcasts: false, showsVideos: false)
+    )
+  }
+
+  func testAStoredFilterOfTheWrongKindReadsAsTheFirstChoice() {
+    for wrong in ["yes", "true", 7, [true]] as [Any] {
+      let defaults = makeDefaults()
+      defaults.set(wrong, forKey: Preferences.showsVideosKey)
+      defaults.set(wrong, forKey: Preferences.showsBroadcastsKey)
+      XCTAssertEqual(Preferences(defaults: defaults).filters, .firstChoice, "\(wrong)")
+    }
+  }
+
+  func testNoFilterIsStoredUntilTheViewerChangesOne() {
+    let defaults = makeDefaults()
+    let preferences = Preferences(defaults: defaults)
+    XCTAssertNil(defaults.object(forKey: Preferences.showsBroadcastsKey))
+    XCTAssertNil(defaults.object(forKey: Preferences.showsVideosKey))
+    preferences.filters = VideoFilters(showsBroadcasts: true, showsVideos: true)
+    XCTAssertEqual(Preferences(defaults: defaults).filters, VideoFilters(showsBroadcasts: true, showsVideos: true))
   }
 
   func testClearingTheModeIsRemembered() {
