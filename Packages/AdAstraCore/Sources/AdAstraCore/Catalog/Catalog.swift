@@ -105,11 +105,15 @@ public struct Catalog: Sendable, Equatable {
   public var refreshSeconds: Int
   public var videos: [Video]
   public var launches: [LaunchEntry]
+  public var history: URL?
 
-  public init(generatedAt: Date, refreshSeconds: Int, videos: [Video], launches: [LaunchEntry]) {
+  public init(
+    generatedAt: Date, refreshSeconds: Int, videos: [Video], launches: [LaunchEntry], history: URL? = nil
+  ) {
     self.generatedAt = generatedAt
     self.refreshSeconds = refreshSeconds
     self.videos = videos
     self.launches = launches
+    self.history = history
   }
 }

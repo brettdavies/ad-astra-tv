@@ -14,4 +14,29 @@ public extension CatalogEvent {
       removed.isEmpty ? nil : .removed(removed),
     ].compactMap(\.self)
   }
+
+  var isRemoval: Bool {
+    if case .removed = self { true } else { false }
+  }
+}
+
+struct EventBaseline: Sendable {
+  private var last: Catalog?
+
+  var hasFresh: Bool { last != nil }
+
+  mutating func advance(to shown: Catalog, complete: Bool) -> [CatalogEvent] {
+    let events = last.map { CatalogEvent.changes(from: $0, to: shown) } ?? []
+    guard complete else {
+      var held = shown
+      if let last {
+        let present = Set(shown.videos.map(\.id))
+        held.videos += last.videos.filter { !present.contains($0.id) }.prefix(CatalogDecoder.maxVideos)
+      }
+      last = held
+      return events.filter { !$0.isRemoval }
+    }
+    last = shown
+    return events
+  }
 }

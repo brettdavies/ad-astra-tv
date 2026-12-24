@@ -231,6 +231,11 @@ def years(b: Builder) -> None:
     with_spare(b)
 
 
+def two_lists(b: Builder) -> None:
+    years(b)
+    b.state.split = True
+
+
 def empty(b: Builder) -> None:
     pass
 
@@ -280,6 +285,10 @@ SCENARIOS: Dict[str, Entry] = {
     "long-titles": (long_titles, "12 videos with 80-character titles, one live"),
     "large": (large, "300 finished videos"),
     "years": (years, "600 finished videos over 40 months, 480 of them with a launch"),
+    "two-lists": (
+        two_lists,
+        "the 600 videos of years, the older ones in a history file",
+    ),
     "empty": (empty, "no videos and no launches"),
 }
 
