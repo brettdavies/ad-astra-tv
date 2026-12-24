@@ -70,7 +70,7 @@ final class LaunchTogether {
   }
 
   func moments(of tile: TileModel) -> [Moment] {
-    Moments.list(from: file(of: tile.video), liveEdge: nil)
+    Moments.list(from: file(of: tile.video), liveEdge: nil, words: services.launchWords(for: tile.video.launchID))
   }
 
   func leader(among group: [TileModel]) -> TileModel? {

@@ -32,6 +32,36 @@ final class CountdownWordsTests: XCTestCase {
     XCTAssertEqual(words(.days(1, planned: planned)).spoken, "Liftoff in 1 day")
   }
 
+  func testTheTermsReadTMinusAboveTheClockAndTheDays() {
+    let words = LaunchWords(usesTerms: true)
+    func made(_ state: NextLaunch.State) -> CountdownWords {
+      CountdownWords.make(for: state, plannedLine: line, now: now, calendar: calendar, words: words)
+    }
+    XCTAssertEqual(
+      made(.ticking(remaining: 250, planned: planned)),
+      CountdownWords(
+        heading: "T-minus", main: "4:10", showsClock: true, detail: line, spoken: "T minus 4 minutes 10 seconds"
+      )
+    )
+    XCTAssertEqual(
+      made(.days(4, planned: planned)),
+      CountdownWords(heading: "T-minus", main: "4 days", showsClock: false, detail: line, spoken: "T minus 4 days")
+    )
+    XCTAssertEqual(made(.days(1, planned: planned)).spoken, "T minus 1 day")
+  }
+
+  func testTheTermsReadLaunchScrubbedAndKeepTheOtherWords() {
+    let words = LaunchWords(usesTerms: true)
+    func made(_ state: NextLaunch.State) -> CountdownWords {
+      CountdownWords.make(for: state, plannedLine: nil, now: now, calendar: calendar, words: words)
+    }
+    XCTAssertEqual(made(.calledOff).main, "Launch scrubbed")
+    XCTAssertEqual(made(.calledOff).spoken, "Launch scrubbed")
+    XCTAssertEqual(made(.calledOff).detail, "A new date will show here.")
+    XCTAssertEqual(made(.hold).main, "Countdown on hold")
+    XCTAssertEqual(made(.comingUp(planned: planned)).main, "Liftoff coming up")
+  }
+
   func testComingUpHasNoHeadingAndNoDigits() {
     XCTAssertEqual(
       words(.comingUp(planned: planned), line: line),

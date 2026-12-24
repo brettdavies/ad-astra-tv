@@ -21,6 +21,18 @@ final class HeadsUpAnnouncementTests: XCTestCase {
     ])
   }
 
+  func testCalledOffIsAnnouncedAsScrubbedWithTheTermsOn() {
+    var announcer = HeadsUpAnnouncer()
+    let words = LaunchWords(usesTerms: true)
+    XCTAssertNil(announcer.words(status: .scheduled, title: "Sample Flight", words: words))
+    XCTAssertEqual(
+      announcer.words(status: .scrubbed, title: "Sample Flight", words: words), "Sample Flight: launch scrubbed."
+    )
+    XCTAssertEqual(
+      announcer.words(status: .holding, title: "Sample Flight", words: words), "Sample Flight: countdown on hold."
+    )
+  }
+
   func testCalledOffAfterAHoldIsAnnounced() {
     XCTAssertEqual(run([.holding, .scrubbed]), [nil, "Sample Flight: launch called off."])
   }

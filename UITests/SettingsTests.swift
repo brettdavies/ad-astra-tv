@@ -5,6 +5,7 @@ final class SettingsTests: XCTestCase {
   private let app = XCUIApplication()
   private var screens: LaunchScreens { LaunchScreens(app: app) }
   private var descriptions: XCUIElement { screens.any("videoDescriptions") }
+  private var terms: XCUIElement { screens.any("spaceflightTerms") }
   private var policyRow: XCUIElement { app.buttons["privacyPolicyRow"] }
   private var hero: XCUIElement { screens.any("galleryHero") }
 
@@ -35,20 +36,44 @@ final class SettingsTests: XCTestCase {
     XCTAssertEqual(descriptions.value as? String, "off")
   }
 
-  func testOnlyTheSwitchAndThePrivacyPolicyRowTakeFocus() async throws {
+  func testOnlyTheTwoSwitchesAndThePrivacyPolicyRowTakeFocus() async throws {
     try await screens.openSettings()
-    XCTAssertTrue(descriptions.hasFocus, "the switch does not have focus first")
+    XCTAssertTrue(descriptions.hasFocus, "the first switch does not have focus first")
     XCTAssertEqual(descriptions.label, "Video Descriptions")
+    XCTAssertEqual(terms.label, "Spaceflight Terms")
+    XCTAssertEqual(terms.value as? String, "off")
     XCTAssertEqual(policyRow.label, "Privacy Policy")
 
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(screens.eventually(upTo: 5) { terms.hasFocus }, "Down did not reach the second switch")
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(screens.eventually(upTo: 5) { policyRow.hasFocus }, "Down did not reach the row")
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(policyRow.hasFocus, "focus left the row for something else")
     XCUIRemote.shared.press(.up)
-    XCTAssertTrue(screens.eventually(upTo: 5) { descriptions.hasFocus }, "Up did not return to the switch")
+    XCTAssertTrue(screens.eventually(upTo: 5) { terms.hasFocus }, "Up did not return to the second switch")
     XCUIRemote.shared.press(.up)
-    XCTAssertTrue(descriptions.hasFocus, "focus left the switch for something else")
+    XCTAssertTrue(screens.eventually(upTo: 5) { descriptions.hasFocus }, "Up did not return to the first switch")
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(descriptions.hasFocus, "focus left the first switch for something else")
+  }
+
+  func testSpaceflightTermsIsKeptAfterARelaunchAndLeavesVideoDescriptionsAlone() async throws {
+    try await screens.openSettings()
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(screens.eventually(upTo: 5) { terms.hasFocus }, "Down did not reach the second switch")
+    XCUIRemote.shared.press(.select)
+    XCTAssertEqual(terms.value as? String, "on")
+    XCTAssertEqual(descriptions.value as? String, "off")
+
+    app.terminate()
+    try await screens.openSettings(arguments: [])
+    XCTAssertEqual(terms.value as? String, "on", "the setting was not kept")
+    XCTAssertEqual(descriptions.value as? String, "off")
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(screens.eventually(upTo: 5) { terms.hasFocus })
+    XCUIRemote.shared.press(.select)
+    XCTAssertEqual(terms.value as? String, "off")
   }
 
   func testTheStatementAndTheMakersLineAreOnScreenAndNeverTakeFocus() async throws {

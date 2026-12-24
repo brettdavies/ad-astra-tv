@@ -117,6 +117,8 @@ def event_entry(event) -> dict:
     entry: dict = {"kind": event.kind, "title": event.title, "at": event.at}
     if event.kind == "land-catch" and event.confirmed:
         entry["confirmed"] = True
+    if event.kind == "land-catch" and event.outcome:
+        entry["outcome"] = event.outcome
     if event.before is not None:
         entry["clipBefore"] = event.before
     if event.after is not None:

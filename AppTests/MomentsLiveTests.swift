@@ -9,15 +9,20 @@ final class MomentsLiveTests: XCTestCase {
   private let shipCatch = MomentsData.event("Ship Catch", at: 500, kind: "land-catch")
   private let deploy = MomentsData.event("Payload Deploy", at: 720)
 
-  private func openLive(behind: Double, dated: Bool = true) async throws -> MomentsRig {
+  private let lostShip = MomentsData.event("Ship Catch", at: 500, kind: "land-catch", outcome: "lost")
+
+  private func openLive(
+    behind: Double, dated: Bool = true, events: [[String: Any]]? = nil, terms: Bool = false
+  ) async throws -> MomentsRig {
     let rig = try MomentsRig.make(video: .flown(live: true), test: self)
+    rig.fixture.services.preferences.spaceflightTerms = terms
     let player = rig.fixture.player
     let edge = rig.start
     player.seekableRange = 120 ... 1620
     if dated { player.dateOrigin = edge.addingTimeInterval(-1620) }
     rig.serveCatalog()
     rig.serveLaunch(MomentsData.launch(
-      now: rig.now, liftoff: rig.start.addingTimeInterval(-600), events: [landing, shipCatch, deploy]
+      now: rig.now, liftoff: rig.start.addingTimeInterval(-600), events: events ?? [landing, shipCatch, deploy]
     ))
     await rig.startCatalog()
     rig.startAndAttach(at: 1620 - behind)
@@ -57,6 +62,28 @@ final class MomentsLiveTests: XCTestCase {
     rig.fixture.player.dateOrigin = origin
     await rig.tick()
     XCTAssertEqual(rig.fixture.surface.assignments.tabs, 1)
+  }
+
+  func testAnOutcomeIsHiddenFiveMinutesBehindShowsOnceReachedAndStaysAfterAJumpBack() async throws {
+    let rig = try await openLive(behind: 300, events: [landing, lostShip])
+    let confirmedOnly = ["start", "liftoff", "event-land-catch-389"]
+    XCTAssertEqual(rig.cards, confirmedOnly)
+    rig.fixture.player.position = 1620 - 90
+    await rig.tick()
+    XCTAssertEqual(rig.cards, confirmedOnly + ["event-land-catch-500"])
+    rig.fixture.player.position = 1620 - 300
+    await rig.tick(3)
+    XCTAssertEqual(rig.cards, confirmedOnly + ["event-land-catch-500"])
+  }
+
+  func testAnOutcomeBeforeTheLiveEdgeStaysHiddenFromAViewerTwoMinutesBehind() async throws {
+    let rig = try await openLive(behind: 120, events: [landing, lostShip])
+    XCTAssertEqual(rig.cards, ["start", "liftoff", "event-land-catch-389"])
+  }
+
+  func testTheTermsNameTheCardsInTheChosenWords() async throws {
+    let rig = try await openLive(behind: 0, events: [landing, lostShip], terms: true)
+    XCTAssertEqual(rig.tab?.rootView.state.moments.map(\.title), ["Start", "Liftoff", "Booster Landing", "Ship RUD"])
   }
 
   func testStartReadsAsWatchingNearTheLowerEndOfTheSeekableRange() async throws {

@@ -121,7 +121,9 @@ private struct ShelfStatus: View {
       } else if let progress = tile.readout.progress {
         Text(progress)
       }
-      if tile.phase == .playing, tile.video.isLive, let headsUp = tile.headsUp { Text(headsUp) }
+      if tile.phase == .playing, tile.video.isLive, let headsUp = tile.headsUp {
+        Text(headsUp).accessibilityLabel(LaunchWords.spoken(headsUp))
+      }
     }
     .typeStyle(.caption)
     .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))

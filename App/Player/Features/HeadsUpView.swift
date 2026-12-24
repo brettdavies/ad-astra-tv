@@ -1,3 +1,4 @@
+import AdAstraCore
 import Observation
 import SwiftUI
 
@@ -34,7 +35,7 @@ struct HeadsUpCapsule: View {
           .padding(.trailing, HeadsUpPlacement.trailing)
           .transition(.opacity)
           .accessibilityElement(children: .ignore)
-          .accessibilityLabel(text)
+          .accessibilityLabel(LaunchWords.spoken(text))
           .accessibilityIdentifier("headsUp")
       }
     }
