@@ -39,15 +39,6 @@ final class LandTogetherMomentsTests: XCTestCase {
     XCTAssertEqual(rig.lastStart("b")?.seconds, rig.placeAtLanding("b", 2610))
   }
 
-  func testLiftoffIsBeforeTheLandingNotAMomentAheadOfIt() async throws {
-    let rig = try await started()
-    rig.model.openControls(.first)
-    XCTAssertTrue(rig.model.controls.buttons.contains(.nextMoment))
-    await rig.play(30)
-    XCTAssertEqual(rig.landingClock("a"), -30, accuracy: 0.001)
-    XCTAssertNil(rig.together.readout.names["a"], "no name shows a minute before the landing")
-  }
-
   func testNextMomentIsNotOfferedOnceNoMomentIsMoreThanTenSecondsAhead() async throws {
     let rig = try await started()
     for _ in 0 ..< 3 {

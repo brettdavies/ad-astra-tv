@@ -6,6 +6,8 @@ public enum LandingRules {
   public static let clockWidth: Double = 380
   static let clockGap: Double = 170
   static let clockInset: Double = 24
+  /// The exact liftoff a zero is built on is under a second past the whole-second one a moment is dated from.
+  static let landingMargin: Double = 1
 
   /// The first confirmed landing of `kind` in a launch file that can take part; a landing that was called off, lost or
   /// is not confirmed yet never counts.
@@ -24,10 +26,7 @@ public enum LandingRules {
 
   /// Boosters when every picture has one, otherwise ships when every picture has one.
   public static func kind(for videos: [Video], file: (Video) -> LaunchFile?) -> LandingKind? {
-    guard videos.count >= 2 else { return nil }
-    return LandingKind.allCases.first { kind in
-      videos.allSatisfy { instant(of: $0, file: file($0), kind: kind) != nil }
-    }
+    LandingKind.allCases.first { TogetherRules.isOffered(for: videos, mode: .land($0), file: file) }
   }
 
   public static func offers(_ launch: LaunchEntry, kind: LandingKind) -> Bool {

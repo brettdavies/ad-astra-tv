@@ -75,6 +75,16 @@ final class LaunchClockTests: XCTestCase {
     XCTAssertEqual(LaunchClock.landingText(59.9), "0:59 after landing")
   }
 
+  func testTheLandingCountdownKeepsAWholeSecondForAFewHundredthsShortOfIt() {
+    XCTAssertEqual(LaunchClock.landingText(-60.00001), "Landing in 1:00")
+    XCTAssertEqual(LaunchClock.landingText(-10.04), "Landing in 0:10")
+    XCTAssertEqual(LaunchClock.landingText(-0.01), "Landing in 0:01")
+    XCTAssertEqual(LaunchClock.landingText(-24.06), "Landing in 0:25")
+    XCTAssertEqual(LaunchClock.landingSpoken(-60.00001), "Landing in 1 minute")
+    XCTAssertEqual(LaunchClock.landingSpoken(-10.04), "Landing in 10 seconds")
+    XCTAssertEqual(LaunchClock.landingSpoken(-0.01), "Landing in 1 second")
+  }
+
   func testTheLandingClockWritesHoursAsTheLaunchClockDoes() {
     XCTAssertEqual(LaunchClock.landingText(3600), "1:00:00 after landing")
     XCTAssertEqual(LaunchClock.landingText(81129), "22:32:09 after landing")

@@ -45,7 +45,7 @@ extension MultiviewModel {
     let ready = waiting.filter { together.zero(of: $0) != nil && $0.player.currentDate != nil }
     let isEveryone = ready.count == waiting.count
     guard ready.count >= TogetherChoices.minimum, isEveryone || (holdsStart && mayLeaveOut) else { return false }
-    together.turnOn(leavingOut: Set(pictures).subtracting(ready.map(\.id)))
+    together.turnOn(.launch, leavingOut: Set(pictures).subtracting(ready.map(\.id)))
     refreshControls()
     return true
   }

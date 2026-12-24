@@ -71,6 +71,25 @@ final class TogetherLandingTests: XCTestCase {
     XCTAssertNil(TogetherRules.nextMoment(after: 480, in: pictures, mode: mode))
   }
 
+  func testALandingWithoutItsOwnTimeIsAtZeroWhenTheLiftoffIsAFractionOfASecondLate() {
+    let exact = liftoff.addingTimeInterval(0.4)
+    let list = Moments.list(
+      from: TogetherFixture.file(events: [catch_("Booster Catch", at: 420)], liftoffExactAt: exact), liveEdge: nil
+    )
+    let landingZero = exact.addingTimeInterval(420)
+    let mode = TogetherMode.land(.booster)
+    XCTAssertNil(TogetherRules.name(at: -0.2, in: list, zero: landingZero, mode: mode))
+    XCTAssertEqual(TogetherRules.name(at: 0, in: list, zero: landingZero, mode: mode), "Booster Catch")
+    XCTAssertEqual(TogetherRules.nextMoment(after: -60, in: [(zero: landingZero, moments: list)], mode: mode), 0)
+  }
+
+  func testALandingAFullSecondFromTheZeroKeepsItsOwnTime() {
+    let list = moments([catch_("Booster Catch", at: 420), catch_("Booster Splashdown", at: 421)])
+    let mode = TogetherMode.land(.booster)
+    XCTAssertEqual(TogetherRules.clock(of: list[3], zero: zero, mode: mode), 1)
+    XCTAssertEqual(TogetherRules.clock(of: list[2], zero: zero, mode: mode), 0)
+  }
+
   func testEachPicturesOwnLandingNamesItAtTheSameSharedClock() {
     let catchList = moments([catch_("Booster Catch", at: 420)])
     let splashList = moments([catch_("Booster Splashdown", at: 380)])
@@ -123,7 +142,7 @@ final class TogetherLandingTests: XCTestCase {
         XCTAssertEqual(TogetherRules.titleInsets(forPicture: index, ofPictures: count, mode: mode), TitleInsets(leading: 0, trailing: 0))
       }
     }
-    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 0, ofPictures: 4), TitleInsets(leading: 0, trailing: 80))
+    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 0, ofPictures: 4, mode: .launch), TitleInsets(leading: 0, trailing: 80))
   }
 
   func testTheLandingClockKeeps24ClearOnEachSideOfItsTextAndTheLaunchClockNone() {

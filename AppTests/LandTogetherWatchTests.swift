@@ -37,12 +37,18 @@ final class LandTogetherWatchTests: XCTestCase {
 
   func testRemovingOneOfThreeKeepsTheModeAndTheOthersWhereTheyAre() async throws {
     let rig = try await started([LandFlights.a, LandFlights.b, LandFlights.c], also: [])
+    let before = rig.model.tiles.map { (id: $0.id, starts: rig.startsCount($0.id), position: rig.fake($0.id).position) }
     rig.model.openControls(.first)
     await rig.perform(.remove)
     XCTAssertTrue(rig.together.isOn)
     XCTAssertEqual(rig.together.mode, .land(.booster))
     XCTAssertEqual(rig.model.tiles.count, 2)
     XCTAssertTrue(rig.together.readout.isVisible)
+    for tile in rig.model.tiles {
+      let was = try XCTUnwrap(before.first { $0.id == tile.id })
+      XCTAssertEqual(rig.startsCount(tile.id), was.starts, "\(tile.id) was started again")
+      XCTAssertEqual(rig.fake(tile.id).position, was.position, accuracy: 0.001, "\(tile.id) moved")
+    }
   }
 
   func testRemovingDownToOnePictureTurnsItOffAndTheModeGoesBackToLaunch() async throws {

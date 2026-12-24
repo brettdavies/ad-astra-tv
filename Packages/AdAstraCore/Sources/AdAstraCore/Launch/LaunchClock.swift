@@ -15,13 +15,13 @@ public enum LaunchClock {
 
   /// "Landing in 0:24" counting down, "Landing" for the first seconds, then "0:12 after landing".
   public static func landingText(_ seconds: Double) -> String {
-    if seconds < 0 { return "Landing in \(clock(whole(-seconds, .up)))" }
+    if seconds < 0 { return "Landing in \(clock(countdown(seconds)))" }
     guard seconds >= LandingRules.wordSeconds else { return "Landing" }
     return "\(clock(whole(seconds, .down))) after landing"
   }
 
   public static func landingSpoken(_ seconds: Double) -> String {
-    if seconds < 0 { return "Landing in \(units(whole(-seconds, .up)))" }
+    if seconds < 0 { return "Landing in \(units(countdown(seconds)))" }
     guard seconds >= LandingRules.wordSeconds else { return "Landing" }
     return "\(units(whole(seconds, .down))) after landing"
   }
@@ -33,6 +33,14 @@ public enum LaunchClock {
   public static func spokenRemaining(_ seconds: Double, words: LaunchWords = LaunchWords()) -> String {
     words.spokenLiftoffIn(units(whole(seconds, .up)))
   }
+
+  /// Whole seconds left, rounded up. A start's zero is mapped to within 0.01 s of its aim and the player stamps its
+  /// position to its own timescale, so a clock a few hundredths short of a whole second still reads that second.
+  private static func countdown(_ seconds: Double) -> Int {
+    max(1, whole(-seconds - countdownSlack, .up))
+  }
+
+  private static let countdownSlack: Double = 0.05
 
   private static func whole(_ value: Double, _ rule: FloatingPointRoundingRule) -> Int {
     guard value.isFinite else { return 0 }

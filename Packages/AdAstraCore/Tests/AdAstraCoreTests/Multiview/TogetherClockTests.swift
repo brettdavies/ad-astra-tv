@@ -3,7 +3,7 @@ import XCTest
 
 final class TogetherClockTests: XCTestCase {
   private func box(_ count: Int, strip: Double = TileLayout.titleHeight) -> TileRect {
-    TogetherRules.clockFrame(forPictures: count, strip: strip)
+    TogetherRules.clockFrame(forPictures: count, strip: strip, mode: .launch)
   }
 
   func testTheClockSitsBelowTheTitlesInTwoCentredOnTheScreen() {
@@ -37,13 +37,13 @@ final class TogetherClockTests: XCTestCase {
   }
 
   func testOnlyFourNarrowsItsTitlesAndOnlyOnTheSidesNextToTheClock() {
-    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 0, ofPictures: 4), TitleInsets(leading: 0, trailing: 80))
-    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 1, ofPictures: 4), TitleInsets(leading: 80, trailing: 0))
-    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 2, ofPictures: 4), TitleInsets(leading: 0, trailing: 80))
-    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 3, ofPictures: 4), TitleInsets(leading: 80, trailing: 0))
+    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 0, ofPictures: 4, mode: .launch), TitleInsets(leading: 0, trailing: 80))
+    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 1, ofPictures: 4, mode: .launch), TitleInsets(leading: 80, trailing: 0))
+    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 2, ofPictures: 4, mode: .launch), TitleInsets(leading: 0, trailing: 80))
+    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 3, ofPictures: 4, mode: .launch), TitleInsets(leading: 80, trailing: 0))
     for count in 1 ... 3 {
       for index in 0 ..< count {
-        XCTAssertEqual(TogetherRules.titleInsets(forPicture: index, ofPictures: count), TitleInsets(leading: 0, trailing: 0))
+        XCTAssertEqual(TogetherRules.titleInsets(forPicture: index, ofPictures: count, mode: .launch), TitleInsets(leading: 0, trailing: 0))
       }
     }
   }
