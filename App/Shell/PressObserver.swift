@@ -8,6 +8,10 @@ struct PressObserver: UIViewRepresentable {
   /// A move the viewer makes has a heading; the app's own focus changes have none.
   static func countsAsActing(_ heading: UIFocusHeading) -> Bool { !heading.isEmpty }
 
+  nonisolated static func heading(in note: Notification) -> UIFocusHeading {
+    (note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext)?.focusHeading ?? []
+  }
+
   func makeUIView(context: Context) -> ObserverView {
     ObserverView(onPress: onPress, countsFocusMoves: countsFocusMoves)
   }
@@ -20,10 +24,15 @@ struct PressObserver: UIViewRepresentable {
   final class ObserverView: UIView {
     let recognizer = PressRecognizer()
     private let countsFocusMoves: Bool
+    private let headingOf: @Sendable (Notification) -> UIFocusHeading
     private var focusObserver: (any NSObjectProtocol)?
 
-    init(onPress: @escaping @MainActor () -> Void, countsFocusMoves: Bool) {
+    init(
+      onPress: @escaping @MainActor () -> Void, countsFocusMoves: Bool,
+      headingOf: @escaping @Sendable (Notification) -> UIFocusHeading = PressObserver.heading
+    ) {
       self.countsFocusMoves = countsFocusMoves
+      self.headingOf = headingOf
       super.init(frame: .zero)
       recognizer.onPress = onPress
       isUserInteractionEnabled = false
@@ -45,11 +54,11 @@ struct PressObserver: UIViewRepresentable {
       if let focusObserver { NotificationCenter.default.removeObserver(focusObserver) }
       focusObserver = nil
       guard window != nil else { return }
+      let headingOf = headingOf
       focusObserver = NotificationCenter.default.addObserver(
         forName: UIFocusSystem.didUpdateNotification, object: nil, queue: .main
       ) { [weak self] note in
-        let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext
-        let heading = context?.focusHeading ?? []
+        let heading = headingOf(note)
         MainActor.assumeIsolated {
           if PressObserver.countsAsActing(heading) { self?.recognizer.onPress?() }
         }

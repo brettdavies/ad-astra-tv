@@ -8,36 +8,19 @@ import XCTest
 final class InputActedTests: XCTestCase {
   typealias Feed = ManifestFeed
 
-  private func hangingAtFiveSeconds() async throws -> AppFixture {
-    let fixture = try AppFixture(saved: Feed.data([Feed.video("old")], generatedAt: "2026-12-23T19:59:00Z"), test: self)
-    try await fixture.startHanging(sleepers: 3)
-    await fixture.advance(by: 3)
-    let ok = await waitUntil { fixture.model.screen.name == "gallery" }
-    XCTAssertTrue(ok, "the saved copy was not used at 3 seconds")
-    await fixture.advance(by: 2)
-    return fixture
+  private func observer(
+    countsFocusMoves: Bool, heading: UIFocusHeading, presses: @escaping @MainActor () -> Void
+  ) throws -> UIWindow {
+    let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+    let window = UIWindow(windowScene: scene)
+    window.addSubview(
+      PressObserver.ObserverView(onPress: presses, countsFocusMoves: countsFocusMoves, headingOf: { _ in heading })
+    )
+    return window
   }
 
-  private func moveFocus(_ heading: UIFocusHeading, in fixture: AppFixture) {
-    if PressObserver.countsAsActing(heading) { fixture.model.pressed() }
-  }
-
-  func testAFocusMoveWithAHeadingAtFiveSecondsLeavesTheListAlone() async throws {
-    let fixture = try await hangingAtFiveSeconds()
-    moveFocus(.right, in: fixture)
-    fixture.answer(Feed.data([Feed.live("now")]))
-    let ok = await waitUntil { fixture.catalogIsFresh }
-    XCTAssertTrue(ok)
-    await settle()
-    XCTAssertEqual(fixture.model.history, ["opening", "gallery"])
-  }
-
-  func testAFocusMoveWithoutAHeadingAtFiveSecondsStillOpensTheLiveVideo() async throws {
-    let fixture = try await hangingAtFiveSeconds()
-    moveFocus([], in: fixture)
-    fixture.answer(Feed.data([Feed.live("now")]))
-    let ok = await waitUntil { fixture.model.screen.name == "player" }
-    XCTAssertTrue(ok)
+  private func postAFocusUpdate() {
+    NotificationCenter.default.post(name: UIFocusSystem.didUpdateNotification, object: nil)
   }
 
   func testAPressWhileTheReturnWaitsKeepsTheListWhenTheAnswerBringsSomethingLive() async throws {
@@ -81,6 +64,32 @@ final class InputActedTests: XCTestCase {
     XCTAssertTrue(ok, "the live video stayed paused")
     XCTAssertEqual(fixture.bin.players.count, 1)
     XCTAssertEqual(fixture.model.screen.name, "player")
+  }
+
+  func testAFocusMoveWithAHeadingReachesAnObserverThatWatchesAndNotOneThatDoesNot() async throws {
+    var watched = 0
+    var ignored = 0
+    let window = try observer(countsFocusMoves: true, heading: .right) { watched += 1 }
+    let otherWindow = try observer(countsFocusMoves: false, heading: .right) { ignored += 1 }
+
+    postAFocusUpdate()
+
+    let ok = await waitUntil { watched == 1 }
+    XCTAssertTrue(ok, "a focus move with a heading did not count")
+    await settle()
+    XCTAssertEqual(ignored, 0, "an observer that was not asked to watch counted")
+    withExtendedLifetime((window, otherWindow)) {}
+  }
+
+  func testAFocusChangeWithoutAHeadingIsNotCountedByAnObserverThatWatches() async throws {
+    var watched = 0
+    let window = try observer(countsFocusMoves: true, heading: []) { watched += 1 }
+
+    postAFocusUpdate()
+    await settle()
+
+    XCTAssertEqual(watched, 0, "a focus change with no heading counted")
+    withExtendedLifetime(window) {}
   }
 
   func testOnlyAFocusMoveWithAHeadingCountsAsActing() {

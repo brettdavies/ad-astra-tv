@@ -10,10 +10,6 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     return state.contains("actions=") && !state.hasSuffix("actions=0")
   }
 
-  private func pause(_ seconds: TimeInterval) {
-    Thread.sleep(forTimeInterval: seconds)
-  }
-
   func testTheFirstTimeTheControlsOpenWithFocusOnThePictureAndCloseOnTheirOwn() async throws {
     try await openSplit(scenario: "two-live", waitsForTheFirstControlsToClose: false)
     XCTAssertTrue(wait(upTo: 3) { controlsAreOpen }, "the controls did not open the first time")
@@ -218,16 +214,23 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     try await DevServer.control(["golive": "sample-2"])
     XCTAssertTrue(wait(upTo: 40) { offerIsUp }, "the offer did not appear")
     app.waitForFocus()
-    pause(1)
+    // The offer's buttons report no focus, so nothing shows when Left will land; a press in its first second is dropped.
+    _ = Poll.until(upTo: 1) { false }
     XCUIRemote.shared.press(.left)
-    pause(1)
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait(upTo: 15) { tiles.count == 3 }, "Watch Live did not add the broadcast: \(shellState)")
+    let added = { self.readout.exists && self.tiles.count == 3 }
+    for _ in 0 ..< 3 where !added() {
+      XCUIRemote.shared.press(.select)
+      _ = wait(upTo: 4, added)
+    }
+    XCTAssertTrue(added(), "Watch Live did not add the broadcast: \(shellState)")
     XCTAssertEqual(sound, "sample-2", "the new picture has no sound")
     XCTAssertTrue(wait { element("tile-sample-2").hasFocus }, "focus is not on the new picture")
     XCTAssertTrue(shellState.contains("players=3"), shellState)
-    pause(1)
-    XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(gallery.appears(within: 10), "Back did not show the list")
+    app.waitForFocus()
+    for _ in 0 ..< 3 where !gallery.exists {
+      XCUIRemote.shared.press(.menu)
+      _ = gallery.appears(within: 5)
+    }
+    XCTAssertTrue(gallery.exists, "Back did not show the list")
   }
 }

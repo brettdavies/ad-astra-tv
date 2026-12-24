@@ -137,6 +137,21 @@ final class WayBackTests: XCTestCase {
     XCTAssertEqual(galleryFocus(fixture), .video("v6"))
   }
 
+  func testReturningWithNothingLiveToAPictureInFullScreenShowsTheGalleryOnTheStillTheSplitOpenedWith() async throws {
+    let fixture = try await openApp()
+    let sixth = try video("v6", in: fixture)
+    fixture.model.handle(.multiview(.with(sixth)))
+    try fixture.model.multiview?.add(video("v7", in: fixture))
+    fixture.model.openTile("v6")
+    XCTAssertEqual(fixture.model.screen.name, "player")
+
+    await returnToTheApp(fixture.model)
+
+    XCTAssertEqual(fixture.model.screen.name, "gallery")
+    XCTAssertEqual(galleryFocus(fixture), .video("v6"))
+    XCTAssertNil(fixture.model.multiview)
+  }
+
   func testWatchLiveOnThePageKeepsTheThreeChosenAndBackShowsThemAgain() async throws {
     let rig = try TogetherPageRig(live: true, test: self)
     try rig.serveFiles()
