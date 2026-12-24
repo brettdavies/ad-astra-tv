@@ -15,7 +15,7 @@ final class FindLaunchTests: XCTestCase {
 
   override func setUp() async throws {
     continueAfterFailure = false
-    app.launchArguments = ["-AATReset", "YES"]
+    app.launchArguments = ["-AATReset", "YES", "-AATShowsVideos", "YES"]
   }
 
   private func openAllVideos(scenario: String = "years", extra: [String] = []) async throws {
