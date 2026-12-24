@@ -43,7 +43,7 @@ final class TogetherPageHeldTests: XCTestCase {
     XCTAssertEqual(multiview.tile("c")?.phase, .cannotPlay)
   }
 
-  func testLaunchesWhoseLiftoffIsNotSignedOffLineUpLikeTheRestAndTheLineSaysSo() async throws {
+  func testLaunchesWithoutAnExactLiftoffLineUpLikeTheRestAndTheLineSaysSo() async throws {
     let rig = try makeRig()
     await rig.openPage()
     XCTAssertNil(rig.model.togetherApartLine, "the line showed before any file was read")
