@@ -12,10 +12,10 @@ enum GalleryCardLayout {
 
   static func height(largeText: Bool) -> CGFloat { largeText ? 460 : 132 }
 
-  /// Above the default size the title and captions grow while the card does not, so these two gaps give way to
-  /// keep a three-line title whole on a page that does not scroll.
-  static func gapBelowBand(_ size: DynamicTypeSize) -> CGFloat { isTrimmed(size) ? 8 : 24 }
+  /// Next to a two-line live notice (104 high) a three-line title (358) fits only with this gap at 10 or less.
+  static func gapBelowBand(_ size: DynamicTypeSize) -> CGFloat { size.isAccessibilitySize ? 24 : 8 }
 
+  /// Above the default size the title and captions grow while the card does not, so this gap gives way too.
   static func gapAboveRow(_ size: DynamicTypeSize) -> CGFloat {
     if size.isAccessibilitySize { return 24 }
     return isTrimmed(size) ? 16 : 40

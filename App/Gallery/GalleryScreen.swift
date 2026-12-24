@@ -53,7 +53,7 @@ struct GalleryScreen: View {
           .padding(.horizontal, StillRow.margin)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
-      GalleryCardPage(cards: cards, focus: $focused, onOpen: { model.handle($0.action) }, upper: {
+      GalleryCardPage(cards: cards, focus: $focused, start: startTarget(in: row), onOpen: { model.handle($0.action) }, upper: {
         VStack(alignment: .leading, spacing: 0) {
           topBand(live: live, hero: hero, isDimmed: isDimmed)
           heroSlot(hero, notice: notice, isDimmed: isDimmed, now: now, calendar: calendar)

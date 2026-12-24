@@ -3,6 +3,7 @@ import SwiftUI
 struct GalleryCardPage<Upper: View>: View {
   let cards: [GalleryCard]
   let focus: FocusState<GalleryFocus?>.Binding
+  let start: GalleryFocus?
   let onOpen: (GalleryCard) -> Void
   let upper: Upper
 
@@ -13,11 +14,12 @@ struct GalleryCardPage<Upper: View>: View {
   private let assistive = AssistiveState.shared
 
   init(
-    cards: [GalleryCard], focus: FocusState<GalleryFocus?>.Binding, onOpen: @escaping (GalleryCard) -> Void,
-    @ViewBuilder upper: () -> Upper
+    cards: [GalleryCard], focus: FocusState<GalleryFocus?>.Binding, start: GalleryFocus?,
+    onOpen: @escaping (GalleryCard) -> Void, @ViewBuilder upper: () -> Upper
   ) {
     self.cards = cards
     self.focus = focus
+    self.start = start
     self.onOpen = onOpen
     self.upper = upper()
   }
@@ -44,6 +46,8 @@ struct GalleryCardPage<Upper: View>: View {
       }
     }
     .scrollPosition($position)
+    .scrollDisabled(true)
+    .defaultFocus(focus, start, priority: .userInitiated)
     .overlay { if cuts > 0 { FadeIn().id(cuts) } }
     .onChange(of: focus.wrappedValue) { _, new in follow(new) }
   }
