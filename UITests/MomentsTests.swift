@@ -23,6 +23,7 @@ final class MomentsTests: XCTestCase, Polling {
     try app.open(XCTUnwrap(URL(string: "adastratv://play/\(video)")))
     XCTAssertTrue(position.appears(within: 15), "the player did not open")
     waitForTheBarToHide()
+    app.dismissTheOffer()
   }
 
   private func waitForTheBarToHide() {
