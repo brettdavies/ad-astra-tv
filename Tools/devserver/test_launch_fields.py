@@ -5,6 +5,7 @@ sys.dont_write_bytecode = True
 import unittest
 from collections import Counter
 
+import render
 import scenarios
 from render import parse
 from test_scenarios import build
@@ -170,8 +171,120 @@ class OutcomesScenario(unittest.TestCase):
 
     def test_no_other_scenario_has_an_outcome(self):
         for name in scenarios.SCENARIOS:
-            if name != "outcomes":
+            if name not in ("outcomes", "landings"):
                 self.assertNotIn("outcome", str(build(name)[1]), name)
+
+
+def landings_of(files):
+    entries = files["catalog.json"]["launches"]
+    return {e["id"]: e.get("landings") for e in entries}
+
+
+class LandingsScenario(unittest.TestCase):
+    def setUp(self):
+        self.state, self.files = build("landings")
+
+    def test_five_flights_name_their_confirmed_landings_and_leave_the_field_out_of_none(self):
+        self.assertEqual(
+            landings_of(self.files),
+            {
+                "launch-1": ["Booster Catch", "Ship Catch"],
+                "launch-3": ["Booster Catch", "Ship Catch"],
+                "launch-4": ["Ship Splashdown"],
+                "launch-5": ["Booster Landing"],
+                "launch-6": ["Booster Landing"],
+            },
+        )
+
+    def test_the_called_off_catch_is_in_its_launch_file_and_not_in_landings(self):
+        events = self.files["launches/launch-4.json"]["events"]
+        called_off = [e for e in events if e.get("outcome") == "aborted"]
+        self.assertEqual([e["title"] for e in called_off], ["Booster Catch"])
+        self.assertNotIn("Booster Catch", landings_of(self.files)["launch-4"])
+
+    def test_the_titles_have_no_numbers_and_the_landing_times_differ(self):
+        for launch in self.state.launches:
+            for event in launch.events:
+                self.assertNotRegex(event.title, r"\d")
+        times = sorted(e.at for l in self.state.launches for e in l.events if e.kind == "land-catch" and e.confirmed)
+        self.assertEqual(len(times), len(set(times)))
+
+    def test_the_rocket_and_landing_site_are_set(self):
+        entries = {e["id"]: (e["rocket"], e["landingSite"]) for e in self.files["catalog.json"]["launches"]}
+        self.assertEqual(
+            entries,
+            {
+                "launch-1": ("starship", "tower"),
+                "launch-3": ("starship", "tower"),
+                "launch-4": ("starship", "tower"),
+                "launch-5": ("falcon-9", "drone-ship"),
+                "launch-6": ("falcon-9", "land"),
+            },
+        )
+
+    def test_ship_landings_come_within_the_hour_and_inside_each_video(self):
+        videos = {v["id"]: v for v in self.files["catalog.json"]["videos"]}
+        for n in (1, 3, 4, 5, 6):
+            launch = self.files["launches/launch-%d.json" % n]
+            video = videos["sample-%d" % n]
+            lead = parse(launch["liftoffAt"]) - parse(video["date"])
+            last = max(e["at"] for e in launch["events"] if e["kind"] == "land-catch")
+            self.assertLess(last, 3600)
+            self.assertGreaterEqual(video["durationSeconds"], lead + last + 35)
+            self.assertEqual(video["durationSeconds"] % 6, 0)
+
+    def test_one_flight_has_a_lead_in_of_a_few_minutes(self):
+        videos = {v["id"]: v for v in self.files["catalog.json"]["videos"]}
+        leads = {
+            n: parse(self.files["launches/launch-%d.json" % n]["liftoffAt"]) - parse(videos["sample-%d" % n]["date"])
+            for n in (1, 3, 4, 5, 6)
+        }
+        self.assertEqual([n for n, lead in leads.items() if lead < 600], [3])
+
+    def test_the_catalog_agrees_with_the_launch_files(self):
+        for entry in self.files["catalog.json"]["launches"]:
+            events = self.files["launches/%s.json" % entry["id"]].get("events", [])
+            right = [e["title"] for e in events if e["kind"] == "land-catch" and e.get("confirmed")]
+            self.assertEqual(entry.get("landings", []), right, entry["id"])
+
+
+class LandingsInOtherScenarios(unittest.TestCase):
+    def test_a_live_broadcast_has_none_although_its_launch_file_confirms_a_landing(self):
+        files = build("one-live")[1]
+        live = files["launches/launch-1.json"]
+        self.assertTrue(any(e.get("confirmed") for e in live["events"]))
+        for entry in files["catalog.json"]["launches"]:
+            self.assertNotIn("landings", entry)
+
+    def test_a_launch_ahead_or_with_unconfirmed_landings_has_none(self):
+        for name in ("nothing-live", "hold", "scrub", "slip", "day-only", "outcomes", "years"):
+            for entry in build(name)[1]["catalog.json"]["launches"]:
+                if name == "outcomes" and entry["id"] == "launch-4":
+                    continue
+                self.assertNotIn("landings", entry, (name, entry["id"]))
+
+    def test_past_launch_names_the_landing_of_each_of_its_four_flights(self):
+        launches = build("past-launch")[1]["catalog.json"]["launches"]
+        self.assertEqual(
+            {e["id"]: e["landings"] for e in launches},
+            {"launch-%d" % n: ["Booster Landing %d" % n] for n in (1, 3, 4, 5)},
+        )
+
+    def test_only_a_finished_broadcast_on_offer_of_a_launch_that_flew_gives_them(self):
+        state = build("landings")[0]
+        launch, video = state.launches[0], state.videos[0]
+        self.assertEqual(video.launch, launch.id)
+        urls = render.Urls(api="https://catalog.example/v1", media="https://video.example")
+        self.assertEqual(render.landings_of(launch, [video], urls), ["Booster Catch", "Ship Catch"])
+        self.assertEqual(render.landings_of(launch, [], urls), [])
+        video.state = "live"
+        self.assertEqual(render.landings_of(launch, [video], urls), [])
+        video.state, video.ended = "ended", 1
+        self.assertEqual(render.landings_of(launch, [video], urls), [])
+        video.ended, video.duration = None, None
+        self.assertEqual(render.landings_of(launch, [video], urls), [])
+        video.duration, launch.status = 5400, "scheduled"
+        self.assertEqual(render.landings_of(launch, [video], urls), [])
 
 
 class OtherScenariosHaveNoFields(unittest.TestCase):

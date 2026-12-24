@@ -78,7 +78,17 @@ def planned_fields(state: State, launch: Launch) -> dict:
     }
 
 
-def launch_entry(state: State, launch: Launch, urls: Urls) -> dict:
+def landings_of(launch: Launch, videos: List[Video], urls: Urls) -> List[str]:
+    """Titles of the confirmed landings, once a finished Broadcast of the launch is in the list."""
+    shown = any(
+        v.launch == launch.id and is_finished(v) and stream_url(v, urls) for v in videos
+    )
+    if launch.status != "lifted-off" or not shown:
+        return []
+    return [e.title for e in launch.events if e.kind == "land-catch" and e.confirmed]
+
+
+def launch_entry(state: State, launch: Launch, urls: Urls, videos: List[Video]) -> dict:
     entry = {"id": launch.id, "title": launch.title}
     if launch.short:
         entry["shortTitle"] = launch.short
@@ -88,6 +98,9 @@ def launch_entry(state: State, launch: Launch, urls: Urls) -> dict:
         entry["rocket"] = launch.rocket
     if launch.landing_site:
         entry["landingSite"] = launch.landing_site
+    landings = landings_of(launch, videos, urls)
+    if landings:
+        entry["landings"] = landings
     return entry
 
 
@@ -177,7 +190,7 @@ def list_file(
         "generatedAt": iso(now),
         "refreshSeconds": MANIFEST_REFRESH,
         "videos": [video_entry(state, v, urls) for v in videos],
-        "launches": [launch_entry(state, x, urls) for x in launches],
+        "launches": [launch_entry(state, x, urls, videos) for x in launches],
     }
 
 

@@ -13,7 +13,7 @@ extension LaunchTogether {
   static let zeroReach: Double = 0.25
 
   func zeroPosition(of tile: TileModel) -> Double? {
-    guard let kept = zeros[tile.id], kept.date == liftoff(of: tile), kept.player === tile.player else { return nil }
+    guard let kept = zeros[tile.id], kept.date == zero(of: tile), kept.player === tile.player else { return nil }
     return kept.position
   }
 
@@ -27,7 +27,7 @@ extension LaunchTogether {
   /// Jumps the picture to its zero once, and keeps where the zero is as a position, which stamps that wobble can't move.
   func mappedZero(of tile: TileModel) async -> Double? {
     if let kept = zeroPosition(of: tile) { return kept }
-    guard let zero = liftoff(of: tile) else { return nil }
+    guard let zero = zero(of: tile) else { return nil }
     let player = tile.player
     guard await DateSeeker(player: player).jump(to: zero, within: Self.zeroAim), !Task.isCancelled,
           tile.player === player, let landed = player.currentDate
@@ -38,8 +38,8 @@ extension LaunchTogether {
   }
 
   func dateClock(of tile: TileModel) -> Double? {
-    guard let liftoff = liftoff(of: tile), let date = tile.player.currentDate else { return nil }
-    return TogetherRules.clock(of: date, liftoff: liftoff)
+    guard let zero = zero(of: tile), let date = tile.player.currentDate else { return nil }
+    return TogetherRules.clock(of: date, liftoff: zero)
   }
 
   func positionClock(of tile: TileModel, at position: Double) -> Double? {
@@ -59,11 +59,11 @@ extension LaunchTogether {
 
   /// The place to start at once the picture has been moved to launch clock `target`, or nil when it cannot be.
   func placeAfterJump(of tile: TileModel, at target: Double) async -> Double? {
-    guard let liftoff = liftoff(of: tile) else { return nil }
+    guard let zero = zero(of: tile) else { return nil }
     let lift = coverWhileMapping(tile)
     defer { lift() }
     let player = tile.player
-    let date = liftoff.addingTimeInterval(target)
+    let date = zero.addingTimeInterval(target)
     var place = await placeFromZero(of: tile, player: player, at: target, date: date)
     if place == nil, !Task.isCancelled, tile.player === player { place = await placeByDate(player, date) }
     guard let place, !Task.isCancelled, tile.player === player else { return nil }

@@ -10,8 +10,8 @@ final class ControlRulesTests: XCTestCase {
     XCTAssertEqual(
       ControlButton.allCases,
       [
-        .two, .upToFour, .launchTogether, .liftoff, .nextMoment, .tryAgain, .watchLive, .watchFromStart, .playFromStart,
-        .makeLarge, .remove,
+        .two, .upToFour, .launchTogether, .landTogether, .liftoff, .landing, .nextMoment, .tryAgain, .watchLive,
+        .watchFromStart, .playFromStart, .makeLarge, .remove,
       ]
     )
   }

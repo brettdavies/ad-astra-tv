@@ -17,6 +17,7 @@ final class LaunchTogether {
   }
 
   private(set) var isOn = false
+  var mode = TogetherMode.launch
   let readout = SharedClock()
 
   @ObservationIgnored unowned let multiview: MultiviewModel
@@ -41,15 +42,15 @@ final class LaunchTogether {
   var services: AppServices { multiview.services }
   var tiles: [TileModel] { multiview.tiles }
   var active: [TileModel] {
-    tiles.filter { !$0.playback.isOver && !$0.isLent && $0.phase != .reconnecting && liftoff(of: $0) != nil }
+    tiles.filter { !$0.playback.isOver && !$0.isLent && $0.phase != .reconnecting && zero(of: $0) != nil }
   }
 
   var members: [TileModel] { active.filter { !joining.contains($0.id) } }
   var steady: [TileModel] { members.filter { !$0.isHeldByTogether } }
 
   var controls: TogetherControls {
-    if isOn { return .on(hasNextMoment: nextMomentSeconds != nil) }
-    return TogetherRules.isOffered(for: tiles.map(\.video), file: file(of:)) ? .offered : .unavailable
+    if isOn { return .on(hasNextMoment: nextMomentSeconds != nil, mode: mode) }
+    return TogetherRules.isOffered(for: tiles.map(\.video), mode: .launch, file: file(of:)) ? .offered : .unavailable
   }
 
   /// The target while a start is prepared, as the pictures sit at their own zeros then; otherwise the sound picture's.
@@ -57,19 +58,19 @@ final class LaunchTogether {
 
   private var nextMomentSeconds: Double? {
     guard let now = sharedClock else { return nil }
-    return TogetherRules.nextMoment(after: now, in: momentPictures)
+    return TogetherRules.nextMoment(after: now, in: momentPictures, mode: mode)
   }
 
   var momentPictures: [(zero: Date, moments: [Moment])] {
-    active.compactMap { tile in liftoff(of: tile).map { (zero: $0, moments: moments(of: tile)) } }
+    active.compactMap { tile in zero(of: tile).map { (zero: $0, moments: moments(of: tile)) } }
   }
 
   func file(of video: Video) -> LaunchFile? {
     video.launchID.flatMap { services.launches.launchFile($0) }
   }
 
-  func liftoff(of tile: TileModel) -> Date? {
-    TogetherRules.liftoff(of: tile.video, file: file(of: tile.video))
+  func zero(of tile: TileModel) -> Date? {
+    TogetherRules.zero(of: tile.video, file: file(of: tile.video), mode: mode)
   }
 
   func moments(of tile: TileModel) -> [Moment] {
@@ -90,9 +91,10 @@ final class LaunchTogether {
   func tile(_ id: String) -> TileModel? { multiview.tile(id) }
 
   /// Turns on for the pictures that can line up; each one in `left` says it can't play.
-  func turnOn(leavingOut left: Set<String> = []) {
+  func turnOn(_ wanted: TogetherMode, leavingOut left: Set<String> = []) {
     let staying = tiles.filter { !left.contains($0.id) }
-    guard !isOn, TogetherRules.isOffered(for: staying.map(\.video), file: file(of:)) else { return }
+    guard !isOn, TogetherRules.isOffered(for: staying.map(\.video), mode: wanted, file: file(of:)) else { return }
+    mode = wanted
     multiview.holdsStart = false
     for tile in tiles where left.contains(tile.id) { tile.apply(tile.playback.addressClosed()) }
     isOn = true
@@ -104,6 +106,7 @@ final class LaunchTogether {
     guard isOn else { return }
     cancelWork()
     isOn = false
+    mode = .launch
     for tile in tiles {
       tile.setTogether(false)
       tile.spot.wantsToPlay = viewerWantsPlay
@@ -126,13 +129,13 @@ final class LaunchTogether {
     releaseRowFiles()
   }
 
-  func liftoff() {
+  func startAgain() {
     guard isOn else { return }
     begin(clock: nil)
   }
 
   func nextMoment() {
-    guard isOn, let now = sharedClock, let moment = TogetherRules.nextMoment(after: now, in: momentPictures)
+    guard isOn, let now = sharedClock, let moment = TogetherRules.nextMoment(after: now, in: momentPictures, mode: mode)
     else { return }
     begin(clock: TogetherRules.target(forMoment: moment))
   }

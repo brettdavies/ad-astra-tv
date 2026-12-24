@@ -24,17 +24,26 @@ public enum TogetherRules {
     return file.liftoffExactAt ?? file.liftoffAt
   }
 
-  public static func isOffered(for videos: [Video], file: (Video) -> LaunchFile?) -> Bool {
-    videos.count >= 2 && videos.allSatisfy { liftoff(of: $0, file: file($0)) != nil }
+  public static func zero(of video: Video, file: LaunchFile?, mode: TogetherMode) -> Date? {
+    switch mode {
+    case .launch: liftoff(of: video, file: file)
+    case let .land(kind): LandingRules.instant(of: video, file: file, kind: kind)
+    }
+  }
+
+  public static func isOffered(for videos: [Video], mode: TogetherMode = .launch, file: (Video) -> LaunchFile?) -> Bool {
+    videos.count >= 2 && videos.allSatisfy { zero(of: $0, file: file($0), mode: mode) != nil }
   }
 
   public static func clock(of date: Date, liftoff: Date) -> Double {
     date.timeIntervalSince(liftoff)
   }
 
-  /// The launch clock every picture starts at: 30 seconds before liftoff, or the start of the shortest lead-in.
-  public static func startClock(leadIns: [Double]) -> Double {
-    max(-leadSeconds, -(leadIns.min() ?? .infinity))
+  /// The clock every picture starts at: 30 seconds before liftoff, or 60 before a landing, or the start of the
+  /// shortest lead-in.
+  public static func startClock(leadIns: [Double], mode: TogetherMode = .launch) -> Double {
+    let lead = mode == .launch ? leadSeconds : LandingRules.leadSeconds
+    return max(-lead, -(leadIns.min() ?? .infinity))
   }
 
   public static func startPlace(position: Double, date: Date, target: Date) -> Double {
@@ -45,43 +54,63 @@ public enum TogetherRules {
     duration.map { place >= $0 } ?? false
   }
 
-  /// A moment's launch clock: its own date from the picture's zero, and 0 for liftoff itself.
-  static func clock(of moment: Moment, zero: Date) -> Double? {
-    if moment.kind == .liftoff { return 0 }
+  /// A moment's clock: its own date from the picture's zero, 0 for liftoff itself when liftoff is the zero, and 0 for
+  /// a landing that sits within `LandingRules.landingMargin` of a landing zero.
+  static func clock(of moment: Moment, zero: Date, mode: TogetherMode = .launch) -> Double? {
+    if moment.kind == .liftoff, mode == .launch { return 0 }
     guard moment.launchSeconds != nil, case let .date(date) = moment.place else { return nil }
-    return clock(of: date, liftoff: zero)
+    let seconds = clock(of: date, liftoff: zero)
+    if mode.landingKind != nil, moment.kind == .event(.landCatch), abs(seconds) < LandingRules.landingMargin { return 0 }
+    return seconds
   }
 
   /// The earliest moment more than ten seconds ahead of the clock, plus a second so a second press moves on.
-  public static func nextMoment(after clock: Double, in pictures: [(zero: Date, moments: [Moment])]) -> Double? {
+  public static func nextMoment(
+    after clock: Double, in pictures: [(zero: Date, moments: [Moment])], mode: TogetherMode = .launch
+  ) -> Double? {
     pictures
-      .flatMap { picture in picture.moments.compactMap { Self.clock(of: $0, zero: picture.zero) } }
+      .flatMap { picture in picture.moments.compactMap { Self.clock(of: $0, zero: picture.zero, mode: mode) } }
       .filter { $0 - clock > Moments.leadSeconds + momentMargin }
       .min()
+  }
+
+  public static func clockText(_ seconds: Double, mode: TogetherMode) -> String {
+    mode == .launch ? LaunchClock.text(seconds) : LaunchClock.landingText(seconds)
+  }
+
+  public static func clockSpoken(_ seconds: Double, mode: TogetherMode) -> String {
+    mode == .launch ? LaunchClock.spoken(seconds) : LaunchClock.landingSpoken(seconds)
   }
 
   public static func target(forMoment seconds: Double) -> Double {
     seconds - Moments.leadSeconds
   }
 
-  public static func name(at clock: Double, in moments: [Moment], zero: Date) -> String? {
+  public static func name(at clock: Double, in moments: [Moment], zero: Date, mode: TogetherMode = .launch) -> String? {
     moments
-      .compactMap { moment in Self.clock(of: moment, zero: zero).map { (moment, $0) } }
+      .compactMap { moment in Self.clock(of: moment, zero: zero, mode: mode).map { (moment, $0) } }
       .filter { _, at in at <= clock && clock < at + nameSeconds }
       .max { $0.1 < $1.1 }?.0.plannedName
   }
 
-  public static func candidates(in catalog: Catalog, showing: [String], now: Date) -> [Video] {
-    let addresses = Set(catalog.launches.filter { $0.url != nil }.map(\.id))
+  /// Where the Catalog names landings, only launches with the mode's kind are kept before the limit is applied.
+  public static func candidates(
+    in catalog: Catalog, showing: [String], now: Date, mode: TogetherMode = .launch
+  ) -> [Video] {
+    var addresses = Set(catalog.launches.filter { $0.url != nil }.map(\.id))
+    if let kind = mode.landingKind, catalog.launches.contains(where: { !$0.landings.isEmpty }) {
+      addresses.formIntersection(catalog.launches.filter { LandingRules.offers($0, kind: kind) }.map(\.id))
+    }
     let past = VideoList.videos(in: catalog, filters: VideoFilters(), now: now).filter { video in
       !video.isLive && !showing.contains(video.id) && video.launchID.map(addresses.contains) == true
     }
     return Array(past.prefix(ControlRules.rowLimit))
   }
 
-  public static func clockFrame(forPictures count: Int, strip: Double) -> TileRect {
+  public static func clockFrame(forPictures count: Int, strip: Double, mode: TogetherMode) -> TileRect {
+    let width = mode == .launch ? clockWidth : LandingRules.clockWidth
     let frames = TileLayout.frames(forPictures: max(2, count), strip: strip)
-    guard let first = frames.first else { return TileRect(x: 0, y: 0, width: clockWidth, height: clockHeight) }
+    guard let first = frames.first else { return TileRect(x: 0, y: 0, width: width, height: clockHeight) }
     let picture = first.picture
     let centre = count == 3 ? picture.x + picture.width / 2 : 960
     let top: Double =
@@ -90,11 +119,17 @@ public enum TogetherRules {
       case 4: first.title.y + first.strip / 2 - clockHeight / 2
       default: first.title.maxY + 40
       }
-    return TileRect(x: centre - clockWidth / 2, y: top, width: clockWidth, height: clockHeight)
+    return TileRect(x: centre - width / 2, y: top, width: width, height: clockHeight)
   }
 
-  public static func titleInsets(forPicture index: Int, ofPictures count: Int) -> TitleInsets {
+  /// Space kept clear on each side of the clock's text inside its frame.
+  public static func clockInset(mode: TogetherMode) -> Double {
+    mode == .launch ? 0 : LandingRules.clockInset
+  }
+
+  public static func titleInsets(forPicture index: Int, ofPictures count: Int, mode: TogetherMode) -> TitleInsets {
     guard count >= TileLayout.maxPictures else { return TitleInsets(leading: 0, trailing: 0) }
-    return index % 2 == 0 ? TitleInsets(leading: 0, trailing: clockGap) : TitleInsets(leading: clockGap, trailing: 0)
+    let gap = mode == .launch ? clockGap : LandingRules.clockGap
+    return index % 2 == 0 ? TitleInsets(leading: 0, trailing: gap) : TitleInsets(leading: gap, trailing: 0)
   }
 }

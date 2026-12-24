@@ -76,4 +76,5 @@ struct RawLaunch: Decodable {
   let plannedPrecision: String?
   let rocket: Lossy<String>?
   let landingSite: Lossy<String>?
+  let landings: Lossy<[String]>?
 }
