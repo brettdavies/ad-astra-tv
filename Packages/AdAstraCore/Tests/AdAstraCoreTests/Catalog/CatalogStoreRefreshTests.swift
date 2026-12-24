@@ -201,21 +201,21 @@ final class CatalogStoreRefreshTests: XCTestCase {
     XCTAssertTrue(ok)
   }
 
-  func testARefreshReplacedBeforeItsRequestStartsStillReturns() async throws {
+  func testARefreshReplacedBeforeItsRequestStartsReturnsWithTheNewestRequest() async throws {
     let harness = try await startedWithOneCopy()
     harness.fetcher.reply(.hang)
     let replaced = refresh(harness)
     let replacing = refresh(harness)
-    var ok = await waitUntil { replaced.returned.value }
-    XCTAssertTrue(ok, "the replaced refresh never returned")
-    ok = await harness.waitForRequests(2)
+    var ok = await harness.waitForRequests(2)
     XCTAssertTrue(ok)
+    await settle()
+    XCTAssertFalse(replaced.returned.value, "the replaced refresh returned before the newest request ended")
     harness.fetcher.answer(.file(Build.listing(["a", "b"])))
-    ok = await waitUntil { replacing.returned.value }
+    ok = await waitUntil { replaced.returned.value && replacing.returned.value }
     XCTAssertTrue(ok)
   }
 
-  private func startedWithOneCopy() async throws -> StoreHarness {
+  func startedWithOneCopy() async throws -> StoreHarness {
     let harness = try StoreHarness(test: self)
     harness.serve(Build.listing(["a"]))
     harness.store.start()
@@ -224,7 +224,7 @@ final class CatalogStoreRefreshTests: XCTestCase {
     return harness
   }
 
-  private func refresh(_ harness: StoreHarness) -> (task: Task<Void, Never>, returned: Returned) {
+  func refresh(_ harness: StoreHarness) -> (task: Task<Void, Never>, returned: Returned) {
     let returned = Returned()
     let task = Task { @MainActor in
       await harness.store.refresh()
@@ -235,7 +235,7 @@ final class CatalogStoreRefreshTests: XCTestCase {
   }
 
   @MainActor
-  private final class Returned {
+  final class Returned {
     var value = false
   }
 

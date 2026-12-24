@@ -105,6 +105,32 @@ final class TroubleTests: XCTestCase {
     XCTAssertTrue(ok, "the link was not carried out")
   }
 
+  func testALinkIsCarriedOutWhenTheConnectionReturnsAgainWhileTheReturnWaitsForTheList() async throws {
+    let fixture = try await offlineOnTheMessage()
+    fixture.model.scenePhaseChanged(.background)
+    fixture.fetcher.reply(.hang)
+    fixture.reachability.set(isOnline: true)
+    var ok = await waitUntil { self.catalogRequests(fixture) == 1 }
+    XCTAssertTrue(ok, "the returning connection did not ask")
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://play/old")))
+    fixture.model.scenePhaseChanged(.active)
+    ok = await waitUntil { self.catalogRequests(fixture) == 2 }
+    XCTAssertTrue(ok, "the return to the app did not ask")
+    fixture.reachability.set(isOnline: true)
+    ok = await waitUntil { self.catalogRequests(fixture) == 3 }
+    XCTAssertTrue(ok, "the second return of the connection did not ask")
+    await settle()
+    fixture.answer(liveAndOld)
+    ok = await waitUntil {
+      if case let .player(player, _) = fixture.model.screen { player.video.id == "old" } else { false }
+    }
+    XCTAssertTrue(ok, "the link was not carried out")
+  }
+
+  private func catalogRequests(_ fixture: AppFixture) -> Int {
+    fixture.fetcher.requests.filter { $0.lastPathComponent == "catalog.json" }.count
+  }
+
   func testALinkWaitingWhenServerTroubleShowsIsCarriedOutOnAFreshAnswerWithinTenSeconds() async throws {
     let fixture = try AppFixture(test: self)
     fixture.model.start()
