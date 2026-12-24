@@ -1,17 +1,17 @@
-import AVKit
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 
 /// Decides what a Back press does when it reaches the window, before any view sees it.
 enum BackGuardRule {
-  enum Focus { case none, inPlayer, outside }
+  /// `controller`: an item inside a view controller other than the window's root (the player, its info panel, an
+  /// alert), which answers Back itself. `hosted`: an item of the SwiftUI tree under the root.
+  enum Focus { case none, controller, hosted }
   enum Verdict { case pass, absorb, leave }
 
-  /// With focus in the player, or something else on screen that answers Back, the press goes on unchanged. Otherwise
-  /// nothing would take it and the system would send the app Home: a shown bar only hides, a hidden one leaves the
-  /// player.
+  /// A controller that holds focus, or a cover that answers Back, gets the press unchanged. Otherwise nothing would
+  /// take it and the system would send the app Home: a shown bar only hides, a hidden one leaves the player.
   static func verdict(focus: Focus, barShown: Bool, blocked: Bool) -> Verdict {
-    guard focus != .inPlayer, !blocked else { return .pass }
+    guard focus != .controller, !blocked else { return .pass }
     return barShown ? .absorb : .leave
   }
 }
@@ -67,8 +67,7 @@ struct BackGuard: UIViewRepresentable {
     }
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent) {
-      let covered = view?.window?.rootViewController?.presentedViewController != nil
-      let verdict = BackGuardRule.verdict(focus: focus(), barShown: barShown(), blocked: covered || blocked())
+      let verdict = BackGuardRule.verdict(focus: focus(), barShown: barShown(), blocked: blocked())
       switch verdict {
       case .pass: state = .failed
       case .absorb: state = .began
@@ -92,10 +91,10 @@ struct BackGuard: UIViewRepresentable {
       else { return .none }
       var responder = item as? UIResponder
       while let current = responder {
-        if current is AVPlayerViewController { return .inPlayer }
+        if let controller = current as? UIViewController, controller !== window.rootViewController { return .controller }
         responder = current.next
       }
-      return .outside
+      return .hosted
     }
   }
 }
