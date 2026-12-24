@@ -59,9 +59,9 @@ extension MultiviewModel {
   }
 
   func returnToPlayer() -> PlayerReturn? {
-    guard tiles.count == 1, let origin = openedFrom, let tile = tiles.first else { return nil }
+    guard tiles.count == 1, cameFromPlayer, let tile = tiles.first else { return nil }
     let place = tile.video.isLive ? nil : tile.player.position
-    return PlayerReturn(video: tile.video, origin: origin, startAt: place.flatMap { $0 > 0 ? $0 : nil })
+    return PlayerReturn(video: tile.video, origin: openedFrom, startAt: place.flatMap { $0 > 0 ? $0 : nil })
   }
 
   func pressed(_ id: String) -> Bool {
@@ -77,12 +77,16 @@ extension MultiviewModel {
     switch tile.phase {
     case .opening, .playing:
       return true
-    case .ended, .cannotPlay:
+    case .ended, .cannotPlay, .reconnecting:
       openControls(.afterPress)
       return false
-    case .reconnecting:
-      return false
     }
+  }
+
+  func showControls(for id: String) {
+    guard tile(id) != nil, !isFullScreen else { return }
+    if session.hear(id) { applyToAll() }
+    openControls(.first)
   }
 
   func downPressed(on id: String) {

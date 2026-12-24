@@ -60,10 +60,10 @@ extension AppModel {
     case .rules(.gallery):
       if case .gallery = screen { return }
       show(.gallery(focus: nil))
-    case let .rules(.player(video)), .watch(let video, showsStill: true):
-      open(video, options: WatchOptions(), origin: .gallery, showsStill: true)
-    case .watch(let video, showsStill: false):
-      open(video, options: WatchOptions(), origin: .gallery, showsStill: false)
+    case let .rules(.player(video)):
+      open(video, options: WatchOptions(), origin: currentOrigin, showsStill: true)
+    case let .watch(video, showsStill):
+      open(video, options: WatchOptions(), origin: .gallery, showsStill: showsStill)
     case let .rules(.multiview(videos)):
       showMultiview(.live(soundOn: videos[0].id), showsStill: true)
     case let .multiview(id):

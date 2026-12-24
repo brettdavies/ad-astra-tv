@@ -35,7 +35,12 @@ extension AppModel {
   }
 
   func pressed() {
+    noteViewerActed()
+  }
+
+  func noteViewerActed() {
     viewerActed = true
+    if returning != nil { actedWhileReturning = true }
   }
 
   func handle(url: URL) {

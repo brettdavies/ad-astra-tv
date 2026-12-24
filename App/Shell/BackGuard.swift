@@ -85,7 +85,7 @@ struct BackGuard: UIViewRepresentable {
       guard state == .possible else { return }
       let verdict = BackGuardRule.verdict(
         focus: focus(), barShown: player.transportBarVisible, covered: player.cover != nil,
-        fromMultiview: player.fromMultiview, pictureShown: pictureShown()
+        fromMultiview: player.isLent, pictureShown: pictureShown()
       )
       switch verdict {
       case .pass: state = .failed

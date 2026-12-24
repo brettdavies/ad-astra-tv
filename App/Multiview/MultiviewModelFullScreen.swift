@@ -39,4 +39,33 @@ extension MultiviewModel: PlayerLender {
     }
     tile.adopt(new)
   }
+
+  /// A picture in full screen goes back to the split as it was; a split under a player is paused as the background
+  /// pauses it and picks up where it was.
+  func keepUnderPlayer() {
+    guard !isUnderPlayer, !isClosed else { return }
+    releaseHold()
+    isUnderPlayer = true
+    for hidden in tiles { hidden.setAttached(false) }
+    scenePhaseChanged(.background)
+  }
+
+  /// With the app in the background the pictures stay paused, and `resume` starts them once it is back.
+  func comeBack(resumes: Bool) {
+    guard isUnderPlayer else { return }
+    isUnderPlayer = false
+    for shown in tiles { shown.setAttached(true) }
+    if session.allFinished { return onAllEnded() }
+    if resumes { resume() }
+    requestFocus(soundID.map(MultiviewFocus.tile))
+  }
+
+  /// A live broadcast joins the pictures with the sound and the focus.
+  func join(_ video: Video) {
+    viewerActed()
+    guard session.add(video) != .none else { return }
+    _ = session.hear(video.id)
+    syncTiles()
+    requestFocus(.tile(video.id))
+  }
 }

@@ -118,6 +118,13 @@ final class PlaybackStartTests: XCTestCase {
     XCTAssertTrue(borrowed.player.seekTargets.isEmpty)
   }
 
+  func testAPlayerOverAKeptSplitStillResumesAtTheSavedPlace() async throws {
+    let fixture = try started(options: WatchOptions(isOverSplit: true), place: 300)
+    fixture.player.send(.ready)
+    await settle()
+    XCTAssertEqual(fixture.player.seekTargets, [300])
+  }
+
   func testAPlaceAtOrPastTheEndIsLeftAlone() async throws {
     let fixture = try started(options: WatchOptions(startAt: 600))
     fixture.player.send(.ready)

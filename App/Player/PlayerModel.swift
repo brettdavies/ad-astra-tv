@@ -18,7 +18,8 @@ final class PlayerModel: PlayerContext {
   private(set) var transportBarVisible = false
   private(set) var leaveRequests = 0
 
-  var fromMultiview: Bool { lender != nil }
+  var isLent: Bool { lender != nil }
+  var fromMultiview: Bool { isLent || options.isOverSplit }
   var playerHandlesBack: Bool { transportBarVisible && cover == nil }
   var handlesPlayPause: Bool { video.isLive && cover == nil }
   #if DEBUG

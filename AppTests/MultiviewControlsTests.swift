@@ -236,4 +236,26 @@ final class MultiviewControlsTests: XCTestCase {
     XCTAssertEqual(rig.model.controls.heading, "Replace Title v2")
     XCTAssertTrue(rig.model.controls.replaces)
   }
+
+  func testShowControlsGivesThePictureTheSoundAndOpensTheControlsOnTheFirstControl() async throws {
+    let rig = try await started(2)
+    XCTAssertFalse(rig.model.controls.isOpen)
+
+    rig.model.showControls(for: "v2")
+
+    XCTAssertTrue(rig.model.controls.isOpen)
+    XCTAssertEqual(rig.model.soundID, "v2")
+    XCTAssertEqual(rig.model.controls.title, "Title v2")
+    XCTAssertEqual(rig.model.focusRequest?.target, rig.model.firstControlFocus())
+  }
+
+  func testShowControlsDoesNothingInFullScreen() async throws {
+    let rig = try await started(2)
+    _ = rig.model.enterFullScreen("v1")
+
+    rig.model.showControls(for: "v2")
+
+    XCTAssertFalse(rig.model.controls.isOpen)
+    XCTAssertEqual(rig.model.soundID, "v1")
+  }
 }

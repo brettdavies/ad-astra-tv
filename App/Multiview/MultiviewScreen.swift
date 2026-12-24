@@ -127,6 +127,9 @@ private struct TileButton: View {
     .onMoveCommand { direction in
       if direction == .down { multiview.downPressed(on: tile.id) }
     }
+    .accessibilityActions {
+      if !multiview.controls.isOpen { Button("Show Controls") { multiview.showControls(for: tile.id) } }
+    }
   }
 }
 
