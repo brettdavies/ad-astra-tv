@@ -139,11 +139,7 @@ final class LinkTests: XCTestCase {
       eventually(40) { clocks.count == 2 && abs(clocks[0] - clocks[1]) < 0.5 },
       "the two clocks did not line up: \(clocks)"
     )
-    app.waitForFocus()
-    for _ in 0 ..< 3 where !gallery.exists {
-      XCUIRemote.shared.press(.menu)
-      _ = gallery.appears(within: 4)
-    }
+    pressBackUntilTheGallery(in: app)
     XCTAssertTrue(gallery.exists, "Back did not return to the Gallery")
   }
 }

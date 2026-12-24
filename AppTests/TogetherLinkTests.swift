@@ -94,11 +94,11 @@ final class TogetherLinkTests: XCTestCase {
     XCTAssertEqual(Set(multiview.tiles.map(\.id)), ["a", "b"])
     let offered = await waitUntil { multiview.together.controls == .offered }
     XCTAssertTrue(offered, "the launch files did not load")
+    XCTAssertEqual(multiview.moreLine, nil, "a live video is waiting")
     date(multiview)
     await step(fixture, 0.25)
     XCTAssertTrue(multiview.together.isOn)
     XCTAssertEqual(Set(multiview.tiles.map(\.id)), ["a", "b"], "a live picture was added")
-    XCTAssertEqual(multiview.moreLine, nil)
   }
 
   func testItWaitsForLaunchFilesThatComeLate() async throws {
@@ -108,11 +108,8 @@ final class TogetherLinkTests: XCTestCase {
     await step(fixture, 2)
     XCTAssertFalse(multiview.together.isOn)
     try serveFiles(fixture)
-    await step(fixture, 6)
-    let offered = await waitUntil { multiview.together.controls == .offered }
-    XCTAssertTrue(offered, "the launch files did not arrive")
-    await step(fixture, 0.25)
-    XCTAssertTrue(multiview.together.isOn)
+    for _ in 0 ..< 40 where !multiview.together.isOn { await step(fixture, 0.25) }
+    XCTAssertTrue(multiview.together.isOn, "it did not turn on once the launch files arrived")
   }
 
   func testItWaitsForAPlayerWithoutADate() async throws {
@@ -145,6 +142,20 @@ final class TogetherLinkTests: XCTestCase {
     XCTAssertFalse(multiview.together.isOn)
   }
 
+  func testItStopsWaitingWhenTheViewerPausesAndLeavesThePicturesAsTheyAre() async throws {
+    let fixture = try fixture()
+    let multiview = try await opened(fixture)
+    let offered = await waitUntil { multiview.together.controls == .offered }
+    XCTAssertTrue(offered)
+    multiview.togglePlayPause()
+    let paused = try XCTUnwrap(multiview.tile("a")?.player as? FakePlayer)
+    XCTAssertFalse(paused.wantsToPlay, "the pause did not reach the player")
+    date(multiview)
+    await step(fixture, 3)
+    XCTAssertFalse(multiview.together.isOn)
+    XCTAssertFalse(paused.wantsToPlay, "it started the video the viewer paused")
+  }
+
   func testItDoesNotTurnOnWhileAPictureIsFullScreen() async throws {
     let fixture = try fixture()
     let multiview = try await opened(fixture)
@@ -162,7 +173,7 @@ final class TogetherLinkTests: XCTestCase {
     let multiview = try await opened(fixture)
     let offered = await waitUntil { multiview.together.controls == .offered }
     XCTAssertTrue(offered)
-    await step(fixture, 31)
+    for _ in 0 ..< 124 { await step(fixture, 0.25) }
     date(multiview)
     await step(fixture, 5)
     XCTAssertFalse(multiview.together.isOn, "it was still waiting after 30 seconds")

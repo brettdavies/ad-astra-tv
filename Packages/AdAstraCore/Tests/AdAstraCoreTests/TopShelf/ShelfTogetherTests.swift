@@ -28,8 +28,12 @@ final class ShelfTogetherTests: XCTestCase {
       Shelf.video("x1", minutesAgo: 10, launch: "p1"), Shelf.video("x2", minutesAgo: 20, launch: "p1"),
       Shelf.video("y", minutesAgo: 30, launch: "p2"), Shelf.video("z", minutesAgo: 40, launch: "p3"),
     ]
-    let catalog = Shelf.catalog(videos, launches: ["p1", "p2", "p3"].map { Shelf.flown($0) })
-    XCTAssertEqual(together(catalog).map(\.identifier), ["together-x1-y"])
+    let launches = ["p1", "p2", "p3"].map { Shelf.flown($0) }
+    XCTAssertEqual(together(Shelf.catalog(videos, launches: launches)).map(\.identifier), ["together-x1-y"])
+    let reversed = Array(videos.reversed())
+    XCTAssertEqual(together(Shelf.catalog(reversed, launches: launches)).map(\.identifier), ["together-x1-y"])
+    let older = [videos[1], videos[0], videos[2], videos[3]]
+    XCTAssertEqual(together(Shelf.catalog(older, launches: launches)).map(\.identifier), ["together-x1-y"])
   }
 
   func testNoPairWithOneLaunchOrWithoutAnAddressOrWithAPlannedLiftoff() {
