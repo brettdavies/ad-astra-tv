@@ -132,7 +132,7 @@ final class PlayerModel: PlayerContext {
   func backPressed() {
     guard cover != nil || applied.contextual.isEmpty else {
       applied.contextual = []
-      surface?.contextualActions = []
+      UIView.performWithoutAnimation { surface?.contextualActions = [] }
       send(.actionsDismissed)
       return
     }
