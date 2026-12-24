@@ -140,8 +140,8 @@ final class LinkTests: XCTestCase {
       "the two clocks did not line up: \(clocks)"
     )
     let page = app.descendants(matching: .any)["togetherScreen"]
+    XCTAssertTrue(eventually(20) { field("controls=") == "closed" }, "the first-time controls stayed open")
     XCUIRemote.shared.press(.menu)
-    if !page.appears(within: 3) { XCUIRemote.shared.press(.menu) }
     XCTAssertTrue(page.appears(within: 10), "Back did not return to the page")
     for id in ["sample-1", "sample-3"] {
       XCTAssertTrue(eventually(5) { app.descendants(matching: .any)["chosen-\(id)"].exists }, "\(id) is not chosen on the page")

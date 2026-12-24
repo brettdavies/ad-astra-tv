@@ -54,7 +54,10 @@ final class WatchTogetherRig {
 
   @discardableResult
   func attach() throws -> PlayerModel {
-    guard case let .player(player, _) = model.screen else { throw XCTSkip("no player is shown: \(model.screen.name)") }
+    guard case let .player(player, _) = model.screen else {
+      XCTFail("no player is shown: \(model.screen.name)")
+      throw CancellationError()
+    }
     player.start()
     player.attach(surface)
     return player

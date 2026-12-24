@@ -28,11 +28,7 @@ final class WatchTogetherTests: MultiviewUITestCase {
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait { barIsUp }, "the player's bar did not show")
     XCTAssertTrue(wait { anythingHasFocus }, "nothing in the bar has focus")
-    XCUIRemote.shared.press(.up)
-    for press in [XCUIRemote.Button.right, .right, .left, .left, .left, .left] where !button.hasFocus {
-      XCUIRemote.shared.press(press)
-      _ = wait(upTo: 1) { button.hasFocus }
-    }
+    walkTheBar { button.hasFocus }
     XCTAssertTrue(button.hasFocus, "focus did not reach Watch Together")
   }
 

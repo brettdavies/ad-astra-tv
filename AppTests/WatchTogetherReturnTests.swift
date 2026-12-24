@@ -83,6 +83,21 @@ final class WatchTogetherReturnTests: XCTestCase {
     assertVideo(rig, "a", origin: .gallery, startAt: place)
   }
 
+  func testBackFromThePageWhileTheReturnWaitsKeepsTheVideo() async throws {
+    let rig = try await rig()
+    try await openPage(rig)
+    rig.model.scenePhaseChanged(.background)
+    rig.fixture.fetcher.reply(.hang)
+    rig.model.scenePhaseChanged(.active)
+
+    rig.model.leaveTogetherPage()
+    rig.fixture.answer(WatchTogetherRig.data)
+    let finished = await waitUntil { rig.model.returning == nil }
+
+    XCTAssertTrue(finished, "the return did not finish")
+    XCTAssertEqual(rig.model.screen.name, "player", "the return replaced the video")
+  }
+
   func testThePlaceIsSavedOnLeavingTheVideo() async throws {
     let rig = try await rig()
     try await rig.watch("a")
@@ -90,12 +105,15 @@ final class WatchTogetherReturnTests: XCTestCase {
     rig.fakePlayer?.position = place
     rig.fakePlayer?.play()
     await rig.tick(Int(PlaceKeeper.saveInterval))
+    let leftAt = place + 7
+    rig.fakePlayer?.position = leftAt
     let action = try XCTUnwrap(rig.watchTogether?.children.first as? UIAction)
 
     action.performWithSender(nil, target: nil)
-    _ = await waitUntil { rig.model.screen.name == "launchTogether" }
+    let shown = await waitUntil { rig.model.screen.name == "launchTogether" }
 
-    XCTAssertEqual(rig.model.services.savedPlaces.place(for: "a") ?? -1, place, accuracy: 0.5)
+    XCTAssertTrue(shown, "the page did not open")
+    XCTAssertEqual(rig.model.services.savedPlaces.place(for: "a") ?? -1, leftAt, accuracy: 0.5)
   }
 
   func testBackFromThePageReturnsToTheVideoFromAllVideosAndTheMenusAreKept() async throws {

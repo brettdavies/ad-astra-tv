@@ -4,7 +4,6 @@ import SwiftUI
 struct AddVideoRow: View {
   static let nothingToAdd = "Nothing to add. Broadcasts and Videos are off."
 
-  /// The row says why it is empty only when both kinds are off, no mode narrows it, and nothing is live.
   static func emptyWords(in multiview: MultiviewModel) -> String? {
     let filters = multiview.services.preferences.filters
     guard multiview.controls.isOpen, multiview.controls.row.isEmpty, !multiview.together.isOn,

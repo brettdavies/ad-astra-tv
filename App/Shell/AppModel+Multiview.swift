@@ -25,6 +25,7 @@ extension AppModel {
 
   func returnToVideo(_ back: MultiviewModel.PlayerReturn) {
     viewerActed = true
+    if returning != nil { actedWhileReturning = true }
     open(
       back.video, options: WatchOptions(showsOffer: false, startAt: back.startAt), origin: back.origin,
       showsStill: false

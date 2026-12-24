@@ -8,7 +8,7 @@ final class WatchTogetherButton: PlayerFeature {
 
     var title: String {
       switch self {
-      case .launchTogether: "Launch Together"
+      case .launchTogether: ControlButton.launchTogether.title
       }
     }
 
@@ -44,7 +44,6 @@ final class WatchTogetherButton: PlayerFeature {
 
   func close() {}
 
-  /// None in Multiview's full screen, and none for a video that Launch Together can't take.
   var joinable: [Mode] {
     guard !context.fromMultiview, let catalog = context.services.catalog.state.catalog else { return [] }
     return Mode.allCases.filter { joins($0, in: catalog) }

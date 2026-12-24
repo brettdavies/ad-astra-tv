@@ -28,7 +28,7 @@ final class WatchTogetherButtonTests: XCTestCase {
   }
 
   func testALiveVideoGetsNoButton() async throws {
-    let live = ManifestFeed.live("now")
+    let live = ManifestFeed.video("now", state: "live", minutesAgo: 5, launchID: "launch-a")
     let rig = try await opened(videos: WatchTogetherRig.videos + [live], launches: nil, play: "now")
     XCTAssertNil(rig.watchTogether)
   }

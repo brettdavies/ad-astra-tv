@@ -1,6 +1,15 @@
 import XCTest
 
 extension MultiviewUITestCase {
+  /// Up from the bar's own focus, then a bounded walk along its items until `reached` holds.
+  func walkTheBar(until reached: () -> Bool) {
+    XCUIRemote.shared.press(.up)
+    for press in [XCUIRemote.Button.right, .right, .left, .left, .left, .left] where !reached() {
+      XCUIRemote.shared.press(press)
+      _ = wait(upTo: 1) { reached() }
+    }
+  }
+
   /// Opens Multiview from a past launch's player with Broadcasts and Videos off and nothing live. The relaunch that a
   /// link brings resets the saved choice, so the kinds go off from the player's Videos tab.
   func openTheSplitWithBothKindsOff() async throws {
@@ -35,11 +44,7 @@ extension MultiviewUITestCase {
     XCTAssertTrue(bar.appears(within: 5), "Back from the tab did not return to the transport bar")
     app.waitForFocus()
     XCTAssertTrue(wait { barItem.exists }, "the bar has no button for the split")
-    XCUIRemote.shared.press(.up)
-    for press in [XCUIRemote.Button.right, .right, .left, .left, .left, .left] where !barItemFocused {
-      XCUIRemote.shared.press(press)
-      _ = wait(upTo: 1) { barItemFocused }
-    }
+    walkTheBar { barItemFocused }
     XCTAssertTrue(barItemFocused, "focus did not reach the button")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(readout.waitForExistence(timeout: 20), "the split did not open")
