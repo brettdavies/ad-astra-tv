@@ -8,15 +8,17 @@ enum BackGuardRule {
   enum Focus { case none, controller, hosted }
   enum Verdict { case pass, absorb, leave }
 
-  /// While the opening picture shows, the press is the system's, as it is on the Gallery. A player opened from
-  /// Multiview always gets the press unchanged, because its own handler returns to the split screen. An item of a view
-  /// controller other than the window's root (the player, its info panel, an alert), or an item under a cover, answers
-  /// Back itself and gets it unchanged. Otherwise nothing would take it and the system would send the app Home: with
-  /// the bar up the press is only used up, with it down the player closes.
+  /// A player opened from Multiview always gets the press unchanged, because its own handler returns to the split
+  /// screen. An item of a view controller other than the window's root (the player, its info panel, an alert) answers
+  /// Back itself and gets it unchanged. While the opening picture shows, nothing else would take the press, so the
+  /// player closes and the app goes back to where it was opened from. An item under a cover answers Back itself too.
+  /// Otherwise nothing would take it and the system would send the app Home: with the bar up the press is only used up,
+  /// with it down the player closes.
   static func verdict(
     focus: Focus, barShown: Bool, covered: Bool, fromMultiview: Bool, pictureShown: Bool
   ) -> Verdict {
-    guard !pictureShown, !fromMultiview, focus != .controller else { return .pass }
+    guard !fromMultiview, focus != .controller else { return .pass }
+    if pictureShown { return .leave }
     if covered, focus != .none { return .pass }
     return barShown ? .absorb : .leave
   }

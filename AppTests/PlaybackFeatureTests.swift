@@ -27,11 +27,11 @@ final class PlaybackFeatureTests: XCTestCase {
     var heard: [String] = []
     let presenter = LiveOfferPresenter(lifetime: 15, actions: []) { heard.append($0) }
     presenter.open(title: "A is live", showsLiveBadge: false, announcement: "A is live.")
-    presenter.update(isPlaying: true, barVisible: false)
-    presenter.update(isPlaying: true, barVisible: false)
+    presenter.update(isPlaying: true)
+    presenter.update(isPlaying: true)
     XCTAssertEqual(heard, ["A is live."])
     presenter.open(title: "B is live", showsLiveBadge: false, announcement: "B is live.")
-    presenter.update(isPlaying: true, barVisible: false)
+    presenter.update(isPlaying: true)
     XCTAssertEqual(heard, ["A is live.", "B is live."])
   }
 

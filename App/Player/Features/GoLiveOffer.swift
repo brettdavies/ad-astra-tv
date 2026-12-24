@@ -7,7 +7,6 @@ final class GoLiveOffer: PlayerFeature {
   static let lifetime: Double = 15
 
   private let context: any PlayerContext
-  private var barVisible = false
   private var offered: Video?
   private var seen: Set<String> = []
 
@@ -42,20 +41,12 @@ final class GoLiveOffer: PlayerFeature {
   }
 
   func handle(_ signal: PlayerSignal) {
+    presenter.handle(signal, context: context)
     switch signal {
     case let .catalog(.wentLive(videos)):
       offer(videos)
     case let .catalog(.ended(videos)), let .catalog(.removed(videos)):
       withdraw(ifIn: videos)
-    case let .transportBar(visible):
-      barVisible = visible
-      presenter.update(isPlaying: isPlaying, barVisible: visible)
-    case .tick:
-      presenter.tick(isPlaying: isPlaying, barVisible: barVisible, holdsTimers: AssistiveState.shared.holdsTimers)
-    case .playback(.state):
-      presenter.update(isPlaying: isPlaying, barVisible: barVisible)
-    case .actionsDismissed:
-      presenter.dismissIfShowing()
     default:
       break
     }
@@ -82,13 +73,13 @@ final class GoLiveOffer: PlayerFeature {
       showsLiveBadge: false,
       announcement: "\(video.title) is live."
     )
-    presenter.update(isPlaying: isPlaying, barVisible: barVisible)
+    presenter.update(isPlaying: isPlaying)
   }
 
   private func withdraw(ifIn videos: [Video]) {
     guard let offered, videos.contains(where: { $0.id == offered.id }) else { return }
     self.offered = nil
-    presenter.close()
+    presenter.withdraw(at: context.services.time.now)
   }
 
   private func openOffered() {

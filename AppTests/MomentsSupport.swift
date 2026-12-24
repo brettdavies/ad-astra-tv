@@ -83,9 +83,10 @@ struct MomentsRig {
   var cards: [String] { tab?.rootView.state.moments.map(\.id) ?? [] }
 
   static func make(
-    video: Video = .flown(), features: [any PlayerFeature.Type] = [MomentsTab.self], test: XCTestCase
+    video: Video = .flown(), options: WatchOptions = WatchOptions(),
+    features: [any PlayerFeature.Type] = [MomentsTab.self], test: XCTestCase
   ) throws -> MomentsRig {
-    let fixture = try PlayerFixture.make(video: video, featureTypes: features, test: test)
+    let fixture = try PlayerFixture.make(video: video, options: options, featureTypes: features, test: test)
     let fetcher = try XCTUnwrap(fixture.services.fetcher as? StubFetcher)
     return try MomentsRig(
       fixture: fixture, fetcher: fetcher, location: CatalogLocation(address: nil), start: fixture.time.now
@@ -185,6 +186,7 @@ final class PolicySpy: PlayerContext {
   func makePlayer() -> any PlayerControlling { model.makePlayer() }
   func swapPlayer(to new: any PlayerControlling) { model.swapPlayer(to: new) }
   func request(_ request: AppRequest) { model.request(request) }
+  func feature<F: PlayerFeature>(_ type: F.Type) -> F? { model.feature(type) }
 
   func holdPlaceSaves(_ held: Bool) {
     holds.append(held)

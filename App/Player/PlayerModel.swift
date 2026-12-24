@@ -160,6 +160,10 @@ final class PlayerModel: PlayerContext {
 
   func skip(forward: Bool) { send(.skip(forward: forward)) }
 
+  func selectPressed() { send(.selectPressed) }
+
+  func feature<F: PlayerFeature>(_ type: F.Type) -> F? { features.lazy.compactMap { $0 as? F }.first }
+
   func scenePhaseChanged(_ phase: ScenePhase) {
     switch phase {
     case .background:

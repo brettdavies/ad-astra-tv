@@ -44,9 +44,18 @@ final class BackGuardTests: XCTestCase {
     }
   }
 
-  func testBackWhileTheOpeningPictureIsUpGoesToTheSystemWhateverTheFocus() {
+  func testBackWhileTheOpeningPictureIsUpLeavesThePlayerAndOnlyAControllerAnswersItself() {
+    for focus in [BackGuardRule.Focus.none, .hosted] {
+      for barShown in [true, false] {
+        XCTAssertEqual(verdict(focus, barShown: barShown, pictureShown: true), .leave, "\(focus) bar \(barShown)")
+      }
+    }
+    XCTAssertEqual(verdict(.controller, pictureShown: true), .pass)
+  }
+
+  func testBackInAPlayerOpenedFromMultiviewStaysUnchangedUnderThePicture() {
     for focus in [BackGuardRule.Focus.none, .hosted, .controller] {
-      XCTAssertEqual(verdict(focus, pictureShown: true), .pass, "\(focus)")
+      XCTAssertEqual(verdict(focus, fromMultiview: true, pictureShown: true), .pass, "\(focus)")
     }
   }
 
