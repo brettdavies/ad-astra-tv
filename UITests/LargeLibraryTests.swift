@@ -19,9 +19,7 @@ final class LargeLibraryTests: XCTestCase {
   private func openAllVideosFromTheRow() {
     app.launch()
     XCTAssertTrue(still("sample-1").appears(within: 20), "the first still did not appear")
-    let tile = app.buttons["allVideos"]
-    for _ in 0 ..< 25 where !tile.hasFocus { XCUIRemote.shared.press(.right) }
-    XCTAssertTrue(tile.hasFocus, "the All Videos still did not get focus")
+    XCTAssertTrue(app.focusAllVideosCard(), "the All Videos card did not get focus")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open")
     XCTAssertTrue(eventually(5) { self.still("sample-1").hasFocus }, "the first still has no focus")

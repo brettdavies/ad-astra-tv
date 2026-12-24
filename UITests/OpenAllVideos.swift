@@ -1,0 +1,36 @@
+import XCTest
+
+@MainActor
+extension XCUIApplication {
+  private static let mostRightPresses = 4
+  private static let menusBeforeYear = 2
+
+  /// Down from the stills, then Right along the cards until All Videos has focus.
+  @discardableResult
+  func focusAllVideosCard() -> Bool {
+    let card = buttons["allVideos"]
+    waitForFocus()
+    XCUIRemote.shared.press(.down)
+    for _ in 0 ..< Self.mostRightPresses where !Poll.until(upTo: 3, { card.hasFocus }) {
+      XCUIRemote.shared.press(.right)
+    }
+    return card.hasFocus
+  }
+
+  /// Chooses All Years in the year menu of the All Videos page, while a still on the page has focus.
+  func chooseAllYears() -> Bool {
+    let rocket = descendants(matching: .any)["menu-rocket"]
+    let year = descendants(matching: .any)["menu-year"]
+    let choice = cells.containing(NSPredicate(format: "label == %@", "All Years")).firstMatch
+    XCUIRemote.shared.press(.up)
+    guard Poll.until(upTo: 5, { rocket.hasFocusInside }) else { return false }
+    for _ in 0 ..< Self.menusBeforeYear { XCUIRemote.shared.press(.right) }
+    guard Poll.until(upTo: 5, { year.hasFocusInside }) else { return false }
+    XCUIRemote.shared.press(.select)
+    guard choice.appears(within: 5) else { return false }
+    for _ in 0 ..< 24 where !choice.hasFocus { XCUIRemote.shared.press(.down) }
+    for _ in 0 ..< 24 where !choice.hasFocus { XCUIRemote.shared.press(.up) }
+    XCUIRemote.shared.press(.select)
+    return choice.vanishes(within: 5)
+  }
+}

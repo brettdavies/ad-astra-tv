@@ -23,9 +23,7 @@ final class FindLaunchTests: XCTestCase {
     app.launchArguments += extra
     app.launch()
     XCTAssertTrue(still("sample-1").appears(within: 20), "the first still did not appear")
-    let tile = app.buttons["allVideos"]
-    for _ in 0 ..< 25 where !tile.hasFocus { XCUIRemote.shared.press(.right) }
-    XCTAssertTrue(tile.hasFocus, "the All Videos still did not get focus")
+    XCTAssertTrue(app.focusAllVideosCard(), "the All Videos card did not get focus")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open")
     XCTAssertTrue(eventually(5) { self.still("sample-1").hasFocus }, "the first still has no focus")
@@ -179,7 +177,7 @@ final class FindLaunchTests: XCTestCase {
 
     press(.menu)
     XCTAssertTrue(gallery.appears(within: 10), "Back did not reach the Gallery")
-    XCTAssertTrue(eventually(5) { self.app.buttons["allVideos"].hasFocus }, "focus is not on the All Videos still")
+    XCTAssertTrue(eventually(5) { self.app.buttons["allVideos"].hasFocus }, "focus is not on the All Videos card")
     press(.select)
     XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open again")
     XCTAssertEqual(word("menu-rocket"), "All Rockets")
@@ -195,7 +193,7 @@ final class FindLaunchTests: XCTestCase {
     XCTAssertTrue(isOnScreen(still("sample-1")), "the page is not at the top")
     press(.menu)
     XCTAssertTrue(gallery.appears(within: 10), "Back did not reach the Gallery")
-    XCTAssertTrue(eventually(5) { self.app.buttons["allVideos"].hasFocus }, "focus is not on the All Videos still")
+    XCTAssertTrue(eventually(5) { self.app.buttons["allVideos"].hasFocus }, "focus is not on the All Videos card")
   }
 
   func testBackWithAMenuOpenClosesItAndChangesNothing() async throws {

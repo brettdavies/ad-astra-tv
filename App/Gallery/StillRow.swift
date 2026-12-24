@@ -4,12 +4,10 @@ import SwiftUI
 struct StillRow: View {
   static let spacing: CGFloat = 40
   static let margin = StillRowLayout.gallery.margin
-  private static let allVideosID = "all-videos"
 
   let items: [StillRowItem]
   let focus: FocusState<GalleryFocus?>.Binding
   let onSelect: (Video) -> Void
-  let onAllVideos: (() -> Void)?
   let layout: StillRowLayout
   let isDimmed: Bool
 
@@ -20,17 +18,15 @@ struct StillRow: View {
 
   init(
     items: [StillRowItem], focus: FocusState<GalleryFocus?>.Binding, start: GalleryFocus?,
-    layout: StillRowLayout = .gallery, isDimmed: Bool = false,
-    onAllVideos: (() -> Void)? = nil, onSelect: @escaping (Video) -> Void
+    layout: StillRowLayout = .gallery, isDimmed: Bool = false, onSelect: @escaping (Video) -> Void
   ) {
     self.items = items
     self.focus = focus
     self.layout = layout
     self.isDimmed = isDimmed
-    self.onAllVideos = onAllVideos
     self.onSelect = onSelect
     _lastStill = State(initialValue: start)
-    _position = State(initialValue: ScrollPosition(edge: start == .allVideos ? .trailing : .leading))
+    _position = State(initialValue: ScrollPosition(edge: .leading))
   }
 
   private var largeText: Bool { textSize.isAccessibilitySize }
@@ -40,7 +36,6 @@ struct StillRow: View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(alignment: .top, spacing: Self.spacing) {
         ForEach(items) { stillButton($0) }
-        if let onAllVideos { allVideosButton(onAllVideos) }
       }
       .scrollTargetLayout()
     }
@@ -74,7 +69,6 @@ struct StillRow: View {
   private func isInRow(_ target: GalleryFocus) -> Bool {
     switch target {
     case let .video(id): items.contains { $0.id == id }
-    case .allVideos: onAllVideos != nil
     default: false
     }
   }
@@ -108,24 +102,5 @@ struct StillRow: View {
       onSelect(item.video)
     }
     .focused(focus, equals: .video(item.id))
-  }
-
-  private func allVideosButton(_ action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      StillCard(title: "All Videos", kind: "", pictureURL: nil, isLive: false, progress: nil, width: stillWidth)
-        .overlay(alignment: .top) {
-          Image(systemName: "square.grid.2x2")
-            .typeStyle(.title3)
-            .foregroundStyle(Palette.coolWhite)
-            .frame(width: stillWidth, height: (stillWidth * 9 / 16).rounded())
-        }
-    }
-    .buttonStyle(StillRowButtonStyle(stillWidth: stillWidth))
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel("All Videos")
-    .accessibilityIdentifier("allVideos")
-    .accessibilityAddTraits(.isButton)
-    .focused(focus, equals: .allVideos)
-    .id(Self.allVideosID)
   }
 }

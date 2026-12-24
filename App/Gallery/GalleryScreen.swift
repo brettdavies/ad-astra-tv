@@ -42,6 +42,7 @@ struct GalleryScreen: View {
     let live = isDimmed ? [] : row.filter(\.isLive)
     let startID = startTarget(in: row).flatMap(Self.videoID)
     let hero = row.first { $0.id == (shownID ?? startID) } ?? row.first
+    let cards = GalleryCards.shown(hasStills: !row.isEmpty, isDimmed: isDimmed)
     let notice = TroubleRules.notice(for: state, filters: services.preferences.filters, now: now)
     ZStack(alignment: .topLeading) {
       GalleryBackdrop(video: hero)
@@ -52,23 +53,26 @@ struct GalleryScreen: View {
           .padding(.horizontal, StillRow.margin)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
-      VStack(alignment: .leading, spacing: textSize.isAccessibilitySize ? 24 : 60) {
-        topBand(live: live, hero: hero, isDimmed: isDimmed)
-        heroSlot(hero, notice: notice, isDimmed: isDimmed, now: now, calendar: calendar)
-        StillRow(
-          items: row.map { video in
-            StillRowItem(
-              video: video, placeSeconds: services.savedPlaces.place(for: video.id), now: now, calendar: calendar
-            )
-          },
-          focus: $focused,
-          start: startTarget(in: row),
-          isDimmed: isDimmed,
-          onAllVideos: row.isEmpty || isDimmed ? nil : { model.handle(.allVideos) },
-          onSelect: { model.handle(.watch($0, WatchOptions())) }
-        )
-      }
-      .padding(.vertical, 60)
+      GalleryCardPage(cards: cards, focus: $focused, onOpen: { model.handle($0.action) }, upper: {
+        VStack(alignment: .leading, spacing: 0) {
+          topBand(live: live, hero: hero, isDimmed: isDimmed)
+          heroSlot(hero, notice: notice, isDimmed: isDimmed, now: now, calendar: calendar)
+            .padding(.top, GalleryCardLayout.gapBelowBand)
+            .padding(.bottom, GalleryCardLayout.gapAboveRow(largeText: textSize.isAccessibilitySize))
+          StillRow(
+            items: row.map { video in
+              StillRowItem(
+                video: video, placeSeconds: services.savedPlaces.place(for: video.id), now: now, calendar: calendar
+              )
+            },
+            focus: $focused,
+            start: startTarget(in: row),
+            isDimmed: isDimmed,
+            onSelect: { model.handle(.watch($0, WatchOptions())) }
+          )
+          .frame(minHeight: textSize.isAccessibilitySize ? nil : GalleryCardLayout.rowHeight, alignment: .top)
+        }
+      })
     }
     .ignoresSafeArea()
     .accessibilityElement(children: .contain)
@@ -147,8 +151,6 @@ struct GalleryScreen: View {
             onButton: { services.perform($0) }
           )
         }
-      } else if focused == .allVideos {
-        GalleryHero(title: "All Videos", facts: [allVideosFact(now: now)], isLive: false, guestLine: nil)
       } else if let hero {
         GalleryHero(
           title: hero.title,
@@ -166,11 +168,6 @@ struct GalleryScreen: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
   }
 
-  private func allVideosFact(now: Date) -> String {
-    let count = services.fullList(at: now).count
-    return "\(count) \(count == 1 ? "video" : "videos"), newest first"
-  }
-
   private func startTarget(in row: [Video]) -> GalleryFocus? {
     if case let .video(id)? = focus, row.contains(where: { $0.id == id }) { return focus }
     if focus == .allVideos, !row.isEmpty { return focus }
@@ -182,10 +179,15 @@ struct GalleryScreen: View {
   }
 
   private func focusRequestedButton() async {
-    let hasLive = services.galleryRow(at: now).contains(where: \.isLive)
+    let row = services.galleryRow(at: now)
+    let hasLive = row.contains(where: \.isLive)
+    let hasCards = !GalleryCards.shown(
+      hasStills: !row.isEmpty, isDimmed: TroubleRules.dimsStills(in: services.catalog.state)
+    ).isEmpty
     switch focus {
     case .nextLaunch where model.nextLaunchText != nil && !hasLive: await Task.yield(); focused = .nextLaunch
     case .settings: await Task.yield(); focused = .settings
+    case .allVideos where hasCards: await Task.yield(); focused = .allVideos
     default: break
     }
   }

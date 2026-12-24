@@ -17,9 +17,7 @@ final class LibraryTests: XCTestCase {
     app.launchArguments += extra
     app.launch()
     XCTAssertTrue(app.buttons["sample-1"].appears(within: 20), "the first still did not appear")
-    let tile = app.buttons["allVideos"]
-    for _ in 0 ..< 25 where !tile.hasFocus { XCUIRemote.shared.press(.right) }
-    XCTAssertTrue(tile.hasFocus, "the All Videos still did not get focus")
+    XCTAssertTrue(app.focusAllVideosCard(), "the All Videos card did not get focus")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(screen.appears(within: 10), "All Videos did not open")
     XCTAssertTrue(app.buttons["sample-1"].appears(within: 10), "the grid shows no still")
@@ -84,7 +82,9 @@ final class LibraryTests: XCTestCase {
     XCUIRemote.shared.press(.menu)
 
     XCTAssertTrue(gallery.appears(within: 10), "Back did not return to the Gallery")
-    XCTAssertTrue(eventually(5) { self.app.buttons["allVideos"].hasFocus }, "focus is not on the All Videos still")
-    XCTAssertTrue(app.staticTexts["All Videos"].exists, "the hero does not name All Videos")
+    XCTAssertTrue(eventually(5) { self.app.buttons["allVideos"].hasFocus }, "focus is not on the All Videos card")
+    XCTAssertTrue(
+      app.descendants(matching: .any)["galleryHero"].label.hasPrefix("Sample Flight 1"), "the title is not the first video's"
+    )
   }
 }
