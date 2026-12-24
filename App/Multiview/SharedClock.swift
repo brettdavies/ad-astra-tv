@@ -8,7 +8,7 @@ final class SharedClock {
   private(set) var isVisible = false
   private(set) var text = ""
   private(set) var spoken = ""
-  private(set) var label = "Launch clock"
+  private(set) var mode = TogetherMode.launch
   private(set) var names: [String: String] = [:]
   private(set) var clocks: [String: Double] = [:]
 
@@ -19,11 +19,12 @@ final class SharedClock {
     if text != words { text = words }
     let said = seconds.map { TogetherRules.clockSpoken($0, mode: mode) } ?? ""
     if spoken != said { spoken = said }
-    let name = mode == .launch ? "Launch clock" : "Landing clock"
-    if label != name { label = name }
+    if self.mode != mode { self.mode = mode }
     if self.names != names { self.names = names }
     if self.clocks != clocks { self.clocks = clocks }
   }
+
+  var label: String { mode == .launch ? "Launch clock" : "Landing clock" }
 
   func hide() {
     update(seconds: nil, names: [:], clocks: [:])
@@ -41,6 +42,7 @@ struct SharedClockView: View {
         .foregroundStyle(Palette.coolWhite)
         .lineLimit(1)
         .minimumScaleFactor(0.5)
+        .padding(.horizontal, TogetherRules.clockInset(mode: clock.mode))
         .frame(width: frame.width)
         .fixedSize(horizontal: false, vertical: true)
         .frame(height: frame.height)

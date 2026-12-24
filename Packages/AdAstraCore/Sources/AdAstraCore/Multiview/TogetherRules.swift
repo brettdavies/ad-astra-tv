@@ -119,6 +119,11 @@ public enum TogetherRules {
     return TileRect(x: centre - width / 2, y: top, width: width, height: clockHeight)
   }
 
+  /// Space kept clear on each side of the clock's text inside its frame.
+  public static func clockInset(mode: TogetherMode) -> Double {
+    mode == .launch ? 0 : LandingRules.clockInset
+  }
+
   public static func titleInsets(forPicture index: Int, ofPictures count: Int, mode: TogetherMode = .launch) -> TitleInsets {
     guard count >= TileLayout.maxPictures else { return TitleInsets(leading: 0, trailing: 0) }
     let gap = mode == .launch ? clockGap : LandingRules.clockGap

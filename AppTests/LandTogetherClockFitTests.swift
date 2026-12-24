@@ -57,8 +57,9 @@ final class LandTogetherClockFitTests: XCTestCase {
     let whole = try natural(seconds)
     let shown = try fitted(seconds)
     XCTAssertGreaterThan(whole.width, frame.width, "the longest clock fits without shrinking, so this proves nothing")
-    XCTAssertGreaterThanOrEqual(shown.minX, frame.x - 1)
-    XCTAssertLessThanOrEqual(shown.maxX, frame.x + frame.width + 1)
+    let inset = TogetherRules.clockInset(mode: mode)
+    XCTAssertGreaterThanOrEqual(shown.minX, frame.x + inset - 1)
+    XCTAssertLessThanOrEqual(shown.maxX, frame.x + frame.width - inset + 1)
     XCTAssertEqual(shown.height / whole.height, shown.width / whole.width, accuracy: 0.05, "the text is cut, not shrunk")
   }
 

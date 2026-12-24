@@ -5,6 +5,7 @@ public enum LandingRules {
   public static let wordSeconds: Double = 5
   public static let clockWidth: Double = 380
   static let clockGap: Double = 170
+  static let clockInset: Double = 24
 
   /// The first confirmed landing of `kind` in a launch file that can take part; a landing that was called off, lost or
   /// is not confirmed yet never counts.
