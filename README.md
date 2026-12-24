@@ -45,7 +45,7 @@ and pass its identifier:
 
 ```bash
 xcodebuild test -project AdAstraTV.xcodeproj -scheme AdAstraTV \
-  -destination 'platform=tvOS Simulator,id=<simulator-id>' -derivedDataPath .build/dd
+  -destination 'platform=tvOS Simulator,id=<simulator-id>' -derivedDataPath .build/dd CATALOG_URL=
 ```
 
 A passing run ends with `** TEST SUCCEEDED **`. Warning and error-looking lines earlier in the output come from the
@@ -63,8 +63,9 @@ The app reads the hosted files by default. `CATALOG_URL=` (an empty value) makes
 build against the development server sets `CATALOG_URL` to that server's address, which `Tools/devserver/devserver.py`
 prints when it starts.
 
-`xcodebuild test` without the development server needs `CATALOG_URL=` too, or the app and the tests read the public
-files. A UI test that sends commands to the development server skips unless `CATALOG_URL` is a plain `http` address.
+`xcodebuild test` without the development server needs `CATALOG_URL=`, as the command above has it, or the app and the
+tests read the public files. A UI test that sends commands to the development server skips unless `CATALOG_URL` is a
+plain `http` address.
 
 A Debug build shows its build number on the app icon, centered in front of the picture, and sets `CFBundleVersion` to
 the count of commits in the built commit's history. The icon adds a `+` when the tree has uncommitted changes or
