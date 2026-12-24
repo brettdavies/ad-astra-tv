@@ -82,7 +82,7 @@ struct GalleryScreen: View {
       if let id = Self.videoID(new) { shownID = id }
     }
     .onChange(of: isDimmed) { _, dimmed in
-      if !dimmed { focused = start }
+      if !dimmed { focused = Self.refocus(on: shownID, in: row, fallback: start) }
     }
     .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty, arrivedFromTrouble: model.arrivedFromTrouble)
     .movesWithTime(services: services, clock: $clock)
@@ -173,6 +173,11 @@ struct GalleryScreen: View {
     if case let .video(id)? = focus, row.contains(where: { $0.id == id }) { return focus }
     if let focus, cards.contains(where: { $0.focus == focus }) { return focus }
     return row.first.map { .video($0.id) }
+  }
+
+  static func refocus(on last: String?, in row: [Video], fallback: GalleryFocus?) -> GalleryFocus? {
+    guard let last, row.contains(where: { $0.id == last }) else { return fallback }
+    return .video(last)
   }
 
   private static func videoID(_ target: GalleryFocus?) -> String? {
