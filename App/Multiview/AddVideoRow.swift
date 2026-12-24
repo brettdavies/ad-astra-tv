@@ -2,7 +2,18 @@ import AdAstraCore
 import SwiftUI
 
 struct AddVideoRow: View {
+  static let nothingToAdd = "Nothing to add. Broadcasts and Videos are off."
+
+  static func emptyWords(in multiview: MultiviewModel) -> String? {
+    let filters = multiview.services.preferences.filters
+    guard multiview.controls.isOpen, multiview.controls.row.isEmpty, !multiview.together.isOn,
+          !filters.showsBroadcasts, !filters.showsVideos
+    else { return nil }
+    return nothingToAdd
+  }
+
   let videos: [Video]
+  let emptyWords: String?
   let services: AppServices
   var focus: FocusState<MultiviewFocus?>.Binding
   @Binding var pending: MultiviewFocus?
@@ -10,6 +21,7 @@ struct AddVideoRow: View {
   let onChoose: (Video) -> Void
 
   @Environment(\.dynamicTypeSize) private var typeSize
+  private let assistive = AssistiveState.shared
 
   private static let layout = StillRowLayout.panel
 
@@ -17,6 +29,19 @@ struct AddVideoRow: View {
   private var stillWidth: CGFloat { largeText ? 410 : 260 }
 
   var body: some View {
+    if let emptyWords {
+      Text(emptyWords)
+        .typeStyle(.callout)
+        .foregroundStyle(Palette.text(.primary, increaseContrast: assistive.increaseContrast))
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, 20)
+        .accessibilityIdentifier("addVideoEmpty")
+    } else {
+      row
+    }
+  }
+
+  private var row: some View {
     ScrollView(.horizontal) {
       HStack(alignment: .top, spacing: 40) {
         ForEach(videos) { video in card(StillRowItem(

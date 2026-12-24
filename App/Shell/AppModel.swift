@@ -82,6 +82,7 @@ final class AppModel {
     case .settings: show(.settings)
     case .allVideos: show(.allVideos(focus: nil))
     case .launchTogether: show(.launchTogether)
+    case let .launchTogetherWith(video): openTogetherPage(with: video)
     }
   }
 

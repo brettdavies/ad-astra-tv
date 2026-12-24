@@ -129,7 +129,7 @@ final class LinkTests: XCTestCase {
     XCTAssertTrue(gallery.appears(within: 10), "Back did not return to the Gallery")
   }
 
-  func testTheTogetherLinkOpensTheTwoVideosLinedUpAndBackReturnsToTheGallery() async throws {
+  func testTheTogetherLinkOpensTheTwoVideosLinedUpAndBackReturnsToThePageThenTheGallery() async throws {
     try await launch(scenario: "past-launch")
     XCTAssertTrue(gallery.appears(within: 15), "the Gallery did not appear")
     open("together/sample-1/sample-3")
@@ -139,7 +139,14 @@ final class LinkTests: XCTestCase {
       eventually(40) { clocks.count == 2 && abs(clocks[0] - clocks[1]) < 0.5 },
       "the two clocks did not line up: \(clocks)"
     )
+    let page = app.descendants(matching: .any)["togetherScreen"]
+    XCTAssertTrue(eventually(20) { field("controls=") == "closed" }, "the first-time controls stayed open")
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(page.appears(within: 10), "Back did not return to the page")
+    for id in ["sample-1", "sample-3"] {
+      XCTAssertTrue(eventually(5) { app.descendants(matching: .any)["chosen-\(id)"].exists }, "\(id) is not chosen on the page")
+    }
     pressBackUntilTheGallery(in: app)
-    XCTAssertTrue(gallery.exists, "Back did not return to the Gallery")
+    XCTAssertTrue(gallery.exists, "Back from the page did not return to the Gallery")
   }
 }
