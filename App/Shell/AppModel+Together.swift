@@ -61,6 +61,7 @@ extension AppModel {
   }
 
   func leaveTogetherPage() {
+    guard case .launchTogether = screen else { return }
     guard let back = together?.playerReturn else { return handle(.gallery(focus: .launchTogether)) }
     returnToVideo(back)
   }

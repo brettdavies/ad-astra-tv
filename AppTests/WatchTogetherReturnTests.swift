@@ -83,6 +83,17 @@ final class WatchTogetherReturnTests: XCTestCase {
     assertVideo(rig, "a", origin: .gallery, startAt: place)
   }
 
+  func testASecondBackFromThePageAfterTheVideoReopenedLeavesTheVideoShowing() async throws {
+    let rig = try await rig()
+    try await openPage(rig)
+    rig.model.leaveTogetherPage()
+    assertVideo(rig, "a", origin: .gallery, startAt: place)
+
+    rig.model.leaveTogetherPage()
+
+    assertVideo(rig, "a", origin: .gallery, startAt: place)
+  }
+
   func testBackFromThePageWhileTheReturnWaitsKeepsTheVideo() async throws {
     let rig = try await rig()
     try await openPage(rig)
