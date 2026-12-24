@@ -92,7 +92,9 @@ public struct CatalogDecoder: Sendable {
       shortTitle: raw.shortTitle,
       url: Self.url(raw.url, allowedBy: hosts.allowsCatalogFile),
       plannedLiftoffAt: hasPlan ? raw.plannedLiftoffAt : nil,
-      plannedPrecision: hasPlan ? precision : nil
+      plannedPrecision: hasPlan ? precision : nil,
+      rocket: raw.rocket?.value.flatMap(Rocket.init(rawValue:)),
+      landingSite: raw.landingSite?.value.flatMap(LandingSite.init(rawValue:))
     )
   }
 

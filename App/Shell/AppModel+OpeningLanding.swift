@@ -40,6 +40,15 @@ extension AppModel {
     return .allVideos(focus: listed ? id : nil)
   }
 
+  private func choice(showing id: String?) -> LaunchChoice {
+    guard let id, let catalog = services.catalog.state.catalog, let video = catalog.videos.first(where: { $0.id == id })
+    else { return LaunchChoice() }
+    return LaunchNarrowing.choice(
+      showing: video, in: catalog, filters: services.preferences.filters, now: services.time.now,
+      calendar: .autoupdatingCurrent
+    )
+  }
+
   func perform(_ landing: Landing) {
     switch landing {
     case .rules(.gallery):
@@ -61,6 +70,7 @@ extension AppModel {
       show(.gallery(focus: .video(id)))
     case let .allVideos(id):
       viewerActed = true
+      launchChoice = choice(showing: id)
       show(.allVideos(focus: id))
     }
   }

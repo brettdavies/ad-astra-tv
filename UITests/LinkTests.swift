@@ -107,12 +107,16 @@ final class LinkTests: XCTestCase {
     XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "the same link did not move focus again")
   }
 
-  func testAVideoBeyondTheRowOpensAllVideosOnItAndBackReachesTheGallery() async throws {
-    try await openGallery()
-    XCTAssertFalse(app.buttons["sample-24"].exists, "the video is in the row")
-    open("video/sample-24")
+  func testAVideoBeyondTheRowOpensAllVideosOnItAndBackReachesTheYearMenuThenTheGallery() async throws {
+    try await openGallery(scenario: "years")
+    XCTAssertFalse(app.buttons["sample-30"].exists, "the video is in the row")
+    open("video/sample-30")
     XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open")
-    XCTAssertTrue(eventually(10) { app.buttons["sample-24"].hasFocus }, "focus did not reach the video")
+    XCTAssertTrue(eventually(10) { app.buttons["sample-30"].hasFocus }, "focus did not reach the video")
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(
+      eventually(10) { app.descendants(matching: .any)["menu-year"].hasFocusInside }, "Back did not reach the Year menu"
+    )
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(gallery.appears(within: 10), "Back did not return to the Gallery")
   }

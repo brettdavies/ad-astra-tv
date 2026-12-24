@@ -1,0 +1,88 @@
+import Foundation
+
+public enum LaunchNarrowing {
+  public static func page(
+    in catalog: Catalog, filters: VideoFilters, choice: LaunchChoice, now: Date, calendar: Calendar
+  ) -> LaunchPage {
+    let lookup = Lookup(catalog.launches)
+    let plain = VideoList.videos(in: catalog, filters: VideoFilters(), now: now)
+    let broadcasts = plain.filter { $0.kind == .broadcast }.compactMap { video in
+      lookup.launch(of: video).map { (video, $0) }
+    }
+    let rockets = Set(broadcasts.compactMap(\.1.rocket))
+    let rocket = choice.rocket.flatMap { rockets.contains($0) ? $0 : nil }
+    let sites = Set(broadcasts.filter { rocket == nil || $0.1.rocket == rocket }.compactMap(\.1.landingSite))
+    let site = choice.site.flatMap { sites.contains($0) ? $0 : nil }
+    let narrowing = LaunchChoice(rocket: rocket, site: site)
+    let fits = { (video: Video) in lookup.launch(of: video).map { fits($0, narrowing) } ?? false }
+
+    let base = narrowing.isNarrowing
+      ? plain.filter { $0.isLive || ($0.kind == .broadcast && fits($0)) }
+      : VideoList.videos(in: catalog, filters: filters, now: now)
+    let year = { (video: Video) in calendar.component(.year, from: video.date) }
+    let years = Set(base.filter { !$0.isLive }.map(year)).sorted(by: >)
+    let recentStart = Self.recentStart(now: now, calendar: calendar)
+    let inRecent = base.filter { $0.isLive || $0.date >= recentStart }
+    let offersRecent = !narrowing.isNarrowing && (years.isEmpty || inRecent.contains { !$0.isLive })
+
+    let chosen = kept(choice.year, narrowing: narrowing, years: years)
+    let window = chosen ?? (offersRecent ? .recent : .allYears)
+    let videos: [Video] =
+      switch window {
+      case .recent: inRecent
+      case .allYears: base
+      case let .year(wanted): base.filter { $0.isLive || year($0) == wanted }
+      }
+    let launches = Set(videos.compactMap { narrowing.isNarrowing && fits($0) ? $0.launchID : nil })
+    let count = narrowing.isNarrowing ? launches.count : videos.count
+    let catalogYears = Set(plain.filter { !$0.isLive }.map(year))
+    return LaunchPage(
+      videos: videos, count: count, countsLaunches: narrowing.isNarrowing,
+      rockets: Rocket.allCases.filter(rockets.contains), sites: LandingSite.allCases.filter(sites.contains),
+      years: years, offersRecent: offersRecent, showsYearMenu: catalogYears.count > 1,
+      choice: LaunchChoice(rocket: rocket, site: site, year: chosen), window: window,
+      groupsByYear: narrowing.isNarrowing && window == .allYears && launches.count <= groupByYearLimit
+    )
+  }
+
+  public static func choice(
+    showing video: Video, in catalog: Catalog, filters: VideoFilters, now: Date, calendar: Calendar
+  ) -> LaunchChoice {
+    let shown = VideoList.videos(in: catalog, filters: filters, now: now)
+    guard !video.isLive, shown.contains(where: { $0.id == video.id }) else { return LaunchChoice() }
+    if video.date >= recentStart(now: now, calendar: calendar) { return LaunchChoice() }
+    return LaunchChoice(year: .year(calendar.component(.year, from: video.date)))
+  }
+
+  private static let groupByYearLimit = 100
+
+  /// The current year and the last 90 days both run up to now, so the one holding more videos is the one that starts earlier.
+  static func recentStart(now: Date, calendar: Calendar) -> Date {
+    let yearStart = calendar.dateInterval(of: .year, for: now)?.start ?? now
+    let daysAgo = calendar.date(byAdding: .day, value: -90, to: now) ?? now
+    return min(yearStart, calendar.startOfDay(for: daysAgo))
+  }
+
+  private static func kept(_ year: YearOption?, narrowing: LaunchChoice, years: [Int]) -> YearOption? {
+    switch year {
+    case .none, .recent: nil
+    case .allYears: narrowing.isNarrowing ? nil : .allYears
+    case let .year(wanted): years.contains(wanted) ? .year(wanted) : nil
+    }
+  }
+
+  private static func fits(_ launch: LaunchEntry, _ narrowing: LaunchChoice) -> Bool {
+    (narrowing.rocket == nil || launch.rocket == narrowing.rocket)
+      && (narrowing.site == nil || launch.landingSite == narrowing.site)
+  }
+
+  private struct Lookup {
+    private let launches: [String: LaunchEntry]
+
+    init(_ list: [LaunchEntry]) {
+      launches = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    func launch(of video: Video) -> LaunchEntry? { video.launchID.flatMap { launches[$0] } }
+  }
+}

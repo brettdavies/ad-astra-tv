@@ -84,6 +84,10 @@ def launch_entry(state: State, launch: Launch, urls: Urls) -> dict:
         entry["shortTitle"] = launch.short
     entry["url"] = "%s/launches/%s.json" % (urls.api, launch.id)
     entry.update(planned_fields(state, launch))
+    if launch.rocket:
+        entry["rocket"] = launch.rocket
+    if launch.landing_site:
+        entry["landingSite"] = launch.landing_site
     return entry
 
 

@@ -75,6 +75,18 @@ public struct Video: Sendable, Equatable, Hashable, Identifiable {
   }
 }
 
+public enum Rocket: String, Sendable, Equatable, Hashable, CaseIterable {
+  case falcon9 = "falcon-9"
+  case falconHeavy = "falcon-heavy"
+  case starship
+}
+
+public enum LandingSite: String, Sendable, Equatable, Hashable, CaseIterable {
+  case droneShip = "drone-ship"
+  case land
+  case tower
+}
+
 public struct LaunchEntry: Sendable, Equatable, Hashable, Identifiable {
   public var id: String
   public var title: String
@@ -82,6 +94,8 @@ public struct LaunchEntry: Sendable, Equatable, Hashable, Identifiable {
   public var url: URL?
   public var plannedLiftoffAt: Date?
   public var plannedPrecision: PlannedPrecision?
+  public var rocket: Rocket?
+  public var landingSite: LandingSite?
 
   public init(
     id: String,
@@ -89,7 +103,9 @@ public struct LaunchEntry: Sendable, Equatable, Hashable, Identifiable {
     shortTitle: String? = nil,
     url: URL? = nil,
     plannedLiftoffAt: Date? = nil,
-    plannedPrecision: PlannedPrecision? = nil
+    plannedPrecision: PlannedPrecision? = nil,
+    rocket: Rocket? = nil,
+    landingSite: LandingSite? = nil
   ) {
     self.id = id
     self.title = title
@@ -97,6 +113,8 @@ public struct LaunchEntry: Sendable, Equatable, Hashable, Identifiable {
     self.url = url
     self.plannedLiftoffAt = plannedLiftoffAt
     self.plannedPrecision = plannedPrecision
+    self.rocket = rocket
+    self.landingSite = landingSite
   }
 }
 

@@ -7,15 +7,21 @@ struct AllVideosScreen: View {
   @FocusState private var focused: String?
   @State private var position = ScrollPosition()
   @State private var pendingFocus: String?
+  @State private var returnTarget: String?
+  @State private var lastStill: String?
   @State private var atTop = true
   @State private var clock = 0
   @State private var words: NoticeWords
-  private let returnTarget: String?
+  @Environment(\.dynamicTypeSize) private var textSize
 
   init(model: AppModel, focus: String?) {
     self.model = model
-    returnTarget = focus
-    _pendingFocus = State(initialValue: focus)
+    let services = model.services
+    let page = services.launchPage(model.launchChoice, at: services.time.now, calendar: .autoupdatingCurrent)
+    let held = focus.flatMap { id in page.videos.contains { $0.id == id } ? id : nil }
+    _pendingFocus = State(initialValue: held)
+    _returnTarget = State(initialValue: held)
+    _lastStill = State(initialValue: held)
     _words = State(
       initialValue: NoticeWords(time: model.services.time, holdsTimers: { AssistiveState.shared.holdsTimers })
     )
@@ -33,23 +39,30 @@ struct AllVideosScreen: View {
     let calendar = Calendar.autoupdatingCurrent
     let state = services.catalog.state
     let filters = services.preferences.filters
-    let list = services.fullList(at: now)
+    let page = services.launchPage(model.launchChoice, at: now, calendar: calendar)
+    let list = page.videos
     let isDimmed = TroubleRules.dimsStills(in: state)
     let live = isDimmed ? [] : list.filter(\.isLive)
+    let groups = MonthGroups.groups(from: list, calendar: calendar, byYear: page.groupsByYear)
+    let target = isDimmed ? nil : stillToReturnTo(in: list)
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
-        header(notice: TroubleRules.notice(for: state, filters: filters, now: now), isDimmed: isDimmed)
+        AllVideosHeader(
+          page: page, isDimmed: isDimmed, notice: TroubleRules.notice(for: state, filters: filters, now: now),
+          filters: filtersBinding, focus: $focused, choose: { choose($0, now: now, calendar: calendar) },
+          onNoticeButton: { services.perform($0) }
+        )
         AllVideosGrid(
-          groups: MonthGroups.groups(from: list, calendar: calendar), isDimmed: isDimmed, now: now,
-          calendar: calendar, places: services.savedPlaces, focus: $focused, onAppearing: focusIfReturning,
-          onSelect: { model.handle(.watch($0, WatchOptions())) }
+          groups: groups, isDimmed: isDimmed, now: now, calendar: calendar, places: services.savedPlaces,
+          showsDates: page.groupsByYear, returnTarget: target, focus: $focused, onAppearing: focusIfReturning,
+          onSelect: { play($0) }
         )
       }
       .padding(.horizontal, StillRow.margin)
       .padding(.bottom, 60)
     }
     .scrollPosition($position)
-    .defaultFocus($focused, isDimmed ? nil : returnTarget ?? list.first?.id, priority: .userInitiated)
+    .defaultFocus($focused, target, priority: .userInitiated)
     .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 1 } action: { _, new in
       atTop = new
     }
@@ -58,42 +71,49 @@ struct AllVideosScreen: View {
     .ignoresSafeArea()
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("allVideosScreen")
-    .onExitCommand { model.handle(.gallery(focus: .allVideos)) }
+    .onExitCommand { back(groups: groups, hasYearMenu: page.showsYearMenu && !isDimmed) }
     .onPlayPauseCommand { if let id = focused, let video = list.first(where: { $0.id == id }) { play(video) } }
     .task(id: returnTarget.flatMap { id in list.contains { $0.id == id } ? id : nil }) {
       guard let id = returnTarget, list.contains(where: { $0.id == id }) else { return }
       position.scrollTo(id: id, anchor: .center)
+      returnTarget = nil
     }
     .onChange(of: isDimmed) { _, dimmed in
       if dimmed { position.scrollTo(edge: .top) }
+    }
+    .onChange(of: page.choice) { _, effective in
+      if model.launchChoice != effective { model.launchChoice = effective }
+    }
+    .onChange(of: focused) { _, new in
+      if let new, !new.hasPrefix(LaunchMenus.idPrefix) { lastStill = new }
     }
     .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty, arrivedFromTrouble: false)
     .movesWithTime(services: services, clock: $clock)
   }
 
-  private func header(notice: TroubleNotice?, isDimmed: Bool) -> some View {
-    VStack(alignment: .leading, spacing: 0) {
-      HStack(spacing: GlassMetrics.buttonSpacing) {
-        if !isDimmed { FilterButtons(filters: filtersBinding) }
-      }
-      .frame(minHeight: GlassMetrics.buttonHeight, alignment: .leading)
-      .padding(.top, 60)
-      .focusSection()
-      Text("All Videos")
-        .typeStyle(.title1)
-        .foregroundStyle(Palette.coolWhite)
-        .accessibilityAddTraits(.isHeader)
-        .padding(.top, 32)
-        .padding(.bottom, 34)
-      if let notice {
-        TroubleNoticeView(notice: notice, wantsFocus: notice.button == .tryAgain) { services.perform($0) }
-          .padding(.bottom, 40)
-      }
-    }
-  }
-
   private var filtersBinding: Binding<VideoFilters> {
     Binding(get: { services.preferences.filters }, set: { services.preferences.filters = $0 })
+  }
+
+  private func stillToReturnTo(in list: [Video]) -> String? {
+    lastStill.flatMap { id in list.contains { $0.id == id } ? id : nil } ?? list.first?.id
+  }
+
+  private func choose(_ choice: LaunchChoice, now: Date, calendar: Calendar) {
+    let next = services.launchPage(choice, at: now, calendar: calendar)
+    model.launchChoice = next.choice
+    lastStill = nil
+    Announcer.post("\(next.countLabel).")
+  }
+
+  private func back(groups: [MonthGroup], hasYearMenu: Bool) {
+    let destination = AllVideosBack.destination(
+      focused: focused, groups: groups, columns: AllVideosGrid.columnCount(for: textSize), hasYearMenu: hasYearMenu
+    )
+    guard destination == .top else { return model.handle(.gallery(focus: .allVideos)) }
+    withTransaction(Transaction(animation: nil)) { position.scrollTo(edge: .top) }
+    lastStill = nil
+    focused = LaunchMenus.yearID
   }
 
   @ViewBuilder private func liveNotice(_ live: [Video]) -> some View {

@@ -10,15 +10,21 @@ struct AllVideosGrid: View {
   let now: Date
   let calendar: Calendar
   let places: SavedPlaces
+  let showsDates: Bool
+  let returnTarget: String?
   let focus: FocusState<String?>.Binding
   let onAppearing: (String) -> Void
   let onSelect: (Video) -> Void
 
   @Environment(\.dynamicTypeSize) private var textSize
 
+  static func columnCount(for size: DynamicTypeSize) -> Int { size.isAccessibilitySize ? 3 : 4 }
+
   private var columns: [GridItem] {
-    let count = textSize.isAccessibilitySize ? 3 : 4
-    return Array(repeating: GridItem(.fixed(Self.cellWidth), spacing: Self.spacing, alignment: .topLeading), count: count)
+    Array(
+      repeating: GridItem(.fixed(Self.cellWidth), spacing: Self.spacing, alignment: .topLeading),
+      count: Self.columnCount(for: textSize)
+    )
   }
 
   var body: some View {
@@ -37,12 +43,13 @@ struct AllVideosGrid: View {
     }
     .scrollTargetLayout()
     .focusSection()
+    .defaultFocus(focus, returnTarget, priority: .userInitiated)
   }
 
   private func cell(_ video: Video) -> some View {
     StillRowButton(
       item: StillRowItem(
-        video: video, placeSeconds: places.place(for: video.id), now: now, calendar: calendar
+        video: video, placeSeconds: places.place(for: video.id), now: now, calendar: calendar, showsDate: showsDates
       ),
       width: Self.cellWidth, isDimmed: isDimmed
     ) {
