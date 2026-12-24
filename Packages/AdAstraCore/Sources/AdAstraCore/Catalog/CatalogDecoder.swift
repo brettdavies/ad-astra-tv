@@ -12,6 +12,7 @@ public struct CatalogDecoder: Sendable {
   public static let maxBytes = 1_000_000
   public static let maxVideos = 1000
   public static let maxLaunches = 1000
+  public static let maxLandings = 20
   public static let maxDurationSeconds = 2_592_000
 
   private let hosts: StreamHosts
@@ -94,7 +95,8 @@ public struct CatalogDecoder: Sendable {
       plannedLiftoffAt: hasPlan ? raw.plannedLiftoffAt : nil,
       plannedPrecision: hasPlan ? precision : nil,
       rocket: raw.rocket?.value.flatMap(Rocket.init(rawValue:)),
-      landingSite: raw.landingSite?.value.flatMap(LandingSite.init(rawValue:))
+      landingSite: raw.landingSite?.value.flatMap(LandingSite.init(rawValue:)),
+      landings: Array((raw.landings?.value ?? []).prefix(Self.maxLandings))
     )
   }
 

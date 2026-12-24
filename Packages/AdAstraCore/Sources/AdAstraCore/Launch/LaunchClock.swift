@@ -13,6 +13,19 @@ public enum LaunchClock {
     return "\(units(total)) \(seconds < 0 ? "before" : "after") liftoff"
   }
 
+  /// "Landing in 0:24" counting down, "Landing" for the first seconds, then "0:12 after landing".
+  public static func landingText(_ seconds: Double) -> String {
+    if seconds < 0 { return "Landing in \(clock(whole(-seconds, .up)))" }
+    guard seconds >= LandingRules.wordSeconds else { return "Landing" }
+    return "\(clock(whole(seconds, .down))) after landing"
+  }
+
+  public static func landingSpoken(_ seconds: Double) -> String {
+    if seconds < 0 { return "Landing in \(units(whole(-seconds, .up)))" }
+    guard seconds >= LandingRules.wordSeconds else { return "Landing" }
+    return "\(units(whole(seconds, .down))) after landing"
+  }
+
   public static func remaining(_ seconds: Double) -> String {
     clock(whole(seconds, .up))
   }

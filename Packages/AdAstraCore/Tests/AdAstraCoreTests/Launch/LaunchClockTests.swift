@@ -63,4 +63,45 @@ final class LaunchClockTests: XCTestCase {
     XCTAssertEqual(LaunchClock.spoken(3661), "1 hour 1 minute 1 second after liftoff")
     XCTAssertEqual(LaunchClock.spoken(81129), "22 hours 32 minutes 9 seconds after liftoff")
   }
+
+  func testTheLandingClockCountsDownThenShowsLandingForFiveSecondsThenCountsUp() {
+    XCTAssertEqual(LaunchClock.landingText(-24), "Landing in 0:24")
+    XCTAssertEqual(LaunchClock.landingText(-0.5), "Landing in 0:01")
+    XCTAssertEqual(LaunchClock.landingText(-24.2), "Landing in 0:25")
+    XCTAssertEqual(LaunchClock.landingText(0), "Landing")
+    XCTAssertEqual(LaunchClock.landingText(4.9), "Landing")
+    XCTAssertEqual(LaunchClock.landingText(5), "0:05 after landing")
+    XCTAssertEqual(LaunchClock.landingText(12), "0:12 after landing")
+    XCTAssertEqual(LaunchClock.landingText(59.9), "0:59 after landing")
+  }
+
+  func testTheLandingClockWritesHoursAsTheLaunchClockDoes() {
+    XCTAssertEqual(LaunchClock.landingText(3600), "1:00:00 after landing")
+    XCTAssertEqual(LaunchClock.landingText(81129), "22:32:09 after landing")
+    XCTAssertEqual(LaunchClock.landingText(-3600), "Landing in 1:00:00")
+    XCTAssertEqual(LaunchClock.landingText(-3661), "Landing in 1:01:01")
+  }
+
+  func testTheLandingClockIsSpokenInWordsAndNeverSaysT() {
+    XCTAssertEqual(LaunchClock.landingSpoken(-24), "Landing in 24 seconds")
+    XCTAssertEqual(LaunchClock.landingSpoken(-0.5), "Landing in 1 second")
+    XCTAssertEqual(LaunchClock.landingSpoken(0), "Landing")
+    XCTAssertEqual(LaunchClock.landingSpoken(4.9), "Landing")
+    XCTAssertEqual(LaunchClock.landingSpoken(12), "12 seconds after landing")
+    XCTAssertEqual(LaunchClock.landingSpoken(3600), "1 hour after landing")
+    XCTAssertEqual(LaunchClock.landingSpoken(3661), "1 hour 1 minute 1 second after landing")
+    XCTAssertEqual(LaunchClock.landingSpoken(-3600), "Landing in 1 hour")
+    for seconds in [-24, -0.5, 0, 12, 3600] as [Double] {
+      XCTAssertFalse(LaunchClock.landingText(seconds).contains("T-"))
+      XCTAssertFalse(LaunchClock.landingText(seconds).contains("T+"))
+    }
+  }
+
+  func testTheLandingClockDoesNotCrashOnValuesThatAreNotNumbersOrAreHuge() {
+    XCTAssertEqual(LaunchClock.landingText(.nan), "Landing")
+    XCTAssertEqual(LaunchClock.landingSpoken(.nan), "Landing")
+    XCTAssertFalse(LaunchClock.landingText(1e30).isEmpty)
+    XCTAssertFalse(LaunchClock.landingText(-1e30).isEmpty)
+    XCTAssertFalse(LaunchClock.landingSpoken(-1e30).isEmpty)
+  }
 }
