@@ -77,10 +77,8 @@ extension MultiviewModel {
     switch tile.phase {
     case .opening, .playing:
       return true
-    case .ended, .cannotPlay:
+    case .ended, .cannotPlay, .reconnecting:
       openControls(.afterPress)
-      return false
-    case .reconnecting:
       return false
     }
   }

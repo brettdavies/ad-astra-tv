@@ -97,4 +97,23 @@ final class MultiviewActionsTests: XCTestCase {
     XCTAssertFalse(other.isClosed)
     XCTAssertEqual(other.state, .playing)
   }
+
+  func testSelectingAReconnectingPictureOpensItsControlsAndItStillReconnects() async throws {
+    let rig = try await started()
+    rig.fake("v1").fail("down")
+    let second = await rig.candidate(3)
+    XCTAssertEqual(rig.tile("v1").phase, .reconnecting)
+
+    XCTAssertFalse(rig.model.pressed("v1"), "a press on a reconnecting picture went full screen")
+
+    XCTAssertTrue(rig.model.controls.isOpen)
+    XCTAssertEqual(rig.model.controls.title, "Title v1")
+    XCTAssertEqual(rig.model.focusRequest?.target.isInControls, true)
+    XCTAssertEqual(rig.spoken.last, TileWords.controlsFor("Title v1"))
+    second.send(.ready)
+    await settle()
+    second.send(.firstFrame)
+    await settle()
+    XCTAssertEqual(rig.tile("v1").phase, .playing)
+  }
 }
