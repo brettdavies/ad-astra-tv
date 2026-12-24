@@ -9,6 +9,7 @@ struct AllVideosScreen: View {
   @State private var pendingFocus: String?
   @State private var returnTarget: String?
   @State private var lastStill: String?
+  @State private var lastMenu: String?
   @State private var atTop = true
   @State private var clock = 0
   @State private var words: NoticeWords
@@ -45,6 +46,7 @@ struct AllVideosScreen: View {
     let live = isDimmed ? [] : list.filter(\.isLive)
     let groups = MonthGroups.groups(from: list, calendar: calendar, byYear: page.groupsByYear)
     let target = isDimmed ? nil : stillToReturnTo(in: list)
+    let menus = isDimmed ? [] : LaunchMenus.shownIDs(on: page)
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         AllVideosHeader(
@@ -62,7 +64,9 @@ struct AllVideosScreen: View {
       .padding(.bottom, 60)
     }
     .scrollPosition($position)
-    .defaultFocus($focused, target, priority: .userInitiated)
+    .defaultFocus(
+      $focused, LaunchMenus.defaultFocus(lastMenu: lastMenu, shown: menus, still: target), priority: .userInitiated
+    )
     .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 1 } action: { _, new in
       atTop = new
     }
@@ -85,7 +89,13 @@ struct AllVideosScreen: View {
       if model.launchChoice != effective { model.launchChoice = effective }
     }
     .onChange(of: focused) { _, new in
-      if let new, !new.hasPrefix(LaunchMenus.idPrefix) { lastStill = new }
+      guard let new else { return }
+      if new.hasPrefix(LaunchMenus.idPrefix) {
+        lastMenu = new
+      } else {
+        lastStill = new
+        lastMenu = nil
+      }
     }
     .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty, arrivedFromTrouble: false)
     .movesWithTime(services: services, clock: $clock)

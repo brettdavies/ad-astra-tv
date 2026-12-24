@@ -89,4 +89,24 @@ final class AllVideosTests: XCTestCase {
     XCTAssertEqual(liveDated.label, StillRowItem(video: live, placeSeconds: nil, now: date, calendar: calendar).label)
     XCTAssertEqual(liveDated.caption, StillRowItem(video: live, placeSeconds: nil, now: date, calendar: calendar).caption)
   }
+
+  func testWithNoFocusTheMenuThatJustClosedIsTheDefaultWhileItIsOnThePage() {
+    let shown = [LaunchMenus.rocketID, LaunchMenus.siteID, LaunchMenus.yearID]
+    for menu in shown {
+      XCTAssertEqual(LaunchMenus.defaultFocus(lastMenu: menu, shown: shown, still: "v1"), menu)
+    }
+  }
+
+  func testWithNoMenuBeforeTheDefaultIsTheStillAsItWasOnTheFirstVisit() {
+    let shown = [LaunchMenus.rocketID, LaunchMenus.siteID]
+    XCTAssertEqual(LaunchMenus.defaultFocus(lastMenu: nil, shown: shown, still: "v1"), "v1")
+    XCTAssertNil(LaunchMenus.defaultFocus(lastMenu: nil, shown: shown, still: nil))
+  }
+
+  func testAMenuThatLeftThePageGivesTheDefaultBackToTheStill() {
+    let shown = [LaunchMenus.rocketID]
+    XCTAssertEqual(LaunchMenus.defaultFocus(lastMenu: LaunchMenus.yearID, shown: shown, still: "v1"), "v1")
+    XCTAssertEqual(LaunchMenus.defaultFocus(lastMenu: LaunchMenus.rocketID, shown: [], still: "v1"), "v1")
+    XCTAssertNil(LaunchMenus.defaultFocus(lastMenu: LaunchMenus.rocketID, shown: [], still: nil))
+  }
 }
