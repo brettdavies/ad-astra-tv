@@ -12,7 +12,8 @@ extension LaunchFile {
       refreshSeconds: min(max(raw.refreshSeconds, refreshRange.lowerBound), refreshRange.upperBound),
       status: status, plannedLiftoffAt: hasPlan ? raw.plannedLiftoffAt : nil,
       plannedPrecision: hasPlan ? precision : nil, liftoffAt: raw.liftoffAt, clockCheckedAt: raw.clockCheckedAt,
-      events: Array(sorted((raw.events ?? []).compactMap { $0.value.flatMap(event) }, by: \.at).prefix(LaunchWire.maxEvents))
+      events: Array(sorted((raw.events ?? []).compactMap { $0.value.flatMap(event) }, by: \.at).prefix(LaunchWire.maxEvents)),
+      liftoffExactAt: status == .liftedOff ? exactTime(raw.liftoffExactAt?.value, near: raw.liftoffAt) : nil
     )
     if let missing = file.missingField { throw CatalogError.missingField(missing) }
     return file
@@ -25,6 +26,15 @@ extension LaunchFile {
     case .liftedOff: liftoffAt == nil ? "liftoffAt" : nil
     case .scrubbed: nil
     }
+  }
+
+  private static func exactTime(_ string: String?, near liftoff: Date?) -> Date? {
+    guard let string, let liftoff,
+          let parts = string.wholeMatch(of: /([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})\.([0-9]{1,3})Z/),
+          let whole = try? Date("\(parts.1)Z", strategy: .iso8601), let decimals = Double("0.\(parts.2)")
+    else { return nil }
+    let date = whole.addingTimeInterval(decimals)
+    return abs(date.timeIntervalSince(liftoff)) < LaunchWire.exactTimeReach ? date : nil
   }
 
   private static func event(_ raw: RawEvent) -> LaunchEvent? {
@@ -66,6 +76,7 @@ enum LaunchWire {
   static let maxEvents = 20
   static let maxMoments = 40
   static let maxTitleScalars = 32
+  static let exactTimeReach: Double = 1
 
   private static let directionControls = Set<Unicode.Scalar>(
     [0x061C, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E, 0x2066, 0x2067, 0x2068, 0x2069]
@@ -111,6 +122,7 @@ private struct RawLaunchFile: Decodable {
   let plannedLiftoffAt: Date?
   let plannedPrecision: String?
   let liftoffAt: Date?
+  let liftoffExactAt: Lossy<String>?
   let clockCheckedAt: Date?
   let events: [Lossy<RawEvent>]?
 }

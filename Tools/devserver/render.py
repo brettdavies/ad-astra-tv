@@ -4,14 +4,19 @@ import sys
 
 sys.dont_write_bytecode = True
 
+import hashlib
+import json
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Dict, Optional, Union
+from typing import Dict, List, Optional, Tuple, Union
 
 from hls import VARIANT
 from model import COUNTING_DOWN, Launch, State, Video, iso
 
 MANIFEST_REFRESH = 10
+RECENT_SECONDS = 14 * 86_400
+NEWEST_BROADCASTS = 20
 FIRST_MEDIA_TIMESTAMP = 126_000
 Document = Union[dict, str]
 
@@ -158,18 +163,60 @@ def caption_files(video: Video, urls: Urls) -> Dict[str, str]:
     }
 
 
-def catalog_file(state: State, now: int, urls: Urls) -> dict:
+def list_file(
+    state: State, now: int, urls: Urls, videos: List[Video], launches: List[Launch]
+) -> dict:
     return {
         "schemaVersion": 1,
         "generatedAt": iso(now),
         "refreshSeconds": MANIFEST_REFRESH,
-        "videos": [video_entry(state, v, urls) for v in state.videos if v.listed],
-        "launches": [launch_entry(state, x, urls) for x in state.launches],
+        "videos": [video_entry(state, v, urls) for v in videos],
+        "launches": [launch_entry(state, x, urls) for x in launches],
     }
+
+
+def launches_for(state: State, videos: List[Video], flown: bool) -> List[Launch]:
+    named = {v.launch for v in videos}
+    return [x for x in state.launches if x.id in named or (x.status == "lifted-off") == flown]
+
+
+def is_finished(video: Video) -> bool:
+    return video.state not in ("live", "upcoming")
+
+
+def split_videos(state: State, now: int) -> Tuple[List[Video], List[Video]]:
+    listed = [v for v in state.videos if v.listed]
+    finished = [v for v in listed if is_finished(v)]
+    broadcasts = [v for v in finished if v.kind == "broadcast"]
+    newest = sorted(broadcasts, key=lambda v: -v.date)[:NEWEST_BROADCASTS]
+    keep = {v.id for v in newest}
+    keep |= {v.id for v in finished if state.at(v.date) >= now - RECENT_SECONDS}
+    return [v for v in listed if not is_finished(v) or v.id in keep], finished
+
+
+def history_file(state: State, now: int, urls: Urls) -> Tuple[str, dict]:
+    finished = split_videos(state, now)[1]
+    doc = list_file(state, now, urls, finished, launches_for(state, finished, True))
+    content = {key: value for key, value in doc.items() if key != "generatedAt"}
+    digest = hashlib.sha256(json.dumps(content, sort_keys=True).encode()).digest()
+    return "%s.json" % uuid.UUID(bytes=digest[:16], version=4), doc
+
+
+def catalog_file(state: State, now: int, urls: Urls) -> dict:
+    if not state.split:
+        listed = [v for v in state.videos if v.listed]
+        return list_file(state, now, urls, listed, state.launches)
+    recent = split_videos(state, now)[0]
+    doc = list_file(state, now, urls, recent, launches_for(state, recent, False))
+    doc["history"] = "%s/history/%s" % (urls.api, history_file(state, now, urls)[0])
+    return doc
 
 
 def files(state: State, now: int, urls: Urls) -> Dict[str, Document]:
     out: Dict[str, Document] = {"catalog.json": catalog_file(state, now, urls)}
+    if state.split:
+        name, doc = history_file(state, now, urls)
+        out["history/" + name] = doc
     for launch in state.launches:
         out["launches/%s.json" % launch.id] = launch_file(state, launch, now)
     for video in state.videos:
@@ -188,6 +235,9 @@ def document(state: State, path: str, now: int, urls: Urls) -> Optional[Document
     if len(parts) == 2 and parts[0] == "launches" and parts[1].endswith(".json"):
         launch = state.launch(parts[1][: -len(".json")])
         return launch_file(state, launch, now) if launch else None
+    if len(parts) == 2 and parts[0] == "history" and state.split:
+        name, doc = history_file(state, now, urls)
+        return doc if parts[1] == name else None
     video = state.video(parts[1]) if len(parts) > 2 and parts[0] == "videos" else None
     if not video or not video.listed:
         return None

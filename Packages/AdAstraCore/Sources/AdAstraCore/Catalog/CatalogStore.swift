@@ -4,6 +4,7 @@ import Observation
 @MainActor @Observable
 public final class CatalogStore {
   public static let savedFileName = "catalog.json"
+  public static let savedHistoryFolder = "history"
   public static let savedCopyAfterSeconds: Double = 3
   public static let refreshRange: ClosedRange<Int> = 10 ... 900
   public static let retrySeconds: Double = 30
@@ -12,12 +13,16 @@ public final class CatalogStore {
 
   @ObservationIgnored private let location: CatalogLocation
   @ObservationIgnored private let reading: @Sendable (Data) throws -> Catalog
+  @ObservationIgnored private let merging: @Sendable (Catalog, Catalog?) -> Catalog
   @ObservationIgnored private let fetcher: any Fetcher
   @ObservationIgnored private let time: CorrectedTime
   @ObservationIgnored private let reachability: any Reachability
   @ObservationIgnored private let savedFile: URL
+  @ObservationIgnored private let history: HistoryFile
   @ObservationIgnored private var current: Catalog?
-  @ObservationIgnored private var lastFresh: Catalog?
+  @ObservationIgnored private var manifest: Catalog? { didSet { manifestVersion += 1 } }
+  @ObservationIgnored private var manifestVersion = 0
+  @ObservationIgnored private var baseline = EventBaseline()
   @ObservationIgnored private var loop: Task<Void, Never>?
   @ObservationIgnored private var watcher: Task<Void, Never>?
   @ObservationIgnored private var savedRead: Task<Void, Never>?
@@ -40,14 +45,21 @@ public final class CatalogStore {
 
   init(
     location: CatalogLocation, fetcher: any Fetcher, time: CorrectedTime,
-    reachability: any Reachability, folder: URL, reading: @escaping @Sendable (Data) throws -> Catalog
+    reachability: any Reachability, folder: URL, reading: @escaping @Sendable (Data) throws -> Catalog,
+    merging: @escaping @Sendable (Catalog, Catalog?) -> Catalog = CatalogMerge.merged
   ) {
     self.location = location
     self.reading = reading
+    self.merging = merging
     self.fetcher = fetcher
     self.time = time
     self.reachability = reachability
     savedFile = folder.appending(path: Self.savedFileName)
+    history = HistoryFile(
+      folder: folder.appending(path: Self.savedHistoryFolder), location: location, fetcher: fetcher, time: time,
+      reading: reading
+    )
+    history.onChange = { [weak self] in Task { await self?.historyChanged() } }
   }
 
   public func start() {
@@ -62,10 +74,11 @@ public final class CatalogStore {
       }
     }
     savedRead = Task { [weak self, savedFile, reading] in
-      let copy = await Self.catalog(from: .file(savedFile), using: reading)
+      let copy = await CatalogReading.catalog(from: .file(savedFile), using: reading)
       guard !Task.isCancelled else { return }
-      self?.finishSavedRead(copy, startedAt: startedAt)
+      await self?.finishSavedRead(copy, startedAt: startedAt)
     }
+    history.readSaved()
     if reachability.isOnline { run() } else { goOffline() }
   }
 
@@ -74,6 +87,7 @@ public final class CatalogStore {
     watcher?.cancel()
     savedRead?.cancel()
     savedCopyTimer?.cancel()
+    history.stop()
     loop = nil
     watcher = nil
     savedRead = nil
@@ -103,6 +117,7 @@ public final class CatalogStore {
   private func goOffline() {
     loop?.cancel()
     savedCopyTimer?.cancel()
+    history.cancelDownload()
     loop = nil
     finishWaiting()
     isOffline = true
@@ -130,13 +145,13 @@ public final class CatalogStore {
   }
 
   private func attempt() async -> Double {
-    let file = await fetchManifest()
+    let file = await CatalogReading.fetch(location.resolve(location.manifestURL), using: fetcher, time: time)
     guard !Task.isCancelled else { return Self.retrySeconds }
-    if let file, let catalog = await Self.catalog(from: .data(file.data), using: reading) {
+    if let file, let lists = await readAndMerge(file.data) {
       guard !Task.isCancelled else { return Self.retrySeconds }
       if let serverDate = file.serverDate { time.observe(serverDate: serverDate) }
-      accept(catalog, from: file.data)
-      return delay(after: catalog)
+      accept(lists.list, shown: lists.shown, from: file.data)
+      return delay(after: lists.list)
     }
     if !savedReadDone { await savedRead?.value }
     guard !Task.isCancelled else { return Self.retrySeconds }
@@ -144,60 +159,52 @@ public final class CatalogStore {
     return current.map(delay(after:)) ?? Self.retrySeconds
   }
 
-  private func finishSavedRead(_ copy: Catalog?, startedAt: Date) {
+  private func readAndMerge(_ data: Data) async -> (list: Catalog, shown: Catalog)? {
+    guard let list = await CatalogReading.catalog(from: .data(data), using: reading) else { return nil }
+    return await merged(list)
+  }
+
+  private func finishSavedRead(_ copy: Catalog?, startedAt: Date) async {
+    var saved: (list: Catalog, shown: Catalog)?
+    if current == nil, let copy { saved = await merged(copy) }
+    guard !Task.isCancelled else { return }
     savedReadDone = true
-    if current == nil { current = copy }
+    if current == nil, let saved {
+      manifest = saved.list
+      current = saved.shown
+    }
     if isOffline {
       if state == .waiting { state = .noConnection(current) }
       return
     }
-    guard let copy, state == .waiting else { return }
-    armSavedCopyTimer(copy, startedAt: startedAt)
+    guard current != nil, state == .waiting else { return }
+    armSavedCopyTimer(startedAt: startedAt)
   }
 
-  private func armSavedCopyTimer(_ copy: Catalog, startedAt: Date) {
+  private func armSavedCopyTimer(startedAt: Date) {
     let time = time
     let remaining = max(0, Self.savedCopyAfterSeconds - time.now.timeIntervalSince(startedAt))
     savedCopyTimer = Task { [weak self] in
       do { try await time.sleep(for: remaining) } catch { return }
-      self?.publishSavedCopyIfWaiting(copy)
+      self?.publishSavedCopyIfWaiting()
     }
   }
 
-  private func publishSavedCopyIfWaiting(_ copy: Catalog) {
-    if state == .waiting { state = .ready(copy, .saved) }
+  private func publishSavedCopyIfWaiting() {
+    if state == .waiting, let current { state = .ready(current, .saved) }
   }
 
-  private func fetchManifest() async -> FetchedFile? {
-    let fetcher = fetcher
-    let time = time
-    let url = location.resolve(location.manifestURL)
-    return await withTaskGroup(of: FetchedFile?.self) { group in
-      group.addTask { try? await fetcher.fetch(url) }
-      group.addTask {
-        try? await time.sleep(for: URLSessionFetcher.timeoutSeconds)
-        return nil
-      }
-      let first = await group.next() ?? nil
-      group.cancelAll()
-      return first
-    }
-  }
-
-  private func accept(_ catalog: Catalog, from data: Data) {
+  private func accept(_ list: Catalog, shown: Catalog, from data: Data) {
     savedCopyTimer?.cancel()
     try? FileManager.default.createDirectory(
       at: savedFile.deletingLastPathComponent(), withIntermediateDirectories: true
     )
     try? data.write(to: savedFile, options: .atomic)
-    if let previous = lastFresh {
-      for event in CatalogEvent.changes(from: previous, to: catalog) {
-        for listener in listeners.values { listener.yield(event) }
-      }
-    }
-    lastFresh = catalog
-    current = catalog
-    state = .ready(catalog, .fresh)
+    manifest = list
+    current = shown
+    announce(shown, complete: isComplete(list))
+    state = .ready(shown, .fresh)
+    history.follow(list.history)
   }
 
   private func fallBack() {
@@ -209,19 +216,43 @@ public final class CatalogStore {
     state = .ready(current, .saved)
   }
 
-  private enum Source: Sendable {
-    case file(URL)
-    case data(Data)
+  private func historyChanged() async {
+    guard let lists = await merged(), watcher != nil else { return }
+    current = lists.shown
+    switch state {
+    case let .ready(_, freshness): state = .ready(lists.shown, freshness)
+    case .noConnection(.some): state = .noConnection(lists.shown)
+    case .waiting, .noConnection(nil), .unavailable: break
+    }
+    if baseline.hasFresh { announce(lists.shown, complete: isComplete(lists.list)) }
+  }
+
+  private func isComplete(_ list: Catalog) -> Bool {
+    guard let address = list.history else { return true }
+    return CatalogDecoder.historyFileName(of: address) == history.loaded?.name
+  }
+
+  private func announce(_ shown: Catalog, complete: Bool) {
+    for event in baseline.advance(to: shown, complete: complete) {
+      for listener in listeners.values { listener.yield(event) }
+    }
+  }
+
+  private func merged(_ fixed: Catalog? = nil) async -> (list: Catalog, shown: Catalog)? {
+    while !Task.isCancelled, let list = fixed ?? manifest {
+      let seen = manifestVersion + history.version
+      guard list.history != nil, let older = history.loaded?.catalog else { return (list, list) }
+      let shown = await Self.merge(list, older, using: merging)
+      if seen == manifestVersion + history.version { return (list, shown) }
+    }
+    return nil
   }
 
   @concurrent
-  private nonisolated static func catalog(
-    from source: Source, using reading: @Sendable (Data) throws -> Catalog
-  ) async -> Catalog? {
-    switch source {
-    case let .file(url): (try? Data(contentsOf: url)).flatMap { try? reading($0) }
-    case let .data(data): try? reading(data)
-    }
+  private nonisolated static func merge(
+    _ list: Catalog, _ older: Catalog, using merging: @Sendable (Catalog, Catalog?) -> Catalog
+  ) async -> Catalog {
+    merging(list, older)
   }
 
   private func delay(after catalog: Catalog) -> Double {

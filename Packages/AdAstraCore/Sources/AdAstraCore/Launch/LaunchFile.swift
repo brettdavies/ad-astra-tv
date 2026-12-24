@@ -42,13 +42,14 @@ public struct LaunchFile: Sendable, Equatable {
   public var plannedLiftoffAt: Date?
   public var plannedPrecision: PlannedPrecision?
   public var liftoffAt: Date?
+  public var liftoffExactAt: Date?
   public var clockCheckedAt: Date?
   public var events: [LaunchEvent]
 
   public init(
     id: String, generatedAt: Date, refreshSeconds: Int = 5, status: LaunchStatus,
     plannedLiftoffAt: Date? = nil, plannedPrecision: PlannedPrecision? = nil, liftoffAt: Date? = nil,
-    clockCheckedAt: Date? = nil, events: [LaunchEvent] = []
+    clockCheckedAt: Date? = nil, events: [LaunchEvent] = [], liftoffExactAt: Date? = nil
   ) {
     self.id = id
     self.generatedAt = generatedAt
@@ -57,6 +58,7 @@ public struct LaunchFile: Sendable, Equatable {
     self.plannedLiftoffAt = plannedLiftoffAt
     self.plannedPrecision = plannedPrecision
     self.liftoffAt = liftoffAt
+    self.liftoffExactAt = liftoffExactAt
     self.clockCheckedAt = clockCheckedAt
     self.events = events
   }

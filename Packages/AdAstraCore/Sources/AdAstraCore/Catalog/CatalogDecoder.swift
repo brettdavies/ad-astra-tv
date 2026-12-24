@@ -40,7 +40,10 @@ public struct CatalogDecoder: Sendable {
       generatedAt: raw.generatedAt,
       refreshSeconds: raw.refreshSeconds,
       videos: firstOfEachID(raw.videos.compactMap { $0.value.flatMap(video) }),
-      launches: firstOfEachID(raw.launches.compactMap { $0.value.flatMap(launch) })
+      launches: firstOfEachID(raw.launches.compactMap { $0.value.flatMap(launch) }),
+      history: Self.url(raw.history, allowedBy: hosts.allowsCatalogFile).flatMap {
+        Self.historyFileName(of: $0) == nil ? nil : $0
+      }
     )
   }
 
@@ -103,6 +106,19 @@ public struct CatalogDecoder: Sendable {
           let url = URL(string: string, encodingInvalidCharacters: false), allows(url)
     else { return nil }
     return url
+  }
+
+  static func isHistoryFileName(_ name: String) -> Bool {
+    name.hasSuffix(".json") && isValidID(String(name.dropLast(".json".count)))
+  }
+
+  static func historyFileName(of url: URL) -> String? {
+    let parts = url.path(percentEncoded: true).split(separator: "/", omittingEmptySubsequences: false)
+    let isDotSegment = { (part: Substring) in [".", ".."].contains(part.removingPercentEncoding ?? "") }
+    guard let last = parts.last, !parts.contains(where: isDotSegment), isHistoryFileName(String(last)) else {
+      return nil
+    }
+    return String(last)
   }
 
   static func isValidID(_ id: String) -> Bool {

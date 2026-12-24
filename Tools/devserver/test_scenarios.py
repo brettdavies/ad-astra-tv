@@ -5,6 +5,7 @@ sys.dont_write_bytecode = True
 import copy
 import json
 import unittest
+import uuid
 
 import render
 import scenarios
@@ -125,12 +126,13 @@ def videos_in(files):
 
 
 class EveryScenarioTests(unittest.TestCase):
-    def test_the_fifteen_scenarios_exist(self):
+    def test_the_sixteen_scenarios_exist(self):
         self.assertEqual(
             sorted(scenarios.SCENARIOS),
             sorted(
                 "nothing-live one-live two-live five-live hold scrub day-only slip "
-                "past-launch extras short-title long-titles large years empty".split()
+                "past-launch extras short-title long-titles large years two-lists "
+                "empty".split()
             ),
         )
 
@@ -328,6 +330,75 @@ class ContentTests(unittest.TestCase):
 
     def test_the_manifest_asks_to_be_read_every_ten_seconds(self):
         self.assertEqual(build("one-live")[1]["catalog.json"]["refreshSeconds"], 10)
+
+
+class TwoListsTests(unittest.TestCase):
+    DAY = 86_400
+
+    def lists(self, now=NOW):
+        _, files = build("two-lists", now)
+        names = [p for p in files if p.startswith("history/")]
+        self.assertEqual(len(names), 1)
+        return files["catalog.json"], files[names[0]], names[0]
+
+    def test_every_video_and_launch_of_years_is_in_at_least_one_list(self):
+        years = build("years")[1]["catalog.json"]
+        fast, history, _ = self.lists()
+        for kind in ("videos", "launches"):
+            held = {e["id"] for e in fast[kind]} | {e["id"] for e in history[kind]}
+            self.assertEqual(held, {e["id"] for e in years[kind]}, kind)
+
+    def test_each_list_holds_the_launch_of_every_video_in_it(self):
+        for doc in self.lists()[:2]:
+            launches = {e["id"] for e in doc["launches"]}
+            named = {v["launchId"] for v in doc["videos"] if "launchId" in v}
+            self.assertLessEqual(named, launches)
+
+    def test_the_manifest_holds_what_is_live_recent_and_the_newest_twenty(self):
+        years = build("years")[1]["catalog.json"]["videos"]
+        fast, history, _ = self.lists()
+        held = {v["id"] for v in fast["videos"]}
+        cutoff = render.iso(NOW - 14 * self.DAY)
+        finished = [v for v in years if v.get("state") != "upcoming"]
+        recent = {v["id"] for v in finished if v["date"] >= cutoff}
+        newest = [v["id"] for v in finished if v["kind"] == "broadcast"][:20]
+        self.assertLessEqual(recent | set(newest) | {"sample-2"}, held)
+        self.assertNotIn("sample-601", held)
+        self.assertEqual(len(history["videos"]), 600)
+        self.assertNotIn("sample-2", {v["id"] for v in history["videos"]})
+
+    def test_the_manifest_names_the_history_and_the_history_names_none(self):
+        fast, history, path = self.lists()
+        self.assertEqual(fast["history"], URLS.api + "/" + path)
+        self.assertNotIn("history", history)
+        self.assertEqual(history["launches"][0]["url"].split("/")[-2], "launches")
+
+    def test_the_name_is_a_version_4_uuid_that_stays_until_the_content_changes(self):
+        _, _, path = self.lists()
+        stem = path[len("history/") : -len(".json")]
+        self.assertEqual(str(uuid.UUID(stem)), stem)
+        self.assertEqual(uuid.UUID(stem).version, 4)
+        state = scenarios.build("two-lists", NOW)
+        later = render.files(state, NOW + 3 * self.DAY, URLS)
+        self.assertEqual([p for p in later if p.startswith("history/")], [path])
+        state.videos[0].title += " Again"
+        changed = [p for p in render.files(state, NOW, URLS) if p.startswith("history/")]
+        self.assertNotEqual(changed, [path])
+
+    def test_the_server_answers_the_published_name_and_no_other(self):
+        state = scenarios.build("two-lists", NOW)
+        _, history, path = self.lists()
+        self.assertEqual(render.document(state, path, NOW, URLS), history)
+        self.assertIsNone(render.document(state, "history/" + "0" * 36 + ".json", NOW, URLS))
+        plain = scenarios.build("years", NOW)
+        self.assertIsNone(render.document(plain, path, NOW, URLS))
+
+    def test_the_manifest_stays_under_sixty_kilobytes_and_years_is_unchanged(self):
+        fast = self.lists()[0]
+        self.assertLess(len((json.dumps(fast, indent=2) + "\n").encode()), 60_000)
+        files = build("years")[1]
+        self.assertNotIn("history", files["catalog.json"])
+        self.assertFalse([p for p in files if p.startswith("history/")])
 
 
 class StreamsFileTests(unittest.TestCase):
