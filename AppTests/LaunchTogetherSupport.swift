@@ -74,7 +74,10 @@ final class TogetherRig {
     for tile in rig.model.tiles { together.prepare(tile.id) }
     for id in failing { rig.fake(id).fail("cannot play") }
     await settle()
-    rig.show(rig.model.tiles.map(\.id).filter { !failing.contains($0) })
+    let shownIDs = rig.model.tiles.map(\.id).filter { !failing.contains($0) }
+    rig.show(shownIDs)
+    let opened = await waitUntil { shownIDs.allSatisfy { rig.tile($0).phase != .opening } }
+    XCTAssertTrue(opened, "the pictures did not leave .opening: \(shownIDs.map { "\($0) \(rig.tile($0).phase)" })")
     let files = await waitUntil {
       shown.allSatisfy { rig.model.services.launches.launchFile($0.launchID) != nil }
     }
