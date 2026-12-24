@@ -17,4 +17,9 @@ extension AppModel {
     shelf.lastShown = shown
     shelf.reload()
   }
+
+  func setShelfStyle(_ style: ShelfStyle) {
+    services.preferences.shelfStyle = style
+    shelf.reload()
+  }
 }

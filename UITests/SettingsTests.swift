@@ -6,6 +6,7 @@ final class SettingsTests: XCTestCase {
   private var screens: LaunchScreens { LaunchScreens(app: app) }
   private var descriptions: XCUIElement { screens.any("videoDescriptions") }
   private var terms: XCUIElement { screens.any("spaceflightTerms") }
+  private var shelf: XCUIElement { screens.any("topShelfStyle") }
   private var policyRow: XCUIElement { app.buttons["privacyPolicyRow"] }
   private var hero: XCUIElement { screens.any("galleryHero") }
 
@@ -36,7 +37,34 @@ final class SettingsTests: XCTestCase {
     XCTAssertEqual(descriptions.value as? String, "off")
   }
 
-  func testOnlyTheTwoSwitchesAndThePrivacyPolicyRowTakeFocus() async throws {
+  private func reachTheShelfRow() {
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(screens.eventually(upTo: 5) { terms.hasFocus }, "Down did not reach the second switch")
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(screens.eventually(upTo: 5) { shelf.hasFocus }, "Down did not reach the Top Shelf row")
+  }
+
+  func testTheTopShelfRowShowsCardsSelectGivesFullScreenAndIsKeptAfterARelaunch() async throws {
+    try await screens.openSettings()
+    XCTAssertEqual(shelf.label, "Top Shelf")
+    XCTAssertEqual(shelf.value as? String, "Cards")
+    XCTAssertEqual(shelf.elementType, .button, "the row is not a plain button")
+    reachTheShelfRow()
+
+    XCUIRemote.shared.press(.select)
+    XCTAssertEqual(shelf.value as? String, "Full Screen")
+    XCTAssertEqual(descriptions.value as? String, "off")
+    XCTAssertEqual(terms.value as? String, "off")
+
+    app.terminate()
+    try await screens.openSettings(arguments: [])
+    XCTAssertEqual(shelf.value as? String, "Full Screen", "the setting was not kept")
+    reachTheShelfRow()
+    XCUIRemote.shared.press(.select)
+    XCTAssertEqual(shelf.value as? String, "Cards")
+  }
+
+  func testOnlyTheThreeRowsAndThePrivacyPolicyRowTakeFocus() async throws {
     try await screens.openSettings()
     XCTAssertTrue(descriptions.hasFocus, "the first switch does not have focus first")
     XCTAssertEqual(descriptions.label, "Video Descriptions")
@@ -44,12 +72,13 @@ final class SettingsTests: XCTestCase {
     XCTAssertEqual(terms.value as? String, "off")
     XCTAssertEqual(policyRow.label, "Privacy Policy")
 
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(screens.eventually(upTo: 5) { terms.hasFocus }, "Down did not reach the second switch")
+    reachTheShelfRow()
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(screens.eventually(upTo: 5) { policyRow.hasFocus }, "Down did not reach the row")
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(policyRow.hasFocus, "focus left the row for something else")
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(screens.eventually(upTo: 5) { shelf.hasFocus }, "Up did not return to the Top Shelf row")
     XCUIRemote.shared.press(.up)
     XCTAssertTrue(screens.eventually(upTo: 5) { terms.hasFocus }, "Up did not return to the second switch")
     XCUIRemote.shared.press(.up)

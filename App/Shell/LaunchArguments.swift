@@ -24,6 +24,7 @@ extension AppServices {
     if let identifier = Bundle.main.bundleIdentifier {
       UserDefaults.standard.removePersistentDomain(forName: identifier)
     }
+    ShelfStyle.sharedDefaults()?.removeObject(forKey: ShelfStyle.key)
     try? FileManager.default.removeItem(at: folder.appending(path: CatalogStore.savedFileName))
     try? FileManager.default.removeItem(at: folder.appending(path: CatalogStore.savedHistoryFolder))
     ImageStore.shared.cache.removeAllCachedResponses()
