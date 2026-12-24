@@ -18,14 +18,14 @@ final class PanelActionTests: ShortVersionCase {
     XCTAssertTrue(wait(until: { seconds() < edge - 100 }, upTo: 20), "Catch Up did not go back")
 
     choose("Watch Live")
-    let expected = { edge + Date().timeIntervalSince(started) }
-    XCTAssertTrue(wait(until: { abs(seconds() - expected()) < 15 }, upTo: 30), "Watch Live did not reach the live edge")
-
     XCTAssertTrue(bar.appears(within: 5), "the bar was not up after the panel closed")
     app.waitForFocus()
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(bar.vanishes(within: 3), "the first Back left the bar up")
     XCTAssertTrue(position.exists, "the first Back left the player")
+
+    let expected = { edge + Date().timeIntervalSince(started) }
+    XCTAssertTrue(wait(until: { abs(seconds() - expected()) < 15 }, upTo: 30), "Watch Live did not reach the live edge")
     app.waitForFocus()
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(gallery.appears(within: 10), "the second Back did not leave the player")
@@ -40,7 +40,7 @@ final class PanelActionTests: ShortVersionCase {
 
     choose("Stop Catch Up")
     showTheBar()
-    XCTAssertTrue(eventually(5) { !self.subtitle(containing: "Catch Up, 1 of 3").exists }, "Catch Up kept running")
+    XCTAssertTrue(subtitle(containing: "min behind").appears(within: 5), "Catch Up kept running")
   }
 
   func testWatchFromStartAtTheLiveEdgeClosesThePanelAndGoesToTheStart() async throws {
@@ -58,6 +58,7 @@ final class PanelActionTests: ShortVersionCase {
     XCTAssertTrue(position.appears(within: 15), "the player did not open")
     waitForTheBarToHide()
     try await DevServer.control(["golive": "sample-2"])
+    XCTAssertTrue(wait(until: { offerIsUp }, upTo: 40), "the offer did not appear")
     dismissTheOffer()
 
     choose("Watch Live")
