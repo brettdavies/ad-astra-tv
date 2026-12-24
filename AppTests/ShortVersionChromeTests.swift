@@ -79,4 +79,19 @@ final class ShortVersionChromeTests: XCTestCase {
     XCTAssertEqual(titles(), ["Watch Live", "Stop Catch Up"])
     XCTAssertNotNil(rig.fixture.model.overlay)
   }
+
+  func testAPanelOpenedAtTheEdgeStillStartsFromTheBeginningAfterWatchLiveTakesItsPlace() async throws {
+    try await openLive(behind: 5)
+    XCTAssertEqual(titles(), ["Catch Up", "Watch from Start"])
+    let kept = try XCTUnwrap(surface.infoViewActions.first { $0.title == "Watch from Start" })
+
+    rig.fixture.player.position = 1270
+    await rig.tick(2)
+    XCTAssertEqual(titles(), ["Watch Live", "Catch Up"])
+
+    trigger(kept)
+    await rig.tick(2)
+    XCTAssertTrue(rig.fixture.player.seekTargets.contains(0), "seeks: \(rig.fixture.player.seekTargets)")
+    XCTAssertEqual(surface.panelCloses.count, 1)
+  }
 }

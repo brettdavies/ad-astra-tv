@@ -293,7 +293,7 @@ extension PlayerModel {
 
   private func refresh() {
     let merged = MergedChrome(features.map(\.chrome), isLive: video.isLive)
-    infoHandlers = merged.chrome.infoActions
+    infoHandlers.merge(merged.chrome.infoActions) { _, new in new }
     applyToSurface(merged)
     let next = PlayerMetadata(
       video: video, subtitle: merged.chrome.subtitle, showsExplanation: services.preferences.videoDescriptions,
@@ -352,13 +352,14 @@ extension PlayerModel {
 
   func playPausePressed() {
     let pressed = player
-    let wasWanted = pressed.wantsToPlay
+    let wasPaused = pressed.state == .paused
     Task { [weak self] in
       try? await self?.services.time.sleep(for: Self.playPauseDelay)
-      guard let self, !isClosed, cover == nil, player === pressed, pressed.wantsToPlay == wasWanted else { return }
-      if pressed.wantsToPlay { pressed.pause() } else { pressed.play() }
+      guard let self, !isClosed, cover == nil, player === pressed, (pressed.state == .paused) == wasPaused else { return }
+      if wasPaused { pressed.play() } else { pressed.pause() }
     }
   }
 
+  /// AVKit ignores Play/Pause until about 60 s are seekable; the wait lets it act first on a longer stream, so one press never toggles twice.
   static let playPauseDelay = 0.25
 }
