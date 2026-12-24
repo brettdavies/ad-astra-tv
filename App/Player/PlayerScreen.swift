@@ -31,13 +31,6 @@ private struct PlayerContent: View {
     }
     .ignoresSafeArea()
     .onExitCommand(perform: model.playerHandlesBack ? nil : { model.backPressed() })
-    .background(
-      BackGuard(
-        barShown: { model.transportBarVisible },
-        blocked: { model.cover != nil || model.fromMultiview },
-        leave: { model.backPressed() }
-      )
-    )
     .onPlayPauseCommand(perform: model.handlesPlayPause ? { model.playPausePressed() } : nil)
     .onAppear {
       DebugLog.write("screen shown: player")

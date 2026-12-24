@@ -3,17 +3,30 @@ import SwiftUI
 
 struct LaunchMenus: View {
   static let idPrefix = "#"
+  static let rocketID = idPrefix + "rocket"
+  static let siteID = idPrefix + "site"
   static let yearID = idPrefix + "year"
 
   let page: LaunchPage
   let focus: FocusState<String?>.Binding
   let choose: (LaunchChoice) -> Void
 
+  static func shownIDs(on page: LaunchPage) -> [String] {
+    (page.rockets.isEmpty ? [] : [rocketID]) + (page.sites.isEmpty ? [] : [siteID]) + (page.showsYearMenu ? [yearID] : [])
+  }
+
+  /// With no focus, the focus engine takes its default: the menu whose list just closed while it is still on the page,
+  /// otherwise `still`.
+  static func defaultFocus(lastMenu: String?, shown: [String], still: String?) -> String? {
+    lastMenu.flatMap { shown.contains($0) ? $0 : nil } ?? still
+  }
+
   var body: some View {
+    let shown = Self.shownIDs(on: page)
     HStack(spacing: GlassMetrics.buttonSpacing) {
-      if !page.rockets.isEmpty { rocketMenu }
-      if !page.sites.isEmpty { siteMenu }
-      if page.showsYearMenu { yearMenu }
+      if shown.contains(Self.rocketID) { rocketMenu }
+      if shown.contains(Self.siteID) { siteMenu }
+      if shown.contains(Self.yearID) { yearMenu }
     }
   }
 

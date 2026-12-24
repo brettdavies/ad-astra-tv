@@ -26,6 +26,18 @@ final class PlayerModelBackTests: XCTestCase {
     XCTAssertEqual(fixture.model.leaveRequests, 1)
   }
 
+  func testBackTakesTheActionsAwayAtOnceSoFocusLeavesThem() throws {
+    let fixture = try PlayerFixture.make(test: self)
+    ProbeFeature.offer.contextualActions = [action("Watch Live")]
+    fixture.startAndAttach()
+    let before = fixture.surface.assignments.contextual
+
+    fixture.model.backPressed()
+    XCTAssertEqual(fixture.surface.assignments.contextual, before + 1)
+    XCTAssertEqual(fixture.surface.contextualAnimated.last, false, "the offer was removed with animations on")
+    XCTAssertEqual(fixture.requests.leaves, 0)
+  }
+
   func testBackWithNothingShowingLeaves() throws {
     let fixture = try PlayerFixture.make(test: self)
     fixture.startAndAttach()
