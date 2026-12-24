@@ -29,10 +29,27 @@ final class LaunchNarrowingRecentTests: XCTestCase {
     XCTAssertEqual(list, ["a", "b", "c", "d"])
   }
 
-  func testEqualCountsTakeTheCurrentYear() {
-    let videos = [Build.broadcast("a", "2027-01-03T18:00:00Z"), Build.broadcast("e", "2026-06-01T18:00:00Z")]
-    XCTAssertTrue(RecentWindow(finished: videos, now: earlyJanuary, calendar: Build.calendar()).usesYear)
-    XCTAssertEqual(recent(["a": "2027-01-03T18:00:00Z", "e": "2026-06-01T18:00:00Z"], at: earlyJanuary), ["a"])
+  func testFromAprilOnRecentStartsAtJanuaryFirstInTheViewersTimeZone() {
+    let april = ManifestBuilder.date("2026-04-15T18:00:00Z")
+    let list = recent(
+      [
+        "now": "2026-04-15T17:00:00Z", "jan": "2026-01-10T18:00:00Z", "first": "2026-01-01T06:00:00Z",
+        "justBefore": "2026-01-01T05:59:59Z", "dec": "2025-12-20T18:00:00Z",
+      ], at: april
+    )
+    XCTAssertEqual(list, ["now", "jan", "first"])
+    XCTAssertEqual(recent(["first": "2026-01-01T06:00:00Z", "utc": "2026-01-01T00:30:00Z"], at: april, zone: "UTC"), ["first", "utc"])
+  }
+
+  func testFromJanuaryToMarchRecentStartsNinetyDaysBack() {
+    let february = ManifestBuilder.date("2027-02-10T18:00:00Z")
+    let list = recent(
+      [
+        "feb": "2027-02-01T18:00:00Z", "dec": "2026-12-15T18:00:00Z", "start": "2026-11-12T06:00:00Z",
+        "justBefore": "2026-11-12T05:59:59Z", "oct": "2026-10-20T18:00:00Z",
+      ], at: february
+    )
+    XCTAssertEqual(list, ["feb", "dec", "start"])
   }
 
   func testNeitherHoldingAnythingLeavesRecentOutAndShowsAllYears() {
@@ -71,18 +88,16 @@ final class LaunchNarrowingRecentTests: XCTestCase {
     XCTAssertEqual(Build.ids(Build.page(catalog, at: august, zone: "UTC")), ["y", "turn"])
   }
 
-  func testTheFiltersNeverPickTheWindowTheyOnlyWorkInsideIt() {
+  func testTheFiltersWorkInsideTheWindowAndNeverMoveIt() {
     let now = ManifestBuilder.date("2027-01-20T18:00:00Z")
     let list = [
-      Build.broadcast("a", "2027-01-05T18:00:00Z"), Build.posted("p1", "2026-12-10T18:00:00Z"),
-      Build.posted("p2", "2026-11-01T18:00:00Z"),
+      Build.broadcast("a", "2027-01-05T18:00:00Z"), Build.broadcast("b", "2026-12-05T18:00:00Z"),
+      Build.posted("p1", "2026-12-10T18:00:00Z"), Build.posted("p2", "2026-11-01T18:00:00Z"),
+      Build.broadcast("old", "2026-10-01T18:00:00Z"),
     ]
-    let calendar = Build.calendar()
-    XCTAssertFalse(RecentWindow(finished: list, now: now, calendar: calendar).usesYear)
-    XCTAssertTrue(RecentWindow(finished: list.filter { $0.kind == .broadcast }, now: now, calendar: calendar).usesYear)
     let catalog = Build.catalog(list, at: now)
-    XCTAssertEqual(Build.ids(Build.page(catalog, at: now)), ["a", "p1", "p2"])
-    XCTAssertEqual(Build.ids(Build.page(catalog, filters: VideoFilters(showsVideos: false), at: now)), ["a"])
+    XCTAssertEqual(Build.ids(Build.page(catalog, at: now)), ["a", "p1", "b", "p2"])
+    XCTAssertEqual(Build.ids(Build.page(catalog, filters: VideoFilters(showsVideos: false), at: now)), ["a", "b"])
     XCTAssertEqual(Build.ids(Build.page(catalog, filters: VideoFilters(showsBroadcasts: false), at: now)), ["p1", "p2"])
   }
 
@@ -180,7 +195,7 @@ final class LaunchNarrowingRecentTests: XCTestCase {
     XCTAssertEqual(Build.ids(Build.page(bare, LaunchChoice(year: .year(2025)))), ["s2"])
   }
 
-  func testTheHistoryArrivingChangesTheWindowAndGrowsThePage() {
+  func testTheHistoryArrivingGrowsThePageAndBringsTheYearMenu() {
     let now = ManifestBuilder.date("2027-02-10T18:00:00Z")
     let first = Build.catalog([Build.broadcast("r1", "2027-02-01T18:00:00Z"), Build.broadcast("r2", "2027-01-20T18:00:00Z")], at: now)
     let history = Build.catalog([Build.broadcast("h1", "2026-12-15T18:00:00Z"), Build.broadcast("h2", "2026-11-20T18:00:00Z")], at: now)

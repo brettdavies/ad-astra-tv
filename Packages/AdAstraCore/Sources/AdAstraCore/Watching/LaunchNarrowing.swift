@@ -21,8 +21,8 @@ public enum LaunchNarrowing {
       : VideoList.videos(in: catalog, filters: filters, now: now)
     let year = { (video: Video) in calendar.component(.year, from: video.date) }
     let years = Set(base.filter { !$0.isLive }.map(year)).sorted(by: >)
-    let recent = RecentWindow(finished: plain.filter { !$0.isLive }, now: now, calendar: calendar)
-    let inRecent = base.filter { $0.isLive || recent.holds($0.date) }
+    let recentStart = Self.recentStart(now: now, calendar: calendar)
+    let inRecent = base.filter { $0.isLive || $0.date >= recentStart }
     let offersRecent = !narrowing.isNarrowing && (years.isEmpty || inRecent.contains { !$0.isLive })
 
     let chosen = kept(choice.year, narrowing: narrowing, years: years)
@@ -50,12 +50,18 @@ public enum LaunchNarrowing {
   ) -> LaunchChoice {
     let shown = VideoList.videos(in: catalog, filters: filters, now: now)
     guard !video.isLive, shown.contains(where: { $0.id == video.id }) else { return LaunchChoice() }
-    let finished = VideoList.videos(in: catalog, filters: VideoFilters(), now: now).filter { !$0.isLive }
-    if RecentWindow(finished: finished, now: now, calendar: calendar).holds(video.date) { return LaunchChoice() }
+    if video.date >= recentStart(now: now, calendar: calendar) { return LaunchChoice() }
     return LaunchChoice(year: .year(calendar.component(.year, from: video.date)))
   }
 
   private static let groupByYearLimit = 100
+
+  /// The current year and the last 90 days both run up to now, so the one holding more videos is the one that starts earlier.
+  static func recentStart(now: Date, calendar: Calendar) -> Date {
+    let yearStart = calendar.dateInterval(of: .year, for: now)?.start ?? now
+    let daysAgo = calendar.date(byAdding: .day, value: -90, to: now) ?? now
+    return min(yearStart, calendar.startOfDay(for: daysAgo))
+  }
 
   private static func kept(_ year: YearOption?, narrowing: LaunchChoice, years: [Int]) -> YearOption? {
     switch year {
