@@ -673,6 +673,7 @@ class CommandLineTests(unittest.TestCase):
             "one-live",
             "large",
             "years",
+            "two-lists",
             "--streams",
             "--write",
         ):

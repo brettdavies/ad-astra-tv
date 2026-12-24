@@ -17,7 +17,8 @@ final class StoreHarness {
 
   init(
     online: Bool = true, folder: URL? = nil, address: String? = "https://data.example.org/v1/catalog.json",
-    reading: (@Sendable (Data) throws -> Catalog)? = nil, test: XCTestCase
+    reading: (@Sendable (Data) throws -> Catalog)? = nil,
+    merging: (@Sendable (Catalog, Catalog?) -> Catalog)? = nil, test: XCTestCase
   ) throws {
     reachability = StubReachability(isOnline: online)
     corrected = CorrectedTime(base: time)
@@ -27,7 +28,7 @@ final class StoreHarness {
     if let reading {
       store = CatalogStore(
         location: location, fetcher: fetcher, time: corrected, reachability: reachability, folder: folder,
-        reading: reading
+        reading: reading, merging: merging ?? CatalogMerge.merged
       )
     } else {
       store = CatalogStore(
