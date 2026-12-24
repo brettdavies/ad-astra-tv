@@ -10,17 +10,21 @@ final class ShortVersionTests: ShortVersionCase {
     XCTAssertEqual(partName.label, "Liftoff")
     showTheBar()
     XCTAssertTrue(subtitle(containing: "Short Version, 1 of 2").appears(within: 5), "no first subtitle")
+    waitForTheBarToHide()
     app.waitForFocus()
     XCUIRemote.shared.press(.right)
     XCTAssertTrue(wait(until: { abs(seconds() - 3175) < 4 }, upTo: 15), "Right did not reach the second part")
-    XCTAssertTrue(subtitle(containing: "Short Version, 2 of 2").appears(within: 5), "the subtitle did not change")
+    XCTAssertTrue(partName.appears(within: 5), "no second part name")
     XCTAssertEqual(partName.label, "Booster Landing 1")
+    showTheBar()
+    XCTAssertTrue(subtitle(containing: "Short Version, 2 of 2").appears(within: 5), "the subtitle did not change")
   }
 
   func testRightOnTheLastPartAndLeftOnTheFirstDoNothing() async throws {
     try await openRecording()
     choose("Short Version")
     XCTAssertTrue(wait(until: { abs(seconds() - 2806) < 4 }, upTo: 15), "the first part did not start")
+    waitForTheBarToHide()
     let before = seconds()
     XCUIRemote.shared.press(.left)
     _ = wait(until: { false }, upTo: 2)
@@ -54,6 +58,7 @@ final class ShortVersionTests: ShortVersionCase {
     XCTAssertTrue(wait(until: { seconds() < edge - 100 }, upTo: 20), "Catch Up did not go back")
     XCTAssertTrue(partName.appears(within: 10), "no first part name")
     var names = [partName.label]
+    waitForTheBarToHide()
     for number in 2 ... 3 {
       app.waitForFocus()
       XCUIRemote.shared.press(.right)
