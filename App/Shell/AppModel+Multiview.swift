@@ -16,8 +16,19 @@ extension AppModel {
 
   /// Opens the two videos, and Launch Together on them as soon as both can start together.
   func showTogether(_ first: Video, _ second: Video) {
-    present(chosenSession([first, second]), as: .with(first))
+    releaseTogether()
+    together = TogetherModel(choosing: [first.id, second.id])
+    together?.hasStarted = true
+    present(chosenSession([first, second]), as: .with(first), linked: true)
     multiview?.turnOnTogetherWhenReady()
+  }
+
+  func returnToVideo(_ back: MultiviewModel.PlayerReturn) {
+    viewerActed = true
+    open(
+      back.video, options: WatchOptions(showsOffer: false, startAt: back.startAt), origin: back.origin,
+      showsStill: false
+    )
   }
 
   /// The chosen videos and no live one, the first with the sound.
@@ -27,7 +38,7 @@ extension AppModel {
     return session
   }
 
-  private func present(_ session: MultiviewSession, as start: MultiviewStart) {
+  private func present(_ session: MultiviewSession, as start: MultiviewStart, linked: Bool = false) {
     let openedFrom = playerOrigin
     retirePlayer()
     closeMultiview()
@@ -36,7 +47,8 @@ extension AppModel {
       guard let self else { return }
       show(splitCameFromTogetherPage ? .launchTogether : .gallery(focus: nil))
     }
-    model.openedFrom = openedFrom
+    model.openedFrom = linked ? nil : openedFrom
+    model.cameFromTogetherPage = linked
     if case .together = start {
       model.cameFromTogetherPage = true
       model.holdsStart = true
@@ -61,13 +73,7 @@ extension AppModel {
     if case .player(_, .multiview) = screen { return handle(.leavePlayer(alert: nil)) }
     if let multiview {
       if multiview.closeControlsOnBack() { return }
-      if let back = multiview.returnToPlayer() {
-        viewerActed = true
-        return open(
-          back.video, options: WatchOptions(showsOffer: false, startAt: back.startAt), origin: back.origin,
-          showsStill: false
-        )
-      }
+      if let back = multiview.returnToPlayer() { return returnToVideo(back) }
     }
     handle(splitCameFromTogetherPage ? .launchTogether : .gallery(focus: nil))
   }

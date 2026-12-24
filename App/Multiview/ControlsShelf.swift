@@ -29,7 +29,8 @@ struct ControlsShelf: View {
       ScrollView(.vertical) {
         VStack(alignment: .leading, spacing: 16) {
           AddVideoRow(
-            videos: controls.row, services: multiview.services, focus: focus, pending: $pending,
+            videos: controls.row, emptyWords: AddVideoRow.emptyWords(in: multiview), services: multiview.services,
+            focus: focus, pending: $pending,
             isReplacing: controls.replaces, onChoose: { multiview.add($0) }
           )
           ButtonsRow(

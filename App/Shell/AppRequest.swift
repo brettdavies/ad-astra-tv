@@ -26,4 +26,5 @@ enum AppRequest: Sendable {
   case multiview(MultiviewStart)
   case countdown(launchID: String)
   case settings, allVideos, launchTogether
+  case launchTogetherWith(Video)
 }

@@ -21,7 +21,13 @@ final class TogetherModel {
   var choice = LaunchChoice()
   private(set) var choices = TogetherChoices()
   @ObservationIgnored var hasStarted = false
+  let playerReturn: MultiviewModel.PlayerReturn?
   @ObservationIgnored private var files = LaunchFileRequests()
+
+  init(choosing ids: [String] = [], returningTo playerReturn: MultiviewModel.PlayerReturn? = nil) {
+    choices = TogetherChoices(ids)
+    self.playerReturn = playerReturn
+  }
 
   /// Where focus goes after a launch leaves the list: the next one, else Start, else the launch left, else a still.
   static func target(afterRemovingAt index: Int, remaining: [String], hasPair: Bool) -> ListTarget {
