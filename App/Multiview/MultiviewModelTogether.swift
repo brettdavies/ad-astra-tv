@@ -14,7 +14,10 @@ extension MultiviewModel {
   func rowVideos() -> [Video] {
     guard let catalog = services.catalog.state.catalog else { return [] }
     guard together.isOn else {
-      return ControlRules.row(in: catalog, showing: tiles.map(\.id), lead: controlsLead, now: services.time.now)
+      return ControlRules.row(
+        in: catalog, filters: services.preferences.filters, showing: tiles.map(\.id), lead: controlsLead,
+        now: services.time.now
+      )
     }
     let candidates = TogetherRules.candidates(in: catalog, showing: tiles.map(\.id), now: services.time.now)
     together.syncRowFiles(candidates)

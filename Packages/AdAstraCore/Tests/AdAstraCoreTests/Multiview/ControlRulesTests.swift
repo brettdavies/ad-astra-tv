@@ -90,6 +90,18 @@ final class ControlRulesTests: XCTestCase {
     XCTAssertEqual(ControlRules.heading(replacing: "Sample Flight 16", asksToAdd: true), "Replace Sample Flight 16")
   }
 
+  func testTheHeadingSaysWhichKindIsOnWhenOnlyOneIs() {
+    let broadcastsOnly = VideoFilters(showsBroadcasts: true, showsVideos: false)
+    let videosOnly = VideoFilters(showsBroadcasts: false, showsVideos: true)
+    let neither = VideoFilters(showsBroadcasts: false, showsVideos: false)
+    XCTAssertEqual(ControlRules.heading(replacing: nil, asksToAdd: false, filters: broadcastsOnly), "Add Video, Broadcasts only")
+    XCTAssertEqual(ControlRules.heading(replacing: nil, asksToAdd: false, filters: videosOnly), "Add Video, Videos only")
+    XCTAssertEqual(ControlRules.heading(replacing: nil, asksToAdd: false, filters: VideoFilters()), "Add Video")
+    XCTAssertEqual(ControlRules.heading(replacing: nil, asksToAdd: false, filters: neither), "Add Video")
+    XCTAssertEqual(ControlRules.heading(replacing: nil, asksToAdd: true, filters: videosOnly), "Add a video")
+    XCTAssertEqual(ControlRules.heading(replacing: "Sample Flight 16", asksToAdd: false, filters: videosOnly), "Replace Sample Flight 16")
+  }
+
   func testAPressLandsOnTheFirstButtonThatActsOnThePicture() {
     XCTAssertEqual(ControlRules.targetAfterPress(on: [.two, .upToFour, .watchFromStart, .remove]), .button(.watchFromStart))
     XCTAssertEqual(
