@@ -94,21 +94,6 @@ extension LaunchTogether {
     for await event in events where event == .ready { return }
   }
 
-  /// The place to start at once the picture has been moved to launch clock `target`, or nil when it cannot be.
-  func placeAfterJump(of tile: TileModel, at target: Double) async -> Double? {
-    guard let liftoff = liftoff(of: tile) else { return nil }
-    let date = liftoff.addingTimeInterval(target)
-    let player = tile.player
-    let seeker = DateSeeker(player: player)
-    var jumped = await seeker.jump(to: date)
-    if !jumped, !Task.isCancelled { jumped = await seeker.jump(to: date) }
-    guard jumped, let landed = player.currentDate else { return nil }
-    let place = TogetherRules.startPlace(position: player.position, date: landed, target: date)
-    var prerolled = await player.preroll()
-    if !prerolled, !Task.isCancelled { prerolled = await player.preroll() }
-    return prerolled ? place : nil
-  }
-
   private func prepared(_ id: String, place: Double?, endsHere: Bool = false, serial mine: Int) {
     guard var current = run, current.serial == mine else { return }
     current.pending.remove(id)

@@ -29,17 +29,26 @@ public enum StepVerdict: Sendable, Equatable {
 }
 
 public struct StepKeeper: Sendable, Equatable {
-  public static let toleranceSeconds = 0.25
+  public static let toleranceSeconds = 0.02
   public static let headStart = 1.0
+  public static let maxCorrections = 2
   public static let settleSeconds = 1.5
   public static let startAgainSeconds = 5.0
 
   public private(set) var lastStart: Double?
+  private var corrections = 0
 
   public init() {}
 
   public mutating func started(at hostTime: Double) {
     lastStart = hostTime
+    corrections = 0
+  }
+
+  private static func pictures(off readings: [StepReading], leader: String) -> Set<String> {
+    guard let lead = readings.first(where: { $0.id == leader })?.clock else { return [] }
+    let others = readings.filter { $0.id != leader }
+    return Set(others.filter { $0.clock.map { abs($0 - lead) > toleranceSeconds } ?? false }.map(\.id))
   }
 
   public static func largestMiss(_ readings: [StepReading], leader: String) -> Double {
@@ -64,13 +73,21 @@ public struct StepKeeper: Sendable, Equatable {
     _ readings: [StepReading], leader: String, isPlaying: Bool, hostTime: Double
   ) -> StepVerdict {
     if let last = lastStart, hostTime < last + Self.settleSeconds { return .settling }
-    let miss = Self.largestMiss(readings, leader: leader)
-    guard miss > Self.toleranceSeconds else { return .inStep }
-    if miss > Self.startAgainSeconds, let clock = readings.first(where: { $0.id == leader })?.clock {
-      return .startAgain(clock: clock)
-    }
-    started(at: hostTime)
-    return .correct(Self.plan(readings, leader: leader, isPlaying: isPlaying, hostTime: hostTime, aligns: true))
+    let off = Self.pictures(off: readings, leader: leader)
+    guard !off.isEmpty else { return finished() }
+    let lead = readings.first { $0.id == leader }?.clock
+    if let lead, Self.largestMiss(readings, leader: leader) > Self.startAgainSeconds { return .startAgain(clock: lead) }
+    guard corrections < Self.maxCorrections else { return finished() }
+    lastStart = hostTime
+    corrections += 1
+    let everyone = Self.plan(readings, leader: leader, isPlaying: isPlaying, hostTime: hostTime, aligns: true)
+    guard isPlaying else { return .correct(everyone) }
+    return .correct(StepPlan(hostTime: everyone.hostTime, starts: everyone.starts.filter { off.contains($0.id) }))
+  }
+
+  private mutating func finished() -> StepVerdict {
+    corrections = 0
+    return .inStep
   }
 
   private static func zip2(_ first: Double?, _ second: Double?) -> (Double, Double)? {

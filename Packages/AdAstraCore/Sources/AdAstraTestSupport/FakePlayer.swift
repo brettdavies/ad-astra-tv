@@ -5,6 +5,7 @@ import Foundation
 public final class FakePlayer: PlayerControlling {
   public var position: Double = 0
   public var dateOrigin: Date?
+  public var dateShift: (@MainActor (Double) -> Double)?
   public var seekableRange: ClosedRange<Double>?
   public var duration: Double?
   public var state: PlayState = .paused
@@ -52,7 +53,7 @@ public final class FakePlayer: PlayerControlling {
   public init() {}
 
   public var currentDate: Date? {
-    dateOrigin.map { $0.addingTimeInterval(position) }
+    dateOrigin.map { $0.addingTimeInterval(position + (dateShift?(position) ?? 0)) }
   }
 
   public func events() -> AsyncStream<PlaybackEvent> {

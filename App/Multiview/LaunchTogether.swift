@@ -32,6 +32,7 @@ final class LaunchTogether {
   @ObservationIgnored var knownClock: Double?
   @ObservationIgnored var droppedJoins: Set<String> = []
   @ObservationIgnored var rowFiles: Set<String> = []
+  @ObservationIgnored var zeros: [String: Zero] = [:]
 
   init(multiview: MultiviewModel) {
     self.multiview = multiview
@@ -53,7 +54,11 @@ final class LaunchTogether {
 
   private var nextMomentSeconds: Double? {
     guard let now = leader(among: members).flatMap(clock(of:)) else { return nil }
-    return TogetherRules.nextMoment(after: now, in: active.map(moments(of:)))
+    return TogetherRules.nextMoment(after: now, in: momentPictures)
+  }
+
+  var momentPictures: [(zero: Date, moments: [Moment])] {
+    active.compactMap { tile in liftoff(of: tile).map { (zero: $0, moments: moments(of: tile)) } }
   }
 
   func file(of video: Video) -> LaunchFile? {
@@ -62,11 +67,6 @@ final class LaunchTogether {
 
   func liftoff(of tile: TileModel) -> Date? {
     TogetherRules.liftoff(of: tile.video, file: file(of: tile.video))
-  }
-
-  func clock(of tile: TileModel) -> Double? {
-    guard let liftoff = liftoff(of: tile), let date = tile.player.currentDate else { return nil }
-    return TogetherRules.clock(of: date, liftoff: liftoff)
   }
 
   func moments(of tile: TileModel) -> [Moment] {
@@ -78,7 +78,10 @@ final class LaunchTogether {
   }
 
   func readings(of group: [TileModel]) -> [StepReading] {
-    group.map { StepReading(id: $0.id, position: $0.player.position, clock: clock(of: $0)) }
+    group.map { tile in
+      let position = tile.player.position
+      return StepReading(id: tile.id, position: position, clock: clock(of: tile, at: position))
+    }
   }
 
   func tile(_ id: String) -> TileModel? { multiview.tile(id) }
@@ -105,6 +108,7 @@ final class LaunchTogether {
     viewerWantsPlay = true
     pendingCheck = false
     knownClock = nil
+    zeros = [:]
     droppedJoins = []
     readout.hide()
     releaseRowFiles()
@@ -122,7 +126,7 @@ final class LaunchTogether {
 
   func nextMoment() {
     guard isOn, let now = leader(among: members).flatMap(clock(of:)),
-          let moment = TogetherRules.nextMoment(after: now, in: active.map(moments(of:)))
+          let moment = TogetherRules.nextMoment(after: now, in: momentPictures)
     else { return }
     begin(clock: TogetherRules.target(forMoment: moment))
   }
@@ -151,13 +155,15 @@ final class LaunchTogether {
     let group = steady
     guard let lead = leader(among: group) else { return }
     let host = lead.player.hostTime
-    switch keeper.check(readings(of: group), leader: lead.id, isPlaying: true, hostTime: host) {
+    let readings = readings(of: group)
+    let verdict = keeper.check(readings, leader: lead.id, isPlaying: true, hostTime: host)
+    if verdict != .settling { logCheck(group, readings: readings, leader: lead.id) }
+    switch verdict {
     case .settling:
       break
     case .inStep:
       pendingCheck = false
     case let .correct(plan):
-      pendingCheck = false
       send(plan)
     case let .startAgain(clock):
       pendingCheck = false

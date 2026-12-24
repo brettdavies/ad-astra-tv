@@ -45,10 +45,17 @@ public enum TogetherRules {
     duration.map { place >= $0 } ?? false
   }
 
+  /// A moment's launch clock: its own date from the picture's zero, and 0 for liftoff itself.
+  static func clock(of moment: Moment, zero: Date) -> Double? {
+    if moment.kind == .liftoff { return 0 }
+    guard moment.launchSeconds != nil, case let .date(date) = moment.place else { return nil }
+    return clock(of: date, liftoff: zero)
+  }
+
   /// The earliest moment more than ten seconds ahead of the clock, plus a second so a second press moves on.
-  public static func nextMoment(after clock: Double, in lists: [[Moment]]) -> Double? {
-    lists.flatMap(\.self)
-      .compactMap { $0.launchSeconds.map(Double.init) }
+  public static func nextMoment(after clock: Double, in pictures: [(zero: Date, moments: [Moment])]) -> Double? {
+    pictures
+      .flatMap { picture in picture.moments.compactMap { Self.clock(of: $0, zero: picture.zero) } }
       .filter { $0 - clock > Moments.leadSeconds + momentMargin }
       .min()
   }
@@ -57,9 +64,9 @@ public enum TogetherRules {
     seconds - Moments.leadSeconds
   }
 
-  public static func name(at clock: Double, in moments: [Moment]) -> String? {
+  public static func name(at clock: Double, in moments: [Moment], zero: Date) -> String? {
     moments
-      .compactMap { moment in moment.launchSeconds.map { (moment, Double($0)) } }
+      .compactMap { moment in Self.clock(of: moment, zero: zero).map { (moment, $0) } }
       .filter { _, at in at <= clock && clock < at + nameSeconds }
       .max { $0.1 < $1.1 }?.0.plannedName
   }

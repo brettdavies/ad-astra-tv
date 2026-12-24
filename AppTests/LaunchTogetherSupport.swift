@@ -34,6 +34,11 @@ enum Flights {
 }
 
 @MainActor
+final class Once {
+  var fired = false
+}
+
+@MainActor
 final class PlannedFlights {
   var queue: [Flight] = []
 }
@@ -124,6 +129,21 @@ final class TogetherRig {
       fake(tile.id).hostTime += seconds
     }
     await rig.tick(Int(seconds.rounded(.up)))
+  }
+
+  /// Runs `action` once, from inside the first date read after picture `id` has taken a date jump.
+  func onDateJump(of id: String, _ action: @escaping @MainActor () -> Void) -> Once {
+    let player = fake(id)
+    let baseline = player.dateTargets.count
+    let once = Once()
+    player.dateShift = { _ in
+      if !once.fired, player.dateTargets.count > baseline {
+        once.fired = true
+        action()
+      }
+      return 0
+    }
+    return once
   }
 
   func stall(_ id: String) async {
