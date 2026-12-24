@@ -38,6 +38,26 @@ extension AppModel {
     together.sync(plan, in: services.catalog.state.catalog, store: services.launches)
   }
 
+  /// Opens the page with the video's launch chosen. Back leads to the video, at its place.
+  func openTogetherPage(with video: Video) {
+    guard case let .player(model, origin) = screen, origin != .multiview else { return show(.launchTogether) }
+    let position = model.player.position
+    let back = MultiviewModel.PlayerReturn(video: model.video, origin: origin, startAt: position > 0 ? position : nil)
+    together = TogetherModel(choosing: [listedID(of: video)], returningTo: back)
+    show(.launchTogether)
+  }
+
+  /// The page lists the newest broadcast of each launch, so that one stands for the video's launch.
+  private func listedID(of video: Video) -> String {
+    let listed = services.catalog.state.catalog.map { TogetherLibrary.videos(in: $0) } ?? []
+    return listed.first { $0.launchID == video.launchID }?.id ?? video.id
+  }
+
+  func leaveTogetherPage() {
+    guard let back = together?.playerReturn else { return handle(.gallery(focus: .launchTogether)) }
+    returnToVideo(back)
+  }
+
   /// Opens what Start plays: the chosen launches, or the ready-made pair. Nothing happens while Start is off.
   func startTogether() {
     guard let together, let plan = togetherPlan, plan.canStart else { return }

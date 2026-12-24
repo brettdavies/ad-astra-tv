@@ -164,7 +164,7 @@ struct TogetherScreen: View {
       focused: focused, groups: MonthGroups.groups(from: page.videos, calendar: .autoupdatingCurrent, byYear: page.groupsByYear),
       columns: TogetherLayout.columns(for: textSize), hasYearMenu: page.showsYearMenu && !isDimmed
     )
-    guard destination == .top else { return model.handle(.gallery(focus: .launchTogether)) }
+    guard destination == .top else { return model.leaveTogetherPage() }
     withTransaction(Transaction(animation: nil)) { position.scrollTo(edge: .top) }
     lastStill = nil
     focused = LaunchMenus.yearID
