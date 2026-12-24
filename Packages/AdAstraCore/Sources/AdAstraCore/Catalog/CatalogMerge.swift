@@ -9,7 +9,9 @@ enum CatalogMerge {
     shown.videos += history.videos.filter { video in
       !videoIDs.contains(video.id) && video.state != .live && video.state != .upcoming
     }
-    shown.launches += history.launches.filter { !launchIDs.contains($0.id) }
+    shown.launches += history.launches.filter { launch in
+      !launchIDs.contains(launch.id) && launch.plannedLiftoffAt.map { $0 <= list.generatedAt } != false
+    }
     return shown
   }
 }

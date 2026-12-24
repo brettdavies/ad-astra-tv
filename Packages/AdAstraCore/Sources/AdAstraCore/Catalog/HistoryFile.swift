@@ -45,8 +45,8 @@ final class HistoryFile {
 
   func follow(_ address: URL?) {
     guard let address, let name = CatalogDecoder.historyFileName(of: address) else { return drop() }
+    if download?.name != name { cancelDownload() }
     guard loaded?.name != name, download?.name != name, !isWaitingToRetry(name) else { return }
-    download?.task.cancel()
     download = (name, Task { [weak self] in await self?.fetchAndKeep(address, name: name) })
   }
 

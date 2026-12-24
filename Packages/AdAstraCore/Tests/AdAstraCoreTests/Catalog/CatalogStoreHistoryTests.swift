@@ -185,4 +185,25 @@ final class CatalogStoreHistoryTests: XCTestCase {
     ok = await harness.waitForIDs(["new", "old"], .saved)
     XCTAssertTrue(ok)
   }
+
+  func testAManifestThatNamesTheLoadedFileAgainStopsTheDownloadOfAnotherName() async throws {
+    let harness = try StoreHarness(test: self)
+    started(harness, manifest: Hist.manifest(["a"]), history: Hist.history(["old"]))
+    var ok = await harness.waitForIDs(["a", "old"], .fresh)
+    XCTAssertTrue(ok)
+    harness.serveManifest(Hist.manifest(["a"], history: "h2"))
+    harness.fetcher.reply(.hang, for: Hist.url("h2"))
+    ok = await harness.tick()
+    XCTAssertTrue(ok)
+    ok = await harness.waitForHang()
+    XCTAssertTrue(ok)
+    harness.serveManifest(Hist.manifest(["a"]))
+    await harness.store.refresh()
+    ok = await waitUntil { harness.fetcher.pendingRequests == 0 }
+    XCTAssertTrue(ok, "the download of the other name kept running")
+    harness.fetcher.answer(.file(Hist.history(["other"])))
+    await settle()
+    XCTAssertEqual(harness.shownIDs, ["a", "old"])
+    XCTAssertEqual(harness.savedHistoryNames, ["h1.json"])
+  }
 }

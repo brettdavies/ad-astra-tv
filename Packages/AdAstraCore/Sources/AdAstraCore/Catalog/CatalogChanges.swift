@@ -31,7 +31,7 @@ struct EventBaseline: Sendable {
       var held = shown
       if let last {
         let present = Set(shown.videos.map(\.id))
-        held.videos += last.videos.filter { !present.contains($0.id) }
+        held.videos += last.videos.filter { !present.contains($0.id) }.prefix(CatalogDecoder.maxVideos)
       }
       last = held
       return events.filter { !$0.isRemoval }

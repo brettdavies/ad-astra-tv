@@ -129,4 +129,27 @@ final class CatalogStoreHistoryEventTests: XCTestCase {
     ok = await waitUntil { harness.events.contains { if case .ended = $0 { true } else { false } } }
     XCTAssertTrue(ok, "the end waited for the history")
   }
+
+  func testASavedHistoryThatLoadsBeforeTheFirstFreshListSendsNoEvents() async throws {
+    let history = Hist.history(["old"])
+    let probe = ReadingProbe(holding: history)
+    let harness = try StoreHarness(online: false, reading: probe.reading, test: self)
+    addTeardownBlock { probe.release() }
+    try harness.save(Hist.manifest(["a", "b"]))
+    try harness.saveHistory(history)
+    harness.store.start()
+    var ok = await harness.waitForIDs(["a", "b"])
+    XCTAssertTrue(ok)
+    ok = await waitUntil { probe.isHolding }
+    XCTAssertTrue(ok)
+    probe.release()
+    ok = await harness.waitForIDs(["a", "b", "old"])
+    XCTAssertTrue(ok)
+    harness.serveManifest(Hist.manifest(["a"], live: ["a"]))
+    harness.reachability.set(isOnline: true)
+    ok = await harness.waitForIDs(["a", "old"], .fresh)
+    XCTAssertTrue(ok)
+    await settle()
+    XCTAssertEqual(harness.events, [])
+  }
 }

@@ -10,9 +10,11 @@ final class CatalogMergeTests: XCTestCase {
     )
   }
 
-  private func catalog(_ videos: [Video], launches: [LaunchEntry] = [], history: URL? = nil, refresh: Int = 60) -> Catalog {
+  private func catalog(
+    _ videos: [Video], launches: [LaunchEntry] = [], history: URL? = nil, refresh: Int = 60, at time: TimeInterval = 1_800_000_000
+  ) -> Catalog {
     Catalog(
-      generatedAt: Date(timeIntervalSince1970: 1_800_000_000), refreshSeconds: refresh, videos: videos,
+      generatedAt: Date(timeIntervalSince1970: time), refreshSeconds: refresh, videos: videos,
       launches: launches, history: history
     )
   }
@@ -51,6 +53,16 @@ final class CatalogMergeTests: XCTestCase {
     XCTAssertEqual(merged.launches, [recent, extra])
   }
 
+  func testAHistoryLaunchPlannedAfterTheFirstListsTimeIsIgnoredWhileTheFirstListsOwnFutureLaunchStays() {
+    let ahead = Date(timeIntervalSince1970: 1_800_003_600)
+    let next = LaunchEntry(id: "next", title: "Next", plannedLiftoffAt: ahead, plannedPrecision: .minute)
+    let flown = LaunchEntry(id: "flown", title: "Flown", plannedLiftoffAt: Date(timeIntervalSince1970: 1_799_996_400))
+    let undated = LaunchEntry(id: "undated", title: "Undated")
+    let notYet = LaunchEntry(id: "not-yet", title: "Not yet", plannedLiftoffAt: ahead, plannedPrecision: .minute)
+    let merged = CatalogMerge.merged(catalog([], launches: [next]), catalog([], launches: [notYet, flown, undated]))
+    XCTAssertEqual(merged.launches, [next, flown, undated])
+  }
+
   func testALiveOrUpcomingVideoInAHistoryIsIgnored() {
     let merged = CatalogMerge.merged(
       catalog([video("a")]),
@@ -66,7 +78,7 @@ final class CatalogMergeTests: XCTestCase {
 
   func testTheTimeTheRefreshIntervalAndTheHistoryAddressComeFromTheFirstList() {
     let address = URL(string: "https://data.example.org/v1/history/h1.json")
-    let other = catalog([], history: URL(string: "https://data.example.org/v1/history/h2.json"), refresh: 5)
+    let other = catalog([], history: URL(string: "https://data.example.org/v1/history/h2.json"), refresh: 5, at: 1_700_000_000)
     let list = catalog([video("a")], history: address)
     let merged = CatalogMerge.merged(list, other)
     XCTAssertEqual(merged.history, address)
