@@ -75,6 +75,15 @@ final class StartOfferLiveTests: XCTestCase {
     XCTAssertEqual(rig.contextual, ["Watch Live", "Keep Watching"])
   }
 
+  func testCatchUpStartedFromThePanelTakesTheOfferDown() async throws {
+    let rig = try await StartOfferRig.make(video: Self.live, test: self)
+    await rig.tick()
+    XCTAssertEqual(rig.contextual, Self.three)
+    try await rig.choose("Catch Up")
+    await rig.tick()
+    XCTAssertEqual(rig.contextual, [])
+  }
+
   func testTheLaunchFileIsAskedForOnceForALiveVideoToo() async throws {
     let rig = try await StartOfferRig.make(video: Self.live, test: self)
     await rig.tick(3)
