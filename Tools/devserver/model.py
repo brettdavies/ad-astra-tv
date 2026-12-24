@@ -28,6 +28,7 @@ class Event:
     confirmed: bool = False
     before: Optional[int] = None
     after: Optional[int] = None
+    outcome: Optional[str] = None
 
 
 @dataclass
@@ -41,6 +42,8 @@ class Launch:
     liftoff: Optional[int] = None
     scrubbed: Optional[int] = None
     events: List[Event] = field(default_factory=list)
+    rocket: Optional[str] = None
+    landing_site: Optional[str] = None
 
 
 @dataclass

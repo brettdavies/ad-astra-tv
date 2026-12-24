@@ -61,7 +61,7 @@ public enum TogetherRules {
     moments
       .compactMap { moment in moment.launchSeconds.map { (moment, Double($0)) } }
       .filter { _, at in at <= clock && clock < at + nameSeconds }
-      .max { $0.1 < $1.1 }?.0.title
+      .max { $0.1 < $1.1 }?.0.plannedName
   }
 
   public static func candidates(in catalog: Catalog, showing: [String], now: Date) -> [Video] {

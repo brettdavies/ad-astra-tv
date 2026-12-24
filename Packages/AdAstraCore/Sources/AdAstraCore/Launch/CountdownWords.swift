@@ -8,26 +8,26 @@ public struct CountdownWords: Sendable, Equatable {
   public var spoken: String?
 
   public static func make(
-    for state: NextLaunch.State, plannedLine: String?, now: Date, calendar: Calendar
+    for state: NextLaunch.State, plannedLine: String?, now: Date, calendar: Calendar, words: LaunchWords = LaunchWords()
   ) -> CountdownWords {
     switch state {
     case let .ticking(remaining, _):
       CountdownWords(
-        heading: "Liftoff in", main: LaunchClock.remaining(remaining), showsClock: true, detail: plannedLine,
-        spoken: LaunchClock.spokenRemaining(remaining)
+        heading: words.liftoffHeading, main: LaunchClock.remaining(remaining), showsClock: true, detail: plannedLine,
+        spoken: LaunchClock.spokenRemaining(remaining, words: words)
       )
     case let .days(count, _):
-      daysAhead(count, detail: plannedLine)
+      daysAhead(count, detail: plannedLine, words: words)
     case .comingUp:
-      words("Liftoff coming up", detail: plannedLine)
+      message("Liftoff coming up", detail: plannedLine)
     case .hold:
-      words("Countdown on hold", detail: "A new time will show here.")
+      message("Countdown on hold", detail: "A new time will show here.")
     case .calledOff:
-      words("Launch called off", detail: "A new date will show here.")
+      message(words.scrubbed, detail: "A new date will show here.")
     case let .dateOnly(date):
-      words(LaunchDateText.day(date, calendar: calendar), detail: "No time yet.")
+      message(LaunchDateText.day(date, calendar: calendar), detail: "No time yet.")
     case let .clockOld(planned):
-      words(plannedTime(planned, now: now, calendar: calendar), detail: "Planned liftoff")
+      message(plannedTime(planned, now: now, calendar: calendar), detail: "Planned liftoff")
     case .passed, .none:
       CountdownWords(heading: nil, main: nil, showsClock: false, detail: nil, spoken: nil)
     }
@@ -38,12 +38,14 @@ public struct CountdownWords: Sendable, Equatable {
     return (hasBroadcast ? [] : ["No broadcast announced yet."]) + ["The broadcast starts here automatically."]
   }
 
-  private static func daysAhead(_ count: Int, detail: String?) -> CountdownWords {
+  private static func daysAhead(_ count: Int, detail: String?, words: LaunchWords) -> CountdownWords {
     let days = "\(count) day\(count == 1 ? "" : "s")"
-    return CountdownWords(heading: "Liftoff in", main: days, showsClock: false, detail: detail, spoken: "Liftoff in \(days)")
+    return CountdownWords(
+      heading: words.liftoffHeading, main: days, showsClock: false, detail: detail, spoken: words.spokenLiftoffIn(days)
+    )
   }
 
-  private static func words(_ main: String, detail: String?) -> CountdownWords {
+  private static func message(_ main: String, detail: String?) -> CountdownWords {
     CountdownWords(heading: nil, main: main, showsClock: false, detail: detail, spoken: main)
   }
 

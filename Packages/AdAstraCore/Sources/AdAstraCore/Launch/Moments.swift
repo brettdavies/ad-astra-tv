@@ -19,13 +19,18 @@ public struct Moment: Sendable, Equatable, Identifiable {
   public var startPlace: VideoPlace
   public var clipBefore: Int
   public var clipAfter: Int
+  public var plannedTitle: String?
 }
 
 public enum Moments {
   public static let leadSeconds: Double = 10
   public static let trailSeconds: Double = 35
 
-  public static func list(from file: LaunchFile?, liveEdge: Date?) -> [Moment] {
+  public static func list(from file: LaunchFile?, liveEdge: Date?, words: LaunchWords = LaunchWords()) -> [Moment] {
+    list(from: file, liveEdge: liveEdge, outcomesUntil: .distantFuture, words: words)
+  }
+
+  static func list(from file: LaunchFile?, liveEdge: Date?, outcomesUntil: Date, words: LaunchWords) -> [Moment] {
     guard let file, file.status == .liftedOff, let liftoff = file.liftoffAt else { return [] }
     let start = Moment(
       id: "start", title: "Start", kind: .start, launchSeconds: nil, place: .position(0), startPlace: .position(0),
@@ -34,9 +39,7 @@ public enum Moments {
     let takeoff = launchMoment(id: "liftoff", title: "Liftoff", kind: .liftoff, seconds: 0, date: liftoff)
     let events = zip(file.events, eventIDs(file.events)).compactMap { event, id -> Moment? in
       guard let date = file.date(of: event), isReached(event, at: date, in: file) else { return nil }
-      var moment = launchMoment(id: id, title: event.title, kind: .event(event.kind), seconds: event.at, date: date)
-      (moment.clipBefore, moment.clipAfter) = (event.clipBefore, event.clipAfter)
-      return moment
+      return eventMoment(event, id: id, date: date, outcomesUntil: outcomesUntil, words: words)
     }
     return ([start, takeoff] + events).filter { moment in
       guard case let .date(date) = moment.place, let liveEdge else { return true }
@@ -73,6 +76,20 @@ public enum Moments {
     )
   }
 
+  private static func eventMoment(
+    _ event: LaunchEvent, id: String, date: Date, outcomesUntil: Date, words: LaunchWords
+  ) -> Moment? {
+    var title = words.eventName(event.title)
+    var planned: String?
+    if event.kind == .landCatch, let outcome = event.outcome {
+      guard date <= outcomesUntil, let named = words.outcomeName(outcome, for: event.title) else { return nil }
+      (title, planned) = (named, title)
+    }
+    var moment = launchMoment(id: id, title: title, kind: .event(event.kind), seconds: event.at, date: date)
+    (moment.clipBefore, moment.clipAfter, moment.plannedTitle) = (event.clipBefore, event.clipAfter, planned)
+    return moment
+  }
+
   private static func eventIDs(_ events: [LaunchEvent]) -> [String] {
     var seen: [String: Int] = [:]
     return events.map { event in
@@ -83,7 +100,7 @@ public enum Moments {
   }
 
   private static func isReached(_ event: LaunchEvent, at date: Date, in file: LaunchFile) -> Bool {
-    event.kind == .landCatch ? event.isConfirmed : file.generatedAt > date
+    event.kind == .landCatch ? event.isConfirmed || event.outcome != nil : file.generatedAt > date
   }
 
   private static func offset(of moment: Moment, date: Date?, position: Double) -> Double? {

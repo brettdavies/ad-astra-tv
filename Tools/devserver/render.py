@@ -84,6 +84,10 @@ def launch_entry(state: State, launch: Launch, urls: Urls) -> dict:
         entry["shortTitle"] = launch.short
     entry["url"] = "%s/launches/%s.json" % (urls.api, launch.id)
     entry.update(planned_fields(state, launch))
+    if launch.rocket:
+        entry["rocket"] = launch.rocket
+    if launch.landing_site:
+        entry["landingSite"] = launch.landing_site
     return entry
 
 
@@ -113,6 +117,8 @@ def event_entry(event) -> dict:
     entry: dict = {"kind": event.kind, "title": event.title, "at": event.at}
     if event.kind == "land-catch" and event.confirmed:
         entry["confirmed"] = True
+    if event.kind == "land-catch" and event.outcome:
+        entry["outcome"] = event.outcome
     if event.before is not None:
         entry["clipBefore"] = event.before
     if event.after is not None:

@@ -17,6 +17,23 @@ final class CatalogStoreHistorySavedTests: XCTestCase {
     XCTAssertEqual(try Data(contentsOf: harness.historyFolder.appending(path: "h1.json")), Hist.history(["old"]))
   }
 
+  func testBothLaunchFieldsAreThereAfterAStartFromTheSavedHistoryFile() async throws {
+    let harness = try StoreHarness(online: false, test: self)
+    let launches: [[String: Any]] = [
+      ["id": "l1", "title": "One", "rocket": "falcon-9", "landingSite": "drone-ship"],
+      ["id": "l2", "title": "Two", "rocket": "starship"],
+    ]
+    try harness.save(Hist.manifest(["new"]))
+    try harness.saveHistory(
+      ManifestBuilder.manifest(videos: [ManifestBuilder.video("old")], launches: launches, top: ["generatedAt": "2026-12-22T10:00:00Z"])
+    )
+    harness.store.start()
+    let ok = await waitUntil { harness.shownIDs == ["new", "old"] }
+    XCTAssertTrue(ok)
+    XCTAssertEqual(harness.shownCatalog?.launches.map(\.rocket), [.falcon9, .starship])
+    XCTAssertEqual(harness.shownCatalog?.launches.map(\.landingSite), [.droneShip, nil])
+  }
+
   func testAReplacementLeavesOneFileInTheFolder() async throws {
     let harness = try StoreHarness(test: self)
     try harness.saveHistory(Hist.history(["stale"]), name: "stray")

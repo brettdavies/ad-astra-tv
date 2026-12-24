@@ -1,0 +1,103 @@
+import AdAstraCore
+import SwiftUI
+
+struct LaunchMenus: View {
+  static let idPrefix = "#"
+  static let yearID = idPrefix + "year"
+
+  let page: LaunchPage
+  let focus: FocusState<String?>.Binding
+  let choose: (LaunchChoice) -> Void
+
+  var body: some View {
+    HStack(spacing: GlassMetrics.buttonSpacing) {
+      if !page.rockets.isEmpty { rocketMenu }
+      if !page.sites.isEmpty { siteMenu }
+      if page.showsYearMenu { yearMenu }
+    }
+  }
+
+  private var rocketMenu: some View {
+    let rocket = page.choice.rocket
+    return ChoiceMenu(
+      name: "Rocket", id: "rocket", title: rocket?.words ?? "All Rockets", isChosen: rocket != nil, focus: focus,
+      selection: binding(rocket) { $0.rocket = $1 }
+    ) {
+      Text("All Rockets").tag(Rocket?.none)
+      ForEach(page.rockets, id: \.self) { Text($0.words).tag(Rocket?.some($0)) }
+    }
+  }
+
+  private var siteMenu: some View {
+    let site = page.choice.site
+    return ChoiceMenu(
+      name: "Landing site", id: "site", title: site?.words ?? "All Landing Sites", isChosen: site != nil, focus: focus,
+      selection: binding(site) { $0.site = $1 }
+    ) {
+      Text("All Landing Sites").tag(LandingSite?.none)
+      ForEach(page.sites, id: \.self) { Text($0.words).tag(LandingSite?.some($0)) }
+    }
+  }
+
+  private var yearMenu: some View {
+    let options: [YearOption] = (page.offersRecent ? [.recent] : []) + [.allYears] + page.years.map { .year($0) }
+    return ChoiceMenu(
+      name: "Year", id: "year", title: page.window.words, isChosen: page.window != page.restWindow, focus: focus,
+      selection: binding(page.window) { $0.year = $1 }
+    ) {
+      ForEach(options, id: \.self) { Text($0.words).tag($0) }
+    }
+  }
+
+  private func binding<Value>(_ current: Value, set apply: @escaping (inout LaunchChoice, Value) -> Void) -> Binding<Value> {
+    Binding(
+      get: { current },
+      set: { value in
+        var next = page.choice
+        apply(&next, value)
+        choose(next)
+      }
+    )
+  }
+}
+
+private struct ChoiceMenu<Value: Hashable, Choices: View>: View {
+  let name: String
+  let id: String
+  let title: String
+  let isChosen: Bool
+  let focus: FocusState<String?>.Binding
+  @Binding var selection: Value
+  @ViewBuilder let choices: Choices
+
+  init(
+    name: String, id: String, title: String, isChosen: Bool, focus: FocusState<String?>.Binding,
+    selection: Binding<Value>, @ViewBuilder choices: () -> Choices
+  ) {
+    self.name = name
+    self.id = id
+    self.title = title
+    self.isChosen = isChosen
+    self.focus = focus
+    _selection = selection
+    self.choices = choices()
+  }
+
+  var body: some View {
+    Menu {
+      Picker(name, selection: $selection) { choices }
+        .pickerStyle(.inline)
+    } label: {
+      HStack(spacing: 14) {
+        if isChosen { Image(systemName: "checkmark.circle.fill") }
+        Text(title)
+        Image(systemName: "chevron.down").imageScale(.small)
+      }
+    }
+    .buttonStyle(.capsuleGlass)
+    .focused(focus, equals: LaunchMenus.idPrefix + id)
+    .accessibilityLabel(name)
+    .accessibilityValue(title)
+    .accessibilityIdentifier("menu-\(id)")
+  }
+}

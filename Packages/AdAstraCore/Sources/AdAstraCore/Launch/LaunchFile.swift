@@ -5,6 +5,10 @@ public enum LaunchStatus: String, Sendable, Equatable {
   case liftedOff = "lifted-off"
 }
 
+public enum EventOutcome: String, Sendable, Equatable {
+  case aborted, lost
+}
+
 public struct LaunchEvent: Sendable, Equatable {
   public static let defaultClipBefore = 10
   public static let defaultClipAfter = 35
@@ -15,10 +19,12 @@ public struct LaunchEvent: Sendable, Equatable {
   public var isConfirmed: Bool
   public var clipBefore: Int
   public var clipAfter: Int
+  public var outcome: EventOutcome?
 
   public init(
     kind: EventKind = .other, title: String, at: Int, isConfirmed: Bool = false,
-    clipBefore: Int = LaunchEvent.defaultClipBefore, clipAfter: Int = LaunchEvent.defaultClipAfter
+    clipBefore: Int = LaunchEvent.defaultClipBefore, clipAfter: Int = LaunchEvent.defaultClipAfter,
+    outcome: EventOutcome? = nil
   ) {
     self.kind = kind
     self.title = title
@@ -26,6 +32,7 @@ public struct LaunchEvent: Sendable, Equatable {
     self.isConfirmed = isConfirmed
     self.clipBefore = clipBefore
     self.clipAfter = clipAfter
+    self.outcome = outcome
   }
 }
 

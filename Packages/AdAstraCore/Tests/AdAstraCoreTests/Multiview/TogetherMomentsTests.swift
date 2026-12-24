@@ -40,6 +40,29 @@ final class TogetherMomentsTests: XCTestCase {
     XCTAssertEqual(TogetherRules.name(at: 0, in: first), "Liftoff")
   }
 
+  func testALostLandingShowsItsPlannedNameForTwentySecondsNeverTheOutcome() {
+    let lost = LaunchEvent(kind: .landCatch, title: "Booster Landing", at: 503, outcome: .lost)
+    let file = TogetherFixture.file(events: [lost])
+    let plain = Moments.list(from: file, liveEdge: nil)
+    XCTAssertEqual(plain.last?.title, "Booster Lost")
+    XCTAssertNil(TogetherRules.name(at: 502.9, in: plain))
+    XCTAssertEqual(TogetherRules.name(at: 503, in: plain), "Booster Landing")
+    XCTAssertEqual(TogetherRules.name(at: 522.9, in: plain), "Booster Landing")
+    XCTAssertNil(TogetherRules.name(at: 523, in: plain))
+    let terms = Moments.list(from: file, liveEdge: nil, words: LaunchWords(usesTerms: true, landingSite: .droneShip))
+    XCTAssertEqual(TogetherRules.name(at: 510, in: terms), "ASDS Landing")
+  }
+
+  func testALostSplashdownAndACalledOffCatchShowTheirPlannedNames() {
+    let events = [
+      LaunchEvent(kind: .landCatch, title: "Ship Splashdown", at: 3900, outcome: .lost),
+      LaunchEvent(kind: .landCatch, title: "Booster Catch", at: 400, outcome: .aborted),
+    ]
+    let list = Moments.list(from: TogetherFixture.file(events: events), liveEdge: nil)
+    XCTAssertEqual(TogetherRules.name(at: 405, in: list), "Booster Catch")
+    XCTAssertEqual(TogetherRules.name(at: 3910, in: list), "Ship Splashdown")
+  }
+
   func testAPictureWithoutTheMomentShowsNothingAndTheLaterOfTwoOverlappingWins() {
     XCTAssertNil(TogetherRules.name(at: 900, in: first))
     XCTAssertEqual(TogetherRules.name(at: 905, in: second), "Deorbit Burn")

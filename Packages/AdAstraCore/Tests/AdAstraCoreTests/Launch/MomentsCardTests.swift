@@ -28,6 +28,22 @@ final class MomentsCardTests: XCTestCase {
     XCTAssertEqual(list()[3].spokenLabel(isWatching: false), "Payload Deploy, 1 hour 2 minutes 1 second after liftoff")
   }
 
+  func testACardReadsItsShortFormsInFull() {
+    let events = [
+      Fixture.event("Booster Landing", at: 389, kind: .landCatch, outcome: .lost),
+      Fixture.event("Ship Engine Cutoff", at: 500),
+    ]
+    let file = Fixture.lifted(writtenAfter: 4000, events: events)
+    let words = LaunchWords(usesTerms: true, landingSite: .land)
+    let list = Moments.list(from: file, isLive: false, liveEdge: nil, words: words)
+    XCTAssertEqual(list.map(\.title), ["Start", "Liftoff", "Booster RUD", "SECO"])
+    XCTAssertEqual(
+      list[safe: 2]?.spokenLabel(isWatching: false),
+      "Booster rapid unscheduled disassembly, 6 minutes 29 seconds after liftoff"
+    )
+    XCTAssertEqual(list[safe: 3]?.spokenLabel(isWatching: false), "second engine cutoff, 8 minutes 20 seconds after liftoff")
+  }
+
   func testStartAndLiftoffReadOnlyTheirNames() {
     XCTAssertEqual(list()[0].spokenLabel(isWatching: false), "Start")
     XCTAssertEqual(list()[1].spokenLabel(isWatching: true), "Liftoff, watching")

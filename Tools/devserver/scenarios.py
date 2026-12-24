@@ -221,6 +221,17 @@ def large(b: Builder) -> None:
     with_spare(b)
 
 
+def vehicle(index: int) -> Tuple[str, Optional[str]]:
+    """Rocket and landing site of the index-th launch, newest first: 15 Starship, 4 Falcon Heavy, 461 Falcon 9."""
+    if index % 32 == 16:
+        return "starship", "tower" if (index // 32) % 3 == 0 else None
+    if index % 120 == 60:
+        return "falcon-heavy", "land"
+    if index % 29 == 5:
+        return "falcon-9", None
+    return "falcon-9", "land" if index % 7 == 3 else "drone-ship"
+
+
 def years(b: Builder) -> None:
     for count, age in enumerate(range(1, 1200, 2), start=1):
         posted = count % 5 == 0
@@ -228,6 +239,47 @@ def years(b: Builder) -> None:
         if not posted:
             n = int(video.id.split("-")[1])
             b.flown(video, video.date + 20 * MINUTE, plan_events(" %d" % n))
+    for index, launch in enumerate(b.state.launches):
+        launch.rocket, launch.landing_site = vehicle(index)
+    with_spare(b)
+
+
+def outcomes(b: Builder) -> None:
+    flights = (
+        (
+            "tower",
+            7200,
+            [
+                Event("other", "Max Q", 68),
+                Event("stage-separation", "Hot-staging", 141),
+                Event("land-catch", "Booster Catch", 400, before=30, outcome="aborted"),
+                Event("other", "Ship Engine Cutoff", 489),
+                Event("land-catch", "Ship Catch", 3600, before=30, outcome="lost"),
+            ],
+        ),
+        (
+            "drone-ship",
+            None,
+            [
+                Event("other", "Max Q", 68),
+                Event("stage-separation", "Stage Separation", 149),
+                Event("land-catch", "Booster Landing", 503, before=30, outcome="lost"),
+            ],
+        ),
+        (
+            "land",
+            None,
+            [
+                Event("other", "Max Q", 68),
+                Event("stage-separation", "Stage Separation", 149),
+                Event("land-catch", "Booster Landing", 480, confirmed=True, before=30),
+            ],
+        ),
+    )
+    for age, (site, length, events) in enumerate(flights, start=1):
+        video = b.finished(age)
+        video.duration = length or video.duration
+        b.flown(video, video.date + 10 * MINUTE, events).landing_site = site
     with_spare(b)
 
 
@@ -290,6 +342,10 @@ SCENARIOS: Dict[str, Entry] = {
         "the 600 videos of years, the older ones in a history file",
     ),
     "empty": (empty, "no videos and no launches"),
+    "outcomes": (
+        outcomes,
+        "three past flights: a catch called off and a ship lost, a booster lost, a landing that worked",
+    ),
 }
 
 

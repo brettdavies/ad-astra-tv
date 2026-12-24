@@ -46,9 +46,12 @@ final class HeadsUpOverlay: PlayerFeature {
     guard let feed else { return }
     feed.ask(in: context.services.catalog.state.catalog)
     let file = feed.launchFile
-    if let words = announcer.words(status: file?.status, title: context.video.title) { Self.announce(words) }
+    let launchWords = context.services.launchWords(for: context.video.launchID)
+    if let words = announcer.words(status: file?.status, title: context.video.title, words: launchWords) {
+      Self.announce(words)
+    }
     let label = context.player.currentDate.flatMap {
-      HeadsUp.label(file: file, pictureDate: $0, now: context.services.time.now)
+      HeadsUp.label(file: file, pictureDate: $0, now: context.services.time.now, words: launchWords)
     }
     state.show(barVisible ? label : nil)
   }

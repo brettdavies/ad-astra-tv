@@ -49,7 +49,14 @@ final class LargeLibraryTests: XCTestCase {
     openAllVideosFromTheRow()
 
     XCUIRemote.shared.press(.up)
-    XCTAssertTrue(eventually(5) { self.filter("filterBroadcasts").hasFocus }, "Up did not reach Broadcasts")
+    XCTAssertTrue(eventually(5) { self.filter("menu-rocket").hasFocusInside }, "Up did not reach All Rockets")
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(
+      eventually(5) { self.filter("filterBroadcasts").hasFocus || self.filter("filterVideos").hasFocus },
+      "Up did not reach a filter"
+    )
+    XCUIRemote.shared.press(.left)
+    XCTAssertTrue(eventually(5) { self.filter("filterBroadcasts").hasFocus }, "Left did not reach Broadcasts")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(still("sample-6").appears(within: 10), "the first film did not show")
     XCTAssertFalse(still("sample-1").exists, "a flight still shows")

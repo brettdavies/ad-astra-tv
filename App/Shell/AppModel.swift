@@ -10,6 +10,7 @@ final class AppModel {
   private(set) var nextLaunch = NextLaunch()
   private(set) var nextLaunchText: String?
   var alert: AppAlert?
+  var launchChoice = LaunchChoice()
 
   let services: AppServices
 
@@ -139,6 +140,7 @@ final class AppModel {
 
   func setScreen(_ next: Screen) {
     clearStill()
+    if case .gallery = next { launchChoice = LaunchChoice() }
     screen = next
     history.append(next.name)
     DebugLog.write("screen shown: \(next.name)")

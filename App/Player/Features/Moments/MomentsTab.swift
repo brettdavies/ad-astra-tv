@@ -8,6 +8,7 @@ final class MomentsTab: PlayerFeature {
   private let state = MomentsState()
   private let jump: MomentsJump
   private var lastLiveEdge: Date?
+  private var reached: Date?
   private lazy var controller = MomentsTabController(state: state) { [weak self] in self?.jump.start($0) }
 
   var chrome: PlayerChrome {
@@ -48,7 +49,11 @@ final class MomentsTab: PlayerFeature {
       if isLive, let edge = Moments.liveEdge(currentDate: date, position: player.position, seekable: seekable) {
         lastLiveEdge = edge
       }
-      moments = Moments.list(from: feed.launchFile, isLive: isLive, liveEdge: lastLiveEdge)
+      if let date { reached = max(reached ?? date, date) }
+      moments = Moments.list(
+        from: feed.launchFile, isLive: isLive, liveEdge: lastLiveEdge, reached: reached,
+        words: context.services.launchWords(for: context.video.launchID)
+      )
     }
     let position = Moments.offset(position: player.position, isLive: isLive, seekable: seekable)
     state.update(

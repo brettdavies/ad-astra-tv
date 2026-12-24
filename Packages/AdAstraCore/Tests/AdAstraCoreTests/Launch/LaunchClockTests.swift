@@ -51,6 +51,11 @@ final class LaunchClockTests: XCTestCase {
     XCTAssertEqual(LaunchClock.spokenRemaining(0), "Liftoff in 0 seconds")
   }
 
+  func testTheSpokenTimeLeftFollowsTheTerms() {
+    XCTAssertEqual(LaunchClock.spokenRemaining(250, words: LaunchWords(usesTerms: true)), "T minus 4 minutes 10 seconds")
+    XCTAssertEqual(LaunchClock.spokenRemaining(250, words: LaunchWords()), "Liftoff in 4 minutes 10 seconds")
+  }
+
   func testTheSpokenClockSaysBeforeOrAfterLiftoff() {
     XCTAssertEqual(LaunchClock.spoken(389), "6 minutes 29 seconds after liftoff")
     XCTAssertEqual(LaunchClock.spoken(-30), "30 seconds before liftoff")

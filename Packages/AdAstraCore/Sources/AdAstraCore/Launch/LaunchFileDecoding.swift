@@ -43,9 +43,12 @@ extension LaunchFile {
     guard LaunchWire.eventTimes.contains(raw.at), LaunchWire.isValidTitle(raw.title),
           LaunchWire.clipBefore.contains(before), LaunchWire.clipAfter.contains(after)
     else { return nil }
+    let isLanding = raw.kind == .landCatch
+    let known = isLanding ? raw.outcome?.value.flatMap(EventOutcome.init(rawValue:)) : nil
+    let confirmed = isLanding && raw.confirmed == true
     return LaunchEvent(
-      kind: raw.kind, title: raw.title, at: raw.at, isConfirmed: raw.kind == .landCatch && raw.confirmed == true,
-      clipBefore: before, clipAfter: after
+      kind: raw.kind, title: raw.title, at: raw.at, isConfirmed: confirmed && known == nil,
+      clipBefore: before, clipAfter: after, outcome: confirmed ? nil : known
     )
   }
 }
@@ -132,6 +135,7 @@ private struct RawEvent: Decodable {
   let title: String
   let at: Int
   let confirmed: Bool?
+  let outcome: Lossy<String>?
   let clipBefore: Int?
   let clipAfter: Int?
 }

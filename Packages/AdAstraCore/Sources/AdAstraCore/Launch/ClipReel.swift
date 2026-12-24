@@ -17,7 +17,7 @@ public struct ClipReel: Sendable, Equatable {
     parts = moments.compactMap { moment in
       guard Self.makesAPart(moment.kind), case let .date(date) = moment.place else { return nil }
       let part = ClipPart(
-        title: moment.title, start: date.addingTimeInterval(-Double(moment.clipBefore)),
+        title: moment.plannedName, start: date.addingTimeInterval(-Double(moment.clipBefore)),
         end: date.addingTimeInterval(Double(moment.clipAfter))
       )
       return liveEdge.map { part.end <= $0 } ?? true ? part : nil

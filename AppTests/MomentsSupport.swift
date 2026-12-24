@@ -8,9 +8,10 @@ enum MomentsData {
   static let address = URL(string: "https://catalog.example/v1/launches/launch-a.json")!
   static let liftoffOffset: Double = 2816
 
-  static func catalog(now: Date, launchURL: URL? = address) -> Data {
+  static func catalog(now: Date, launchURL: URL? = address, landingSite: String? = nil) -> Data {
     var launch: [String: Any] = ["id": launchID, "title": "Sample Launch"]
     if let launchURL { launch["url"] = launchURL.absoluteString }
+    if let landingSite { launch["landingSite"] = landingSite }
     return json([
       "schemaVersion": 1, "generatedAt": now.formatted(.iso8601), "refreshSeconds": 600, "videos": [],
       "launches": [launch],
@@ -32,9 +33,12 @@ enum MomentsData {
     return json(root)
   }
 
-  static func event(_ title: String, at: Int, kind: String = "other", confirmed: Bool = false) -> [String: Any] {
+  static func event(
+    _ title: String, at: Int, kind: String = "other", confirmed: Bool = false, outcome: String? = nil
+  ) -> [String: Any] {
     var event: [String: Any] = ["kind": kind, "title": title, "at": at]
     if kind == "land-catch" { event["confirmed"] = confirmed }
+    if let outcome { event["outcome"] = outcome }
     return event
   }
 
@@ -88,8 +92,8 @@ struct MomentsRig {
     )
   }
 
-  func serveCatalog(launchURL: URL? = MomentsData.address) {
-    serve(MomentsData.catalog(now: now, launchURL: launchURL), for: CatalogLocation.sampleManifestURL)
+  func serveCatalog(launchURL: URL? = MomentsData.address, landingSite: String? = nil) {
+    serve(MomentsData.catalog(now: now, launchURL: launchURL, landingSite: landingSite), for: CatalogLocation.sampleManifestURL)
   }
 
   func serveLaunch(_ data: Data) {

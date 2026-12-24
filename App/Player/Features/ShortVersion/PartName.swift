@@ -1,3 +1,4 @@
+import AdAstraCore
 import SwiftUI
 
 struct PartName: View {
@@ -15,7 +16,7 @@ struct PartName: View {
           .glassSurface(in: Capsule())
           .transition(.opacity)
           .accessibilityElement(children: .ignore)
-          .accessibilityLabel(text)
+          .accessibilityLabel(LaunchWords.spoken(text))
           .accessibilityIdentifier("partName")
       }
     }
