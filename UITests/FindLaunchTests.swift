@@ -229,9 +229,10 @@ final class FindLaunchTests: XCTestCase {
       XCTAssertGreaterThan(item(id).frame.minY, item("launchCount").frame.maxY - 1, "\(id) is not under the title")
     }
     press(.up)
+    XCTAssertTrue(eventually(5) { self.isFocused("menu-rocket") }, "Up did not reach the first menu")
     for id in ["menu-rocket", "menu-site", "menu-year"] {
       for _ in 0 ..< 3 where !isFocused(id) { press(.right) }
-      XCTAssertTrue(isFocused(id), "\(id) has no focus")
+      XCTAssertTrue(eventually(5) { self.isFocused(id) }, "\(id) has no focus")
       inside(item(id).frame, id)
       press(.select)
       let first = app.cells.firstMatch

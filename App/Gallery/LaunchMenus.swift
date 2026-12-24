@@ -15,7 +15,7 @@ struct LaunchMenus: View {
     (page.rockets.isEmpty ? [] : [rocketID]) + (page.sites.isEmpty ? [] : [siteID]) + (page.showsYearMenu ? [yearID] : [])
   }
 
-  /// With no focus, the focus engine takes its default: the menu whose list just closed while it is still on the page,
+  /// With no focus, the focus engine takes its default: the last menu that had focus while it is still on the page,
   /// otherwise `still`.
   static func defaultFocus(lastMenu: String?, shown: [String], still: String?) -> String? {
     lastMenu.flatMap { shown.contains($0) ? $0 : nil } ?? still
