@@ -71,5 +71,6 @@ final class TogetherStartTests: XCTestCase {
     let catalog = Build.ranked([.falcon9, .falcon9, .falcon9])
     XCTAssertEqual(start(catalog, ["v0", "gone", "v2"]), ["v0", "v2"])
     XCTAssertEqual(start(catalog, ["v0", "gone"]), [])
+    XCTAssertEqual(start(catalog, ["gone"]), ["v0", "v1"], "with every chosen ID gone, none is chosen")
   }
 }
