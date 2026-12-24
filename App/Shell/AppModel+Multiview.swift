@@ -3,9 +3,6 @@ import SwiftUI
 
 extension AppModel {
   func showMultiview(_ start: MultiviewStart, showsStill: Bool) {
-    let openedFrom = playerOrigin
-    retirePlayer()
-    closeMultiview()
     let live = services.catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: services.time.now) } ?? []
     let mode = services.preferences.multiviewMode
     let session =
@@ -13,6 +10,21 @@ extension AppModel {
       case let .live(id): MultiviewSession(live: live, soundOn: id, mode: mode)
       case let .with(video): MultiviewSession(live: live, first: video, mode: mode)
       }
+    present(session, as: start)
+  }
+
+  /// Opens the two videos, and Launch Together on them as soon as both can start together.
+  func showTogether(_ first: Video, _ second: Video) {
+    var session = MultiviewSession(live: [], first: first, mode: services.preferences.multiviewMode)
+    session.add(second)
+    present(session, as: .with(first))
+    multiview?.turnOnTogetherWhenReady()
+  }
+
+  private func present(_ session: MultiviewSession, as start: MultiviewStart) {
+    let openedFrom = playerOrigin
+    retirePlayer()
+    closeMultiview()
     guard !session.videos.isEmpty else { return show(.gallery(focus: nil)) }
     let model = MultiviewModel(services: services, session: session) { [weak self] in
       self?.show(.gallery(focus: nil))
