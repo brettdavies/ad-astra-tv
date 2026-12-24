@@ -13,11 +13,12 @@ enum TogetherFixture {
   }
 
   static func file(
-    status: LaunchStatus = .liftedOff, liftoffAt: Date? = liftoff, events: [LaunchEvent] = [], writtenAfter: Double = 5000
+    status: LaunchStatus = .liftedOff, liftoffAt: Date? = liftoff, events: [LaunchEvent] = [], writtenAfter: Double = 5000,
+    liftoffExactAt: Date? = nil
   ) -> LaunchFile {
     LaunchFile(
       id: "launch-a", generatedAt: liftoff.addingTimeInterval(writtenAfter), status: status, liftoffAt: liftoffAt,
-      events: events
+      events: events, liftoffExactAt: liftoffExactAt
     )
   }
 
