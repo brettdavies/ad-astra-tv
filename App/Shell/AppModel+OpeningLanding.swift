@@ -7,6 +7,7 @@ extension AppModel {
     case watch(Video, showsStill: Bool)
     case multiview(soundOn: String)
     case countdown(String)
+    case together(Video, Video)
     case gallery(focus: String)
     case allVideos(focus: String?)
   }
@@ -28,6 +29,11 @@ extension AppModel {
       return shownLanding(of: id, in: catalog, now: now)
     case let .countdown(launchID):
       return catalog.launches.contains { $0.id == launchID } ? .countdown(launchID) : nil
+    case let .together(first, second):
+      guard let one = playable.first(where: { $0.id == first }), let two = playable.first(where: { $0.id == second }),
+            TogetherPair.canPair(one, two, in: catalog)
+      else { return nil }
+      return .together(one, two)
     }
   }
 
@@ -65,6 +71,8 @@ extension AppModel {
     case let .countdown(launchID):
       show(.countdown(launchID: launchID))
       hold(linkedLaunch: launchID)
+    case let .together(first, second):
+      showTogether(first, second)
     case let .gallery(id):
       viewerActed = true
       show(.gallery(focus: .video(id)))

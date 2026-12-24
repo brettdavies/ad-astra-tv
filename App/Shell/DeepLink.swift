@@ -6,6 +6,7 @@ enum DeepLink: Equatable {
   case play(String)
   case video(String)
   case countdown(String)
+  case together(String, String)
 
   static let scheme = ShelfPlan.linkScheme
 
@@ -23,6 +24,12 @@ enum DeepLink: Equatable {
     case ("play", 1): self = Self.identifier(parts[0]).map(DeepLink.play) ?? .open
     case ("video", 1): self = Self.identifier(parts[0]).map(DeepLink.video) ?? .open
     case ("countdown", 1): self = Self.identifier(parts[0]).map(DeepLink.countdown) ?? .open
+    case ("together", 2):
+      if let first = Self.identifier(parts[0]), let second = Self.identifier(parts[1]) {
+        self = .together(first, second)
+      } else {
+        self = .open
+      }
     default: self = .open
     }
   }
