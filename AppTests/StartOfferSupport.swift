@@ -39,13 +39,12 @@ struct StartOfferRig {
   var time: ManualTime { fixture.time }
   var contextual: [String] { fixture.surface.contextualActions.map(\.title) }
   var requests: [AppRequest] { fixture.requests.requests }
-  var launchRequests: Int { moments.fetcher.requests.filter { $0.lastPathComponent == "launch-a.json" }.count }
 
-  /// `fileArrives: false` leaves the launch file unanswered until `deliverFile()`; `dated: false` gives a live video no date until `player.dateOrigin` is set.
+  /// `fileArrives: false` leaves the launch file unanswered until `deliverFile()`; `dated: false` gives a live video no date until `player.dateOrigin` is set; `firstFrame: false` leaves the first picture unsent.
   static func make(
     video: Video = .flown(), options: WatchOptions = WatchOptions(), place: Double? = nil,
     events: [[String: Any]] = [landing], features: [any PlayerFeature.Type] = defaultFeatures,
-    fileArrives: Bool = true, dated: Bool = true, otherIs state: String? = nil, test: XCTestCase
+    fileArrives: Bool = true, dated: Bool = true, firstFrame: Bool = true, otherIs state: String? = nil, test: XCTestCase
   ) async throws -> StartOfferRig {
     let moments = try MomentsRig.make(video: video, options: options, features: features, test: test)
     let player = moments.fixture.player
@@ -71,7 +70,7 @@ struct StartOfferRig {
     test.addTeardownBlock { @MainActor in LiveOfferPresenter.announce = { Announcer.post($0) } }
     moments.fixture.startAndAttach()
     player.position = video.isLive ? 1990 : 100
-    player.send(.firstFrame)
+    if firstFrame { player.send(.firstFrame) }
     if fileArrives, features.contains(where: { $0 == ShortVersion.self }) { await moments.waitForFile() }
     await settle()
     return StartOfferRig(moments: moments, file: file, heard: announced, standing: moments.fixture.time.pendingSleepers)

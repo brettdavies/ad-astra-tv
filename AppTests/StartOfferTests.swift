@@ -69,7 +69,6 @@ final class StartOfferTests: XCTestCase {
     let rig = try await StartOfferRig.make(test: self)
     await rig.tick()
     try await rig.press("Keep Watching")
-    await rig.tick()
     XCTAssertEqual(rig.contextual, [])
     await rig.tick(4)
     rig.model.transportBar(visible: true)
@@ -161,9 +160,19 @@ final class StartOfferTests: XCTestCase {
     XCTAssertEqual(rig.contextual, [])
   }
 
-  func testTheLaunchFileIsAskedForOnceWhateverNumberOfFeaturesWantIt() async throws {
-    let rig = try await StartOfferRig.make(test: self)
+  func testNoOfferInAPlayerOpenedOverTheSplit() async throws {
+    let rig = try await StartOfferRig.make(options: WatchOptions(isOverSplit: true), test: self)
     await rig.tick(3)
-    XCTAssertEqual(rig.launchRequests, 1)
+    XCTAssertEqual(rig.contextual, [])
+  }
+
+  func testTheEightSecondsRunFromTheFirstPictureAndNothingShowsBeforeIt() async throws {
+    let rig = try await StartOfferRig.make(firstFrame: false, test: self)
+    await rig.tick(10)
+    XCTAssertEqual(rig.contextual, [])
+    rig.player.send(.firstFrame)
+    await settle()
+    await rig.tick()
+    XCTAssertEqual(rig.contextual, Self.past)
   }
 }

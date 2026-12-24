@@ -1,6 +1,7 @@
 import AdAstraCore
 import AdAstraTestSupport
 @testable import AdAstraTV
+import UIKit
 import XCTest
 
 @MainActor
@@ -166,5 +167,32 @@ final class StartOfferLateSelectTests: XCTestCase {
     fixture.player.send(.state(.paused))
     await settle()
     XCTAssertEqual(fixture.player.state, .playing)
+  }
+
+  func testAnOfferHiddenByTheControlsWhenItsBroadcastEndsIsNotLeavingByItself() async throws {
+    let fixture = try PlaybackFixture.make(featureTypes: [GoLiveOffer.self], test: self)
+    let own = PlaybackManifest.Entry(id: "recorded", state: "ended", stream: PlaybackManifest.address("recorded"))
+    func other(_ state: String) -> PlaybackManifest.Entry {
+      PlaybackManifest.Entry(id: "other", state: state, stream: PlaybackManifest.address("other"), age: 100)
+    }
+    await fixture.publish([own, other("ended")], started: false)
+    fixture.startAndAttach()
+    await fixture.publish([own, other("live")], started: true)
+    fixture.model.transportBar(visible: true)
+    XCTAssertEqual(fixture.contextual, [])
+    await fixture.publish([own, other("ended")], started: true)
+    fixture.model.selectPressed()
+    fixture.player.pause()
+    fixture.player.send(.state(.paused))
+    await settle()
+    XCTAssertEqual(fixture.player.state, .paused)
+  }
+
+  func testOnlySelectIsWatchedByTheObserverOnThePlayer() {
+    let select = NSNumber(value: UIPress.PressType.select.rawValue)
+    let only = PressObserver.PressRecognizer(pressTypes: [.select])
+    XCTAssertEqual(only.allowedPressTypes, [select])
+    let playPause = NSNumber(value: UIPress.PressType.playPause.rawValue)
+    XCTAssertTrue(PressObserver.PressRecognizer(pressTypes: PressObserver.allWatched).allowedPressTypes.contains(playPause))
   }
 }

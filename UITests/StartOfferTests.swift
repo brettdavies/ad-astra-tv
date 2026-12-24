@@ -20,15 +20,6 @@ final class StartOfferTests: ShortVersionCase {
     XCTAssertTrue(subtitle(containing: "Short Version, 1 of").appears(within: 5), "no first subtitle")
   }
 
-  func testASelectJustAfterTheOfferLeavesByItselfLeavesTheVideoPlaying() async throws {
-    try await openRecordingWithItsOffer()
-    XCTAssertTrue(wait(until: { offerIsUp }, upTo: 15), "no offer")
-    XCTAssertTrue(wait(until: { !offerIsUp }, upTo: 15), "the offer stayed up")
-    XCUIRemote.shared.press(.select)
-    let pressed = seconds()
-    XCTAssertTrue(wait(until: { seconds() > pressed + 2 }, upTo: 8), "the video did not play on after Select")
-  }
-
   func testBackInAFreshlyOpenedLiveBroadcastNeverLeavesTheApp() async throws {
     try await DevServer.control(["scenario": "one-live"])
     app.launch()

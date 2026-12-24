@@ -1,4 +1,5 @@
 @testable import AdAstraTV
+import UIKit
 import XCTest
 
 final class BackGuardTests: XCTestCase {
@@ -73,5 +74,15 @@ final class BackGuardTests: XCTestCase {
     XCTAssertEqual(BackGuardRule.focus(of: nil, root: root), .none)
     XCTAssertEqual(BackGuardRule.focus(of: underRoot, root: root), .hosted)
     XCTAssertEqual(BackGuardRule.focus(of: underChild, root: root), .controller)
+  }
+
+  @MainActor
+  func testTheRecognizerLeavesThePlayerWhenBackComesWhileTheOpeningPictureIsUp() throws {
+    let fixture = try PlayerFixture.make(test: self)
+    fixture.startAndAttach()
+    let recognizer = BackGuard.Recognizer(player: fixture.model)
+    recognizer.pictureShown = { true }
+    recognizer.pressesBegan([], with: UIPressesEvent())
+    XCTAssertEqual(fixture.model.leaveRequests, 1)
   }
 }

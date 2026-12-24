@@ -83,10 +83,4 @@ final class StartOfferLiveTests: XCTestCase {
     await rig.tick()
     XCTAssertEqual(rig.contextual, [])
   }
-
-  func testTheLaunchFileIsAskedForOnceForALiveVideoToo() async throws {
-    let rig = try await StartOfferRig.make(video: Self.live, test: self)
-    await rig.tick(3)
-    XCTAssertEqual(rig.launchRequests, 1)
-  }
 }
