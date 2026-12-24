@@ -28,7 +28,10 @@ struct RootView: View {
     case .opening: OpeningView()
     case .trouble: TroubleView(model: model)
     case let .gallery(focus): GalleryScreen(model: model, focus: focus).id(model.screenNumber)
-    case let .player(player, _): PlayerStage(player: player, still: model.openingStill, time: model.services.time)
+    case let .player(player, _):
+      PlayerStage(
+        player: player, still: model.openingStill, pictureShown: { model.openingStill != nil }, time: model.services.time
+      )
     case let .multiview(start): MultiviewScreen(model: model, start: start)
     case let .countdown(launchID): CountdownScreen(model: model, launchID: launchID)
     case .settings: SettingsScreen(model: model)
@@ -56,6 +59,7 @@ private struct PlayerStage: View {
 
   let player: PlayerModel
   let still: Video?
+  let pictureShown: @MainActor () -> Bool
   let time: any TimeSource
 
   var body: some View {
@@ -71,6 +75,7 @@ private struct PlayerStage: View {
       }
     }
     .animation(.easeOut(duration: Self.fadeSeconds), value: still?.id)
+    .background(BackGuard(player: player, pictureShown: pictureShown))
   }
 }
 

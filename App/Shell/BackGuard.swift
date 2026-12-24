@@ -8,11 +8,14 @@ enum BackGuardRule {
   enum Focus { case none, controller, hosted }
   enum Verdict { case pass, absorb, leave }
 
-  /// A controller that holds focus, or an item under a cover, or any item when the player was opened from Multiview,
-  /// answers Back itself and gets the press unchanged. Otherwise nothing would take it and the system would send the
-  /// app Home: with the bar up the press is only used up, with it down the player closes.
-  static func verdict(focus: Focus, barShown: Bool, covered: Bool, fromMultiview: Bool) -> Verdict {
-    guard !fromMultiview, focus != .controller else { return .pass }
+  /// While the opening picture shows, the press is the system's, as it is on the Gallery. An item of a view controller
+  /// other than the window's root (the player, its info panel, an alert), or an item under a cover, or any item when the
+  /// player was opened from Multiview, answers Back itself and gets it unchanged. Otherwise nothing would take it and
+  /// the system would send the app Home: with the bar up the press is only used up, with it down the player closes.
+  static func verdict(
+    focus: Focus, barShown: Bool, covered: Bool, fromMultiview: Bool, pictureShown: Bool
+  ) -> Verdict {
+    guard !pictureShown, !fromMultiview, focus != .controller else { return .pass }
     if covered, focus != .none { return .pass }
     return barShown ? .absorb : .leave
   }
@@ -30,18 +33,14 @@ enum BackGuardRule {
 }
 
 struct BackGuard: UIViewRepresentable {
-  let barShown: @MainActor () -> Bool
-  let covered: @MainActor () -> Bool
-  let fromMultiview: @MainActor () -> Bool
-  let leave: @MainActor () -> Void
+  let player: PlayerModel
+  let pictureShown: @MainActor () -> Bool
 
-  func makeUIView(context: Context) -> GuardView { GuardView(recognizer: Recognizer()) }
+  func makeUIView(context: Context) -> GuardView { GuardView(recognizer: Recognizer(player: player)) }
 
   func updateUIView(_ view: GuardView, context: Context) {
-    view.recognizer.barShown = barShown
-    view.recognizer.covered = covered
-    view.recognizer.fromMultiview = fromMultiview
-    view.recognizer.leave = leave
+    view.recognizer.player = player
+    view.recognizer.pictureShown = pictureShown
   }
 
   @MainActor
@@ -68,12 +67,11 @@ struct BackGuard: UIViewRepresentable {
 
   @MainActor
   final class Recognizer: UIGestureRecognizer {
-    var barShown: @MainActor () -> Bool = { false }
-    var covered: @MainActor () -> Bool = { false }
-    var fromMultiview: @MainActor () -> Bool = { false }
-    var leave: @MainActor () -> Void = {}
+    var player: PlayerModel
+    var pictureShown: @MainActor () -> Bool = { false }
 
-    init() {
+    init(player: PlayerModel) {
+      self.player = player
       super.init(target: nil, action: nil)
       // Only a cancelled press stays away from the system's Home handler; one that is let through goes Home.
       cancelsTouchesInView = true
@@ -85,14 +83,15 @@ struct BackGuard: UIViewRepresentable {
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent) {
       guard state == .possible else { return }
       let verdict = BackGuardRule.verdict(
-        focus: focus(), barShown: barShown(), covered: covered(), fromMultiview: fromMultiview()
+        focus: focus(), barShown: player.transportBarVisible, covered: player.cover != nil,
+        fromMultiview: player.fromMultiview, pictureShown: pictureShown()
       )
       switch verdict {
       case .pass: state = .failed
       case .absorb: state = .began
       case .leave:
         state = .began
-        leave()
+        player.backPressed()
       }
     }
 

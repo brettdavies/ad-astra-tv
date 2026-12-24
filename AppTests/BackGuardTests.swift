@@ -3,9 +3,12 @@ import XCTest
 
 final class BackGuardTests: XCTestCase {
   private func verdict(
-    _ focus: BackGuardRule.Focus, barShown: Bool = false, covered: Bool = false, fromMultiview: Bool = false
+    _ focus: BackGuardRule.Focus, barShown: Bool = false, covered: Bool = false, fromMultiview: Bool = false,
+    pictureShown: Bool = false
   ) -> BackGuardRule.Verdict {
-    BackGuardRule.verdict(focus: focus, barShown: barShown, covered: covered, fromMultiview: fromMultiview)
+    BackGuardRule.verdict(
+      focus: focus, barShown: barShown, covered: covered, fromMultiview: fromMultiview, pictureShown: pictureShown
+    )
   }
 
   func testBackStaysWithAnyItemThatCanAnswerItAndOtherwiseIsUsedUpOrLeaves() {
@@ -38,6 +41,12 @@ final class BackGuardTests: XCTestCase {
           )
         }
       }
+    }
+  }
+
+  func testBackWhileTheOpeningPictureIsUpGoesToTheSystemWhateverTheFocus() {
+    for focus in [BackGuardRule.Focus.none, .hosted, .controller] {
+      XCTAssertEqual(verdict(focus, pictureShown: true), .pass, "\(focus)")
     }
   }
 
