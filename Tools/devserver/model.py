@@ -28,6 +28,7 @@ class Event:
     confirmed: bool = False
     before: Optional[int] = None
     after: Optional[int] = None
+    outcome: Optional[str] = None
 
 
 @dataclass

@@ -4,7 +4,7 @@ import Foundation
 @MainActor
 struct ShortVersionOffer {
   private let video: Video
-  private let store: LaunchStore
+  private let services: AppServices
   private var held: String?
   private var isReleased = false
   private var lastLiveEdge: Date?
@@ -14,7 +14,7 @@ struct ShortVersionOffer {
 
   init(context: any PlayerContext) {
     video = context.video
-    store = context.services.launches
+    services = context.services
   }
 
   mutating func refresh(player: any PlayerControlling, catalog: Catalog?) {
@@ -27,7 +27,10 @@ struct ShortVersionOffer {
       reel = nil
       return
     }
-    let moments = Moments.list(from: store.launchFile(id), isLive: isLive, liveEdge: edge)
+    let moments = Moments.list(
+      from: services.launches.launchFile(id), isLive: isLive, liveEdge: edge, reached: edge,
+      words: services.launchWords(for: video.launchID)
+    )
     let next = ClipReel(moments: moments, liveEdge: edge)
     reel = next.isOffered ? next : nil
   }
@@ -37,14 +40,14 @@ struct ShortVersionOffer {
     guard let id = held else { return }
     held = nil
     reel = nil
-    store.release(launch: id)
+    services.launches.release(launch: id)
   }
 
   private mutating func ask(in catalog: Catalog?) {
     guard held == nil, !isReleased, let id = video.launchID, let url = catalog?.launches.first(where: { $0.id == id })?.url else {
       return
     }
-    store.request(launch: id, at: url)
+    services.launches.request(launch: id, at: url)
     held = id
   }
 

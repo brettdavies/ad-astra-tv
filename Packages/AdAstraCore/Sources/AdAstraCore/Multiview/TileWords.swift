@@ -36,9 +36,9 @@ public enum TileWords {
   }
 
   public static func spoken(_ tile: TileDescription) -> String {
-    var parts = [tile.title]
+    var parts = [LaunchWords.spoken(tile.title)]
     if tile.isLive { parts.append(tile.behind == nil ? "live" : "live broadcast") }
-    parts.append(contentsOf: [tile.behind, tile.headsUp, status(tile.phase)].compactMap(\.self))
+    parts.append(contentsOf: [tile.behind, tile.headsUp.map(LaunchWords.spoken), status(tile.phase)].compactMap(\.self))
     if tile.hasSound { parts.append("sound on") }
     parts.append("\(tile.position) of \(tile.count)")
     return parts.joined(separator: ", ")

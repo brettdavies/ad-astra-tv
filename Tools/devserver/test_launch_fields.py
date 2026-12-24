@@ -5,6 +5,8 @@ sys.dont_write_bytecode = True
 import unittest
 from collections import Counter
 
+import scenarios
+from render import parse
 from test_scenarios import build
 
 ROCKETS = {"falcon-9", "falcon-heavy", "starship"}
@@ -92,6 +94,84 @@ class TwoListsLaunchFields(unittest.TestCase):
             for e in doc["launches"]:
                 self.assertIn(e["rocket"], ROCKETS)
                 self.assertIn(e.get("landingSite", "land"), SITES)
+
+
+class OutcomesScenario(unittest.TestCase):
+    def setUp(self):
+        self.state, self.files = build("outcomes")
+
+    def events(self, n):
+        return self.files["launches/launch-%d.json" % n]["events"]
+
+    def shown(self, n):
+        return [
+            (e["title"], e["at"], e.get("outcome"), e.get("confirmed", False))
+            for e in self.events(n)
+        ]
+
+    def test_the_three_flights_hold_their_events_by_time(self):
+        self.assertEqual(
+            self.shown(1),
+            [
+                ("Max Q", 68, None, False),
+                ("Hot-staging", 141, None, False),
+                ("Booster Catch", 400, "aborted", False),
+                ("Ship Engine Cutoff", 489, None, False),
+                ("Ship Catch", 3600, "lost", False),
+            ],
+        )
+        self.assertEqual(
+            self.shown(3),
+            [
+                ("Max Q", 68, None, False),
+                ("Stage Separation", 149, None, False),
+                ("Booster Landing", 503, "lost", False),
+            ],
+        )
+        self.assertEqual(
+            self.shown(4),
+            [
+                ("Max Q", 68, None, False),
+                ("Stage Separation", 149, None, False),
+                ("Booster Landing", 480, None, True),
+            ],
+        )
+
+    def test_no_event_has_both_an_outcome_and_confirmed(self):
+        for n in (1, 3, 4):
+            for e in self.events(n):
+                self.assertFalse("outcome" in e and "confirmed" in e, e)
+
+    def test_only_a_landing_or_catch_has_an_outcome(self):
+        for n in (1, 3, 4):
+            for e in self.events(n):
+                if "outcome" in e:
+                    self.assertEqual(e["kind"], "land-catch")
+                    self.assertIn(e["outcome"], ("aborted", "lost"))
+
+    def test_each_launch_has_its_landing_site(self):
+        entries = {e["id"]: e for e in self.files["catalog.json"]["launches"]}
+        self.assertEqual(
+            {k: v.get("landingSite") for k, v in entries.items()},
+            {"launch-1": "tower", "launch-3": "drone-ship", "launch-4": "land"},
+        )
+
+    def test_liftoff_is_ten_minutes_into_each_video_which_is_long_enough_in_whole_segments(self):
+        videos = {v["id"]: v for v in self.files["catalog.json"]["videos"]}
+        for n in (1, 3, 4):
+            video = videos["sample-%d" % n]
+            launch = self.files["launches/launch-%d.json" % n]
+            start = parse(video["date"])
+            self.assertEqual(parse(launch["liftoffAt"]) - start, 600)
+            last = max(e["at"] for e in launch["events"]) + 35
+            self.assertGreaterEqual(video["durationSeconds"], 600 + last)
+            self.assertEqual(video["durationSeconds"] % 6, 0)
+        self.assertEqual(videos["sample-1"]["durationSeconds"], 7200)
+
+    def test_no_other_scenario_has_an_outcome(self):
+        for name in scenarios.SCENARIOS:
+            if name != "outcomes":
+                self.assertNotIn("outcome", str(build(name)[1]), name)
 
 
 class OtherScenariosHaveNoFields(unittest.TestCase):

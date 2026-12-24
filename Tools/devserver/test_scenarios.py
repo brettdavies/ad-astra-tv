@@ -126,13 +126,13 @@ def videos_in(files):
 
 
 class EveryScenarioTests(unittest.TestCase):
-    def test_the_sixteen_scenarios_exist(self):
+    def test_the_seventeen_scenarios_exist(self):
         self.assertEqual(
             sorted(scenarios.SCENARIOS),
             sorted(
                 "nothing-live one-live two-live five-live hold scrub day-only slip "
                 "past-launch extras short-title long-titles large years two-lists "
-                "empty".split()
+                "empty outcomes".split()
             ),
         )
 

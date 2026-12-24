@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SettingsScreen: View {
   private enum Field {
-    case descriptions, policy
+    case descriptions, terms, policy
   }
 
   let model: AppModel
@@ -43,12 +43,14 @@ struct SettingsScreen: View {
           .typeStyle(.display)
           .foregroundStyle(Palette.coolWhite)
           .accessibilityAddTraits(.isHeader)
-        descriptionsRow
-        Text(SettingsText.descriptionsHelp)
-          .typeStyle(.small)
-          .foregroundStyle(supporting)
-          .padding(.horizontal, 36)
-          .padding(.top, 14)
+        switchRow(
+          SettingsText.descriptions, help: SettingsText.descriptionsHelp, setting: \.videoDescriptions,
+          field: .descriptions, identifier: "videoDescriptions"
+        )
+        switchRow(
+          SettingsText.spaceflightTerms, help: SettingsText.spaceflightTermsHelp, setting: \.spaceflightTerms,
+          field: .terms, identifier: "spaceflightTerms"
+        )
         Text(SettingsText.statement)
           .typeStyle(.body)
           .foregroundStyle(supporting)
@@ -74,18 +76,28 @@ struct SettingsScreen: View {
     .scrollBounceBehavior(.basedOnSize)
   }
 
-  private var descriptionsRow: some View {
-    let isOn = preferences.videoDescriptions
-    return Button { preferences.videoDescriptions.toggle() } label: {
-      SettingsRowLabel(title: SettingsText.descriptions, value: isOn ? "On" : "Off")
+  private func switchRow(
+    _ title: String, help: String, setting: ReferenceWritableKeyPath<Preferences, Bool>, field: Field,
+    identifier: String
+  ) -> some View {
+    let isOn = preferences[keyPath: setting]
+    return VStack(alignment: .leading, spacing: 0) {
+      Button { preferences[keyPath: setting].toggle() } label: {
+        SettingsRowLabel(title: title, value: isOn ? "On" : "Off")
+      }
+      .buttonStyle(SettingsRowStyle())
+      .focused($focus, equals: field)
+      .accessibilityLabel(title)
+      .accessibilityValue(isOn ? "on" : "off")
+      .accessibilityAddTraits(.isToggle)
+      .accessibilityIdentifier(identifier)
+      Text(help)
+        .typeStyle(.small)
+        .foregroundStyle(supporting)
+        .padding(.horizontal, 36)
+        .padding(.top, 14)
     }
-    .buttonStyle(SettingsRowStyle())
-    .focused($focus, equals: .descriptions)
     .padding(.top, 40)
-    .accessibilityLabel(SettingsText.descriptions)
-    .accessibilityValue(isOn ? "on" : "off")
-    .accessibilityAddTraits(.isToggle)
-    .accessibilityIdentifier("videoDescriptions")
   }
 
   private var supporting: Color {

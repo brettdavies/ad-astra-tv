@@ -50,13 +50,16 @@ final class CountdownModel {
   private var catalog: Catalog? { services.catalog.state.catalog }
   private var entry: LaunchEntry? { catalog?.launches.first { $0.id == launchID } }
 
+  private var launchWords: LaunchWords { services.launchWords(for: launchID) }
+
   var title: String { entry?.title ?? "" }
 
   var state: NextLaunch.State { model.nextLaunch.state(now: now, calendar: calendar) }
 
   var words: CountdownWords {
     CountdownWords.make(
-      for: state, plannedLine: model.nextLaunch.plannedLine(now: now, calendar: calendar), now: now, calendar: calendar
+      for: state, plannedLine: model.nextLaunch.plannedLine(now: now, calendar: calendar), now: now, calendar: calendar,
+      words: launchWords
     )
   }
 
@@ -132,7 +135,7 @@ final class CountdownModel {
     now = services.time.now
     refreshLive(in: catalog)
     setWake(model.nextLaunch.launchID == launchID && model.nextLaunch.startsAutomatically(now: now))
-    if model.nextLaunch.launchID == launchID, let words = announcements.words(for: state, name: title) {
+    if model.nextLaunch.launchID == launchID, let words = announcements.words(for: state, name: title, words: launchWords) {
       announce(words)
     }
     if let own = OpeningRules.liveVideos(in: catalog, now: now).first(where: { $0.launchID == launchID }) {

@@ -9,14 +9,14 @@ public struct CountdownAnnouncements: Sendable, Equatable {
 
   public init() {}
 
-  public mutating func words(for state: NextLaunch.State, name: String) -> String? {
+  public mutating func words(for state: NextLaunch.State, name: String, words: LaunchWords = LaunchWords()) -> String? {
     let before = phase
     let next = nextPhase(for: state, before: before)
     phase = next
     guard let before, before != next else { return nil }
     switch next {
     case .onHold: return "\(name): countdown on hold."
-    case .calledOff: return "\(name): launch called off."
+    case .calledOff: return "\(name): \(words.scrubbed.lowercased())."
     case .other: return before == .onHold && Self.isRunning(state) ? "\(name): countdown running again." : nil
     }
   }

@@ -5,6 +5,7 @@ final class PrivacyPolicyTests: XCTestCase {
   private let app = XCUIApplication()
   private var screens: LaunchScreens { LaunchScreens(app: app) }
   private var row: XCUIElement { app.buttons["privacyPolicyRow"] }
+  private var terms: XCUIElement { screens.any("spaceflightTerms") }
   private var text: XCUIElement { screens.any("privacyPolicyText") }
   private var edge: String? { screens.any("privacyPolicyScroll").value as? String }
 
@@ -21,10 +22,16 @@ final class PrivacyPolicyTests: XCTestCase {
     return try String(contentsOf: root.appending(path: "App/Settings/PrivacyPolicy.txt"), encoding: .utf8)
   }
 
-  private func openPolicy(arguments: [String] = ["-AATReset", "YES"]) async throws {
-    try await screens.openSettings(arguments: arguments)
+  private func reachTheRow() {
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(screens.eventually(upTo: 5) { terms.hasFocus }, "Down did not reach the second switch")
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(screens.eventually(upTo: 5) { row.hasFocus }, "Down did not reach the row")
+  }
+
+  private func openPolicy(arguments: [String] = ["-AATReset", "YES"]) async throws {
+    try await screens.openSettings(arguments: arguments)
+    reachTheRow()
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(text.appears(within: 10), "the policy did not open")
   }
@@ -56,8 +63,7 @@ final class PrivacyPolicyTests: XCTestCase {
 
   func testAtTheLargestTextTheRowBringsTheStatementAndTheMakersLineOnScreen() async throws {
     try await screens.openSettings(arguments: ["-AATReset", "YES", "-AATTextSize", "largest"])
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(screens.eventually(upTo: 5) { row.hasFocus }, "Down did not reach the row")
+    reachTheRow()
 
     for name in ["settingsStatement", "settingsMaker", "privacyPolicyRow"] {
       let frame = screens.any(name).frame

@@ -9,9 +9,12 @@ enum Fixture {
   }
 
   static func event(
-    _ title: String, at: Int, kind: EventKind = .other, confirmed: Bool = false, before: Int = 10, after: Int = 35
+    _ title: String, at: Int, kind: EventKind = .other, confirmed: Bool = false, before: Int = 10, after: Int = 35,
+    outcome: EventOutcome? = nil
   ) -> LaunchEvent {
-    LaunchEvent(kind: kind, title: title, at: at, isConfirmed: confirmed, clipBefore: before, clipAfter: after)
+    LaunchEvent(
+      kind: kind, title: title, at: at, isConfirmed: confirmed, clipBefore: before, clipAfter: after, outcome: outcome
+    )
   }
 
   static func lifted(

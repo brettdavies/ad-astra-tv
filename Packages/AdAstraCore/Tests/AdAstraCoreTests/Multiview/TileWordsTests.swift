@@ -3,11 +3,11 @@ import XCTest
 
 final class TileWordsTests: XCTestCase {
   private func tile(
-    isLive: Bool = true, behind: String? = nil, headsUp: String? = nil, phase: TilePhase = .playing,
+    title: String = "Flight 16", isLive: Bool = true, behind: String? = nil, headsUp: String? = nil, phase: TilePhase = .playing,
     hasSound: Bool = true
   ) -> TileDescription {
     TileDescription(
-      title: "Flight 16", isLive: isLive, behind: behind, headsUp: headsUp, phase: phase, hasSound: hasSound,
+      title: title, isLive: isLive, behind: behind, headsUp: headsUp, phase: phase, hasSound: hasSound,
       position: 2, count: 4
     )
   }
@@ -15,6 +15,28 @@ final class TileWordsTests: XCTestCase {
   func testALiveTileWithSoundReadsTitleLiveCountdownSoundAndPlace() {
     XCTAssertEqual(
       TileWords.spoken(tile(headsUp: "Liftoff in 3:32")), "Flight 16, live, Liftoff in 3:32, sound on, 2 of 4"
+    )
+  }
+
+  func testAShortFormInTheHeadsUpIsSaidInFull() {
+    XCTAssertEqual(
+      TileWords.spoken(tile(headsUp: "Booster RUD coming up")),
+      "Flight 16, live, Booster rapid unscheduled disassembly coming up, sound on, 2 of 4"
+    )
+    XCTAssertEqual(
+      TileWords.spoken(tile(headsUp: "T-14:05")), "Flight 16, live, T minus 14 minutes 5 seconds, sound on, 2 of 4"
+    )
+    XCTAssertEqual(TileWords.spoken(tile(headsUp: "T-0:21")), "Flight 16, live, T minus 21 seconds, sound on, 2 of 4")
+    XCTAssertEqual(
+      TileWords.spoken(tile(headsUp: "SECO in about 2 min")),
+      "Flight 16, live, second engine cutoff in about 2 min, sound on, 2 of 4"
+    )
+  }
+
+  func testAShortFormInTheTitleIsSaidInFullAndAPlainSentenceIsNot() {
+    XCTAssertEqual(
+      TileWords.spoken(tile(title: "RTLS Test", headsUp: "Max Q in about 1 min")),
+      "return to launch site Test, live, Max Q in about 1 min, sound on, 2 of 4"
     )
   }
 

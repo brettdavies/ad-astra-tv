@@ -196,6 +196,8 @@ final class TileModel: Identifiable {
     showsSpinner = true
   }
 
+  private var launchWords: LaunchWords { services.launchWords(for: video.launchID) }
+
   private func requestLaunchFile() {
     guard let id = video.launchID,
           let entry = services.catalog.state.catalog?.launches.first(where: { $0.id == id }),
@@ -216,7 +218,7 @@ final class TileModel: Identifiable {
     let file = video.launchID.flatMap { services.launches.launchFile($0) }
     let picture = player.currentDate ?? now
     readout.update(
-      behind: label, headsUp: HeadsUp.label(file: file, pictureDate: picture, now: now),
+      behind: label, headsUp: HeadsUp.label(file: file, pictureDate: picture, now: now, words: launchWords),
       holdsTitle: TitleHold.holds(file: file, pictureDate: picture, now: now), progress: nil
     )
   }

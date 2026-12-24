@@ -57,12 +57,42 @@ final class ShortVersionTests: XCTestCase {
     XCTAssertEqual(rig.chrome.subtitle, "Catch Up, 1 of 2")
   }
 
+  func testCatchUpOnALiveVideoMakesAPartOfALostLandingTheViewerHasReached() async throws {
+    let lost = MomentsData.event("Booster Landing", at: 389, kind: "land-catch", outcome: "lost")
+    let rig = try await ShortVersionRig.make(live: true, events: [lost], test: self)
+    await rig.press(.catchUp)
+    XCTAssertEqual(rig.chrome.subtitle, "Catch Up, 1 of 2")
+  }
+
   func testEachPartIsAnnouncedWithItsPlace() async throws {
     let rig = try await ShortVersionRig.make(events: [ShortVersionRig.separation, ShortVersionRig.landing], test: self)
     await rig.press(.shortVersion)
     await rig.skip(forward: true)
     await rig.skip(forward: true)
     XCTAssertEqual(rig.announced.words, ["Liftoff, 1 of 3.", "Stage Separation, 2 of 3.", "Booster Landing, 3 of 3."])
+  }
+
+  func testAPartIsAnnouncedBySpokenFormOfItsPlannedNameAndNeverNamesTheOutcome() async throws {
+    let lost = MomentsData.event("Booster Landing", at: 389, kind: "land-catch", outcome: "lost")
+    let rig = try await ShortVersionRig.make(events: [ShortVersionRig.separation, lost], test: self)
+    rig.moments.serveCatalog(landingSite: "drone-ship")
+    await rig.moments.fixture.services.catalog.refresh()
+    rig.moments.fixture.services.preferences.spaceflightTerms = true
+    rig.feature.handle(.tick)
+    await rig.press(.shortVersion)
+    await rig.skip(forward: true)
+    await rig.skip(forward: true)
+    XCTAssertEqual(rig.nameShown, "ASDS Landing")
+    XCTAssertEqual(rig.announced.words, ["Liftoff, 1 of 3.", "Stage Separation, 2 of 3.", "drone ship Landing, 3 of 3."])
+  }
+
+  func testWithTheTermsOffACalledOffCatchIsStillAnnouncedUnderItsPlannedName() async throws {
+    let called = MomentsData.event("Booster Catch", at: 389, kind: "land-catch", outcome: "aborted")
+    let rig = try await ShortVersionRig.make(events: [called], test: self)
+    await rig.press(.shortVersion)
+    await rig.skip(forward: true)
+    XCTAssertEqual(rig.nameShown, "Booster Catch")
+    XCTAssertEqual(rig.announced.words, ["Liftoff, 1 of 2.", "Booster Catch, 2 of 2."])
   }
 
   func testThePartNameShowsForFiveSecondsAndTheNextPartReplacesIt() async throws {
