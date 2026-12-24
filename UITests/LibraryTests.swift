@@ -76,7 +76,7 @@ final class LibraryTests: XCTestCase {
     XCTAssertFalse(app.buttons["sample-1"].exists, "the grid is at the top, not at the still that was left")
   }
 
-  func testBackFromTheGridReturnsToTheAllVideosStillInTheRow() async throws {
+  func testBackFromTheGridReturnsToTheAllVideosCard() async throws {
     try await openAllVideos()
 
     XCUIRemote.shared.press(.menu)

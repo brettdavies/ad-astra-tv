@@ -33,11 +33,11 @@ private struct GalleryCardLabel: View {
       VStack(alignment: .leading, spacing: 0) {
         Text(card.name)
           .typeStyle(.headline)
-          .foregroundStyle(isFocused ? Palette.nearBlack : Palette.coolWhite)
         Text(card.line)
           .typeStyle(.captionSmall)
           .foregroundStyle(lineColor)
           .lineLimit(isLarge ? nil : 1)
+          .minimumScaleFactor(isLarge ? 1 : 0.9)
           .fixedSize(horizontal: false, vertical: true)
       }
     }

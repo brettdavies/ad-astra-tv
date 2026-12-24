@@ -82,7 +82,7 @@ final class GalleryCardTests: XCTestCase, Polling {
     XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Back on the card did not leave the app")
   }
 
-  func testBackFromAllVideosLandsOnTheCardAndSelectOpensItAgain() async throws {
+  func testBackFromAllVideosLandsOnTheCardAndUpReachesTheFirstStill() async throws {
     try await openGallery()
     XCTAssertTrue(app.focusAllVideosCard(), "the card did not get focus")
     XCUIRemote.shared.press(.select)

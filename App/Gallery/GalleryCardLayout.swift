@@ -1,10 +1,9 @@
-import CoreGraphics
+import SwiftUI
 
 enum GalleryCardLayout {
   static let width: CGFloat = 560
   static let spacing: CGFloat = 40
   static let cornerRadius: CGFloat = 30
-  static let gapBelowBand: CGFloat = 24
   static let gapAboveCards: CGFloat = 24
   static let screenInset: CGFloat = 60
 
@@ -12,5 +11,15 @@ enum GalleryCardLayout {
   static let rowHeight: CGFloat = 292
 
   static func height(largeText: Bool) -> CGFloat { largeText ? 460 : 132 }
-  static func gapAboveRow(largeText: Bool) -> CGFloat { largeText ? 24 : 40 }
+
+  /// Above the default size the title and captions grow while the card does not, so these two gaps give way to
+  /// keep a three-line title whole on a page that does not scroll.
+  static func gapBelowBand(_ size: DynamicTypeSize) -> CGFloat { isTrimmed(size) ? 8 : 24 }
+
+  static func gapAboveRow(_ size: DynamicTypeSize) -> CGFloat {
+    if size.isAccessibilitySize { return 24 }
+    return isTrimmed(size) ? 16 : 40
+  }
+
+  private static func isTrimmed(_ size: DynamicTypeSize) -> Bool { size > .large && !size.isAccessibilitySize }
 }

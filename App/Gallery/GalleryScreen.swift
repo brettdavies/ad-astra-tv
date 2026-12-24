@@ -57,8 +57,8 @@ struct GalleryScreen: View {
         VStack(alignment: .leading, spacing: 0) {
           topBand(live: live, hero: hero, isDimmed: isDimmed)
           heroSlot(hero, notice: notice, isDimmed: isDimmed, now: now, calendar: calendar)
-            .padding(.top, GalleryCardLayout.gapBelowBand)
-            .padding(.bottom, GalleryCardLayout.gapAboveRow(largeText: textSize.isAccessibilitySize))
+            .padding(.top, GalleryCardLayout.gapBelowBand(textSize))
+            .padding(.bottom, GalleryCardLayout.gapAboveRow(textSize))
           StillRow(
             items: row.map { video in
               StillRowItem(

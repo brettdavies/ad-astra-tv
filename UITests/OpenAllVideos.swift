@@ -22,6 +22,7 @@ extension XCUIApplication {
     let rocket = descendants(matching: .any)["menu-rocket"]
     let year = descendants(matching: .any)["menu-year"]
     let choice = cells.containing(NSPredicate(format: "label == %@", "All Years")).firstMatch
+    guard year.appears(within: 30) else { return false }
     XCUIRemote.shared.press(.up)
     guard Poll.until(upTo: 5, { rocket.hasFocusInside }) else { return false }
     for _ in 0 ..< Self.menusBeforeYear { XCUIRemote.shared.press(.right) }
@@ -30,6 +31,7 @@ extension XCUIApplication {
     guard choice.appears(within: 5) else { return false }
     for _ in 0 ..< 24 where !choice.hasFocus { XCUIRemote.shared.press(.down) }
     for _ in 0 ..< 24 where !choice.hasFocus { XCUIRemote.shared.press(.up) }
+    guard choice.hasFocus else { return false }
     XCUIRemote.shared.press(.select)
     return choice.vanishes(within: 5)
   }

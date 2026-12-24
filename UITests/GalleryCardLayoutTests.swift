@@ -27,7 +27,18 @@ final class GalleryCardLayoutTests: XCTestCase, Polling {
   }
 
   func testAThreeLineTitleIsWholeAndNothingOverlaps() async throws {
+    let hero = try await assertAThreeLineTitleIsWholeAndNothingOverlaps(extra: [])
+    XCTAssertEqual(hero.maxY, 532, accuracy: 2, "the title does not end at 532")
+  }
+
+  func testAThreeLineTitleIsWholeAtALargerTextSize() async throws {
+    try await assertAThreeLineTitleIsWholeAndNothingOverlaps(extra: ["-AATTextSize", "larger"])
+  }
+
+  @discardableResult
+  private func assertAThreeLineTitleIsWholeAndNothingOverlaps(extra: [String]) async throws -> CGRect {
     try await DevServer.control(["scenario": "long-titles"])
+    app.launchArguments += extra
     app.launch()
     XCTAssertTrue(app.otherElements["playerPosition"].appears(within: 20), "the live video did not open")
     pressBackUntilTheGallery(in: app)
@@ -47,7 +58,7 @@ final class GalleryCardLayoutTests: XCTestCase, Polling {
       }
     }
     XCTAssertGreaterThan(frames[2].1.height, 330, "the title is cut to two lines")
-    XCTAssertEqual(frames[2].1.maxY, 532, accuracy: 2, "the title does not end at 532")
+    return frames[2].1
   }
 
   func testNormalTextDoesNotScrollOnDown() async throws {
