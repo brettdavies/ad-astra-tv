@@ -74,12 +74,17 @@ final class FakeSurface: PlayerSurface {
   }
 
   private(set) var assignments = Assignments()
+  private(set) var panelCloses: [Bool] = []
 
   var contextualActions: [UIAction] = [] { didSet { assignments.contextual += 1 } }
   var infoViewActions: [UIAction]! = [] { didSet { assignments.info += 1 } }
   var customInfoViewControllers: [UIViewController] = [] { didSet { assignments.tabs += 1 } }
   var transportBarCustomMenuItems: [UIMenuElement] = [] { didSet { assignments.menu += 1 } }
   var ownsSkips = false { didSet { assignments.skips += 1 } }
+
+  func closeInfoPanel(animated: Bool) {
+    panelCloses.append(animated)
+  }
 }
 
 @MainActor

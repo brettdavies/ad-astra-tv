@@ -31,6 +31,7 @@ private struct PlayerContent: View {
     }
     .ignoresSafeArea()
     .onExitCommand(perform: model.playerHandlesBack ? nil : { model.backPressed() })
+    .onPlayPauseCommand(perform: model.handlesPlayPause ? { model.playPausePressed() } : nil)
     .onAppear {
       DebugLog.write("screen shown: player")
       model.start()

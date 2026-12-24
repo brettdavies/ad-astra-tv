@@ -149,7 +149,7 @@ final class PlaybackFeatureTests: XCTestCase {
     fixture.startAndAttach()
     await fixture.tick()
     XCTAssertEqual(fixture.subtitle, "12 min behind")
-    XCTAssertEqual(fixture.infoTitles, ["Watch Live"])
+    XCTAssertEqual(fixture.infoTitles, ["Watch Live", "Watch from Start"])
     XCTAssertEqual(fixture.surface.transportBarCustomMenuItems.count, 1)
 
     try trigger(XCTUnwrap(fixture.surface.infoViewActions.first))
@@ -159,7 +159,42 @@ final class PlaybackFeatureTests: XCTestCase {
     fixture.player.position = 715
     await fixture.tick()
     XCTAssertNil(fixture.subtitle)
-    XCTAssertEqual(fixture.infoTitles, [])
+    XCTAssertEqual(fixture.infoTitles, ["Watch from Start"])
     XCTAssertTrue(fixture.surface.transportBarCustomMenuItems.isEmpty)
+  }
+
+  func testWatchFromStartIsOfferedInThePanelAtTheLiveEdgeAndSeeksToTheStartOfTheRange() async throws {
+    let fixture = try openingFixture(options: WatchOptions(showsOffer: false))
+    fixture.player.seekableRange = 100 ... 700
+    fixture.startAndAttach()
+    fixture.player.position = 700
+    await fixture.tick()
+    XCTAssertNil(fixture.subtitle)
+    XCTAssertEqual(fixture.infoTitles, ["Watch from Start"])
+
+    try trigger(XCTUnwrap(fixture.surface.infoViewActions.first))
+    await settle()
+    XCTAssertEqual(fixture.player.seekTargets, [100])
+    XCTAssertEqual(fixture.surface.panelCloses, [true])
+  }
+
+  func testWatchFromStartIsOfferedBehindTheEdgeToo() async throws {
+    let fixture = try openingFixture(options: WatchOptions(showsOffer: false))
+    fixture.player.seekableRange = 100 ... 700
+    fixture.startAndAttach()
+    fixture.player.position = 300
+    await fixture.tick()
+    XCTAssertEqual(fixture.infoTitles, ["Watch Live", "Watch from Start"])
+
+    try trigger(XCTUnwrap(fixture.surface.infoViewActions.last))
+    await settle()
+    XCTAssertEqual(fixture.player.seekTargets, [100])
+  }
+
+  func testNoWatchFromStartIsOfferedInThePanelForARecordingWithoutASavedPlace() async throws {
+    let fixture = try PlaybackFixture.make(featureTypes: [LiveOffer.self], test: self)
+    fixture.startAndAttach()
+    await fixture.tick(2)
+    XCTAssertEqual(fixture.infoTitles, [])
   }
 }

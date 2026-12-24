@@ -277,3 +277,34 @@ final class PlayerModelTests: XCTestCase {
     XCTAssertEqual(controller.skippingBehavior, .default)
   }
 }
+
+@MainActor
+extension PlayerModelTests {
+  private func assertClosesFirst(_ action: InfoAction, on video: Video, animated: Bool) throws {
+    let fixture = try PlayerFixture.make(video: video, test: self)
+    let ran = Flag(false)
+    ProbeFeature.offer.infoActions = [
+      action: {
+        XCTAssertEqual(fixture.surface.panelCloses, [animated], "\(action) ran before the panel closed")
+        ran.value = true
+      },
+    ]
+    fixture.startAndAttach()
+    try trigger(XCTUnwrap(fixture.surface.infoViewActions.first))
+    XCTAssertTrue(ran.value, "\(action) did not run its handler")
+    XCTAssertEqual(fixture.surface.panelCloses, [animated], "\(action) closed the panel the wrong number of times")
+  }
+
+  func testEveryInfoActionClosesThePanelOnceBeforeItsHandlerRuns() throws {
+    try assertClosesFirst(.catchUp, on: .live, animated: true)
+    try assertClosesFirst(.stopShortVersion, on: .live, animated: true)
+    try assertClosesFirst(.fromStart, on: .live, animated: true)
+    try assertClosesFirst(.watchLive, on: .live, animated: true)
+    try assertClosesFirst(.shortVersion, on: .recorded, animated: true)
+    try assertClosesFirst(.fromStart, on: .recorded, animated: true)
+  }
+
+  func testWatchLiveOnARecordingClosesThePanelWithoutAnimationBecauseThePlayerIsReplaced() throws {
+    try assertClosesFirst(.watchLive, on: .recorded, animated: false)
+  }
+}

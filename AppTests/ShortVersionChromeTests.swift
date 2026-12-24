@@ -43,12 +43,12 @@ final class ShortVersionChromeTests: XCTestCase {
     try trigger(XCTUnwrap(surface.infoViewActions.first { $0.title == "Catch Up" }))
     await rig.tick(2)
     XCTAssertEqual(rig.fixture.model.metadata.subtitle, "Catch Up, 1 of 2")
-    XCTAssertEqual(titles(), ["Watch Live", "Stop Short Version"])
+    XCTAssertEqual(titles(), ["Watch Live", "Stop Catch Up"])
     XCTAssertTrue(surface.ownsSkips)
     rig.fixture.model.skip(forward: true)
     await rig.tick(2)
     XCTAssertEqual(rig.fixture.model.metadata.subtitle, "Catch Up, 2 of 2")
-    try trigger(XCTUnwrap(surface.infoViewActions.first { $0.title == "Stop Short Version" }))
+    try trigger(XCTUnwrap(surface.infoViewActions.first { $0.title == "Stop Catch Up" }))
     await rig.tick()
     XCTAssertTrue(rig.fixture.model.metadata.subtitle?.hasSuffix("min behind") ?? false)
     XCTAssertFalse(surface.ownsSkips)
@@ -76,7 +76,22 @@ final class ShortVersionChromeTests: XCTestCase {
     try await openLive(behind: 720)
     try trigger(XCTUnwrap(surface.infoViewActions.first { $0.title == "Catch Up" }))
     await rig.tick(2)
-    XCTAssertEqual(titles(), ["Watch Live", "Stop Short Version"])
+    XCTAssertEqual(titles(), ["Watch Live", "Stop Catch Up"])
     XCTAssertNotNil(rig.fixture.model.overlay)
+  }
+
+  func testAPanelOpenedAtTheEdgeStillStartsFromTheBeginningAfterWatchLiveTakesItsPlace() async throws {
+    try await openLive(behind: 5)
+    XCTAssertEqual(titles(), ["Catch Up", "Watch from Start"])
+    let kept = try XCTUnwrap(surface.infoViewActions.first { $0.title == "Watch from Start" })
+
+    rig.fixture.player.position = 1270
+    await rig.tick(2)
+    XCTAssertEqual(titles(), ["Watch Live", "Catch Up"])
+
+    trigger(kept)
+    await rig.tick(2)
+    XCTAssertTrue(rig.fixture.player.seekTargets.contains(0), "seeks: \(rig.fixture.player.seekTargets)")
+    XCTAssertEqual(surface.panelCloses.count, 1)
   }
 }

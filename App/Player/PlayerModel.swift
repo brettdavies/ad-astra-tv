@@ -20,6 +20,7 @@ final class PlayerModel: PlayerContext {
 
   var fromMultiview: Bool { lender != nil }
   var playerHandlesBack: Bool { transportBarVisible && cover == nil }
+  var handlesPlayPause: Bool { video.isLive && cover == nil }
   #if DEBUG
   var contextualActionCount: Int { applied.contextual.count }
   #endif
@@ -295,7 +296,7 @@ extension PlayerModel {
 
   private func refresh() {
     let merged = MergedChrome(features.map(\.chrome), isLive: video.isLive)
-    infoHandlers = merged.chrome.infoActions
+    infoHandlers.merge(merged.chrome.infoActions) { _, new in new }
     applyToSurface(merged)
     let next = PlayerMetadata(
       video: video, subtitle: merged.chrome.subtitle, showsExplanation: services.preferences.videoDescriptions,
@@ -345,7 +346,23 @@ extension PlayerModel {
       title: InfoActions.title(for: action, isLive: video.isLive),
       identifier: UIAction.Identifier("info.\(action)")
     ) { [weak self] _ in
-      self?.infoHandlers[action]?()
+      guard let self else { return }
+      let replacesPlayer = action == .watchLive && !video.isLive
+      surface?.closeInfoPanel(animated: !replacesPlayer)
+      infoHandlers[action]?()
     }
   }
+
+  func playPausePressed() {
+    let pressed = player
+    let wasPaused = pressed.state == .paused
+    Task { [weak self] in
+      try? await self?.services.time.sleep(for: Self.playPauseDelay)
+      guard let self, !isClosed, cover == nil, player === pressed, (pressed.state == .paused) == wasPaused else { return }
+      if wasPaused { pressed.play() } else { pressed.pause() }
+    }
+  }
+
+  /// AVKit ignores Play/Pause until about 60 s are seekable; the wait lets it act first on a longer stream, so one press never toggles twice.
+  static let playPauseDelay = 0.25
 }

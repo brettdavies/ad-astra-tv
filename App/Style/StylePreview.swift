@@ -35,6 +35,11 @@ struct StylePreview: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Palette.nearBlack.ignoresSafeArea())
     .overlayPreferenceValue(FrameKey.self) { FrameReadouts(frames: $0) }
+    .overlay(alignment: .topTrailing) {
+      GlassSamples()
+        .padding(.top, 60)
+        .padding(.trailing, 80)
+    }
     .task { tint = await ImageStore.shared.tint(at: samplePicture) }
   }
 
