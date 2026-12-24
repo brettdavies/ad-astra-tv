@@ -29,7 +29,7 @@ private struct GalleryCardLabel: View {
     layout {
       Image(systemName: card.icon)
         .font(.system(size: iconSize * 0.75, weight: .light))
-        .frame(width: iconSize, height: iconSize)
+        .frame(width: iconSize, height: iconSize, alignment: isLarge ? .leading : .center)
       VStack(alignment: .leading, spacing: 0) {
         Text(card.name)
           .typeStyle(.headline)
