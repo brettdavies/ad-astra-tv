@@ -65,7 +65,7 @@ final class LaunchTogetherCoverTests: XCTestCase {
       once.seen = (once.seen ?? "") + (tile.isCovered ? "covered " : "shown ")
       return 0
     }
-    rig.together.liftoff()
+    rig.together.startAgain()
     await settle()
     XCTAssertEqual(rig.startsCount("a"), 2)
     XCTAssertTrue(try XCTUnwrap(once.seen).contains("shown"), "the picture was never read")
@@ -118,7 +118,7 @@ final class LaunchTogetherCoverTests: XCTestCase {
     await rig.turnOn()
     let first = await waitUntil { held.heldSeekCount == 1 }
     XCTAssertTrue(first, "the first attempt never reached its jump")
-    rig.together.liftoff()
+    rig.together.startAgain()
     let second = await waitUntil { held.heldSeekCount == 2 }
     XCTAssertTrue(second, "the second attempt never reached its jump")
     held.releaseHeldSeeks(1)

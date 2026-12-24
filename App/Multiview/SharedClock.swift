@@ -8,16 +8,19 @@ final class SharedClock {
   private(set) var isVisible = false
   private(set) var text = ""
   private(set) var spoken = ""
+  private(set) var label = "Launch clock"
   private(set) var names: [String: String] = [:]
   private(set) var clocks: [String: Double] = [:]
 
-  func update(seconds: Double?, names: [String: String], clocks: [String: Double]) {
+  func update(seconds: Double?, names: [String: String], clocks: [String: Double], mode: TogetherMode = .launch) {
     let visible = seconds != nil
     if isVisible != visible { isVisible = visible }
-    let words = seconds.map(LaunchClock.text) ?? ""
+    let words = seconds.map { TogetherRules.clockText($0, mode: mode) } ?? ""
     if text != words { text = words }
-    let said = seconds.map(LaunchClock.spoken) ?? ""
+    let said = seconds.map { TogetherRules.clockSpoken($0, mode: mode) } ?? ""
     if spoken != said { spoken = said }
+    let name = mode == .launch ? "Launch clock" : "Landing clock"
+    if label != name { label = name }
     if self.names != names { self.names = names }
     if self.clocks != clocks { self.clocks = clocks }
   }
@@ -41,7 +44,7 @@ struct SharedClockView: View {
         .frame(width: frame.width, height: frame.height)
         .offset(x: frame.x, y: frame.y)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Launch clock")
+        .accessibilityLabel(clock.label)
         .accessibilityValue(clock.spoken)
         .accessibilityIdentifier("sharedClock")
     }
