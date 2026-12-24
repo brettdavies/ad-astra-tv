@@ -70,6 +70,13 @@ final class LandTogetherSwitchTests: XCTestCase {
     XCTAssertEqual(rig.fake("a").starts.count, starts)
   }
 
+  func testTurningOnInAModeThePicturesCannotShareDoesNothing() async throws {
+    let rig = try await started([Flights.a, LandFlights.b])
+    rig.together.turnOn(.land(.booster))
+    XCTAssertFalse(rig.together.isOn)
+    XCTAssertEqual(rig.together.mode, .launch)
+  }
+
   func testSwitchingKeepsEveryPictureOnTheScreenAndPlaying() async throws {
     let rig = try await started([LandFlights.a, LandFlights.b, LandFlights.c])
     await rig.turnOn()

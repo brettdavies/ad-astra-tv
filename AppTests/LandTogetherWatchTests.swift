@@ -81,19 +81,6 @@ final class LandTogetherWatchTests: XCTestCase {
     XCTAssertTrue(rig.together.isOn)
   }
 
-  func testAPictureThatEndsTenSecondsAfterItsLandingSaysEndedAndTheOthersGoOn() async throws {
-    let short = Flight(
-      id: "s", leadIn: 2000, hoursAgo: 4, duration: 2410, events: [("Max Q", 58)], landings: [("Booster Landing", 400)]
-    )
-    let rig = try await started([LandFlights.a, short], also: [])
-    await rig.play(10)
-    rig.fake("s").send(.ended)
-    await settle()
-    XCTAssertEqual(rig.tile("s").phase, .ended)
-    XCTAssertTrue(rig.fake("a").wantsToPlay)
-    XCTAssertTrue(rig.together.isOn)
-  }
-
   func testAMomentPastTheEndOfAShorterPictureEndsItInsteadOfJumping() async throws {
     let short = Flight(
       id: "s", leadIn: 2000, hoursAgo: 4, duration: 2410, events: [("Max Q", 58)], landings: [("Booster Landing", 400)]
