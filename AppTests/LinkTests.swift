@@ -46,6 +46,15 @@ final class LinkTests: XCTestCase {
     XCTAssertEqual(fixture.bin.players.count, 2, "the link did not open the video")
   }
 
+  func testAPostedVideoPlaysFromALinkOnANewInstallThatDoesNotListIt() async throws {
+    let fixture = try await linked(
+      "adastratv://play/clip", [Feed.video("old"), Feed.video("clip", kind: "posted-video")]
+    )
+    XCTAssertEqual(playing(fixture)?.id, "clip")
+    XCTAssertEqual(playing(fixture)?.kind, .postedVideo)
+    XCTAssertEqual(fixture.bin.players.count, 1)
+  }
+
   func testPlayWithSeveralLiveOpensTheSplitWithThatOneHeard() async throws {
     let fixture = try await linked(
       "adastratv://play/older", [Feed.live("newer", minutesAgo: 1), Feed.live("older", minutesAgo: 30)]
