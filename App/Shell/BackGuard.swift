@@ -9,10 +9,22 @@ enum BackGuardRule {
   enum Verdict { case pass, absorb, leave }
 
   /// A controller that holds focus, or a cover that answers Back, gets the press unchanged. Otherwise nothing would
-  /// take it and the system would send the app Home: a shown bar only hides, a hidden one leaves the player.
+  /// take it and the system would send the app Home: with the bar up the press is only used up, with it down the player
+  /// closes.
   static func verdict(focus: Focus, barShown: Bool, blocked: Bool) -> Verdict {
     guard focus != .controller, !blocked else { return .pass }
     return barShown ? .absorb : .leave
+  }
+
+  /// Walks the focus environments, not the responder chain: a focus item need not be a responder.
+  static func focus(of item: (any UIFocusItem)?, root: UIViewController?) -> Focus {
+    guard let item else { return .none }
+    var environment: (any UIFocusEnvironment)? = item
+    while let current = environment {
+      if let controller = current as? UIViewController, controller !== root { return .controller }
+      environment = current.parentFocusEnvironment
+    }
+    return .hosted
   }
 }
 
@@ -67,13 +79,14 @@ struct BackGuard: UIViewRepresentable {
     }
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent) {
+      guard state == .possible else { return }
       let verdict = BackGuardRule.verdict(focus: focus(), barShown: barShown(), blocked: blocked())
       switch verdict {
       case .pass: state = .failed
       case .absorb: state = .began
       case .leave:
-        leave()
         state = .began
+        leave()
       }
     }
 
@@ -86,15 +99,8 @@ struct BackGuard: UIViewRepresentable {
     }
 
     private func focus() -> BackGuardRule.Focus {
-      guard let window = view as? UIWindow ?? view?.window,
-            let item = UIFocusSystem.focusSystem(for: window)?.focusedItem
-      else { return .none }
-      var responder = item as? UIResponder
-      while let current = responder {
-        if let controller = current as? UIViewController, controller !== window.rootViewController { return .controller }
-        responder = current.next
-      }
-      return .hosted
+      guard let window = view as? UIWindow ?? view?.window else { return .none }
+      return BackGuardRule.focus(of: UIFocusSystem.focusSystem(for: window)?.focusedItem, root: window.rootViewController)
     }
   }
 }
