@@ -88,4 +88,17 @@ final class MultiviewLiveLineTests: XCTestCase {
     await goesLive(rig, [("new", 0.5)])
     XCTAssertNil(rig.model.liveLine)
   }
+
+  func testWithFourPicturesALiveBroadcastIsOnlyAnnouncedAsLive() async throws {
+    let rig = try await started(4)
+    await goesLive(rig, [("new", 0.5)], showing: 4)
+    XCTAssertEqual(rig.model.liveLine?.words, TileWords.liveLine("Title new", canAdd: false))
+    XCTAssertEqual(rig.spoken.last, "Title new is live.")
+  }
+
+  func testWithTwoPicturesALiveBroadcastStillAsksForDownToAddIt() async throws {
+    let rig = try await started(2)
+    await goesLive(rig, [("new", 0.5)], showing: 2)
+    XCTAssertEqual(rig.model.liveLine?.words, "Title new is live. Press Down to add it.")
+  }
 }

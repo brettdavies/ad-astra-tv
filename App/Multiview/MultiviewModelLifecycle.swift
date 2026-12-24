@@ -75,7 +75,7 @@ extension MultiviewModel {
     guard !isFullScreen, !isClosed else { return }
     let showing = Set(tiles.map(\.id))
     guard let newest = ControlRules.newest(videos.filter { !showing.contains($0.id) }) else { return }
-    let words = TileWords.liveLine(newest.shortTitle ?? newest.title, canAdd: !together.isOn)
+    let words = TileWords.liveLine(newest.shortTitle ?? newest.title, canAdd: !together.isOn && tiles.count < TileLayout.maxPictures)
     announce(words)
     guard !controls.isOpen else { return }
     liveLine = LiveLine(videoID: newest.id, words: words)
