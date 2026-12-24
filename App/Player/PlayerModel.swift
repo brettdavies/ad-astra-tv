@@ -326,7 +326,7 @@ extension PlayerModel {
     guard let surface else { return }
     if merged.contextualKey != applied.contextual {
       applied.contextual = merged.contextualKey
-      surface.contextualActions = merged.chrome.contextualActions
+      surface.contextualActions = merged.chrome.contextualActions.map(contextualAction)
     }
     if merged.infoOrder != applied.info {
       applied.info = merged.infoOrder
@@ -343,6 +343,13 @@ extension PlayerModel {
     if merged.chrome.ownsSkips != applied.ownsSkips {
       applied.ownsSkips = merged.chrome.ownsSkips
       surface.ownsSkips = merged.chrome.ownsSkips
+    }
+  }
+
+  private func contextualAction(_ action: UIAction) -> UIAction {
+    UIAction(title: action.title, image: action.image, identifier: action.identifier) { [weak self] _ in
+      action.performWithSender(nil, target: nil)
+      self?.refresh()
     }
   }
 

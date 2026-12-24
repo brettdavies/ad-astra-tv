@@ -30,7 +30,8 @@ final class StartOffer: PlayerFeature {
   init(context: any PlayerContext) {
     self.context = context
     let video = context.video
-    isSpent = video.isLive || video.kind != .broadcast || !context.options.showsOffer || ResumePlace.place(in: context) != nil
+    isSpent = video.isLive || video.kind != .broadcast || !context.options.showsOffer || context.fromMultiview
+      || ResumePlace.place(in: context) != nil
   }
 
   func handle(_ signal: PlayerSignal) {

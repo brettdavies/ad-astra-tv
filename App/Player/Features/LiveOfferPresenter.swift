@@ -10,7 +10,6 @@ final class LiveOfferPresenter {
   let title = OfferTitleState()
 
   private let lifetime: Double
-  private let announce: @MainActor (String) -> Void
   private var actions: [UIAction]
   private var timer: LiveOfferTimer
   private var announcement = ""
@@ -24,10 +23,9 @@ final class LiveOfferPresenter {
 
   var contextualActions: [UIAction] { isShowing ? actions : [] }
 
-  init(lifetime: Double, actions: [UIAction], announce: @escaping @MainActor (String) -> Void = { LiveOfferPresenter.announce($0) }) {
+  init(lifetime: Double, actions: [UIAction]) {
     self.lifetime = lifetime
     self.actions = actions
-    self.announce = announce
     timer = LiveOfferTimer(lifetime: lifetime)
   }
 
@@ -43,7 +41,7 @@ final class LiveOfferPresenter {
     isOpen = true
   }
 
-  /// The buttons may change until the offer has been up for one tick, so none move once the viewer can focus one.
+  /// The buttons may change until the first tick that finds the offer showing; after that they stay as they are.
   func setActions(_ new: [UIAction]) {
     if !actionsAreFixed { actions = new }
   }
@@ -73,7 +71,7 @@ final class LiveOfferPresenter {
     let shows = isOpen && isPlaying && !barVisible
     if shows, !hasAnnounced {
       hasAnnounced = true
-      announce(announcement)
+      Self.announce(announcement)
     }
     guard shows != isShowing else { return }
     isShowing = shows

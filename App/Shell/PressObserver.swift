@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 
 struct PressObserver: UIViewRepresentable {
+  /// Back is left out because it leaves the app.
   static let allWatched: [UIPress.PressType] = [.upArrow, .downArrow, .leftArrow, .rightArrow, .select, .playPause]
 
   var countsFocusMoves = false
@@ -70,13 +71,12 @@ struct PressObserver: UIViewRepresentable {
     }
   }
 
-  /// Notes a press and fails at once, so the press goes on to whatever would have taken it. Back is left out
-  /// because it leaves the app.
+  /// Notes a press and fails at once, so the press goes on to whatever would have taken it.
   @MainActor
   final class PressRecognizer: UIGestureRecognizer {
     var onPress: (@MainActor () -> Void)?
 
-    init(pressTypes: [UIPress.PressType] = PressObserver.allWatched) {
+    init(pressTypes: [UIPress.PressType]) {
       super.init(target: nil, action: nil)
       cancelsTouchesInView = false
       delaysTouchesBegan = false
