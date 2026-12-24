@@ -84,6 +84,8 @@ extension LaunchTogether {
   private func runJoin(_ tile: TileModel, serial mine: Int) async {
     await waitUntilReady(tile.player)
     guard isJoining(tile, serial: mine) else { return }
+    let lift = coverWhileMapping(tile)
+    defer { lift() }
     _ = await mappedZero(of: tile)
     guard isJoining(tile, serial: mine) else { return }
     guard let now = leader(among: members).flatMap(clock(of:)) ?? knownClock else { return finishJoin(tile, place: nil) }

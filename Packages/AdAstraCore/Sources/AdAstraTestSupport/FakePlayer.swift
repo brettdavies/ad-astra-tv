@@ -30,9 +30,13 @@ public final class FakePlayer: PlayerControlling {
   public var prerollFailures = 0
   public var prerollHangs = false
   public var seekFailures = 0
+  public var holdsSeeks = false
   public private(set) var isClosed = false
 
   private var listeners: [UUID: AsyncStream<PlaybackEvent>.Continuation] = [:]
+  private var heldSeeks: [CheckedContinuation<Void, Never>] = []
+
+  public var heldSeekCount: Int { heldSeeks.count }
 
   public struct Start: Equatable, Sendable {
     public let seconds: Double
@@ -107,8 +111,16 @@ public final class FakePlayer: PlayerControlling {
     state = .paused
   }
 
+  /// Lets the oldest `count` held seeks finish; like a real player's, a held seek does not end when its task is cancelled.
+  public func releaseHeldSeeks(_ count: Int = .max) {
+    let freed = heldSeeks.prefix(count)
+    heldSeeks.removeFirst(freed.count)
+    for seek in freed { seek.resume() }
+  }
+
   public func seek(to seconds: Double, tolerance: Double) async -> Bool {
     seekTargets.append(seconds)
+    await holdIfAsked()
     guard seeksSucceed, !failsThisSeek() else { return false }
     position = seconds + seekLandsOff
     return true
@@ -116,6 +128,7 @@ public final class FakePlayer: PlayerControlling {
 
   public func seek(to date: Date) async -> Bool {
     dateTargets.append(date)
+    await holdIfAsked()
     guard seeksSucceed, !failsThisSeek(), let dateOrigin else { return false }
     position = date.timeIntervalSince(dateOrigin) + seekLandsOff
     return true
@@ -139,6 +152,11 @@ public final class FakePlayer: PlayerControlling {
     position = seconds
     wantsToPlay = true
     state = .playing
+  }
+
+  private func holdIfAsked() async {
+    guard holdsSeeks else { return }
+    await withCheckedContinuation { heldSeeks.append($0) }
   }
 
   private func failsThisSeek() -> Bool {

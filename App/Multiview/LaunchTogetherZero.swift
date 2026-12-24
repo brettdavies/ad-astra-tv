@@ -17,6 +17,13 @@ extension LaunchTogether {
     return kept.position
   }
 
+  /// Hides the picture while its zero is mapped, so the frame at liftoff is never seen; a kept zero needs no cover.
+  func coverWhileMapping(_ tile: TileModel) -> () -> Void {
+    guard zeroPosition(of: tile) == nil else { return {} }
+    tile.cover(true)
+    return { [weak tile] in tile?.cover(false) }
+  }
+
   /// Jumps the picture to its zero once, and keeps where the zero is as a position, which stamps that wobble can't move.
   func mappedZero(of tile: TileModel) async -> Double? {
     if let kept = zeroPosition(of: tile) { return kept }
@@ -53,6 +60,8 @@ extension LaunchTogether {
   /// The place to start at once the picture has been moved to launch clock `target`, or nil when it cannot be.
   func placeAfterJump(of tile: TileModel, at target: Double) async -> Double? {
     guard let liftoff = liftoff(of: tile) else { return nil }
+    let lift = coverWhileMapping(tile)
+    defer { lift() }
     let player = tile.player
     let date = liftoff.addingTimeInterval(target)
     var place = await placeFromZero(of: tile, player: player, at: target, date: date)
