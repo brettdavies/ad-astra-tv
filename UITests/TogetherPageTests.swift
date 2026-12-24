@@ -101,18 +101,30 @@ final class TogetherPageTests: XCTestCase, Polling {
     XCTAssertTrue(wait(until: { self.clocks.count == 2 }, upTo: 40), "the clocks did not show")
   }
 
-  func testRightFromAStillFarDownThePageReachesStartAndLeftReturns() async throws {
+  func testRightFromAStillBelowTheListReachesStartAndLeftReturns() async throws {
     try await openPage()
-    for _ in 0 ..< 8 { XCUIRemote.shared.press(.down) }
-    app.waitForFocus()
-    XCTAssertTrue(stills.contains { $0.hasFocus }, "focus left the stills")
-    let from = stills.first { $0.hasFocus }?.identifier ?? ""
+    var presses = 0
+    while presses < 70, !focusedStillIsBelowTheList {
+      XCUIRemote.shared.press(.down)
+      app.waitForFocus()
+      presses += 1
+    }
+    let from = focusedStill.identifier
+    XCTAssertTrue(focusedStillIsBelowTheList, "no still below the list took focus in \(presses) presses")
 
     focusStart()
 
     XCTAssertTrue(start.hasFocus, "Right from \(from) did not reach Start")
     XCUIRemote.shared.press(.left)
-    XCTAssertTrue(wait(until: { self.stills.contains { $0.hasFocus } }, upTo: 5), "Left did not return to a still")
+    XCTAssertTrue(wait(until: { self.focusedStill.exists }, upTo: 5), "Left did not return to a still")
+  }
+
+  private var focusedStill: XCUIElement {
+    app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'sample-' AND hasFocus == true")).firstMatch
+  }
+
+  private var focusedStillIsBelowTheList: Bool {
+    focusedStill.exists && focusedStill.frame.minY > start.frame.maxY
   }
 
   func testAFifthPressChoosesNothing() async throws {
