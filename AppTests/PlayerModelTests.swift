@@ -307,4 +307,17 @@ extension PlayerModelTests {
   func testWatchLiveOnARecordingClosesThePanelWithoutAnimationBecauseThePlayerIsReplaced() throws {
     try assertClosesFirst(.watchLive, on: .recorded, animated: false)
   }
+
+  func testBackStaysWithAnyItemThatCanAnswerItAndOtherwiseHidesTheBarOrLeaves() {
+    for barShown in [true, false] {
+      XCTAssertEqual(BackGuardRule.verdict(focus: .inPlayer, barShown: barShown, blocked: false), .pass)
+      for focus in [BackGuardRule.Focus.none, .outside] {
+        XCTAssertEqual(BackGuardRule.verdict(focus: focus, barShown: barShown, blocked: true), .pass)
+      }
+    }
+    for focus in [BackGuardRule.Focus.none, .outside] {
+      XCTAssertEqual(BackGuardRule.verdict(focus: focus, barShown: true, blocked: false), .absorb)
+      XCTAssertEqual(BackGuardRule.verdict(focus: focus, barShown: false, blocked: false), .leave)
+    }
+  }
 }
