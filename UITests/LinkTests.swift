@@ -8,6 +8,7 @@ final class LinkTests: XCTestCase {
   private var countdown: XCUIElement { app.descendants(matching: .any)["countdown"] }
   private var position: XCUIElement { app.otherElements["playerPosition"] }
   private var readout: XCUIElement { app.otherElements["multiviewState"] }
+  private var togetherReadout: XCUIElement { app.otherElements["togetherState"] }
 
   override func setUp() async throws {
     continueAfterFailure = false
@@ -29,6 +30,13 @@ final class LinkTests: XCTestCase {
 
   private var tileIDs: [String] {
     field("tiles=")?.split(separator: ",").compactMap { $0.split(separator: ":").first.map(String.init) } ?? []
+  }
+
+  private var clocks: [Double] {
+    let value = (togetherReadout.value as? String) ?? ""
+    guard let list = value.split(separator: " ").first(where: { $0.hasPrefix("clocks=") })?.dropFirst("clocks=".count)
+    else { return [] }
+    return list.split(separator: ",").compactMap { $0.split(separator: ":").last.flatMap { Double($0) } }
   }
 
   private func openGallery(scenario: String = "nothing-live") async throws {
@@ -119,5 +127,19 @@ final class LinkTests: XCTestCase {
     )
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(gallery.appears(within: 10), "Back did not return to the Gallery")
+  }
+
+  func testTheTogetherLinkOpensTheTwoVideosLinedUpAndBackReturnsToTheGallery() async throws {
+    try await launch(scenario: "past-launch")
+    XCTAssertTrue(gallery.appears(within: 15), "the Gallery did not appear")
+    open("together/sample-1/sample-3")
+    XCTAssertTrue(readout.appears(within: 20), "the split did not open")
+    XCTAssertTrue(eventually(10) { Set(tileIDs) == ["sample-1", "sample-3"] }, "the two videos did not open: \(tileIDs)")
+    XCTAssertTrue(
+      eventually(40) { clocks.count == 2 && abs(clocks[0] - clocks[1]) < 0.5 },
+      "the two clocks did not line up: \(clocks)"
+    )
+    pressBackUntilTheGallery(in: app)
+    XCTAssertTrue(gallery.exists, "Back did not return to the Gallery")
   }
 }
