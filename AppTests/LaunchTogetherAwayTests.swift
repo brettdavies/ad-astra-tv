@@ -19,6 +19,7 @@ final class LaunchTogetherAwayTests: XCTestCase {
     XCTAssertEqual(rig.model.soundID, "b")
     rig.fake("b").seeksSucceed = false
     await rig.turnOn()
+    await rig.reach(.reconnecting, of: "b")
     XCTAssertEqual(rig.tile("b").phase, .reconnecting)
     await rig.play(10)
     let jumps = rig.fake("a").dateTargets.count
@@ -55,6 +56,31 @@ final class LaunchTogetherAwayTests: XCTestCase {
     let swapped = await waitUntil { rig.tile("b").player === candidate }
     XCTAssertTrue(swapped, "the new player was never used")
     XCTAssertTrue(candidate.wantsToPlay)
+  }
+
+  func testTurningItOffWhilePictureIsReconnectingLeavesTheNewTryToTheNewPlayer() async throws {
+    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
+    let old = rig.fake("b")
+    old.prerollHangs = true
+    await rig.turnOn()
+    await rig.rig.tick(11)
+    await rig.reach(.reconnecting, of: "b")
+    await rig.perform(.launchTogether)
+    XCTAssertFalse(rig.together.isOn)
+    old.send(.state(.playing))
+    old.send(.firstFrame)
+    await settle()
+    XCTAssertEqual(rig.tile("b").phase, .reconnecting)
+    let candidate = await rig.rig.candidate(3)
+    XCTAssertFalse(candidate.isClosed, "the new try was cancelled by the old player")
+    candidate.dateOrigin = Flights.b.origin
+    candidate.duration = Double(Flights.b.duration)
+    candidate.send(.ready)
+    let swapped = await waitUntil { rig.tile("b").player === candidate }
+    XCTAssertTrue(swapped, "the new player was never used")
+    candidate.send(.firstFrame)
+    await settle()
+    XCTAssertEqual(rig.tile("b").phase, .playing)
   }
 
   func testAVideoThatEndsInFullScreenDoesNotPauseTheOthersWhenItComesBack() async throws {

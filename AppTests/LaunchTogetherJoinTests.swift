@@ -48,6 +48,7 @@ final class LaunchTogetherJoinTests: XCTestCase {
     let rig = try await TogetherRig.make(showing: [ends, Flights.b], test: self)
     rig.fake("b").seeksSucceed = false
     await rig.turnOn()
+    await rig.reach(.reconnecting, of: "b")
     XCTAssertEqual(rig.tile("b").phase, .reconnecting)
     rig.set("a", clock: 190)
     await rig.play(2)
@@ -78,6 +79,35 @@ final class LaunchTogetherJoinTests: XCTestCase {
     rig.model.togglePlayPause()
     let candidate = try await comeBack(rig, Flights.a, candidates: 3 ... 4)
     XCTAssertEqual(candidate.starts.count, 1, "the Play press was lost")
+  }
+
+  func testAFirstFrameThatArrivesAfterTheHandOverDoesNotUndoIt() async throws {
+    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
+    rig.fake("a").seeksSucceed = false
+    rig.fake("b").seeksSucceed = false
+    rig.model.perform(.launchTogether)
+    rig.fake("a").send(.firstFrame)
+    rig.fake("b").send(.firstFrame)
+    await settle()
+    XCTAssertEqual(rig.tile("a").phase, .reconnecting)
+    XCTAssertEqual(rig.tile("b").phase, .reconnecting)
+  }
+
+  func testPicturesHandedOverAtTheDeadlineAreStartedByTheirNewPlayersNotByALateFirstFrame() async throws {
+    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
+    let old = [rig.fake("a"), rig.fake("b")]
+    for fake in old { fake.prerollHangs = true }
+    await rig.turnOn()
+    await rig.rig.advance(10.1)
+    await rig.reach(.reconnecting, of: "a")
+    await rig.reach(.reconnecting, of: "b")
+    for fake in old { fake.send(.firstFrame) }
+    await rig.rig.tick(8)
+    XCTAssertEqual(rig.tile("a").phase, .reconnecting)
+    XCTAssertEqual(rig.tile("b").phase, .reconnecting)
+    let candidate = try await comeBack(rig, Flights.a, candidates: 3 ... 4)
+    XCTAssertEqual(candidate.starts.count, 1, "nothing started the picture that came back")
+    XCTAssertEqual(candidate.starts.last?.seconds, rig.place("a", atClock: -28))
   }
 
   func testAPictureThatJoinsWithTheSoundIsPlacedByTheOthersAndDoesNotLeadThem() async throws {
@@ -158,6 +188,8 @@ final class LaunchTogetherJoinTests: XCTestCase {
     rig.fake("a").seeksSucceed = false
     rig.fake("b").seeksSucceed = false
     await rig.turnOn()
+    await rig.reach(.reconnecting, of: "a")
+    await rig.reach(.reconnecting, of: "b")
     XCTAssertEqual(rig.tile("a").phase, .reconnecting)
     XCTAssertEqual(rig.tile("b").phase, .reconnecting)
     return rig

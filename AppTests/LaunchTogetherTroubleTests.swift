@@ -22,6 +22,7 @@ final class LaunchTogetherTroubleTests: XCTestCase {
     let rig = try await started()
     rig.fake("b").seeksSucceed = false
     await rig.turnOn()
+    await rig.reach(.reconnecting, of: "b")
     XCTAssertEqual(rig.tile("b").phase, .reconnecting)
     XCTAssertTrue(rig.fake("b").starts.isEmpty)
     XCTAssertEqual(rig.lastStart("a")?.seconds, 2786)
