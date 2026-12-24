@@ -10,6 +10,7 @@ MARKETING_VERSION = 1.0
 CURRENT_PROJECT_VERSION = 1
 
 APP_BUNDLE_ID = com.example.adastratv
+APP_GROUP_ID = group.$(APP_BUNDLE_ID)
 
 // An empty value selects the bundled sample files, and `xcodebuild CATALOG_URL=` gives that.
 // An xcconfig reads // as a comment, so the address is written as https:/$()/host/path.

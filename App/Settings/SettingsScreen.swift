@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SettingsScreen: View {
   private enum Field {
-    case descriptions, terms, policy
+    case descriptions, terms, shelf, policy
   }
 
   let model: AppModel
@@ -51,6 +51,7 @@ struct SettingsScreen: View {
           SettingsText.spaceflightTerms, help: SettingsText.spaceflightTermsHelp, setting: \.spaceflightTerms,
           field: .terms, identifier: "spaceflightTerms"
         )
+        shelfRow
         Text(SettingsText.statement)
           .typeStyle(.body)
           .foregroundStyle(supporting)
@@ -82,15 +83,12 @@ struct SettingsScreen: View {
   ) -> some View {
     let isOn = preferences[keyPath: setting]
     return VStack(alignment: .leading, spacing: 0) {
-      Button { preferences[keyPath: setting].toggle() } label: {
-        SettingsRowLabel(title: title, value: isOn ? "On" : "Off")
-      }
-      .buttonStyle(SettingsRowStyle())
-      .focused($focus, equals: field)
-      .accessibilityLabel(title)
+      valueRow(
+        title, value: isOn ? "On" : "Off", field: field, identifier: identifier,
+        action: { preferences[keyPath: setting].toggle() }
+      )
       .accessibilityValue(isOn ? "on" : "off")
       .accessibilityAddTraits(.isToggle)
-      .accessibilityIdentifier(identifier)
       Text(help)
         .typeStyle(.small)
         .foregroundStyle(supporting)
@@ -98,6 +96,27 @@ struct SettingsScreen: View {
         .padding(.top, 14)
     }
     .padding(.top, 40)
+  }
+
+  private var shelfRow: some View {
+    let isCards = preferences.shelfStyle == .cards
+    let value = isCards ? SettingsText.cards : SettingsText.fullScreen
+    return valueRow(
+      SettingsText.topShelf, value: value, field: .shelf, identifier: "topShelfStyle",
+      action: { model.setShelfStyle(isCards ? .fullScreen : .cards) }
+    )
+    .accessibilityValue(value)
+    .padding(.top, 40)
+  }
+
+  private func valueRow(
+    _ title: String, value: String, field: Field, identifier: String, action: @escaping () -> Void
+  ) -> some View {
+    Button(action: action) { SettingsRowLabel(title: title, value: value) }
+      .buttonStyle(SettingsRowStyle())
+      .focused($focus, equals: field)
+      .accessibilityLabel(title)
+      .accessibilityIdentifier(identifier)
   }
 
   private var supporting: Color {

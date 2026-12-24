@@ -3,8 +3,15 @@ import Foundation
 import TVServices
 
 enum ShelfItems {
-  static func content(for items: [ShelfItem]) -> TVTopShelfSectionedContent? {
+  static func content(for items: [ShelfItem], style: ShelfStyle) -> (any TVTopShelfContent)? {
     guard !items.isEmpty else { return nil }
+    switch style {
+    case .cards: return sectioned(items)
+    case .fullScreen: return TVTopShelfCarouselContent(style: .details, items: items.map(carouselItem(for:)))
+    }
+  }
+
+  private static func sectioned(_ items: [ShelfItem]) -> TVTopShelfSectionedContent {
     let sections = ShelfSection.grouping(items).map { section in
       let collection = TVTopShelfItemCollection(items: section.items.map(card(for:)))
       collection.title = section.title
@@ -20,9 +27,24 @@ enum ShelfItems {
     // No expirationDate: the system captions a focused card that has one "N minutes Left" in place of its title.
     card.playAction = item.playLink.map { TVTopShelfAction(url: $0) }
     card.displayAction = TVTopShelfAction(url: item.selectLink)
-    let picture = item.imageURL ?? Bundle.main.url(forResource: "ShelfPicture", withExtension: "png")
-    card.setImageURL(picture, for: .screenScale1x)
-    card.setImageURL(picture, for: .screenScale2x)
+    setPicture(of: item, on: card)
     return card
+  }
+
+  private static func carouselItem(for item: ShelfItem) -> TVTopShelfCarouselItem {
+    let carousel = TVTopShelfCarouselItem(identifier: item.identifier)
+    carousel.contextTitle = item.contextTitle
+    carousel.title = item.title
+    carousel.expirationDate = item.expiration
+    carousel.playAction = item.playLink.map { TVTopShelfAction(url: $0) }
+    carousel.displayAction = item.moreInfoLink == item.playLink ? nil : TVTopShelfAction(url: item.moreInfoLink)
+    setPicture(of: item, on: carousel)
+    return carousel
+  }
+
+  private static func setPicture(of item: ShelfItem, on shown: TVTopShelfItem) {
+    let picture = item.imageURL ?? Bundle.main.url(forResource: "ShelfPicture", withExtension: "png")
+    shown.setImageURL(picture, for: .screenScale1x)
+    shown.setImageURL(picture, for: .screenScale2x)
   }
 }

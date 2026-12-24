@@ -38,10 +38,19 @@ public final class Preferences {
     didSet { defaults.set(spaceflightTerms, forKey: Self.spaceflightTermsKey) }
   }
 
-  @ObservationIgnored private let defaults: UserDefaults
+  public var shelfStyle: ShelfStyle {
+    didSet { shared.set(shelfStyle.rawValue, forKey: ShelfStyle.key) }
+  }
 
-  public init(defaults: UserDefaults) {
+  @ObservationIgnored private let defaults: UserDefaults
+  @ObservationIgnored private let shared: UserDefaults
+
+  /// `shared` holds only the shelf style, the one setting another process reads; nil keeps it in `defaults`.
+  public init(defaults: UserDefaults, shared: UserDefaults? = nil) {
     self.defaults = defaults
+    let sharedStore = shared ?? defaults
+    self.shared = sharedStore
+    shelfStyle = ShelfStyle.read(from: sharedStore)
     filters = VideoFilters(
       showsBroadcasts: Self.bool(defaults, Self.showsBroadcastsKey, fallback: true),
       showsVideos: Self.bool(defaults, Self.showsVideosKey, fallback: true)

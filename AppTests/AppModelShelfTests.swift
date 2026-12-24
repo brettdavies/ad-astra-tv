@@ -128,6 +128,48 @@ final class AppModelShelfTests: XCTestCase {
     XCTAssertTrue(ok, "the fresh catalog did not tell the system")
   }
 
+  private final class StoredWhenTold {
+    var words: [String?] = []
+  }
+
+  private func modelSharing(_ shared: UserDefaults, with fixture: AppFixture) throws -> AppModel {
+    let services = fixture.model.services
+    let own = try XCTUnwrap(UserDefaults(suiteName: "AppModelShelfTests.\(UUID().uuidString)"))
+    return AppModel(services: AppServices(
+      time: services.time, fetcher: services.fetcher, reachability: services.reachability,
+      makePlayer: services.makePlayer, catalog: services.catalog, savedPlaces: services.savedPlaces,
+      preferences: Preferences(defaults: own, shared: shared), launches: services.launches
+    ))
+  }
+
+  func testSwitchingTheStyleStoresItAndThenTellsTheSystemOnce() throws {
+    let fixture = try AppFixture(test: self)
+    let name = "AppModelShelfTests.shared.\(UUID().uuidString)"
+    let shared = try XCTUnwrap(UserDefaults(suiteName: name))
+    addTeardownBlock { shared.removePersistentDomain(forName: name) }
+    let model = try modelSharing(shared, with: fixture)
+    let told = StoredWhenTold()
+    model.shelf.reload = { told.words.append(shared.string(forKey: ShelfStyle.key)) }
+
+    model.setShelfStyle(.fullScreen)
+    XCTAssertEqual(told.words, ["fullScreen"], "the system was told before the style was stored, or not once")
+    model.setShelfStyle(.cards)
+    XCTAssertEqual(told.words, ["fullScreen", "cards"])
+    XCTAssertEqual(model.services.preferences.shelfStyle, .cards)
+  }
+
+  func testARefreshWithNothingNewTellsNothingAfterTheStyleChanged() async throws {
+    let calls = Calls()
+    let data = Feed.data([Feed.live("now")], launches: [Feed.launch("next")])
+    let fixture = try await openApp(data, calls: calls)
+    fixture.model.setShelfStyle(.fullScreen)
+    XCTAssertEqual(calls.count, 2)
+    await refresh(fixture, with: Feed.data(
+      [Feed.live("now")], launches: [Feed.launch("next")], generatedAt: "2026-12-23T19:59:45Z"
+    ))
+    XCTAssertEqual(calls.count, 2, "a refresh with the same shelf told the system again")
+  }
+
   func testTheTickingTimerNeverTellsTheSystem() async throws {
     let calls = Calls()
     let fixture = try await openApp(Feed.data([Feed.video("old")], launches: [Feed.launch("next")]), calls: calls)

@@ -5,6 +5,9 @@ enum SettingsText {
   static let spaceflightTerms = "Spaceflight Terms"
   static let spaceflightTermsHelp =
     "Uses the terms launch fans use, such as “scrub” for a launch that is called off."
+  static let topShelf = "Top Shelf"
+  static let cards = "Cards"
+  static let fullScreen = "Full Screen"
   static let statement =
     "Ad Astra TV is unofficial. It isn’t made by or connected with SpaceX or X. It has no ads, purchases, or tracking."
   static let maker = "Made by Brett Davies. Privacy and support: adastratv.davies.fyi"
