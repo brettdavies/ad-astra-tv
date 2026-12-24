@@ -53,6 +53,24 @@ final class CatalogMergeTests: XCTestCase {
     XCTAssertEqual(merged.launches, [recent, extra])
   }
 
+  func testALaunchOnlyInTheHistoryKeepsBothFields() {
+    let old = LaunchEntry(id: "l1", title: "Old", rocket: .starship, landingSite: .tower)
+    let merged = CatalogMerge.merged(catalog([], launches: []), catalog([], launches: [old]))
+    XCTAssertEqual(merged.launches.map(\.rocket), [.starship])
+    XCTAssertEqual(merged.launches.map(\.landingSite), [.tower])
+  }
+
+  func testALaunchInBothListsKeepsTheFirstListsFieldsAlsoWhereOnlyTheHistoryHasThem() {
+    let recent = LaunchEntry(id: "l1", title: "Recent", rocket: .falcon9)
+    let bare = LaunchEntry(id: "l2", title: "Bare")
+    let old = LaunchEntry(id: "l1", title: "Old", rocket: .starship, landingSite: .tower)
+    let oldBare = LaunchEntry(id: "l2", title: "Old", rocket: .falconHeavy, landingSite: .land)
+    let merged = CatalogMerge.merged(catalog([], launches: [recent, bare]), catalog([], launches: [old, oldBare]))
+    XCTAssertEqual(merged.launches, [recent, bare])
+    XCTAssertEqual(merged.launches.map(\.rocket), [.falcon9, nil])
+    XCTAssertEqual(merged.launches.map(\.landingSite), [nil, nil])
+  }
+
   func testAHistoryLaunchPlannedAfterTheFirstListsTimeIsIgnoredWhileTheFirstListsOwnFutureLaunchStays() {
     let ahead = Date(timeIntervalSince1970: 1_800_003_600)
     let next = LaunchEntry(id: "next", title: "Next", plannedLiftoffAt: ahead, plannedPrecision: .minute)

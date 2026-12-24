@@ -221,6 +221,17 @@ def large(b: Builder) -> None:
     with_spare(b)
 
 
+def vehicle(index: int) -> Tuple[str, Optional[str]]:
+    """Rocket and landing site of the index-th launch, newest first: 15 Starship, 4 Falcon Heavy, 461 Falcon 9."""
+    if index % 32 == 16:
+        return "starship", "tower" if (index // 32) % 3 == 0 else None
+    if index % 120 == 60:
+        return "falcon-heavy", "land"
+    if index % 29 == 5:
+        return "falcon-9", None
+    return "falcon-9", "land" if index % 7 == 3 else "drone-ship"
+
+
 def years(b: Builder) -> None:
     for count, age in enumerate(range(1, 1200, 2), start=1):
         posted = count % 5 == 0
@@ -228,6 +239,8 @@ def years(b: Builder) -> None:
         if not posted:
             n = int(video.id.split("-")[1])
             b.flown(video, video.date + 20 * MINUTE, plan_events(" %d" % n))
+    for index, launch in enumerate(b.state.launches):
+        launch.rocket, launch.landing_site = vehicle(index)
     with_spare(b)
 
 
