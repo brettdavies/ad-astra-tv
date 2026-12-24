@@ -8,22 +8,26 @@ final class SharedClock {
   private(set) var isVisible = false
   private(set) var text = ""
   private(set) var spoken = ""
+  private(set) var mode = TogetherMode.launch
   private(set) var names: [String: String] = [:]
   private(set) var clocks: [String: Double] = [:]
 
-  func update(seconds: Double?, names: [String: String], clocks: [String: Double]) {
+  func update(seconds: Double?, names: [String: String], clocks: [String: Double], mode: TogetherMode) {
     let visible = seconds != nil
     if isVisible != visible { isVisible = visible }
-    let words = seconds.map(LaunchClock.text) ?? ""
+    let words = seconds.map { TogetherRules.clockText($0, mode: mode) } ?? ""
     if text != words { text = words }
-    let said = seconds.map(LaunchClock.spoken) ?? ""
+    let said = seconds.map { TogetherRules.clockSpoken($0, mode: mode) } ?? ""
     if spoken != said { spoken = said }
+    if self.mode != mode { self.mode = mode }
     if self.names != names { self.names = names }
     if self.clocks != clocks { self.clocks = clocks }
   }
 
+  var label: String { mode == .launch ? "Launch clock" : "Landing clock" }
+
   func hide() {
-    update(seconds: nil, names: [:], clocks: [:])
+    update(seconds: nil, names: [:], clocks: [:], mode: .launch)
   }
 }
 
@@ -37,11 +41,14 @@ struct SharedClockView: View {
         .typeStyle(.headline)
         .foregroundStyle(Palette.coolWhite)
         .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .frame(width: frame.width, height: frame.height)
+        .minimumScaleFactor(0.5)
+        .padding(.horizontal, TogetherRules.clockInset(mode: clock.mode))
+        .frame(width: frame.width)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(height: frame.height)
         .offset(x: frame.x, y: frame.y)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Launch clock")
+        .accessibilityLabel(clock.label)
         .accessibilityValue(clock.spoken)
         .accessibilityIdentifier("sharedClock")
     }

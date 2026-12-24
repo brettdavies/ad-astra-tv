@@ -3,8 +3,8 @@ import AdAstraCore
 extension MultiviewModel {
   func performTogether(_ button: ControlButton) {
     switch button {
-    case .launchTogether: if together.isOn { together.turnOff() } else { together.turnOn() }
-    case .liftoff: together.liftoff()
+    case .launchTogether, .landTogether: together.press(button)
+    case .liftoff, .landing: together.startAgain()
     case .nextMoment: together.nextMoment()
     default: return
     }
@@ -19,8 +19,10 @@ extension MultiviewModel {
         now: services.time.now
       )
     }
-    let candidates = TogetherRules.candidates(in: catalog, showing: tiles.map(\.id), now: services.time.now)
+    let candidates = TogetherRules.candidates(
+      in: catalog, showing: tiles.map(\.id), now: services.time.now, mode: together.mode
+    )
     together.syncRowFiles(candidates)
-    return candidates.filter { TogetherRules.liftoff(of: $0, file: together.file(of: $0)) != nil }
+    return candidates.filter { TogetherRules.zero(of: $0, file: together.file(of: $0), mode: together.mode) != nil }
   }
 }

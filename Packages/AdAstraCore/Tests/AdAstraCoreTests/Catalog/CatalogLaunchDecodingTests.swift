@@ -57,4 +57,42 @@ final class CatalogLaunchDecodingTests: XCTestCase {
     XCTAssertEqual(catalog.launches.map(\.rocket), [nil, .falcon9])
     XCTAssertEqual(catalog.launches.map(\.landingSite), [.land, nil])
   }
+
+  func testLandingsAreReadInOrderAndAMissingOrEmptyFieldIsAnEmptyList() throws {
+    let launches: [[String: Any]] = [
+      ["id": "both", "title": "T", "landings": ["Booster Catch", "Ship Catch"]],
+      ["id": "missing", "title": "T"],
+      ["id": "empty", "title": "T", "landings": [String]()],
+      ["id": "null", "title": "T", "landings": NSNull()],
+    ]
+    let catalog = try CatalogDecoder(hosts: Build.hosts()).decode(Build.manifest(launches: launches))
+    XCTAssertEqual(catalog.launches.map(\.landings), [["Booster Catch", "Ship Catch"], [], [], []])
+  }
+
+  func testWronglyTypedLandingsLoseTheFieldAndNeverTheLaunchOrItsOtherFields() throws {
+    let launches: [[String: Any]] = [
+      ["id": "text", "title": "T", "rocket": "starship", "landings": "Booster Catch"],
+      ["id": "number", "title": "T", "rocket": "starship", "landings": 3],
+      ["id": "item", "title": "T", "rocket": "starship", "landings": ["Booster Catch", 7]],
+      ["id": "object", "title": "T", "rocket": "starship", "landings": ["title": "Booster Catch"]],
+      ["id": "good", "title": "T", "rocket": "starship", "landings": ["Booster Catch"]],
+    ]
+    let videos = (1 ... 2).map { Build.video("v\($0)") }
+    let catalog = try CatalogDecoder(hosts: Build.hosts()).decode(Build.manifest(videos: videos, launches: launches))
+    XCTAssertEqual(catalog.launches.map(\.id), ["text", "number", "item", "object", "good"])
+    XCTAssertEqual(catalog.launches.map(\.landings), [[], [], [], [], ["Booster Catch"]])
+    XCTAssertEqual(catalog.launches.map(\.rocket), Array(repeating: .starship, count: 5))
+    XCTAssertEqual(catalog.videos.map(\.id), ["v1", "v2"])
+  }
+
+  func testOnlyTheFirstTwentyLandingsAreKept() throws {
+    let titles = (1 ... 21).map { "Landing \($0)" }
+    let launches: [[String: Any]] = [
+      ["id": "twenty", "title": "T", "landings": Array(titles.prefix(20))],
+      ["id": "many", "title": "T", "landings": titles],
+    ]
+    let catalog = try CatalogDecoder(hosts: Build.hosts()).decode(Build.manifest(launches: launches))
+    XCTAssertEqual(catalog.launches.map(\.landings.count), [20, 20])
+    XCTAssertEqual(catalog.launches[1].landings, Array(titles.prefix(20)))
+  }
 }

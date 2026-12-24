@@ -10,6 +10,8 @@ struct Flight {
   var duration = 86400
   var events: [(String, Int)] = [("Max Q", 58), ("Booster Landing", 389)]
   var exactOffset: Double?
+  var landings: [(title: String, at: Int)] = []
+  var listsLandings = true
 
   var launchID: String { "launch-\(id)" }
   var address: URL { URL(string: "https://catalog.example/v1/launches/\(launchID).json")! }
@@ -186,8 +188,10 @@ final class TogetherRig {
         "date": video.date.formatted(.iso8601), "streamUrl": PlaybackManifest.address(video.id), "state": "live",
       ]
     }
-    let launches: [[String: Any]] = flights.map {
-      ["id": $0.launchID, "title": "Launch \($0.id)", "url": $0.address.absoluteString]
+    let launches: [[String: Any]] = flights.map { flight in
+      var entry: [String: Any] = ["id": flight.launchID, "title": "Launch \(flight.id)", "url": flight.address.absoluteString]
+      if flight.listsLandings, !flight.landings.isEmpty { entry["landings"] = flight.landings.map(\.title) }
+      return entry
     }
     return json([
       "schemaVersion": 1, "generatedAt": stamp, "refreshSeconds": 3600, "videos": videos, "launches": launches,
@@ -199,7 +203,8 @@ final class TogetherRig {
     var file: [String: Any] = [
       "schemaVersion": 1, "id": flight.launchID, "generatedAt": stamp, "refreshSeconds": 3600,
       "status": "lifted-off", "liftoffAt": flight.liftoff.formatted(.iso8601), "clockCheckedAt": stamp,
-      "events": flight.events.map { ["kind": "other", "title": $0.0, "at": $0.1] as [String: Any] },
+      "events": flight.events.map { ["kind": "other", "title": $0.0, "at": $0.1] as [String: Any] }
+        + flight.landings.map { ["kind": "land-catch", "title": $0.title, "at": $0.at, "confirmed": true] as [String: Any] },
     ]
     if let exact = flight.exactLiftoff { file["liftoffExactAt"] = exactStamp(exact) }
     return json(file)

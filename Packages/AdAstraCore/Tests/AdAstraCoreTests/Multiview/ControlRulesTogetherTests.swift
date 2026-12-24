@@ -56,9 +56,9 @@ final class ControlRulesTogetherTests: XCTestCase {
   }
 
   func testTheSelectedButtonIsTheTogetherButtonWhileOnElseTheMode() {
-    XCTAssertEqual(ControlRules.selectedButton(ofPictures: 2, together: false), .two)
-    XCTAssertEqual(ControlRules.selectedButton(ofPictures: 4, together: false), .upToFour)
-    XCTAssertNil(ControlRules.selectedButton(ofPictures: 1, together: false))
-    XCTAssertEqual(ControlRules.selectedButton(ofPictures: 2, together: true), .launchTogether)
+    XCTAssertEqual(ControlRules.selectedButton(ofPictures: 2, together: nil), .two)
+    XCTAssertEqual(ControlRules.selectedButton(ofPictures: 4, together: nil), .upToFour)
+    XCTAssertNil(ControlRules.selectedButton(ofPictures: 1, together: nil))
+    XCTAssertEqual(ControlRules.selectedButton(ofPictures: 2, together: .launch), .launchTogether)
   }
 }

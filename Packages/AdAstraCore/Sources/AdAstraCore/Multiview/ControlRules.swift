@@ -2,14 +2,16 @@ import Foundation
 
 /// Declaration order is the order on screen.
 public enum ControlButton: String, Sendable, Hashable, CaseIterable {
-  case two, upToFour, launchTogether, liftoff, nextMoment, tryAgain, watchLive, watchFromStart, playFromStart, makeLarge, remove
+  case two, upToFour, launchTogether, landTogether, liftoff, landing, nextMoment, tryAgain, watchLive, watchFromStart, playFromStart, makeLarge, remove
 
   public var title: String {
     switch self {
     case .two: "Two"
     case .upToFour: "Up to Four"
     case .launchTogether: "Launch Together"
+    case .landTogether: "Land Together"
     case .liftoff: "Liftoff"
+    case .landing: "Landing"
     case .nextMoment: "Next Moment"
     case .tryAgain: "Try Again"
     case .watchLive: "Watch Live"
@@ -31,7 +33,7 @@ public enum ControlButton: String, Sendable, Hashable, CaseIterable {
   public var actsOnPicture: Bool {
     switch self {
     case .tryAgain, .watchLive, .watchFromStart, .playFromStart, .makeLarge: true
-    case .two, .upToFour, .remove, .launchTogether, .liftoff, .nextMoment: false
+    case .two, .upToFour, .remove, .launchTogether, .landTogether, .liftoff, .landing, .nextMoment: false
     }
   }
 }
@@ -49,7 +51,7 @@ public enum SoundPicture: Sendable, Equatable {
 
 public enum TogetherControls: Sendable, Equatable {
   case unavailable, offered
-  case on(hasNextMoment: Bool)
+  case on(hasNextMoment: Bool, mode: TogetherMode = .launch)
 }
 
 public enum ControlTarget: Sendable, Equatable {
@@ -63,16 +65,19 @@ public enum ControlRules {
   public static let rowLimit = GalleryRules.rowLimit
 
   public static func buttons(
-    for picture: SoundPicture, at index: Int, of count: Int, together: TogetherControls = .unavailable
+    for picture: SoundPicture, at index: Int, of count: Int, together: TogetherControls = .unavailable,
+    canLand: Bool = false
   ) -> [ControlButton] {
     var offered: Set<ControlButton> = []
     if count == 3, index != 0 { offered.insert(.makeLarge) }
-    if case let .on(hasNextMoment) = together {
-      offered.formUnion([.launchTogether, .liftoff, .remove])
+    if case let .on(hasNextMoment, mode) = together {
+      offered.formUnion([.launchTogether, .remove, mode == .launch ? .liftoff : .landing])
+      if canLand || mode != .launch { offered.insert(.landTogether) }
       if hasNextMoment { offered.insert(.nextMoment) }
     } else {
       if count > 1 { offered.formUnion([.two, .upToFour, .remove]) }
       if together == .offered { offered.insert(.launchTogether) }
+      if together == .offered, canLand { offered.insert(.landTogether) }
       offered.formUnion(ownButtons(of: picture))
     }
     return ControlButton.allCases.filter(offered.contains)
@@ -97,8 +102,12 @@ public enum ControlRules {
     }
   }
 
-  public static func selectedButton(ofPictures count: Int, together: Bool) -> ControlButton? {
-    together ? .launchTogether : selectedMode(ofPictures: count).map(button(for:))
+  public static func selectedButton(ofPictures count: Int, together: TogetherMode?) -> ControlButton? {
+    switch together {
+    case nil: selectedMode(ofPictures: count).map(button(for:))
+    case .launch: .launchTogether
+    case .land: .landTogether
+    }
   }
 
   public static func button(for mode: MultiviewMode) -> ControlButton {

@@ -29,9 +29,9 @@ extension LaunchTogether {
     let mine = serial
     let group = tiles.filter {
       !$0.isLent && $0.phase != .cannotPlay && ($0.phase != .reconnecting || joiners.contains($0.id))
-        && liftoff(of: $0) != nil
+        && zero(of: $0) != nil
     }
-    let target = requested ?? TogetherRules.startClock(leadIns: group.compactMap(leadIn(of:)))
+    let target = requested ?? TogetherRules.startClock(leadIns: group.compactMap(leadIn(of:)), mode: mode)
     knownClock = target
     var pending: Set<String> = []
     for tile in group {
@@ -63,14 +63,14 @@ extension LaunchTogether {
   }
 
   private func leadIn(of tile: TileModel) -> Double? {
-    guard let liftoff = liftoff(of: tile), let date = tile.player.currentDate else { return nil }
-    return liftoff.timeIntervalSince(date) + tile.player.position
+    guard let zero = zero(of: tile), let date = tile.player.currentDate else { return nil }
+    return zero.timeIntervalSince(date) + tile.player.position
   }
 
   func passesEnd(_ tile: TileModel, clock target: Double) -> Bool {
-    guard let liftoff = liftoff(of: tile), let date = tile.player.currentDate else { return false }
+    guard let zero = zero(of: tile), let date = tile.player.currentDate else { return false }
     let place = TogetherRules.startPlace(
-      position: tile.player.position, date: date, target: liftoff.addingTimeInterval(target)
+      position: tile.player.position, date: date, target: zero.addingTimeInterval(target)
     )
     return TogetherRules.isPast(place: place, duration: tile.player.duration)
   }

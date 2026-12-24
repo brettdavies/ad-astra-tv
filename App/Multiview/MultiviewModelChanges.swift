@@ -11,7 +11,7 @@ extension MultiviewModel {
       session.makeLarge(tile.id)
       changed(focus: modeFocus)
     case .remove: remove(tile)
-    case .launchTogether, .liftoff, .nextMoment: performTogether(button)
+    case .launchTogether, .landTogether, .liftoff, .landing, .nextMoment: performTogether(button)
     case .tryAgain, .watchLive, .watchFromStart, .playFromStart: performOnPicture(button, tile)
     }
   }

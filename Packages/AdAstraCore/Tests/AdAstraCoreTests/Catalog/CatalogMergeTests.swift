@@ -103,4 +103,14 @@ final class CatalogMergeTests: XCTestCase {
     XCTAssertEqual(merged.refreshSeconds, 60)
     XCTAssertEqual(merged.generatedAt, list.generatedAt)
   }
+
+  func testLandingsComeWithTheEntryThatWinsAndWithAnEntryOnlyTheHistoryHas() {
+    let recent = LaunchEntry(id: "l1", title: "Recent", landings: ["Booster Landing"])
+    let bare = LaunchEntry(id: "l2", title: "Bare")
+    let old = LaunchEntry(id: "l1", title: "Old", landings: ["Booster Catch", "Ship Catch"])
+    let oldBare = LaunchEntry(id: "l2", title: "Old", landings: ["Booster Catch"])
+    let onlyOld = LaunchEntry(id: "l3", title: "Older", landings: ["Ship Splashdown"])
+    let merged = CatalogMerge.merged(catalog([], launches: [recent, bare]), catalog([], launches: [old, oldBare, onlyOld]))
+    XCTAssertEqual(merged.launches.map(\.landings), [["Booster Landing"], [], ["Ship Splashdown"]])
+  }
 }
