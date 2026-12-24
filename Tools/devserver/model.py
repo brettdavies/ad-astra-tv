@@ -44,6 +44,7 @@ class Launch:
     events: List[Event] = field(default_factory=list)
     rocket: Optional[str] = None
     landing_site: Optional[str] = None
+    signed: bool = True
 
 
 @dataclass

@@ -244,7 +244,11 @@ class LandingsScenario(unittest.TestCase):
     def test_the_catalog_agrees_with_the_launch_files(self):
         for entry in self.files["catalog.json"]["launches"]:
             events = self.files["launches/%s.json" % entry["id"]].get("events", [])
-            right = [e["title"] for e in events if e["kind"] == "land-catch" and e.get("confirmed")]
+            right = [
+                e["title"]
+                for e in events
+                if e["kind"] == "land-catch" and e.get("confirmed") and e.get("atSignedOff")
+            ]
             self.assertEqual(entry.get("landings", []), right, entry["id"])
 
 
@@ -259,8 +263,6 @@ class LandingsInOtherScenarios(unittest.TestCase):
     def test_a_launch_ahead_or_with_unconfirmed_landings_has_none(self):
         for name in ("nothing-live", "hold", "scrub", "slip", "day-only", "outcomes", "years"):
             for entry in build(name)[1]["catalog.json"]["launches"]:
-                if name == "outcomes" and entry["id"] == "launch-4":
-                    continue
                 self.assertNotIn("landings", entry, (name, entry["id"]))
 
     def test_past_launch_names_the_landing_of_each_of_its_four_flights(self):
@@ -284,6 +286,53 @@ class LandingsInOtherScenarios(unittest.TestCase):
         video.ended, video.duration = None, None
         self.assertEqual(render.landings_of(launch, [video], urls), [])
         video.duration, launch.status = 5400, "scheduled"
+        self.assertEqual(render.landings_of(launch, [video], urls), [])
+
+
+class SignedOffTimes(unittest.TestCase):
+    def test_a_flown_launch_is_signed_off_in_the_list_and_every_time_in_its_file(self):
+        files = build("landings")[1]
+        for entry in files["catalog.json"]["launches"]:
+            self.assertIs(entry["liftoffSignedOff"], True, entry["id"])
+            launch = files["launches/%s.json" % entry["id"]]
+            self.assertIs(launch["liftoffAtSignedOff"], True, entry["id"])
+            self.assertTrue(launch["events"])
+            for event in launch["events"]:
+                self.assertIs(event["atSignedOff"], True, entry["id"])
+
+    def test_outcomes_signs_off_nothing_and_names_no_landings(self):
+        files = build("outcomes")[1]
+        for entry in files["catalog.json"]["launches"]:
+            self.assertNotIn("liftoffSignedOff", entry, entry["id"])
+            self.assertNotIn("landings", entry, entry["id"])
+        flown = [d for p, d in files.items() if p.startswith("launches/") and d["status"] == "lifted-off"]
+        self.assertEqual(len(flown), 3)
+        for launch in flown:
+            self.assertIs(launch["liftoffAtSignedOff"], False, launch["id"])
+            self.assertTrue(launch["events"])
+            for event in launch["events"]:
+                self.assertIs(event["atSignedOff"], False, launch["id"])
+
+    def test_no_scenario_signs_off_a_time_before_liftoff_and_the_list_agrees_with_each_file(self):
+        for name in scenarios.SCENARIOS:
+            files = build(name)[1]
+            for path, doc in files.items():
+                if path.startswith("launches/") and doc["status"] != "lifted-off":
+                    self.assertNotIn("liftoffAtSignedOff", doc, (name, path))
+                    for event in doc.get("events", []):
+                        self.assertNotIn("atSignedOff", event, (name, path))
+            for entry in files["catalog.json"]["launches"]:
+                launch = files["launches/%s.json" % entry["id"]]
+                self.assertEqual(
+                    entry.get("liftoffSignedOff", False), launch.get("liftoffAtSignedOff") is True, (name, entry["id"])
+                )
+
+    def test_a_launch_that_is_not_signed_off_names_no_landings(self):
+        state = build("landings")[0]
+        launch, video = state.launches[0], state.videos[0]
+        urls = render.Urls(api="https://catalog.example/v1", media="https://video.example")
+        self.assertTrue(render.landings_of(launch, [video], urls))
+        launch.signed = False
         self.assertEqual(render.landings_of(launch, [video], urls), [])
 
 

@@ -23,6 +23,6 @@ extension MultiviewModel {
       in: catalog, showing: tiles.map(\.id), now: services.time.now, mode: together.mode
     )
     together.syncRowFiles(candidates)
-    return candidates.filter { TogetherRules.zero(of: $0, file: together.file(of: $0), mode: together.mode) != nil }
+    return candidates.filter { TogetherRules.takesPart($0, file: together.file(of: $0), mode: together.mode) }
   }
 }

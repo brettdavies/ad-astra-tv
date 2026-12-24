@@ -5,14 +5,30 @@ import XCTest
 
 @MainActor
 final class TogetherPageHeldTests: XCTestCase {
-  private func makeRig(scrubbed: Set<String> = []) throws -> TogetherPageRig {
+  private func makeRig(scrubbed: Set<String> = [], unsigned: Set<String> = []) throws -> TogetherPageRig {
     let rig = try TogetherPageRig(ids: ["a", "b", "c"], test: self)
-    try rig.serveFiles(scrubbed: scrubbed)
+    try rig.serveFiles(scrubbed: scrubbed, unsigned: unsigned)
     return rig
   }
 
   func testALaunchThatHasNotLiftedOffIsLeftOutAndTheOthersStart() async throws {
     let rig = try makeRig(scrubbed: ["c"])
+    let multiview = try await rig.opened(choosing: ["a", "b", "c"])
+    rig.giveDates(to: ["a", "b", "c"])
+
+    await rig.walk(9)
+    XCTAssertFalse(multiview.together.isOn)
+    XCTAssertTrue(rig.fake("a").starts.isEmpty, "a picture started before ten seconds")
+    await rig.walk(2)
+
+    XCTAssertTrue(multiview.together.isOn)
+    rig.assertLinedUp(["a", "b"])
+    XCTAssertTrue(rig.fake("c").starts.isEmpty)
+    XCTAssertEqual(multiview.tile("c")?.phase, .cannotPlay)
+  }
+
+  func testALaunchWhoseFileIsNotSignedOffIsLeftOutAndTheOthersStart() async throws {
+    let rig = try makeRig(unsigned: ["c"])
     let multiview = try await rig.opened(choosing: ["a", "b", "c"])
     rig.giveDates(to: ["a", "b", "c"])
 

@@ -31,8 +31,10 @@ public struct TogetherChoices: Sendable, Equatable {
     return .chosen
   }
 
+  /// Keeps an ID only while its video is in the Catalog and passes `TogetherPair.canStart`.
   public mutating func drop(missingFrom catalog: Catalog) {
-    let present = Set(catalog.videos.map(\.id))
-    ids.removeAll { !present.contains($0) }
+    let lookup = LaunchNarrowing.Lookup(catalog.launches)
+    let startable = Set(catalog.videos.filter { TogetherPair.canStart($0, launch: lookup.launch(of: $0)) }.map(\.id))
+    ids.removeAll { !startable.contains($0) }
   }
 }

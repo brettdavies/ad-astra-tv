@@ -49,9 +49,9 @@ final class TogetherChoicesTests: XCTestCase {
   }
 
   func testAnIDThatLeftTheCatalogLeavesAndTheRestKeepTheirOrder() {
-    var made = choices("c", "gone", "a", "b")
-    made.drop(missingFrom: NarrowingBuilder.catalog([TogetherBuilder.video("a"), TogetherBuilder.video("b"), TogetherBuilder.video("c")]))
-    XCTAssertEqual(made.ids, ["c", "a", "b"])
+    var made = choices("v2", "gone", "v0", "v1")
+    made.drop(missingFrom: TogetherBuilder.ranked([nil, nil, nil]))
+    XCTAssertEqual(made.ids, ["v2", "v0", "v1"])
   }
 
   func testStartingWithIDsKeepsAtMostFourWithoutRepeats() {

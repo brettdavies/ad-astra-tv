@@ -13,7 +13,8 @@ extension LaunchFile {
       status: status, plannedLiftoffAt: hasPlan ? raw.plannedLiftoffAt : nil,
       plannedPrecision: hasPlan ? precision : nil, liftoffAt: raw.liftoffAt, clockCheckedAt: raw.clockCheckedAt,
       events: Array(sorted((raw.events ?? []).compactMap { $0.value.flatMap { event($0, status: status, liftoff: raw.liftoffAt) } }, by: \.at).prefix(LaunchWire.maxEvents)),
-      liftoffExactAt: status == .liftedOff ? exactTime(raw.liftoffExactAt?.value, near: raw.liftoffAt) : nil
+      liftoffExactAt: status == .liftedOff ? exactTime(raw.liftoffExactAt?.value, near: raw.liftoffAt) : nil,
+      isLiftoffSignedOff: raw.liftoffAtSignedOff?.value == true
     )
     if let missing = file.missingField { throw CatalogError.missingField(missing) }
     return file
@@ -50,7 +51,8 @@ extension LaunchFile {
     return LaunchEvent(
       kind: raw.kind, title: raw.title, at: raw.at, isConfirmed: confirmed && known == nil,
       clipBefore: before, clipAfter: after, outcome: confirmed ? nil : known,
-      exactAt: status == .liftedOff ? exactTime(raw.exactAt?.value, near: planned) : nil
+      exactAt: status == .liftedOff ? exactTime(raw.exactAt?.value, near: planned) : nil,
+      isSignedOff: raw.atSignedOff?.value == true
     )
   }
 }
@@ -128,6 +130,7 @@ private struct RawLaunchFile: Decodable {
   let plannedPrecision: String?
   let liftoffAt: Date?
   let liftoffExactAt: Lossy<String>?
+  let liftoffAtSignedOff: Lossy<Bool>?
   let clockCheckedAt: Date?
   let events: [Lossy<RawEvent>]?
 }
@@ -141,6 +144,7 @@ private struct RawEvent: Decodable {
   let clipBefore: Int?
   let clipAfter: Int?
   let exactAt: Lossy<String>?
+  let atSignedOff: Lossy<Bool>?
 }
 
 private struct RawMoments: Decodable {

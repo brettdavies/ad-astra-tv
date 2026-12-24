@@ -78,7 +78,9 @@ final class TogetherRulesTests: XCTestCase {
   }
 
   func testTheRowHoldsPastLaunchesWithAnAddressNewestFirstWithoutThoseShowing() {
-    let entry = { (id: String) in LaunchEntry(id: id, title: id, url: URL(string: "https://example.com/\(id).json")) }
+    let entry = { (id: String) in
+      LaunchEntry(id: id, title: id, url: URL(string: "https://example.com/\(id).json"), isLiftoffSignedOff: true)
+    }
     var old = past("old", launchID: "l-old")
     old.date = liftoff.addingTimeInterval(-9000)
     let noURL = past("noURL", launchID: "l-none")
@@ -94,8 +96,35 @@ final class TogetherRulesTests: XCTestCase {
 
   func testTheRowStopsAtTwenty() {
     let videos = (1 ... 30).map { past("r\($0)", launchID: "l\($0)") }
-    let launches = (1 ... 30).map { LaunchEntry(id: "l\($0)", title: "x", url: URL(string: "https://example.com/\($0).json")) }
+    let launches = (1 ... 30).map {
+      LaunchEntry(id: "l\($0)", title: "x", url: URL(string: "https://example.com/\($0).json"), isLiftoffSignedOff: true)
+    }
     let catalog = Catalog(generatedAt: liftoff, refreshSeconds: 10, videos: videos, launches: launches)
     XCTAssertEqual(TogetherRules.candidates(in: catalog, showing: [], now: liftoff).count, 20)
+  }
+
+  func testALiftoffThatIsNotSignedOffIsNotOfferedYetStillGivesItsTime() {
+    let signed = TogetherFixture.file()
+    let unsigned = TogetherFixture.file(signed: false)
+    let files = ["a": signed, "b": unsigned]
+    XCTAssertTrue(TogetherRules.takesPart(past("a"), file: signed, mode: .launch))
+    XCTAssertFalse(TogetherRules.takesPart(past("b"), file: unsigned, mode: .launch))
+    XCTAssertFalse(TogetherRules.takesPart(past("a"), file: nil, mode: .launch))
+    XCTAssertFalse(TogetherRules.takesPart(past("a", live: true), file: signed, mode: .launch))
+    XCTAssertFalse(TogetherRules.isOffered(for: [past("a"), past("b")], file: { files[$0.id] }))
+    XCTAssertTrue(TogetherRules.isOffered(for: [past("a"), past("c")], file: { _ in signed }))
+    XCTAssertEqual(TogetherRules.zero(of: past("b"), file: unsigned, mode: .launch), liftoff)
+    XCTAssertEqual(TogetherRules.liftoff(of: past("b"), file: unsigned), liftoff)
+  }
+
+  func testTheRowHoldsOnlyLaunchesWhoseLiftoffIsSignedOff() {
+    let address = URL(string: "https://example.com/l.json")
+    let launches = [
+      LaunchEntry(id: "l-yes", title: "x", url: address, isLiftoffSignedOff: true),
+      LaunchEntry(id: "l-no", title: "x", url: address),
+    ]
+    let videos = [past("yes", launchID: "l-yes"), past("no", launchID: "l-no")]
+    let catalog = Catalog(generatedAt: liftoff, refreshSeconds: 10, videos: videos, launches: launches)
+    XCTAssertEqual(TogetherRules.candidates(in: catalog, showing: [], now: liftoff).map(\.id), ["yes"])
   }
 }

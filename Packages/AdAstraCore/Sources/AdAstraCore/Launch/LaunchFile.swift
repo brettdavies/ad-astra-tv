@@ -21,11 +21,12 @@ public struct LaunchEvent: Sendable, Equatable {
   public var clipAfter: Int
   public var outcome: EventOutcome?
   public var exactAt: Date?
+  public var isSignedOff: Bool
 
   public init(
     kind: EventKind = .other, title: String, at: Int, isConfirmed: Bool = false,
     clipBefore: Int = LaunchEvent.defaultClipBefore, clipAfter: Int = LaunchEvent.defaultClipAfter,
-    outcome: EventOutcome? = nil, exactAt: Date? = nil
+    outcome: EventOutcome? = nil, exactAt: Date? = nil, isSignedOff: Bool = false
   ) {
     self.kind = kind
     self.title = title
@@ -35,6 +36,7 @@ public struct LaunchEvent: Sendable, Equatable {
     self.clipAfter = clipAfter
     self.outcome = outcome
     self.exactAt = exactAt
+    self.isSignedOff = isSignedOff
   }
 }
 
@@ -54,11 +56,13 @@ public struct LaunchFile: Sendable, Equatable {
   public var liftoffExactAt: Date?
   public var clockCheckedAt: Date?
   public var events: [LaunchEvent]
+  public var isLiftoffSignedOff: Bool
 
   public init(
     id: String, generatedAt: Date, refreshSeconds: Int = 5, status: LaunchStatus,
     plannedLiftoffAt: Date? = nil, plannedPrecision: PlannedPrecision? = nil, liftoffAt: Date? = nil,
-    clockCheckedAt: Date? = nil, events: [LaunchEvent] = [], liftoffExactAt: Date? = nil
+    clockCheckedAt: Date? = nil, events: [LaunchEvent] = [], liftoffExactAt: Date? = nil,
+    isLiftoffSignedOff: Bool = false
   ) {
     self.id = id
     self.generatedAt = generatedAt
@@ -70,6 +74,7 @@ public struct LaunchFile: Sendable, Equatable {
     self.liftoffExactAt = liftoffExactAt
     self.clockCheckedAt = clockCheckedAt
     self.events = events
+    self.isLiftoffSignedOff = isLiftoffSignedOff
   }
 
   public func date(of event: LaunchEvent) -> Date? {

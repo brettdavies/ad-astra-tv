@@ -79,7 +79,7 @@ final class LandTogetherKindTests: XCTestCase {
     XCTAssertEqual(rig.model.controls.row.map(\.id), ["old"])
   }
 
-  func testWhereTheCatalogNamesNoLandingsTheLaunchFilesDecideTheRow() async throws {
+  func testWhereTheCatalogNamesNoLandingsTheRowIsEmpty() async throws {
     var flights = [LandFlights.e, shipOnly]
     for index in flights.indices { flights[index].listsLandings = false }
     var shown = [LandFlights.a, LandFlights.b]
@@ -88,6 +88,6 @@ final class LandTogetherKindTests: XCTestCase {
     await rig.land()
     rig.model.openControls(.first)
     await rig.rig.tick(1)
-    XCTAssertEqual(rig.model.controls.row.map(\.id), ["e"])
+    XCTAssertEqual(rig.model.controls.row.map(\.id), [])
   }
 }

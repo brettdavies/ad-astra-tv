@@ -97,6 +97,7 @@ public struct LaunchEntry: Sendable, Equatable, Hashable, Identifiable {
   public var rocket: Rocket?
   public var landingSite: LandingSite?
   public var landings: [String]
+  public var isLiftoffSignedOff: Bool
 
   public init(
     id: String,
@@ -107,7 +108,8 @@ public struct LaunchEntry: Sendable, Equatable, Hashable, Identifiable {
     plannedPrecision: PlannedPrecision? = nil,
     rocket: Rocket? = nil,
     landingSite: LandingSite? = nil,
-    landings: [String] = []
+    landings: [String] = [],
+    isLiftoffSignedOff: Bool = false
   ) {
     self.id = id
     self.title = title
@@ -118,6 +120,7 @@ public struct LaunchEntry: Sendable, Equatable, Hashable, Identifiable {
     self.rocket = rocket
     self.landingSite = landingSite
     self.landings = landings
+    self.isLiftoffSignedOff = isLiftoffSignedOff
   }
 }
 

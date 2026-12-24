@@ -279,7 +279,9 @@ def outcomes(b: Builder) -> None:
     for age, (site, length, events) in enumerate(flights, start=1):
         video = b.finished(age)
         video.duration = length or video.duration
-        b.flown(video, video.date + 10 * MINUTE, events).landing_site = site
+        launch = b.flown(video, video.date + 10 * MINUTE, events)
+        launch.landing_site = site
+        launch.signed = False
     with_spare(b)
 
 

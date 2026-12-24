@@ -6,7 +6,7 @@ final class TogetherLandingTests: XCTestCase {
   private var zero: Date { liftoff.addingTimeInterval(420) }
 
   private func catch_(_ title: String, at: Int) -> LaunchEvent {
-    LaunchEvent(kind: .landCatch, title: title, at: at, isConfirmed: true)
+    LaunchEvent(kind: .landCatch, title: title, at: at, isConfirmed: true, isSignedOff: true)
   }
 
   private func moments(_ events: [LaunchEvent]) -> [Moment] {

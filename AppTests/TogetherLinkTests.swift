@@ -21,7 +21,9 @@ final class TogetherLinkTests: XCTestCase {
     videos.append(past("twin", minutesAgo: 900, launch: "launch-a"))
     videos.append(ManifestFeed.video("nofile", state: "ended", minutesAgo: 950, launchID: "launch-none"))
     if live { videos.append(ManifestFeed.live("now")) }
-    let entries = ids.map { ["id": "launch-\($0)", "title": "Launch \($0)", "url": address($0).absoluteString] }
+    let entries = ids.map {
+      ["id": "launch-\($0)", "title": "Launch \($0)", "url": address($0).absoluteString, "liftoffSignedOff": true]
+    }
     return ManifestFeed.data(videos, launches: entries)
   }
 
@@ -30,7 +32,7 @@ final class TogetherLinkTests: XCTestCase {
     return try JSONSerialization.data(withJSONObject: [
       "schemaVersion": 1, "id": "launch-\(id)", "generatedAt": stamp, "refreshSeconds": 3600,
       "status": "lifted-off", "liftoffAt": ManifestFeed.now.addingTimeInterval(-3600).formatted(.iso8601),
-      "clockCheckedAt": stamp, "events": [],
+      "clockCheckedAt": stamp, "events": [], "liftoffAtSignedOff": true,
     ] as [String: Any])
   }
 

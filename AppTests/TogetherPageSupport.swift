@@ -39,27 +39,29 @@ final class TogetherPageRig {
     let entries: [[String: Any]] = ids.map { id in
       [
         "id": "launch-\(id)", "title": "Launch \(id)", "url": Self.address(id).absoluteString,
-        "rocket": rockets[id] ?? "falcon-9",
+        "rocket": rockets[id] ?? "falcon-9", "liftoffSignedOff": true,
       ]
     }
     return ManifestFeed.data(videos, launches: entries)
   }
 
-  private func launchFile(_ id: String, liftedOff: Bool) throws -> Data {
+  private func launchFile(_ id: String, liftedOff: Bool, signed: Bool = true) throws -> Data {
     let stamp = ManifestFeed.now.formatted(.iso8601)
     var file: [String: Any] = [
       "schemaVersion": 1, "id": "launch-\(id)", "generatedAt": stamp, "refreshSeconds": 3600,
       "status": liftedOff ? "lifted-off" : "scrubbed", "clockCheckedAt": stamp, "events": [],
-      "liftoffAtSignedOff": false,
+      "liftoffAtSignedOff": signed,
     ]
     if liftedOff { file["liftoffAt"] = Self.liftoff.formatted(.iso8601) }
     return try JSONSerialization.data(withJSONObject: file)
   }
 
-  func serveFiles(_ served: [String]? = nil, missing: Set<String> = [], scrubbed: Set<String> = []) throws {
+  func serveFiles(
+    _ served: [String]? = nil, missing: Set<String> = [], scrubbed: Set<String> = [], unsigned: Set<String> = []
+  ) throws {
     for id in ids {
       let works = (served?.contains(id) ?? true) && !missing.contains(id)
-      let file = try launchFile(id, liftedOff: !scrubbed.contains(id))
+      let file = try launchFile(id, liftedOff: !scrubbed.contains(id), signed: !unsigned.contains(id))
       if works { readable.insert("launch-\(id)") } else { readable.remove("launch-\(id)") }
       try fixture.fetcher.reply(works ? .file(file) : .failure(URLError(.timedOut)), for: Self.address(id))
     }

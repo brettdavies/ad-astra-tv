@@ -51,6 +51,15 @@ final class WatchTogetherButtonTests: XCTestCase {
     XCTAssertNil(rig.watchTogether)
   }
 
+  func testALaunchWhoseLiftoffIsNotSignedOffGetsNoButton() async throws {
+    var launches = WatchTogetherRig.launches
+    launches[0].removeValue(forKey: "liftoffSignedOff")
+    let rig = try await opened(launches: launches)
+    XCTAssertNil(rig.watchTogether)
+    let beside = try await opened(launches: launches, play: "b")
+    XCTAssertNotNil(beside.watchTogether, "the launch next to it lost its button")
+  }
+
   func testABroadcastOfALaunchStillAheadGetsNoButton() async throws {
     var launches = WatchTogetherRig.launches
     launches[0]["plannedLiftoffAt"] = ManifestFeed.now.addingTimeInterval(7200).formatted(.iso8601)

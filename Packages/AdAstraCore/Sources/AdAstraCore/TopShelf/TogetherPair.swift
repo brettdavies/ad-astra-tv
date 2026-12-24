@@ -7,12 +7,13 @@ public struct TogetherPair: Sendable, Equatable {
   let firstLaunch: LaunchEntry
   let secondLaunch: LaunchEntry
 
-  /// The one test for a broadcast: finished and playable, and its launch has a file address and has flown. The list
-  /// gives a planned liftoff only to launches still ahead, so a called-off attempt does not pass.
+  /// The one test for a broadcast: finished and playable, and its launch has a file address, has flown, and has a
+  /// signed-off liftoff. The list gives a planned liftoff only to launches still ahead, so a called-off attempt does
+  /// not pass.
   public static func canStart(_ video: Video, launch: LaunchEntry?) -> Bool {
     guard let launch, launch.id == video.launchID else { return false }
     return ShelfPlan.isRecording(video) && video.kind == .broadcast && launch.url != nil
-      && launch.plannedLiftoffAt == nil
+      && launch.plannedLiftoffAt == nil && launch.isLiftoffSignedOff
   }
 
   public static func canPair(_ first: Video, _ second: Video, in catalog: Catalog) -> Bool {

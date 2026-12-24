@@ -96,7 +96,8 @@ public struct CatalogDecoder: Sendable {
       plannedPrecision: hasPlan ? precision : nil,
       rocket: raw.rocket?.value.flatMap(Rocket.init(rawValue:)),
       landingSite: raw.landingSite?.value.flatMap(LandingSite.init(rawValue:)),
-      landings: Array((raw.landings?.value ?? []).prefix(Self.maxLandings))
+      landings: Array((raw.landings?.value ?? []).prefix(Self.maxLandings)),
+      isLiftoffSignedOff: raw.liftoffSignedOff?.value == true
     )
   }
 

@@ -53,6 +53,7 @@ final class WatchTogetherReturnTests: XCTestCase {
     let old = ManifestFeed.video("old", minutesAgo: 60 * 24 * 400, launchID: "launch-old")
     let oldLaunch: [String: Any] = [
       "id": "launch-old", "title": "Launch old", "url": WatchTogetherRig.address("old").absoluteString,
+      "liftoffSignedOff": true,
     ]
     let rig = try await rig(extra: [old], extraLaunches: [oldLaunch])
 

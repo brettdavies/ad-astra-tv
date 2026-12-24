@@ -83,7 +83,7 @@ def landings_of(launch: Launch, videos: List[Video], urls: Urls) -> List[str]:
     shown = any(
         v.launch == launch.id and is_finished(v) and stream_url(v, urls) for v in videos
     )
-    if launch.status != "lifted-off" or not shown:
+    if launch.status != "lifted-off" or not launch.signed or not shown:
         return []
     return [e.title for e in launch.events if e.kind == "land-catch" and e.confirmed]
 
@@ -94,6 +94,8 @@ def launch_entry(state: State, launch: Launch, urls: Urls, videos: List[Video]) 
         entry["shortTitle"] = launch.short
     entry["url"] = "%s/launches/%s.json" % (urls.api, launch.id)
     entry.update(planned_fields(state, launch))
+    if launch.status == "lifted-off" and launch.signed:
+        entry["liftoffSignedOff"] = True
     if launch.rocket:
         entry["rocket"] = launch.rocket
     if launch.landing_site:
@@ -126,8 +128,10 @@ def launch_refresh(state: State, launch: Launch, now: int) -> int:
     return 3600 if since > max((e.at for e in launch.events), default=0) else 60
 
 
-def event_entry(event) -> dict:
+def event_entry(event, signed: Optional[bool] = None) -> dict:
     entry: dict = {"kind": event.kind, "title": event.title, "at": event.at}
+    if signed is not None:
+        entry["atSignedOff"] = signed
     if event.kind == "land-catch" and event.confirmed:
         entry["confirmed"] = True
     if event.kind == "land-catch" and event.outcome:
@@ -148,11 +152,13 @@ def launch_file(state: State, launch: Launch, now: int) -> dict:
         "status": launch.status,
     }
     doc.update(planned_fields(state, launch))
-    if launch.status == "lifted-off":
+    flown = launch.status == "lifted-off"
+    if flown:
         doc["liftoffAt"] = iso(state.at(launch.liftoff or 0))
+        doc["liftoffAtSignedOff"] = launch.signed
     if launch.status in COUNTING_DOWN:
         doc["clockCheckedAt"] = iso(now)
-    doc["events"] = [event_entry(e) for e in launch.events]
+    doc["events"] = [event_entry(e, launch.signed if flown else None) for e in launch.events]
     return doc
 
 

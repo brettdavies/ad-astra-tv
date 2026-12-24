@@ -6,9 +6,11 @@ final class LandingRulesTests: XCTestCase {
 
   private func event(
     _ title: String, at: Int = 420, confirmed: Bool = true, outcome: EventOutcome? = nil, kind: EventKind = .landCatch,
-    exactAt: Date? = nil
+    exactAt: Date? = nil, signed: Bool = true
   ) -> LaunchEvent {
-    LaunchEvent(kind: kind, title: title, at: at, isConfirmed: confirmed, outcome: outcome, exactAt: exactAt)
+    LaunchEvent(
+      kind: kind, title: title, at: at, isConfirmed: confirmed, outcome: outcome, exactAt: exactAt, isSignedOff: signed
+    )
   }
 
   private func landing(_ events: [LaunchEvent], kind: LandingKind = .booster) -> String? {
@@ -124,6 +126,20 @@ final class LandingRulesTests: XCTestCase {
     let none = LaunchEntry(id: "d", title: "D")
     XCTAssertEqual([both, ship, other, none].map { LandingRules.offers($0, kind: .booster) }, [true, false, false, false])
     XCTAssertEqual([both, ship, other, none].map { LandingRules.offers($0, kind: .ship) }, [true, true, false, false])
+  }
+
+  func testALandingThatIsNotSignedOffIsNotOfferedBesideASignedLiftoffYetStillGivesItsInstant() {
+    let file = TogetherFixture.file(events: [event("Booster Catch", signed: false)])
+    let videos = [TogetherFixture.past("a"), TogetherFixture.past("b")]
+    let mode = TogetherMode.land(.booster)
+    XCTAssertEqual(TogetherRules.zero(of: videos[0], file: file, mode: mode), liftoff.addingTimeInterval(420))
+    XCTAssertFalse(TogetherRules.takesPart(videos[0], file: file, mode: mode))
+    XCTAssertFalse(TogetherRules.isOffered(for: videos, mode: mode, file: { _ in file }))
+    XCTAssertNil(LandingRules.kind(for: videos, file: { _ in file }))
+    XCTAssertTrue(TogetherRules.isOffered(for: videos, mode: .launch, file: { _ in file }))
+    let signed = TogetherFixture.file(events: [event("Booster Catch")])
+    XCTAssertTrue(TogetherRules.takesPart(videos[0], file: signed, mode: mode))
+    XCTAssertFalse(TogetherRules.isOffered(for: videos, mode: mode, file: { $0.id == "a" ? signed : file }))
   }
 }
 
