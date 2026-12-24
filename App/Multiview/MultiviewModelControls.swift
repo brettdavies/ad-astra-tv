@@ -147,7 +147,7 @@ extension MultiviewModel {
       next.replaces = replaces
       next.heading = ControlRules.heading(
         replacing: replaces ? tile.video.shortTitle ?? tile.video.title : nil, asksToAdd: asksToAdd,
-        filters: services.preferences.filters
+        filters: together.isOn ? VideoFilters() : services.preferences.filters
       )
       if controls.isOpen { next.row = rowVideos() }
     }
