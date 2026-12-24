@@ -18,8 +18,8 @@ class LaunchTogetherUITestCase: MultiviewUITestCase {
   }
 
   /// Opens one recording's player, goes to the split from the player's bar, and adds a second recording from the row.
-  func openTwoPastLaunches() async throws {
-    try await DevServer.control(["scenario": "past-launch"])
+  func openTwoPastLaunches(scenario: String = "past-launch") async throws {
+    try await DevServer.control(["scenario": scenario])
     app.launch()
     XCTAssertTrue(gallery.waitForExistence(timeout: 15), "no list")
     try app.open(XCTUnwrap(URL(string: "adastratv://play/sample-1")))
