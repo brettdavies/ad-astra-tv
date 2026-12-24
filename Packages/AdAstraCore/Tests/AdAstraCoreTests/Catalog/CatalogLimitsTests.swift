@@ -21,14 +21,14 @@ final class CatalogLimitsTests: XCTestCase {
     }
   }
 
-  func testOnlyTheFirstFiveHundredVideosAndTwoHundredLaunchesAreKept() throws {
-    let videos = (1 ... 501).map { Build.video("v\($0)") }
-    let launches = (1 ... 201).map { ["id": "l\($0)", "title": "T"] as [String: Any] }
+  func testOnlyTheFirstThousandVideosAndThousandLaunchesAreKept() throws {
+    let videos = (1 ... 1001).map { Build.video("v\($0)") }
+    let launches = (1 ... 1001).map { ["id": "l\($0)", "title": "T"] as [String: Any] }
     let catalog = try decode(Build.manifest(videos: videos, launches: launches))
-    XCTAssertEqual(catalog.videos.count, 500)
-    XCTAssertEqual(catalog.videos.last?.id, "v500")
-    XCTAssertEqual(catalog.launches.count, 200)
-    XCTAssertEqual(catalog.launches.last?.id, "l200")
+    XCTAssertEqual(catalog.videos.count, 1000)
+    XCTAssertEqual(catalog.videos.last?.id, "v1000")
+    XCTAssertEqual(catalog.launches.count, 1000)
+    XCTAssertEqual(catalog.launches.last?.id, "l1000")
   }
 
   func testADurationOverThirtyDaysIsDropped() throws {
