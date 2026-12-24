@@ -95,4 +95,23 @@ final class CatalogLaunchDecodingTests: XCTestCase {
     XCTAssertEqual(catalog.launches.map(\.landings.count), [20, 20])
     XCTAssertEqual(catalog.launches[1].landings, Array(titles.prefix(20)))
   }
+
+  func testOnlyATrueLiftoffSignedOffCountsAndAnythingElseCostsNeitherTheLaunchNorItsOtherFields() throws {
+    let fields: [String: Any] = ["title": "T", "rocket": "starship", "landings": ["Booster Catch"]]
+    let values: [(String, Any?)] = [
+      ("yes", true), ("missing", nil), ("no", false), ("null", NSNull()), ("text", "yes"), ("number", 1),
+    ]
+    let launches = values.map { id, value -> [String: Any] in
+      var launch = fields.merging(["id": id]) { first, _ in first }
+      if let value { launch["liftoffSignedOff"] = value }
+      return launch
+    }
+    let videos = (1 ... 2).map { Build.video("v\($0)") }
+    let catalog = try CatalogDecoder(hosts: Build.hosts()).decode(Build.manifest(videos: videos, launches: launches))
+    XCTAssertEqual(catalog.launches.map(\.id), values.map(\.0))
+    XCTAssertEqual(catalog.launches.map(\.isLiftoffSignedOff), [true, false, false, false, false, false])
+    XCTAssertEqual(catalog.launches.map(\.rocket), Array(repeating: .starship, count: 6))
+    XCTAssertEqual(catalog.launches.map(\.landings), Array(repeating: ["Booster Catch"], count: 6))
+    XCTAssertEqual(catalog.videos.map(\.id), ["v1", "v2"])
+  }
 }

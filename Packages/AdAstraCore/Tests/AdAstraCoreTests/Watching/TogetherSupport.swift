@@ -5,10 +5,12 @@ enum TogetherBuilder {
   static let address = URL(string: "https://example.com/launch.json")!
 
   static func launch(
-    _ id: String, _ rocket: Rocket? = nil, _ site: LandingSite? = nil, url: URL? = address, planned: Date? = nil
+    _ id: String, _ rocket: Rocket? = nil, _ site: LandingSite? = nil, url: URL? = address, planned: Date? = nil,
+    signed: Bool = true
   ) -> LaunchEntry {
     LaunchEntry(
-      id: id, title: id, url: url, plannedLiftoffAt: planned, rocket: rocket, landingSite: site
+      id: id, title: id, url: url, plannedLiftoffAt: planned, rocket: rocket, landingSite: site,
+      isLiftoffSignedOff: signed
     )
   }
 
@@ -25,6 +27,7 @@ enum TogetherBuilder {
   static let fleetLaunches = NarrowingBuilder.fleetLaunches.map { entry in
     var flown = entry
     flown.url = address
+    flown.isLiftoffSignedOff = true
     return flown
   }
 

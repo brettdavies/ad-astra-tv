@@ -68,4 +68,15 @@ final class TogetherLibraryTests: XCTestCase {
       Build.ids(TogetherLibrary.videos(in: Build.fleet)), ["s1", "f1", "n1", "f2", "f3", "h1", "s2", "old"]
     )
   }
+
+  func testALaunchThatIsNotSignedOffIsNeitherOfferedNorCountedAndLeavesTheMenuWhenItWasTheOnlyOneOfItsRocket() {
+    XCTAssertEqual(offered([Build.video("a", launch: "L")], [Build.launch("L", signed: false)]), [])
+    let launches = Build.fleetLaunches.map { $0.id == "L-h1" ? Build.launch("L-h1", .falconHeavy, .land, signed: false) : $0 }
+    let catalog = NarrowingBuilder.catalog(NarrowingBuilder.fleetVideos, launches)
+    XCTAssertEqual(Build.ids(TogetherLibrary.videos(in: catalog)), ["s1", "f1", "n1", "f2", "f3", "s2", "old"])
+    let page = Build.page(catalog)
+    XCTAssertEqual(page.countLabel, "5 launches")
+    XCTAssertEqual(page.rockets, [.falcon9, .starship])
+    XCTAssertEqual(Build.page(catalog, LaunchChoice(rocket: .falconHeavy)).choice, LaunchChoice())
+  }
 }

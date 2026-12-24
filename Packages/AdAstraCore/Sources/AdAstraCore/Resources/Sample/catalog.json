@@ -344,12 +344,14 @@
     {
       "id": "sample-a",
       "title": "Crew Mission 3",
-      "url": "https://catalog.example/v1/launches/sample-a.json"
+      "url": "https://catalog.example/v1/launches/sample-a.json",
+      "liftoffSignedOff": true
     },
     {
       "id": "sample-b",
       "title": "Crew Mission 9",
-      "url": "https://catalog.example/v1/launches/sample-b.json"
+      "url": "https://catalog.example/v1/launches/sample-b.json",
+      "liftoffSignedOff": true
     }
   ]
 }

@@ -73,4 +73,15 @@ final class TogetherStartTests: XCTestCase {
     XCTAssertEqual(start(catalog, ["v0", "gone"]), [])
     XCTAssertEqual(start(catalog, ["gone"]), ["v0", "v1"], "with every chosen ID gone, none is chosen")
   }
+
+  func testAChosenLaunchThatLostItsSignOffIsDroppedAndOneThatOnlyLeftTheMenusPageStays() {
+    var catalog = Build.ranked([.falcon9, .falcon9, .starship])
+    var choices = TogetherChoices(["v0", "v1", "v2"])
+    choices.drop(missingFrom: catalog)
+    XCTAssertEqual(choices.ids, ["v0", "v1", "v2"])
+    XCTAssertEqual(start(catalog, choices.ids, LaunchChoice(rocket: .falcon9)), ["v0", "v1", "v2"])
+    catalog.launches[1].isLiftoffSignedOff = false
+    choices.drop(missingFrom: catalog)
+    XCTAssertEqual(choices.ids, ["v0", "v2"])
+  }
 }

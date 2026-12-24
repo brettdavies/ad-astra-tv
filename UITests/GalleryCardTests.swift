@@ -101,4 +101,12 @@ final class GalleryCardTests: XCTestCase, Polling {
     XCUIRemote.shared.press(.up)
     XCTAssertTrue(wait(until: { self.app.buttons["sample-1"].hasFocus }, upTo: 5), "Up did not reach the first still")
   }
+
+  func testWhereNoLaunchHasASignedOffTimeAllVideosHasItsCardAndLaunchTogetherHasNone() async throws {
+    try await DevServer.control(["scenario": "outcomes"])
+    app.launch()
+    XCTAssertTrue(gallery.appears(within: 15), "the Gallery did not appear")
+    XCTAssertTrue(card.appears(within: 10), "All Videos has no card")
+    XCTAssertFalse(togetherCard.exists, "Launch Together has a card")
+  }
 }

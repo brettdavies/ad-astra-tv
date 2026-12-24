@@ -12,6 +12,8 @@ struct Flight {
   var exactOffset: Double?
   var landings: [(title: String, at: Int)] = []
   var listsLandings = true
+  var isListSigned = true
+  var isFileSigned = true
 
   var launchID: String { "launch-\(id)" }
   var address: URL { URL(string: "https://catalog.example/v1/launches/\(launchID).json")! }
@@ -118,6 +120,15 @@ final class TogetherRig {
 
   func offer(_ flight: Flight) { planned.queue.append(flight) }
 
+  /// Serves `flight`'s launch file again and lets the store read the newer one.
+  func republish(_ flight: Flight) async throws {
+    let data = Self.launchData(flight)
+    let location = try CatalogLocation(address: nil)
+    rig.fetcher.reply(.file(data), for: flight.address)
+    rig.fetcher.reply(.file(data), for: location.resolve(flight.address))
+    await rig.advance(3600)
+  }
+
   /// Waits for picture `id` to reach `phase`: a fixed settle can end before a failed start has handed the picture over.
   func reach(_ phase: TilePhase, of id: String) async {
     _ = await waitUntil { self.tile(id).phase == phase }
@@ -191,6 +202,7 @@ final class TogetherRig {
     let launches: [[String: Any]] = flights.map { flight in
       var entry: [String: Any] = ["id": flight.launchID, "title": "Launch \(flight.id)", "url": flight.address.absoluteString]
       if flight.listsLandings, !flight.landings.isEmpty { entry["landings"] = flight.landings.map(\.title) }
+      if flight.isListSigned { entry["liftoffSignedOff"] = true }
       return entry
     }
     return json([
@@ -203,8 +215,13 @@ final class TogetherRig {
     var file: [String: Any] = [
       "schemaVersion": 1, "id": flight.launchID, "generatedAt": stamp, "refreshSeconds": 3600,
       "status": "lifted-off", "liftoffAt": flight.liftoff.formatted(.iso8601), "clockCheckedAt": stamp,
+      "liftoffAtSignedOff": flight.isFileSigned,
       "events": flight.events.map { ["kind": "other", "title": $0.0, "at": $0.1] as [String: Any] }
-        + flight.landings.map { ["kind": "land-catch", "title": $0.title, "at": $0.at, "confirmed": true] as [String: Any] },
+        + flight.landings.map {
+          [
+            "kind": "land-catch", "title": $0.title, "at": $0.at, "confirmed": true, "atSignedOff": flight.isFileSigned,
+          ] as [String: Any]
+        },
     ]
     if let exact = flight.exactLiftoff { file["liftoffExactAt"] = exactStamp(exact) }
     return json(file)

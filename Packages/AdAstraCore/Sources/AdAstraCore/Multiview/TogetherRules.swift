@@ -31,8 +31,17 @@ public enum TogetherRules {
     }
   }
 
+  /// Whether a mode may be offered for this video: it can be lined up, and the time it is lined up on is signed off.
+  public static func takesPart(_ video: Video, file: LaunchFile?, mode: TogetherMode) -> Bool {
+    guard zero(of: video, file: file, mode: mode) != nil else { return false }
+    return switch mode {
+    case .launch: file?.isLiftoffSignedOff == true
+    case let .land(kind): LandingRules.landing(of: video, file: file, kind: kind)?.isSignedOff == true
+    }
+  }
+
   public static func isOffered(for videos: [Video], mode: TogetherMode = .launch, file: (Video) -> LaunchFile?) -> Bool {
-    videos.count >= 2 && videos.allSatisfy { zero(of: $0, file: file($0), mode: mode) != nil }
+    videos.count >= 2 && videos.allSatisfy { takesPart($0, file: file($0), mode: mode) }
   }
 
   public static func clock(of date: Date, liftoff: Date) -> Double {
@@ -93,14 +102,16 @@ public enum TogetherRules {
       .max { $0.1 < $1.1 }?.0.plannedName
   }
 
-  /// Where the Catalog names landings, only launches with the mode's kind are kept before the limit is applied.
+  /// Launch Together keeps launches whose liftoff is signed off, and a landing keeps those whose Catalog entry names
+  /// its kind. Both are decided before the limit is applied.
   public static func candidates(
     in catalog: Catalog, showing: [String], now: Date, mode: TogetherMode = .launch
   ) -> [Video] {
-    var addresses = Set(catalog.launches.filter { $0.url != nil }.map(\.id))
-    if let kind = mode.landingKind, catalog.launches.contains(where: { !$0.landings.isEmpty }) {
-      addresses.formIntersection(catalog.launches.filter { LandingRules.offers($0, kind: kind) }.map(\.id))
-    }
+    let addresses = Set(
+      catalog.launches.filter { launch in
+        launch.url != nil && (mode.landingKind.map { LandingRules.offers(launch, kind: $0) } ?? launch.isLiftoffSignedOff)
+      }.map(\.id)
+    )
     let past = VideoList.videos(in: catalog, filters: VideoFilters(), now: now).filter { video in
       !video.isLive && !showing.contains(video.id) && video.launchID.map(addresses.contains) == true
     }

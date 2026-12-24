@@ -116,4 +116,15 @@ final class ShelfTogetherTests: XCTestCase {
     XCTAssertFalse(TogetherPair.canPair(video("b1"), live, in: Shelf.catalog(past.videos + [live], launches: past.launches)))
     XCTAssertFalse(TogetherPair.canPair(video("b1"), video("b2"), in: Shelf.catalog(past.videos, launches: [past.launches[0]])))
   }
+
+  func testTheCardSkipsANewerLaunchThatIsNotSignedOffAndALinkWithOneHasNoPair() {
+    let past = Shelf.past(3)
+    let launches = [Shelf.flown("p1", signed: false)] + past.launches.dropFirst()
+    let catalog = Shelf.catalog(past.videos, launches: launches)
+    XCTAssertEqual(together(catalog).map(\.identifier), ["together-b2-b3"])
+    let video = { (id: String) in catalog.videos.first { $0.id == id }! }
+    XCTAssertFalse(TogetherPair.canPair(video("b1"), video("b2"), in: catalog))
+    XCTAssertFalse(TogetherPair.canPair(video("b2"), video("b1"), in: catalog))
+    XCTAssertTrue(TogetherPair.canPair(video("b2"), video("b3"), in: catalog))
+  }
 }

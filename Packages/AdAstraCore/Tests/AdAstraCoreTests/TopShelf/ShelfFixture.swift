@@ -29,10 +29,13 @@ enum ShelfFixture {
   }
 
   /// A launch that has flown: it has a file address and no planned liftoff.
-  static func flown(_ id: String, title: String? = nil, short: String? = nil, address: Bool = true) -> LaunchEntry {
+  static func flown(
+    _ id: String, title: String? = nil, short: String? = nil, address: Bool = true, signed: Bool = true
+  ) -> LaunchEntry {
     LaunchEntry(
       id: id, title: title ?? "Launch \(id)", shortTitle: short,
-      url: address ? URL(string: "https://data.example.org/v1/launches/\(id).json") : nil
+      url: address ? URL(string: "https://data.example.org/v1/launches/\(id).json") : nil,
+      isLiftoffSignedOff: signed
     )
   }
 

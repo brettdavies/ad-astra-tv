@@ -31,7 +31,9 @@ final class WatchTogetherRig {
   static var data: Data { ManifestFeed.data(videos, launches: launches) }
 
   static var launches: [[String: Any]] {
-    ids.map { ["id": "launch-\($0)", "title": "Launch \($0)", "url": address($0).absoluteString] }
+    ids.map {
+      ["id": "launch-\($0)", "title": "Launch \($0)", "url": address($0).absoluteString, "liftoffSignedOff": true]
+    }
   }
 
   func start() async {

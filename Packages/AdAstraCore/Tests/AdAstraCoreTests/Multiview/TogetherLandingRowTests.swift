@@ -4,7 +4,7 @@ import XCTest
 final class TogetherLandingRowTests: XCTestCase {
   private let liftoff = TogetherFixture.liftoff
 
-  private func catalog(count: Int, landings: [Int: [String]]) -> Catalog {
+  private func catalog(count: Int, landings: [Int: [String]], unsigned: Set<Int> = []) -> Catalog {
     var videos: [Video] = []
     var launches: [LaunchEntry] = []
     for number in 1 ... count {
@@ -14,7 +14,7 @@ final class TogetherLandingRowTests: XCTestCase {
       launches.append(
         LaunchEntry(
           id: "l\(number)", title: "T\(number)", url: URL(string: "https://example.com/\(number).json"),
-          landings: landings[number] ?? []
+          landings: landings[number] ?? [], isLiftoffSignedOff: !unsigned.contains(number)
         )
       )
     }
@@ -42,10 +42,15 @@ final class TogetherLandingRowTests: XCTestCase {
     XCTAssertEqual(row(list, .launch), (1 ... 20).map { "v\($0)" })
   }
 
-  func testWhereNoLaunchHasLandingsTheRowIsTheNewestTwentyAndTheLaunchFilesDecide() {
+  func testWhereNoLaunchHasLandingsTheLandRowIsEmpty() {
     let list = catalog(count: 60, landings: [:])
-    XCTAssertEqual(row(list, .land(.booster)), (1 ... 20).map { "v\($0)" })
-    XCTAssertEqual(row(list, .land(.ship)), (1 ... 20).map { "v\($0)" })
+    XCTAssertEqual(row(list, .land(.booster)), [])
+    XCTAssertEqual(row(list, .land(.ship)), [])
+  }
+
+  func testLaunchTogethersRowHoldsTheNewestTwentySignedOffLaunchesNotTheNewestTwenty() {
+    let list = catalog(count: 60, landings: [:], unsigned: [1, 2, 3, 4, 5, 10])
+    XCTAssertEqual(row(list, .launch), ([6, 7, 8, 9] + Array(11 ... 26)).map { "v\($0)" })
   }
 
   func testAPictureAlreadyShowingOrALiveOneIsNotInTheLandRow() {

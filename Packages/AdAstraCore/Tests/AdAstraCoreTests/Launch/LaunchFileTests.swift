@@ -146,4 +146,25 @@ final class LaunchFileTests: XCTestCase {
     XCTAssertThrowsError(try MomentsFile.decode(Fixture.json(["schemaVersion": 1, "videoId": "bad id", "moments": []])))
     XCTAssertThrowsError(try MomentsFile.decode(Fixture.json(["schemaVersion": 3, "videoId": "talk-1", "moments": []])))
   }
+
+  func testOnlyATrueSignOffCountsForTheLiftoffAndForAnEventAndAnythingElseCostsNeitherTheFileNorTheEvent() throws {
+    let values: [(String, Any?)] = [
+      ("yes", true), ("missing", nil), ("no", false), ("null", NSNull()), ("text", "yes"), ("number", 1),
+    ]
+    let events = values.enumerated().map { index, entry -> [String: Any] in
+      var event: [String: Any] = ["kind": "land-catch", "title": entry.0, "at": 100 + index, "confirmed": true]
+      if let value = entry.1 { event["atSignedOff"] = value }
+      return event
+    }
+    let expected = [true, false, false, false, false, false]
+    for (index, entry) in values.enumerated() {
+      var changes: [String: Any?] = ["events": events]
+      if let value = entry.1 { changes["liftoffAtSignedOff"] = value }
+      let file = try LaunchFile.decode(Fixture.launchJSON(changes))
+      XCTAssertEqual(file.isLiftoffSignedOff, expected[index], entry.0)
+      XCTAssertEqual(file.liftoffAt, Fixture.date("2026-12-23T19:00:00Z"), entry.0)
+      XCTAssertEqual(file.events.map(\.isSignedOff), expected, entry.0)
+      XCTAssertEqual(file.events.map(\.isConfirmed), Array(repeating: true, count: 6), entry.0)
+    }
+  }
 }

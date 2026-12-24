@@ -12,7 +12,7 @@ final class ShelfLinkTests: XCTestCase {
   }
 
   private func flown(_ id: String) -> [String: Any] {
-    ["id": id, "title": "Launch \(id)", "url": "\(Feed.root)/v1/launches/\(id).json"]
+    ["id": id, "title": "Launch \(id)", "url": "\(Feed.root)/v1/launches/\(id).json", "liftoffSignedOff": true]
   }
 
   func testEveryLinkTheShelfBuildsIsOneTheAppReadsAsTheSameThing() throws {
