@@ -71,6 +71,12 @@ final class TogetherWordsTests: XCTestCase {
     XCTAssertEqual(TogetherWords.listLabel(for: fourth, position: 3), "Title d, chosen, 3 of 4, press to remove")
   }
 
+  func testALongNameIsReadWholeWhateverTheRowShows() {
+    let long = String(repeating: "Orbital Test Flight ", count: 4).trimmingCharacters(in: .whitespaces)
+    let video = Build.video("e", short: long)
+    XCTAssertEqual(TogetherWords.listLabel(for: video, position: 2), "\(long), chosen, 2 of 4, press to remove")
+  }
+
   func testAnnouncements() {
     XCTAssertEqual(TogetherWords.announcement(chosen: 2), "2 chosen.")
     XCTAssertEqual(TogetherWords.announcement(chosen: 4), "4 chosen.")

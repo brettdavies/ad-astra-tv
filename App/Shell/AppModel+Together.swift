@@ -1,0 +1,48 @@
+import AdAstraCore
+import Foundation
+
+extension AppModel {
+  /// The page's model lives while the page shows and while the pictures it started, or their full-screen player, do.
+  func keepTogether(for next: Screen) {
+    switch next {
+    case .launchTogether:
+      if together == nil { together = TogetherModel() }
+    case .multiview, .player(_, origin: .multiview):
+      if !splitCameFromTogetherPage { releaseTogether() }
+    default:
+      releaseTogether()
+    }
+  }
+
+  func releaseTogether() {
+    together?.release(store: services.launches)
+    together = nil
+  }
+
+  var splitCameFromTogetherPage: Bool { multiview?.cameFromTogetherPage == true }
+
+  var togetherPlan: TogetherPlan? {
+    guard let together else { return nil }
+    let state = services.catalog.state
+    let page = services.togetherPage(together.choice, at: services.time.now, calendar: .autoupdatingCurrent)
+    return together.plan(on: page, in: state.catalog, isDimmed: TroubleRules.dimsStills(in: state))
+  }
+
+  var togetherApartLine: String? {
+    let files = (togetherPlan?.start ?? []).map { $0.launchID.flatMap { services.launches.launchFile($0) } }
+    return TogetherWords.mayBeApart(files: files) ? TogetherWords.apartLine : nil
+  }
+
+  func syncTogetherFiles() {
+    guard let together, let plan = togetherPlan else { return }
+    together.sync(plan, in: services.catalog.state.catalog, store: services.launches)
+  }
+
+  /// Opens what Start plays: the chosen launches, or the ready-made pair. Nothing happens while Start is off.
+  func startTogether() {
+    guard let together, let plan = togetherPlan, plan.canStart else { return }
+    together.hasStarted = true
+    handle(.multiview(.together(plan.start)))
+    multiview?.turnOnTogetherWhenReady()
+  }
+}

@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class GalleryCardTests: XCTestCase {
   private var allVideos: GalleryCard {
-    GalleryCards.shown(hasStills: true, isDimmed: false)[0]
+    GalleryCards.shown(hasStills: true, isDimmed: false, offersTogether: false)[0]
   }
 
   private func size(at textSize: DynamicTypeSize) -> CGSize {
@@ -14,7 +14,7 @@ final class GalleryCardTests: XCTestCase {
   }
 
   func testANormalGalleryHasOneCardForAllVideos() {
-    let cards = GalleryCards.shown(hasStills: true, isDimmed: false)
+    let cards = GalleryCards.shown(hasStills: true, isDimmed: false, offersTogether: false)
 
     XCTAssertEqual(cards.map(\.focus), [.allVideos])
     XCTAssertEqual(cards.map(\.name), ["All Videos"])
@@ -23,13 +23,25 @@ final class GalleryCardTests: XCTestCase {
     XCTAssertEqual(cards.map(\.identifier), ["allVideos"])
   }
 
+  func testWithTwoLaunchesLaunchTogetherIsTheFirstCardAndAllVideosIsTheSecond() {
+    let cards = GalleryCards.shown(hasStills: true, isDimmed: false, offersTogether: true)
+
+    XCTAssertEqual(cards.map(\.focus), [.launchTogether, .allVideos])
+    XCTAssertEqual(cards.map(\.identifier), ["launchTogether", "allVideos"])
+  }
+
+  func testAnEmptyOrDimmedGalleryHasNoLaunchTogetherCardEither() {
+    XCTAssertTrue(GalleryCards.shown(hasStills: false, isDimmed: false, offersTogether: true).isEmpty)
+    XCTAssertTrue(GalleryCards.shown(hasStills: true, isDimmed: true, offersTogether: true).isEmpty)
+  }
+
   func testAnEmptyRowHasNoCards() {
-    XCTAssertTrue(GalleryCards.shown(hasStills: false, isDimmed: false).isEmpty)
+    XCTAssertTrue(GalleryCards.shown(hasStills: false, isDimmed: false, offersTogether: false).isEmpty)
   }
 
   func testADimmedGalleryHasNoCards() {
-    XCTAssertTrue(GalleryCards.shown(hasStills: true, isDimmed: true).isEmpty)
-    XCTAssertTrue(GalleryCards.shown(hasStills: false, isDimmed: true).isEmpty)
+    XCTAssertTrue(GalleryCards.shown(hasStills: true, isDimmed: true, offersTogether: false).isEmpty)
+    XCTAssertTrue(GalleryCards.shown(hasStills: false, isDimmed: true, offersTogether: false).isEmpty)
   }
 
   func testTheCardOpensAllVideos() {

@@ -7,6 +7,25 @@ extension TileModel {
     keeper?.setPolicy(on ? .never : .after(seconds: Self.returnedPlaceDelay))
   }
 
+  /// Keeps the picture's still over it until it plays, so a video that loaded but is not lined up never shows.
+  func holdStill() {
+    isHeldByTogether = true
+    isHoldingStill = true
+    cover(true)
+  }
+
+  func liftHeldStill() {
+    guard isHoldingStill else { return }
+    isHoldingStill = false
+    cover(false)
+  }
+
+  func releaseHold() {
+    isHeldByTogether = false
+    guard !playback.isOver, !isLent else { return }
+    play()
+  }
+
   func handOver() {
     apply(playback.handedOver())
   }

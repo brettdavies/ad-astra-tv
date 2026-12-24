@@ -1,0 +1,105 @@
+import AdAstraCore
+import AdAstraTestSupport
+@testable import AdAstraTV
+import XCTest
+
+@MainActor
+final class TogetherPageHeldTests: XCTestCase {
+  private func makeRig(scrubbed: Set<String> = []) throws -> TogetherPageRig {
+    let rig = try TogetherPageRig(ids: ["a", "b", "c"], test: self)
+    try rig.serveFiles(scrubbed: scrubbed)
+    return rig
+  }
+
+  func testALaunchThatHasNotLiftedOffIsLeftOutAndTheOthersStart() async throws {
+    let rig = try makeRig(scrubbed: ["c"])
+    let multiview = try await rig.opened(choosing: ["a", "b", "c"])
+    rig.giveDates(to: ["a", "b", "c"])
+
+    await rig.walk(9)
+    XCTAssertFalse(multiview.together.isOn)
+    XCTAssertTrue(rig.fake("a").starts.isEmpty, "a picture started before ten seconds")
+    await rig.walk(2)
+
+    XCTAssertTrue(multiview.together.isOn)
+    rig.assertLinedUp(["a", "b"])
+    XCTAssertTrue(rig.fake("c").starts.isEmpty)
+    XCTAssertEqual(multiview.tile("c")?.phase, .cannotPlay)
+  }
+
+  func testLaunchesWhoseLiftoffIsNotSignedOffLineUpLikeTheRestAndTheLineSaysSo() async throws {
+    let rig = try makeRig()
+    await rig.openPage()
+    XCTAssertNil(rig.model.togetherApartLine, "the line showed before any file was read")
+    rig.choose(["a", "b", "c"])
+    await rig.sync()
+    XCTAssertEqual(rig.model.togetherApartLine, TogetherWords.apartLine)
+    let multiview = try await rig.start()
+    rig.giveDates(to: ["a", "b", "c"])
+
+    await rig.walk(1)
+
+    XCTAssertTrue(multiview.together.isOn)
+    rig.assertLinedUp(["a", "b", "c"])
+    XCTAssertNotEqual(multiview.tile("c")?.phase, .cannotPlay)
+  }
+
+  func testAPictureThatFailsWhileHeldDoesNotKeepTheOthersFromStartingTogether() async throws {
+    let rig = try makeRig()
+    let multiview = try await rig.opened(choosing: ["a", "b", "c"])
+    rig.giveDates(to: ["a", "b"])
+    rig.fake("c").send(.failed("the picture failed"))
+    await settle()
+    XCTAssertEqual(multiview.tile("c")?.phase, .cannotPlay)
+
+    await rig.walk(1)
+
+    XCTAssertTrue(multiview.together.isOn, "the others waited for a picture that cannot play")
+    rig.assertLinedUp(["a", "b"])
+    XCTAssertTrue(rig.fake("c").starts.isEmpty)
+    XCTAssertTrue(multiview.tile("c")?.isCovered ?? false)
+  }
+
+  func testWhenOnlyOnePictureCanStillPlayItPlaysAtOnce() async throws {
+    let rig = try makeRig()
+    let multiview = try await rig.opened(choosing: ["a", "b", "c"])
+    rig.fake("b").send(.failed("the picture failed"))
+    rig.fake("c").send(.failed("the picture failed"))
+    await settle()
+
+    await rig.walk(1)
+
+    XCTAssertFalse(multiview.together.isOn)
+    XCTAssertFalse(multiview.holdsStart)
+    XCTAssertTrue(rig.fake("a").wantsToPlay, "the one picture left stayed still")
+  }
+
+  func testALateFirstFrameFromAHandedOverPictureDoesNotLiftItsStill() async throws {
+    let rig = try makeRig()
+    let multiview = try await rig.opened(choosing: ["a", "b", "c"])
+    rig.fake("c").seeksSucceed = false
+    rig.giveDates(to: ["a", "b", "c"])
+    await rig.walk(1)
+    _ = await waitUntil { multiview.tile("c")?.phase == .reconnecting }
+    XCTAssertEqual(multiview.tile("c")?.phase, .reconnecting)
+
+    rig.fake("c").send(.firstFrame)
+    await settle()
+
+    XCTAssertEqual(multiview.tile("c")?.phase, .reconnecting)
+    XCTAssertTrue(multiview.tile("c")?.isCovered ?? false, "the still left a picture that is being handed over")
+  }
+
+  func testBackLeavesAtAnyMomentOfTheHold() async throws {
+    let rig = try makeRig(scrubbed: ["c"])
+    _ = try await rig.opened(choosing: ["a", "b", "c"])
+    rig.giveDates(to: ["a", "b", "c"])
+    await rig.walk(4)
+
+    rig.model.exitPressedOnSplit()
+
+    XCTAssertEqual(rig.model.screen.name, "launchTogether")
+    XCTAssertNil(rig.model.multiview)
+    XCTAssertEqual(rig.together.choices.ids, ["a", "b", "c"])
+  }
+}

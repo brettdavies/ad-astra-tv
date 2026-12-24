@@ -6,6 +6,7 @@ struct StillRowButton: View {
   var showsKind = true
   var titleLines = 2
   var isDimmed = false
+  var looksDimmed = false
   var fixesHeight = false
   let action: () -> Void
 
@@ -13,7 +14,8 @@ struct StillRowButton: View {
     Button(action: action) {
       StillCard(
         title: item.video.title, kind: showsKind ? item.caption : "", pictureURL: item.pictureURL,
-        isLive: item.isLive, progress: item.progress, width: width, titleLines: titleLines, isDimmed: isDimmed
+        isLive: item.isLive, progress: item.progress, width: width, titleLines: titleLines,
+        isDimmed: isDimmed || looksDimmed, isChosen: item.chosenPosition != nil
       )
       .fixedSize(horizontal: false, vertical: fixesHeight)
     }

@@ -6,6 +6,8 @@ final class GalleryCardTests: XCTestCase, Polling {
   private var gallery: XCUIElement { app.descendants(matching: .any)["gallery"] }
   private var hero: XCUIElement { app.descendants(matching: .any)["galleryHero"] }
   private var card: XCUIElement { app.buttons["allVideos"] }
+  private var togetherCard: XCUIElement { app.buttons["launchTogether"] }
+  private var anyCardHasFocus: Bool { togetherCard.hasFocus || card.hasFocus }
   private var allVideos: XCUIElement { app.descendants(matching: .any)["allVideosScreen"] }
 
   override func setUp() async throws {
@@ -26,11 +28,15 @@ final class GalleryCardTests: XCTestCase, Polling {
     XCTAssertTrue(wait(until: { self.app.buttons[id].hasFocus }, upTo: 5), "\(id) did not get focus")
   }
 
-  func testTheCardSitsUnderTheRowAtTheLeftMargin() async throws {
+  func testTheCardsSitUnderTheRowLaunchTogetherAtTheLeftMarginAndAllVideosNextToIt() async throws {
     try await openGallery()
 
+    let first = togetherCard.frame
+    XCTAssertEqual(first.minX, 80, accuracy: 2, "Launch Together is not at the left margin")
+    XCTAssertEqual(togetherCard.label, "Launch Together, 2 to 4 launches, lifting off at once")
     let frame = card.frame
-    XCTAssertEqual(frame.minX, 80, accuracy: 2, "the card is not at the left margin")
+    XCTAssertEqual(frame.minX, 680, accuracy: 2, "All Videos is not next to Launch Together")
+    XCTAssertEqual(frame.minY, first.minY, accuracy: 2, "the cards are not in one line")
     XCTAssertEqual(frame.minY, 888, accuracy: 2, "the card does not start at 888")
     XCTAssertEqual(frame.width, 560, accuracy: 2, "the card is not 560 wide")
     XCTAssertEqual(frame.height, 132, accuracy: 2, "the card is not 132 high")
@@ -43,7 +49,7 @@ final class GalleryCardTests: XCTestCase, Polling {
     try await openGallery()
 
     XCUIRemote.shared.press(.down)
-    XCTAssertTrue(wait(until: { self.card.hasFocus }, upTo: 5), "Down did not reach the card")
+    XCTAssertTrue(wait(until: { self.togetherCard.hasFocus }, upTo: 5), "Down did not reach the card")
     XCUIRemote.shared.press(.up)
 
     XCTAssertTrue(wait(until: { self.app.buttons["sample-1"].hasFocus }, upTo: 5), "Up did not return to the first still")
@@ -54,7 +60,7 @@ final class GalleryCardTests: XCTestCase, Polling {
     goRight(3, toReach: "sample-5")
 
     XCUIRemote.shared.press(.down)
-    XCTAssertTrue(wait(until: { self.card.hasFocus }, upTo: 5), "Down from the fourth still did not reach the card")
+    XCTAssertTrue(wait(until: { self.anyCardHasFocus }, upTo: 5), "Down from the fourth still did not reach a card")
     XCUIRemote.shared.press(.up)
 
     XCTAssertTrue(wait(until: { self.app.buttons["sample-5"].hasFocus }, upTo: 5), "Up did not return to the fourth still")
@@ -67,7 +73,7 @@ final class GalleryCardTests: XCTestCase, Polling {
     XCTAssertFalse(title.isEmpty, "the title has no words")
 
     XCUIRemote.shared.press(.down)
-    XCTAssertTrue(wait(until: { self.card.hasFocus }, upTo: 5), "Down did not reach the card")
+    XCTAssertTrue(wait(until: { self.anyCardHasFocus }, upTo: 5), "Down did not reach a card")
 
     XCTAssertEqual(hero.label, title, "the title changed on the card")
   }
@@ -75,7 +81,7 @@ final class GalleryCardTests: XCTestCase, Polling {
   func testBackOnTheCardLeavesTheApp() async throws {
     try await openGallery()
     XCUIRemote.shared.press(.down)
-    XCTAssertTrue(wait(until: { self.card.hasFocus }, upTo: 5), "Down did not reach the card")
+    XCTAssertTrue(wait(until: { self.anyCardHasFocus }, upTo: 5), "Down did not reach a card")
 
     XCUIRemote.shared.press(.menu)
 
