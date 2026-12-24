@@ -17,7 +17,7 @@ final class LaunchTogetherTests: LaunchTogetherUITestCase {
     }
     XCTAssertTrue(reached, "the pictures did not get thirty seconds past the start: \(clocks)")
     XCTAssertLessThan(largest, 0.5, "the two clocks drifted apart")
-    add(XCTAttachment(string: "largest difference \(largest) s"))
+    keep("largest difference \(largest) s")
   }
 
   func testTheRemoteDrivesTheTogetherControls() async throws {
@@ -56,6 +56,10 @@ final class LaunchTogetherTests: LaunchTogetherUITestCase {
       wait(upTo: 30) { clocks.count == 2 && clocks.values.allSatisfy { $0 < -20 && $0 > -31 } },
       "Liftoff did not go back to thirty seconds before: \(clocks)"
     )
+    let after = largestGap(over: 8)
+    XCTAssertGreaterThan(after.reads, 3, "the clocks were not read after Liftoff")
+    XCTAssertLessThan(after.gap, 0.5, "the two clocks drifted apart after Liftoff")
+    keep("largest difference after a restart \(after.gap) s over \(after.reads) reads")
 
     press("control-launchTogether")
     XCTAssertTrue(wait { !controlsAreOpen }, "Select left the controls open")
