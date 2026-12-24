@@ -72,6 +72,78 @@ final class TilePlaybackTogetherTests: XCTestCase {
     XCTAssertEqual(tile.failed(on: recording, closedByRedirect: false), .attempt(isFirst: true))
   }
 
+  func testAStartFromThePlayerThatWasHandedOverDoesNotEndTheTryThatReplacesIt() {
+    var tile = playing()
+    XCTAssertEqual(tile.handedOver(), .attempt(isFirst: true))
+    XCTAssertEqual(tile.started(), .none)
+    XCTAssertEqual(tile.phase, .reconnecting)
+    tile.replaced()
+    XCTAssertEqual(tile.started(), .recovered)
+    XCTAssertEqual(tile.phase, .playing)
+  }
+
+  func testAStartFromThePlayerThatWasHandedOverInARelapseWaitsForTheNextTry() {
+    var tile = playing()
+    tile.failed(on: recording, closedByRedirect: false)
+    XCTAssertEqual(tile.started(), .recovered)
+    XCTAssertEqual(tile.handedOver(), .none)
+    XCTAssertTrue(tile.isRelapsing)
+    XCTAssertEqual(tile.started(), .none)
+    XCTAssertEqual(tile.phase, .reconnecting)
+    var attempts: [Int] = []
+    for second in 1 ... 6 where tile.tick(isWaiting: false) == .attempt(isFirst: false) { attempts.append(second) }
+    XCTAssertEqual(attempts, [5], "nothing started the next try")
+    tile.replaced()
+    XCTAssertEqual(tile.started(), .recovered)
+    XCTAssertTrue(tile.isRelapsing)
+  }
+
+  func testAHandOverWithNoNewPlayerGivesUpAfterAnHourLikeAnyOtherDrop() {
+    var tile = playing()
+    tile.handedOver()
+    tile.started()
+    var outcomes: [TileOutcome] = []
+    for _ in 0 ..< 3600 { outcomes.append(tile.tick(isWaiting: false)) }
+    XCTAssertEqual(outcomes.last, .cannotPlay)
+    XCTAssertEqual(tile.phase, .cannotPlay)
+  }
+
+  func testARecordingHandedOverBeforeItOpenedStillOwnsItsFailuresAfterALateStart() {
+    var tile = TilePlayback(isLive: false)
+    XCTAssertEqual(tile.handedOver(), .attempt(isFirst: true))
+    XCTAssertEqual(tile.started(), .none)
+    XCTAssertEqual(tile.attemptFailed(on: recording, closedByRedirect: false), .none)
+    XCTAssertEqual(tile.phase, .reconnecting)
+  }
+
+  func testAnEndedTileThatWasHandedOverTakesItsStartAfterComingBack() {
+    var tile = playing()
+    tile.handedOver()
+    tile.ended()
+    tile.revive()
+    XCTAssertEqual(tile.started(), .none)
+    XCTAssertEqual(tile.phase, .playing)
+  }
+
+  func testAHandedOverTileThatGaveUpAndIsRetriedIsStartedByItsNewPlayer() {
+    var tile = playing()
+    tile.handedOver()
+    XCTAssertEqual(tile.addressClosed(), .cannotPlay)
+    XCTAssertEqual(tile.retry(), .attempt(isFirst: false))
+    XCTAssertEqual(tile.started(), .none)
+    XCTAssertEqual(tile.phase, .reconnecting)
+    tile.replaced()
+    XCTAssertEqual(tile.started(), .recovered)
+  }
+
+  func testALentTileHandedOverComesBackPlayingWhenTheViewerLeavesFullScreen() {
+    var tile = playing()
+    tile.lend()
+    XCTAssertEqual(tile.handedOver(), .attempt(isFirst: true))
+    XCTAssertEqual(tile.takeBack(isPlaying: true), .recovered)
+    XCTAssertEqual(tile.phase, .playing)
+  }
+
   func testOnlyAnEndedTileComesBack() {
     var tile = playing()
     tile.revive()

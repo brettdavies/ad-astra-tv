@@ -32,6 +32,8 @@ public struct TilePlayback: Sendable, Equatable {
   private var hasStarted = false
   private var catalogSaysEnded = false
   private var held: Held?
+  /// Set by a hand-over: a start from the player being replaced would cancel the try that replaces it.
+  private var awaitsReplacement = false
 
   public init(isLive: Bool) {
     self.isLive = isLive
@@ -46,6 +48,7 @@ public struct TilePlayback: Sendable, Equatable {
     guard !isOver else { return .none }
     if case .failure = held { held = nil }
     hasStarted = true
+    guard !awaitsReplacement else { return .none }
     let wasReconnecting = phase == .reconnecting
     phase = .playing
     if reconnector.isDown {
@@ -106,6 +109,7 @@ public struct TilePlayback: Sendable, Equatable {
   @discardableResult
   public mutating func handedOver() -> TileOutcome {
     guard !isOver else { return .none }
+    if !isLent { awaitsReplacement = true }
     if played != nil, phase == .playing { return relapse() }
     return outcome(of: reconnector.itemFailed())
   }
@@ -119,10 +123,12 @@ public struct TilePlayback: Sendable, Equatable {
     waited = 0
     isRelapsing = false
     catalogSaysEnded = false
+    awaitsReplacement = false
   }
 
   public mutating func replaced() {
     if case .failure = held { held = nil }
+    awaitsReplacement = false
   }
 
   @discardableResult
