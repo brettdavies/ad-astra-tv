@@ -49,6 +49,25 @@ final class MultiviewTests: MultiviewUITestCase {
     XCTAssertTrue(wait { shellState.contains("players=0") }, shellState)
   }
 
+  func testWithVideosOffOnTheListTheAddVideoRowShowsNoPostedVideo() async throws {
+    try await DevServer.control(["scenario": "nothing-live"])
+    app.launch()
+    XCTAssertTrue(gallery.appears(within: 15))
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(wait { element("filterBroadcasts").hasFocus }, "Up did not reach the filters")
+    XCUIRemote.shared.press(.right)
+    XCTAssertTrue(wait { element("filterVideos").hasFocus }, "Right did not reach the Videos filter")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(wait { element("filterVideos").value as? String == "off" }, "the Videos filter did not turn off")
+    moveFocus(to: "galleryMultiview", pressing: .right, upTo: 4)
+    XCTAssertTrue(element("galleryMultiview").hasFocus, "focus did not reach the button")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(readout.appears(within: 20), "the split did not open")
+    XCTAssertTrue(wait { controlsAreOpen }, "the controls did not open")
+    XCTAssertTrue(element("add-sample-7").appears(within: 10), "the row did not show the broadcast after the posted video")
+    XCTAssertFalse(element("add-sample-6").exists, "the row shows a posted video")
+  }
+
   func testTheListButtonOpensTheSplitWithTheFocusedVideoFirst() async throws {
     try await openOneVideo()
     XCTAssertTrue(wait { tiles.first?.id == "sample-1" }, "the first video did not come first")
