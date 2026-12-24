@@ -25,6 +25,7 @@ extension AppServices {
       UserDefaults.standard.removePersistentDomain(forName: identifier)
     }
     try? FileManager.default.removeItem(at: folder.appending(path: CatalogStore.savedFileName))
+    try? FileManager.default.removeItem(at: folder.appending(path: CatalogStore.savedHistoryFolder))
     ImageStore.shared.cache.removeAllCachedResponses()
   }
 }
