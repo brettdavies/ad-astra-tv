@@ -33,7 +33,7 @@ struct ControlsShelf: View {
             isReplacing: controls.replaces, onChoose: { multiview.add($0) }
           )
           ButtonsRow(
-            buttons: controls.buttons, selected: controls.selected, focus: focus, pending: $pending,
+            buttons: controls.buttons, selected: controls.selectedButton, focus: focus, pending: $pending,
             onPress: { multiview.perform($0) }
           )
         }
@@ -50,7 +50,7 @@ struct ControlsShelf: View {
 
 private struct ButtonsRow: View {
   let buttons: [ControlButton]
-  let selected: MultiviewMode?
+  let selected: ControlButton?
   var focus: FocusState<MultiviewFocus?>.Binding
   @Binding var pending: MultiviewFocus?
   let onPress: (ControlButton) -> Void
@@ -77,7 +77,7 @@ private struct ButtonsRow: View {
   }
 
   private func isSelected(_ button: ControlButton) -> Bool {
-    selected.map { ControlRules.button(for: $0) == button } ?? false
+    selected == button
   }
 
   private func label(_ button: ControlButton) -> some View {

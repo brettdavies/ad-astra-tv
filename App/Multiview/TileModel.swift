@@ -41,6 +41,8 @@ final class TileModel: Identifiable {
   @ObservationIgnored var isFirstTry = true
   @ObservationIgnored var isClosed = false
   @ObservationIgnored var wasPlayingBeforeBackground = false
+  @ObservationIgnored var isTogether = false
+  @ObservationIgnored var isHeldByTogether = false
   @ObservationIgnored let report: @MainActor (TileModel, TileReport) -> Void
   @ObservationIgnored let keeper: PlaceKeeper?
   @ObservationIgnored private var events: Task<Void, Never>?
@@ -63,13 +65,13 @@ final class TileModel: Identifiable {
     keeper = video.isLive ? nil : PlaceKeeper(places: services.savedPlaces, videoID: video.id)
   }
 
-  func start(startsOver: Bool = false) {
+  func start(startsOver: Bool = false, plays: Bool = true) {
     guard let url = playback.address.url(for: video) else { return apply(playback.addressClosed()) }
     watchEvents()
     requestLaunchFile()
     player.load(url, isLive: video.isLive)
-    player.play()
-    if !startsOver, !video.isLive, let place = services.savedPlaces.place(for: video.id), place > 0 {
+    if plays { player.play() }
+    if plays, !startsOver, !video.isLive, let place = services.savedPlaces.place(for: video.id), place > 0 {
       spot.position = place
       Task { _ = await player.seek(to: place, tolerance: 0) }
     }
@@ -95,6 +97,7 @@ final class TileModel: Identifiable {
 
   func configure(hasSound: Bool, maximumHeight: Int?, buffer: Double) {
     player.isMuted = !hasSound
+    player.waitsToMinimizeStalling = !isTogether || isLent
     player.hasHighNetworkPriority = hasSound
     player.maximumHeight = maximumHeight
     player.forwardBuffer = buffer
@@ -120,7 +123,7 @@ final class TileModel: Identifiable {
     if !playback.isLent, playback.phase != .reconnecting, player.state != .waiting {
       spot = ResumeSpot(sampling: player, isLive: video.isLive)
     }
-    apply(playback.tick(isWaiting: player.state == .waiting))
+    apply(playback.tick(isWaiting: player.state == .waiting, holds: isHeldByTogether))
     if playback.phase == .reconnecting { attemptAge += 1 }
     if !playback.isLent, player.state == .playing {
       keeper?.tick(elapsed: 1, position: player.position, duration: player.duration)
@@ -164,6 +167,7 @@ final class TileModel: Identifiable {
 
   func adopt(_ new: any PlayerControlling) {
     let old = player
+    new.waitsToMinimizeStalling = !isTogether || isLent
     player = new
     swaps += 1
     playback.replaced()

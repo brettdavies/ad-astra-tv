@@ -4,6 +4,7 @@ struct WatchOptions: Sendable {
   var showsOffer = true
   var soundRise: Double = 0
   var startAt: Double?
+  var savesPlace = true
 }
 
 enum GalleryFocus: Sendable, Equatable {

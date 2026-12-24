@@ -7,7 +7,9 @@ extension MultiviewModel {
     playbackSession.resumeAfterInterruption(
       wantsToPlay: { [weak self] in self?.tiles.contains { $0.player.wantsToPlay } ?? false },
       resume: { [weak self] in
-        for tile in self?.tiles ?? [] where !tile.playback.isOver && tile.player.wantsToPlay { tile.player.play() }
+        guard let self else { return }
+        if together.isOn { return together.resumeAfterInterruption() }
+        for tile in tiles where !tile.playback.isOver && tile.player.wantsToPlay { tile.player.play() }
       },
       pause: { [weak self] in
         for tile in self?.tiles ?? [] where tile.player.state != .playing { tile.player.pause() }
@@ -40,12 +42,14 @@ extension MultiviewModel {
     guard phase == .background, !isInBackground, !isClosed else { return }
     isInBackground = true
     for tile in tiles { tile.pauseForBackground() }
+    together.backgrounded()
   }
 
   func resume() {
     guard isInBackground, !isClosed else { return }
     isInBackground = false
-    for tile in tiles { tile.resumeFromBackground() }
+    for tile in tiles { tile.resumeFromBackground(plays: !together.isOn) }
+    together.resumeAfterInterruption()
     noteActivity()
   }
 
@@ -71,7 +75,7 @@ extension MultiviewModel {
     guard !isFullScreen, !isClosed else { return }
     let showing = Set(tiles.map(\.id))
     guard let newest = ControlRules.newest(videos.filter { !showing.contains($0.id) }) else { return }
-    let words = TileWords.liveLine(newest.shortTitle ?? newest.title)
+    let words = TileWords.liveLine(newest.shortTitle ?? newest.title, canAdd: !together.isOn)
     announce(words)
     guard !controls.isOpen else { return }
     liveLine = LiveLine(videoID: newest.id, words: words)
@@ -88,6 +92,7 @@ extension MultiviewModel {
     guard !isInBackground, !isClosed else { return }
     let now = services.time.now
     for tile in tiles { tile.tick(now: now) }
+    together.tick()
     if controls.isOpen { refreshControls() }
   }
 }

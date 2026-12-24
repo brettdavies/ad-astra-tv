@@ -141,14 +141,16 @@ extension MultiviewModel {
       let replaces = ControlRules.replaces(picture, ofPictures: tiles.count)
       next.subjectID = tile.id
       next.title = tile.video.title
-      next.buttons = ControlRules.buttons(for: picture, at: index, of: tiles.count)
+      next.buttons = ControlRules.buttons(for: picture, at: index, of: tiles.count, together: together.controls)
       next.selected = ControlRules.selectedMode(ofPictures: tiles.count)
+      next.selectedButton = ControlRules.selectedButton(ofPictures: tiles.count, together: together.isOn)
       next.replaces = replaces
       next.heading = ControlRules.heading(
         replacing: replaces ? tile.video.shortTitle ?? tile.video.title : nil, asksToAdd: asksToAdd
       )
       if controls.isOpen { next.row = rowVideos() }
     }
+    if !next.isOpen { together.releaseRowFiles() }
     if next != controls { controls = next }
   }
 
@@ -167,7 +169,7 @@ extension MultiviewModel {
   }
 
   var modeFocus: MultiviewFocus? {
-    controls.selected.map { .button(ControlRules.button(for: $0)) } ?? firstControlFocus()
+    controls.selectedButton.map(MultiviewFocus.button) ?? firstControlFocus()
   }
 
   func catalogVideos() -> [Video] {
@@ -181,11 +183,6 @@ extension MultiviewModel {
     case .row?: controls.row.first.map { .row($0.id) }
     case nil: nil
     }
-  }
-
-  private func rowVideos() -> [Video] {
-    guard let catalog = services.catalog.state.catalog else { return [] }
-    return ControlRules.row(in: catalog, showing: tiles.map(\.id), lead: controlsLead, now: services.time.now)
   }
 
   private func canPlayFromStart(_ tile: TileModel) -> Bool {

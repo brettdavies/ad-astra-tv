@@ -90,8 +90,8 @@ public struct TilePlayback: Sendable, Equatable {
   }
 
   @discardableResult
-  public mutating func tick(isWaiting: Bool) -> TileOutcome {
-    guard !isOver else { return .none }
+  public mutating func tick(isWaiting: Bool, holds: Bool = false) -> TileOutcome {
+    guard !isOver, !holds else { return .none }
     if let seconds = played, phase == .playing { return watchRecovery(after: seconds, isWaiting: isWaiting) }
     return outcome(of: reconnector.tick(isWaiting: isWaiting && ownsFailures, isHeld: isLent))
   }
@@ -101,6 +101,24 @@ public struct TilePlayback: Sendable, Equatable {
     address.failed(on: video, beforeStart: false, closedByRedirect: closedByRedirect)
     guard !isLive, !hasStarted, !isOver else { return .none }
     return finish(.cannotPlay)
+  }
+
+  @discardableResult
+  public mutating func handedOver() -> TileOutcome {
+    guard !isOver else { return .none }
+    if played != nil, phase == .playing { return relapse() }
+    return outcome(of: reconnector.itemFailed())
+  }
+
+  public mutating func revive() {
+    guard phase == .ended else { return }
+    phase = .opening
+    reconnector = Reconnector()
+    held = nil
+    played = nil
+    waited = 0
+    isRelapsing = false
+    catalogSaysEnded = false
   }
 
   public mutating func replaced() {

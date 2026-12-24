@@ -62,7 +62,9 @@ public enum TileWords {
     count == 1 ? "1 more broadcast is live" : "\(count) more broadcasts are live"
   }
 
-  public static func liveLine(_ title: String) -> String { "\(title) is live. Press Down to add it." }
+  public static func liveLine(_ title: String, canAdd: Bool = true) -> String {
+    canAdd ? "\(title) is live. Press Down to add it." : "\(title) is live."
+  }
 
   public static func controlsFor(_ title: String) -> String { "Controls are for \(title)." }
 

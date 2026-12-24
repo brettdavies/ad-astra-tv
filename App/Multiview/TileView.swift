@@ -71,12 +71,22 @@ struct TileView: View {
       .animation(fade, value: multiview.isIdle)
   }
 
+  private var insets: TitleInsets {
+    guard multiview.together.isOn, let index = multiview.session.index(of: tile.id) else {
+      return TitleInsets(leading: 0, trailing: 0)
+    }
+    return TogetherRules.titleInsets(forPicture: index, ofPictures: multiview.tiles.count)
+  }
+
   private var title: some View {
-    TileTitle(tile: tile, hasSound: hasSound, width: frame.picture.width, height: frame.strip)
-      .offset(y: frame.picture.height + TileLayout.titleGap)
-      .opacity(showsTitle && (multiview.holdsTitles || tile.holdsTitle) ? 1 : 0)
-      .animation(fade, value: multiview.holdsTitles)
-      .animation(fade, value: showsTitle)
+    let moment = multiview.together.readout.names[tile.id]
+    return TileTitle(
+      tile: tile, hasSound: hasSound, width: frame.picture.width, height: frame.strip, moment: moment, insets: insets
+    )
+    .offset(y: frame.picture.height + TileLayout.titleGap)
+    .opacity(showsTitle && (multiview.holdsTitles || tile.holdsTitle || moment != nil) ? 1 : 0)
+    .animation(fade, value: multiview.holdsTitles)
+    .animation(fade, value: showsTitle)
   }
 
   private func loadStill() async {

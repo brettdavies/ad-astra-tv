@@ -11,21 +11,23 @@ extension MultiviewModel {
       session.makeLarge(tile.id)
       changed(focus: modeFocus)
     case .remove: remove(tile)
+    case .launchTogether, .liftoff, .nextMoment: performTogether(button)
+    case .tryAgain, .watchLive, .watchFromStart, .playFromStart: performOnPicture(button, tile)
+    }
+  }
+
+  private func performOnPicture(_ button: ControlButton, _ tile: TileModel) {
+    switch button {
     case .tryAgain:
       session.reopen(tile.id)
       tile.retry()
       applyToAll()
-      acted()
-    case .watchLive:
-      tile.watchLive()
-      acted()
-    case .watchFromStart:
-      tile.watchFromStart()
-      acted()
-    case .playFromStart:
-      if tile.phase == .ended { restart(tile) } else { tile.playFromStart() }
-      acted()
+    case .watchLive: tile.watchLive()
+    case .watchFromStart: tile.watchFromStart()
+    case .playFromStart: if tile.phase == .ended { restart(tile) } else { tile.playFromStart() }
+    default: return
     }
+    acted()
   }
 
   func add(_ video: Video) {
@@ -39,7 +41,8 @@ extension MultiviewModel {
 
   func syncTiles() {
     let wanted = session.videos
-    for tile in tiles where !wanted.contains(where: { $0.id == tile.id }) { tile.close() }
+    let dropped = tiles.filter { tile in !wanted.contains { $0.id == tile.id } }
+    for tile in dropped { tile.close() }
     var created: [TileModel] = []
     tiles = wanted.map { video in
       if let existing = tile(video.id) { return existing }
@@ -48,7 +51,9 @@ extension MultiviewModel {
       return new
     }
     applyToAll()
-    for tile in created { tile.start() }
+    for tile in created { tile.start(plays: !together.isOn) }
+    for tile in dropped { together.removed(tile.id) }
+    together.added(created)
     refreshControls()
   }
 
@@ -100,7 +105,7 @@ extension MultiviewModel {
     requestFocus(target)
   }
 
-  private func acted() {
+  func acted() {
     refreshControls()
     if tiles.count > 1 { closeControls() } else { requestFocus(firstControlFocus()) }
   }
