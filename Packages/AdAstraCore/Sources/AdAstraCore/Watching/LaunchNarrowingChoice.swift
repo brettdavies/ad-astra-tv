@@ -33,6 +33,8 @@ public struct LaunchPage: Sendable, Equatable {
   public let window: YearOption
   public let groupsByYear: Bool
 
+  public var restWindow: YearOption { offersRecent ? .recent : .allYears }
+
   public var countLabel: String {
     let unit = countsLaunches ? "launch" : "video"
     return "\(count) \(unit)\(count == 1 ? "" : countsLaunches ? "es" : "s")"
