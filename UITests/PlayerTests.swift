@@ -99,7 +99,8 @@ final class PlayerTests: XCTestCase, Polling {
 
     try await DevServer.control(["drop": "sample-1"])
     let leave = app.buttons["reconnectLeave"]
-    XCTAssertTrue(leave.appears(within: 60), "no cover after the long drop")
+    // The player can take about 35 s to give up on a dropped stream, and RECONNECT_SPEED does not speed that part up.
+    XCTAssertTrue(leave.appears(within: 90), "no cover after the long drop")
     XCTAssertTrue(wait(until: { leave.hasFocus }, upTo: 5), "the button to leave does not have focus")
     XCTAssertEqual(leave.label, "Go to Gallery")
 

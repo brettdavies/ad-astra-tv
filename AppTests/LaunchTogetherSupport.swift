@@ -116,6 +116,11 @@ final class TogetherRig {
 
   func offer(_ flight: Flight) { planned.queue.append(flight) }
 
+  /// Waits for picture `id` to reach `phase`: a fixed settle can end before a failed start has handed the picture over.
+  func reach(_ phase: TilePhase, of id: String) async {
+    _ = await waitUntil { self.tile(id).phase == phase }
+  }
+
   func turnOn() async {
     model.perform(.launchTogether)
     await settle()
