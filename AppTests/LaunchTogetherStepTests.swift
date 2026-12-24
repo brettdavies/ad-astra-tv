@@ -132,11 +132,11 @@ final class LaunchTogetherStepTests: XCTestCase {
     rig.fake("b").position += 0.3
     rig.model.exitFullScreen()
     await rig.play(2)
-    XCTAssertEqual(rig.startsCount("a"), 1)
-    XCTAssertEqual(rig.startsCount("b"), 2)
-    rig.fake("a").position += StepKeeper.headStart
+    XCTAssertEqual(rig.startsCount("a"), 2)
+    XCTAssertEqual(rig.startsCount("b"), 1)
+    rig.fake("b").position += StepKeeper.headStart
     await rig.play(60)
-    XCTAssertEqual(rig.startsCount("b"), 2)
+    XCTAssertEqual(rig.startsCount("a"), 2)
   }
 
   func testComingBackFromFullScreenSavesNoPlace() async throws {

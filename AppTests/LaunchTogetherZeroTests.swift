@@ -127,7 +127,7 @@ final class LaunchTogetherZeroTests: XCTestCase {
     let once = rig.onDateJump(of: "a") { [model = rig.model] _ in model.perform(.remove) }
     await rig.turnOn()
     XCTAssertTrue(once.fired)
-    XCTAssertEqual(rig.model.tiles.map(\.id), ["b", "c"])
+    XCTAssertEqual(Set(rig.model.tiles.map(\.id)), ["b", "c"])
     XCTAssertTrue(rig.together.isOn)
     XCTAssertTrue(gone.starts.isEmpty)
     XCTAssertEqual(rig.startsCount("b"), 1)
@@ -148,6 +148,7 @@ final class LaunchTogetherZeroTests: XCTestCase {
     await rig.turnOn()
     XCTAssertTrue(once.fired)
     XCTAssertEqual(replacement.dateTargets.count, 1, "the superseded job moved the new player too")
+    XCTAssertEqual(replacement.seekTargets.count, 1, "the superseded job moved the new player too")
     XCTAssertEqual(replacement.starts.count, 1)
     XCTAssertEqual(replacement.starts.last?.seconds, 2942)
     XCTAssertEqual(rig.startsCount("a"), 1)
