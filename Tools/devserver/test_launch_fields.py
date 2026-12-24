@@ -39,7 +39,7 @@ class YearsLaunchFields(unittest.TestCase):
         self.assertLess(sites[None], 30)
         self.assertEqual(sites["tower"], 0)
 
-    def test_falcon_heavy_lands_and_starship_has_a_tower_for_five_and_none_for_ten(self):
+    def test_falcon_heavy_is_sent_to_land_and_starship_has_a_tower_for_five_and_none_for_ten(self):
         heavy = Counter(e.get("landingSite") for e in self.entries if e["rocket"] == "falcon-heavy")
         ship = Counter(e.get("landingSite") for e in self.entries if e["rocket"] == "starship")
         self.assertEqual(heavy, {"land": 4})

@@ -226,6 +226,25 @@ final class LaunchNarrowingRecentTests: XCTestCase {
     XCTAssertEqual(choice("old", VideoFilters(showsBroadcasts: false)), LaunchChoice())
   }
 
+  func testRecentIsNotOfferedWhenItHoldsOnlyALiveVideo() {
+    let live = Build.broadcast("live", "2026-12-23T17:00:00Z", state: .live)
+    let catalog = Build.catalog([live, Build.broadcast("a", "2024-05-01T18:00:00Z"), Build.broadcast("b", "2024-03-01T18:00:00Z")])
+    let page = Build.page(catalog)
+    XCTAssertFalse(page.offersRecent)
+    XCTAssertEqual(page.window, .allYears)
+    XCTAssertEqual(Build.ids(page), ["live", "a", "b"])
+  }
+
+  func testRecentIsOfferedWhenNothingIsFinishedAnywhere() {
+    let live = Build.broadcast("live", "2026-12-23T17:00:00Z", state: .live)
+    for videos in [[], [live]] {
+      let page = Build.page(Build.catalog(videos))
+      XCTAssertTrue(page.offersRecent, "\(videos.count) videos")
+      XCTAssertEqual(page.window, .recent)
+      XCTAssertEqual(Build.ids(page), videos.map(\.id))
+    }
+  }
+
   func testTheChoiceForALinkInEarlyJanuaryUsesTheNinetyDayWindow() {
     let videos = [
       Build.broadcast("jan", "2027-01-03T18:00:00Z"), Build.broadcast("dec", "2026-12-20T18:00:00Z"),
