@@ -2,10 +2,14 @@ import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 
 struct PressObserver: UIViewRepresentable {
+  var countsFocusMoves = false
   let onPress: @MainActor () -> Void
 
+  /// A move the viewer makes has a heading; the app's own focus changes have none.
+  static func countsAsActing(_ heading: UIFocusHeading) -> Bool { !heading.isEmpty }
+
   func makeUIView(context: Context) -> ObserverView {
-    ObserverView(onPress: onPress)
+    ObserverView(onPress: onPress, countsFocusMoves: countsFocusMoves)
   }
 
   func updateUIView(_ view: ObserverView, context: Context) {
@@ -15,8 +19,11 @@ struct PressObserver: UIViewRepresentable {
   @MainActor
   final class ObserverView: UIView {
     let recognizer = PressRecognizer()
+    private let countsFocusMoves: Bool
+    private var focusObserver: (any NSObjectProtocol)?
 
-    init(onPress: @escaping @MainActor () -> Void) {
+    init(onPress: @escaping @MainActor () -> Void, countsFocusMoves: Bool) {
+      self.countsFocusMoves = countsFocusMoves
       super.init(frame: .zero)
       recognizer.onPress = onPress
       isUserInteractionEnabled = false
@@ -31,6 +38,22 @@ struct PressObserver: UIViewRepresentable {
       super.didMoveToWindow()
       recognizer.view?.removeGestureRecognizer(recognizer)
       window?.addGestureRecognizer(recognizer)
+      if countsFocusMoves { watchFocus() }
+    }
+
+    private func watchFocus() {
+      if let focusObserver { NotificationCenter.default.removeObserver(focusObserver) }
+      focusObserver = nil
+      guard window != nil else { return }
+      focusObserver = NotificationCenter.default.addObserver(
+        forName: UIFocusSystem.didUpdateNotification, object: nil, queue: .main
+      ) { [weak self] note in
+        let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext
+        let heading = context?.focusHeading ?? []
+        MainActor.assumeIsolated {
+          if PressObserver.countsAsActing(heading) { self?.recognizer.onPress?() }
+        }
+      }
     }
   }
 

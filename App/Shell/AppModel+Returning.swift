@@ -42,6 +42,7 @@ extension AppModel {
     }
     guard actedWhileReturning else { return false }
     multiview?.resume()
+    if case let .player(model, _) = screen, model.video.isLive, !model.player.wantsToPlay { jumpToLive(model) }
     return true
   }
 

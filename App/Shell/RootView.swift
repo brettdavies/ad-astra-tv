@@ -10,7 +10,7 @@ struct RootView: View {
       Palette.nearBlack.ignoresSafeArea()
       content
     }
-    .background(PressObserver { model.pressed() })
+    .background(PressObserver(countsFocusMoves: true) { model.pressed() })
     .alert(
       model.alert?.title ?? "", isPresented: alertIsShown, presenting: model.alert,
       actions: { alert in actions(for: alert) }, message: { alert in Text(alert.message) }
