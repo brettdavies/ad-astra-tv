@@ -40,6 +40,16 @@ final class HeadsUpTests: XCTestCase {
     overlay.handle(.tick)
   }
 
+  func testWithSpaceflightTermsOnTheLabelReadsTMinus() async throws {
+    let (rig, overlay) = try await make()
+    rig.fixture.services.preferences.spaceflightTerms = true
+    overlay.handle(.tick)
+    await rig.waitForFile()
+    overlay.handle(.tick)
+    overlay.handle(.transportBar(visible: true))
+    XCTAssertEqual(overlay.state.text, "T-4:10")
+  }
+
   func testARecordingNeverGetsAnOverlayOrARequest() async throws {
     let (rig, overlay) = try await make(live: false)
     overlay.handle(.transportBar(visible: true))

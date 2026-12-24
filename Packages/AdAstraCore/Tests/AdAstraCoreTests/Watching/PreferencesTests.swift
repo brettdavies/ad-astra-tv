@@ -15,6 +15,7 @@ final class PreferencesTests: XCTestCase {
     XCTAssertNil(preferences.multiviewMode)
     XCTAssertFalse(preferences.multiviewControlsShown)
     XCTAssertFalse(preferences.videoDescriptions)
+    XCTAssertFalse(preferences.spaceflightTerms)
   }
 
   func testEveryChoiceIsRememberedByANewInstance() {
@@ -24,11 +25,31 @@ final class PreferencesTests: XCTestCase {
     first.multiviewMode = .two
     first.multiviewControlsShown = true
     first.videoDescriptions = true
+    first.spaceflightTerms = true
     let second = Preferences(defaults: defaults)
     XCTAssertEqual(second.filters, VideoFilters(showsBroadcasts: false, showsVideos: true))
     XCTAssertEqual(second.multiviewMode, .two)
     XCTAssertTrue(second.multiviewControlsShown)
     XCTAssertTrue(second.videoDescriptions)
+    XCTAssertTrue(second.spaceflightTerms)
+  }
+
+  func testSpaceflightTermsAreKeptApartFromVideoDescriptions() {
+    let defaults = makeDefaults()
+    let first = Preferences(defaults: defaults)
+    first.spaceflightTerms = true
+    XCTAssertFalse(Preferences(defaults: defaults).videoDescriptions)
+    first.spaceflightTerms = false
+    first.videoDescriptions = true
+    XCTAssertFalse(Preferences(defaults: defaults).spaceflightTerms)
+  }
+
+  func testAStoredSpaceflightTermsOfTheWrongKindReadsAsOff() {
+    for wrong in ["yes", "true", 7, [true]] as [Any] {
+      let defaults = makeDefaults()
+      defaults.set(wrong, forKey: Preferences.spaceflightTermsKey)
+      XCTAssertFalse(Preferences(defaults: defaults).spaceflightTerms, "\(wrong)")
+    }
   }
 
   func testEachFilterIsKeptSeparately() {

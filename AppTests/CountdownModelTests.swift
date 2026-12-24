@@ -220,6 +220,28 @@ final class CountdownModelTests: XCTestCase {
     XCTAssertEqual(bed.spoken.words, ["Launch a: countdown on hold.", "Launch a: countdown running again."])
   }
 
+  func testAScrubShowsAndAnnouncesCalledOffInThePlainWordsAndScrubbedWithTheTermsOn() async throws {
+    for terms in [false, true] {
+      let bed = try await open([("a", 600)])
+      bed.fixture.model.services.preferences.spaceflightTerms = terms
+      bed.fixture.serveFile("a", "scrubbed")
+      await bed.fixture.pass(6)
+      XCTAssertEqual(bed.countdown.state, .calledOff)
+      let said = terms ? "Launch scrubbed" : "Launch called off"
+      XCTAssertEqual(bed.countdown.words.main, said)
+      XCTAssertEqual(bed.countdown.words.spoken, said)
+      XCTAssertEqual(bed.spoken.words, ["Launch a: \(said.lowercased())."])
+    }
+  }
+
+  func testTheTermsReadTMinusAboveTheClock() async throws {
+    let bed = try await open([("a", 600)])
+    XCTAssertEqual(bed.countdown.words.heading, "Liftoff in")
+    bed.fixture.model.services.preferences.spaceflightTerms = true
+    XCTAssertEqual(bed.countdown.words.heading, "T-minus")
+    XCTAssertEqual(bed.countdown.words.spoken, "T minus 9 minutes 58 seconds")
+  }
+
   func testAnotherLaunchBecomingTheChosenOneIsNotAnnouncedUnderThisName() async throws {
     let bed = try await open([("a", 600), ("b", 7200)])
     let fixture = bed.fixture

@@ -10,8 +10,10 @@ public extension Moment {
     }
   }
 
+  var plannedName: String { plannedTitle ?? title }
+
   func spokenLabel(isWatching: Bool) -> String {
-    var words = title
+    var words = LaunchWords.spoken(title)
     if kind != .liftoff, let launchSeconds { words += ", \(LaunchClock.spoken(Double(launchSeconds)))" }
     return isWatching ? "\(words), watching" : words
   }

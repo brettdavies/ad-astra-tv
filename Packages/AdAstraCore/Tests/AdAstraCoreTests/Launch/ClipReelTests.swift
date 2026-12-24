@@ -2,8 +2,8 @@
 import XCTest
 
 final class ClipReelTests: XCTestCase {
-  private func reel(_ file: LaunchFile, liveEdge: Date? = nil) -> ClipReel {
-    ClipReel(moments: Moments.list(from: file, liveEdge: liveEdge), liveEdge: liveEdge)
+  private func reel(_ file: LaunchFile, liveEdge: Date? = nil, words: LaunchWords = LaunchWords()) -> ClipReel {
+    ClipReel(moments: Moments.list(from: file, liveEdge: liveEdge, words: words), liveEdge: liveEdge)
   }
 
   func testLiftoffAndSeparationMakeTwoParts() {
@@ -31,6 +31,48 @@ final class ClipReelTests: XCTestCase {
     XCTAssertEqual(parts.map(\.title), ["Liftoff", "Hot-staging", "Booster Catch"])
     XCTAssertEqual(parts[safe: 2]?.start, Fixture.liftoff.addingTimeInterval(359))
     XCTAssertEqual(parts[safe: 2]?.end, Fixture.liftoff.addingTimeInterval(409))
+  }
+
+  func testACalledOffCatchAndALostShipMakePartsUnderTheirPlannedNamesWithTheirOwnClipTimes() {
+    let events = [
+      Fixture.event("Hot-staging", at: 140, kind: .stageSeparation),
+      Fixture.event("Booster Catch", at: 400, kind: .landCatch, before: 30, after: 20, outcome: .aborted),
+      Fixture.event("Ship Catch", at: 3600, kind: .landCatch, before: 30, outcome: .lost),
+    ]
+    let parts = reel(Fixture.lifted(writtenAfter: 9000, events: events)).parts
+    XCTAssertEqual(parts.map(\.title), ["Liftoff", "Hot-staging", "Booster Catch", "Ship Catch"])
+    XCTAssertEqual(parts[safe: 2]?.start, Fixture.liftoff.addingTimeInterval(370))
+    XCTAssertEqual(parts[safe: 2]?.end, Fixture.liftoff.addingTimeInterval(420))
+    XCTAssertEqual(parts[safe: 3]?.start, Fixture.liftoff.addingTimeInterval(3570))
+    XCTAssertEqual(parts[safe: 3]?.end, Fixture.liftoff.addingTimeInterval(3635))
+  }
+
+  func testAPartNeverNamesAnOutcomeWhateverTheTerms() {
+    let lost = Fixture.event("Booster Landing", at: 503, kind: .landCatch, outcome: .lost)
+    let file = Fixture.lifted(writtenAfter: 9000, events: [lost])
+    XCTAssertEqual(reel(file).parts.map(\.title), ["Liftoff", "Booster Landing"])
+    for (site, name) in [(LandingSite.droneShip, "ASDS Landing"), (.land, "RTLS Landing"), (.tower, "Booster Landing")] {
+      let words = LaunchWords(usesTerms: true, landingSite: site)
+      XCTAssertEqual(reel(file, words: words).parts.map(\.title), ["Liftoff", name])
+    }
+  }
+
+  func testAnOutcomeOnAnUnnamedTitleMakesNoPart() {
+    let events = [Fixture.event("Booster Touchdown", at: 400, kind: .landCatch, outcome: .lost)]
+    XCTAssertEqual(reel(Fixture.lifted(writtenAfter: 9000, events: events)).parts.map(\.title), ["Liftoff"])
+  }
+
+  func testCatchUpIncludesAnOutcomePartOnceItIsFullyPastTheLiveEdge() {
+    let events = [Fixture.event("Ship Catch", at: 400, kind: .landCatch, before: 30, outcome: .lost)]
+    let file = Fixture.lifted(writtenAfter: 9000, events: events)
+    let moments = { (edge: Double) in
+      Moments.list(
+        from: file, isLive: true, liveEdge: Fixture.liftoff.addingTimeInterval(edge),
+        reached: Fixture.liftoff.addingTimeInterval(edge)
+      )
+    }
+    XCTAssertEqual(ClipReel(moments: moments(434), liveEdge: Fixture.liftoff.addingTimeInterval(434)).parts.count, 1)
+    XCTAssertEqual(ClipReel(moments: moments(435), liveEdge: Fixture.liftoff.addingTimeInterval(435)).parts.count, 2)
   }
 
   func testOtherEventsAreListedAsMomentsButNeverAreParts() {

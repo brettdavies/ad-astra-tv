@@ -92,7 +92,7 @@ final class ShortVersion: PlayerFeature {
     let title = reel.reel.parts[index].title
     nameTimer = LiveOfferTimer(lifetime: Self.nameSeconds)
     state.show(name: title)
-    Self.announce("\(title), \(index + 1) of \(reel.reel.parts.count).")
+    Self.announce("\(LaunchWords.spoken(title)), \(index + 1) of \(reel.reel.parts.count).")
   }
 
   private func ended(_ ending: ReelPlayer.Ending) {

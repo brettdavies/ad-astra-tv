@@ -13,6 +13,7 @@ public final class Preferences {
   static let multiviewModeKey = "multiviewMode"
   static let multiviewControlsShownKey = "multiviewControlsShown"
   static let videoDescriptionsKey = "videoDescriptions"
+  static let spaceflightTermsKey = "spaceflightTerms"
 
   public var filters: VideoFilters {
     didSet {
@@ -33,6 +34,10 @@ public final class Preferences {
     didSet { defaults.set(videoDescriptions, forKey: Self.videoDescriptionsKey) }
   }
 
+  public var spaceflightTerms: Bool {
+    didSet { defaults.set(spaceflightTerms, forKey: Self.spaceflightTermsKey) }
+  }
+
   @ObservationIgnored private let defaults: UserDefaults
 
   public init(defaults: UserDefaults) {
@@ -44,6 +49,7 @@ public final class Preferences {
     multiviewMode = defaults.string(forKey: Self.multiviewModeKey).flatMap(MultiviewMode.init(rawValue:))
     multiviewControlsShown = Self.bool(defaults, Self.multiviewControlsShownKey, fallback: false)
     videoDescriptions = Self.bool(defaults, Self.videoDescriptionsKey, fallback: false)
+    spaceflightTerms = Self.bool(defaults, Self.spaceflightTermsKey, fallback: false)
   }
 
   private static func bool(_ defaults: UserDefaults, _ key: String, fallback: Bool) -> Bool {

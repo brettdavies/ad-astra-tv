@@ -17,8 +17,8 @@ public enum LaunchClock {
     clock(whole(seconds, .up))
   }
 
-  public static func spokenRemaining(_ seconds: Double) -> String {
-    "Liftoff in \(units(whole(seconds, .up)))"
+  public static func spokenRemaining(_ seconds: Double, words: LaunchWords = LaunchWords()) -> String {
+    words.spokenLiftoffIn(units(whole(seconds, .up)))
   }
 
   private static func whole(_ value: Double, _ rule: FloatingPointRoundingRule) -> Int {
@@ -32,7 +32,7 @@ public enum LaunchClock {
     return hours > 0 ? "\(hours):\(String(format: "%02d", minutes)):\(tail)" : "\(minutes):\(tail)"
   }
 
-  private static func units(_ total: Int) -> String {
+  static func units(_ total: Int) -> String {
     let parts = [(total / 3600, "hour"), (total % 3600 / 60, "minute"), (total % 60, "second")]
       .filter { $0.0 > 0 }
       .map { "\($0.0) \($0.1)\($0.0 == 1 ? "" : "s")" }

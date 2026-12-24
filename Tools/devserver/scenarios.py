@@ -244,6 +244,45 @@ def years(b: Builder) -> None:
     with_spare(b)
 
 
+def outcomes(b: Builder) -> None:
+    flights = (
+        (
+            "tower",
+            7200,
+            [
+                Event("other", "Max Q", 68),
+                Event("stage-separation", "Hot-staging", 141),
+                Event("land-catch", "Booster Catch", 400, before=30, outcome="aborted"),
+                Event("other", "Ship Engine Cutoff", 489),
+                Event("land-catch", "Ship Catch", 3600, before=30, outcome="lost"),
+            ],
+        ),
+        (
+            "drone-ship",
+            None,
+            [
+                Event("other", "Max Q", 68),
+                Event("stage-separation", "Stage Separation", 149),
+                Event("land-catch", "Booster Landing", 503, before=30, outcome="lost"),
+            ],
+        ),
+        (
+            "land",
+            None,
+            [
+                Event("other", "Max Q", 68),
+                Event("stage-separation", "Stage Separation", 149),
+                Event("land-catch", "Booster Landing", 480, confirmed=True, before=30),
+            ],
+        ),
+    )
+    for age, (site, length, events) in enumerate(flights, start=1):
+        video = b.finished(age)
+        video.duration = length or video.duration
+        b.flown(video, video.date + 10 * MINUTE, events).landing_site = site
+    with_spare(b)
+
+
 def two_lists(b: Builder) -> None:
     years(b)
     b.state.split = True
@@ -303,6 +342,10 @@ SCENARIOS: Dict[str, Entry] = {
         "the 600 videos of years, the older ones in a history file",
     ),
     "empty": (empty, "no videos and no launches"),
+    "outcomes": (
+        outcomes,
+        "three past flights: a catch called off and a ship lost, a booster lost, a landing that worked",
+    ),
 }
 
 
