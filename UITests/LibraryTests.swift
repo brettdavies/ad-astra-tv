@@ -9,7 +9,7 @@ final class LibraryTests: XCTestCase {
 
   override func setUp() async throws {
     continueAfterFailure = false
-    app.launchArguments = ["-AATReset", "YES"]
+    app.launchArguments = ["-AATReset", "YES", "-AATShowsVideos", "YES"]
   }
 
   private func openAllVideos(extra: [String] = []) async throws {

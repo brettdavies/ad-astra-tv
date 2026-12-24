@@ -12,7 +12,7 @@ final class LargeLibraryTests: XCTestCase {
 
   override func setUp() async throws {
     continueAfterFailure = false
-    app.launchArguments = ["-AATReset", "YES"]
+    app.launchArguments = ["-AATReset", "YES", "-AATShowsVideos", "YES"]
     try await DevServer.control(["scenario": "years"])
   }
 

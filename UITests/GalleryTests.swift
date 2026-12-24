@@ -13,7 +13,7 @@ final class GalleryTests: XCTestCase, Polling {
 
   override func setUp() async throws {
     continueAfterFailure = false
-    app.launchArguments = ["-AATReset", "YES"]
+    app.launchArguments = ["-AATReset", "YES", "-AATShowsVideos", "YES"]
   }
 
   private func openGallery(scenario: String, extra: [String] = []) async throws {
@@ -39,6 +39,19 @@ final class GalleryTests: XCTestCase, Polling {
     XCTAssertEqual(app.buttons["sample-3"].frame.width, 320, accuracy: 24, "the still is not 320 wide")
     XCTAssertEqual(filter("filterBroadcasts").value as? String, "on")
     XCTAssertEqual(filter("filterVideos").value as? String, "on")
+  }
+
+  func testANewInstallShowsBroadcastsAndNoPostedVideo() async throws {
+    app.launchArguments = ["-AATReset", "YES"]
+    try await openGallery(scenario: "nothing-live")
+
+    XCTAssertEqual(filter("filterBroadcasts").value as? String, "on")
+    XCTAssertEqual(filter("filterVideos").value as? String, "off")
+    let stills = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'sample-'"))
+    XCTAssertEqual(stills.count, 20)
+    XCTAssertFalse(app.buttons["sample-6"].exists, "a Posted Video is in the row")
+    XCTAssertTrue(app.buttons["sample-7"].exists, "the broadcast after the Posted Video is missing")
+    XCTAssertEqual(stills.matching(NSPredicate(format: "label ENDSWITH ', Video'")).count, 0)
   }
 
   func testTheLargestTextShowsFourStillsAcross() async throws {

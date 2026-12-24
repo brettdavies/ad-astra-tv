@@ -63,6 +63,7 @@ final class MultiviewControlsTests: XCTestCase {
 
   func testAChoiceChangedWhileTheControlsAreOpenChangesTheRowAndALiveVideoStays() async throws {
     let rig = try await started(2)
+    rig.preferences.filters = VideoFilters()
     await rig.publish(live: 3)
     rig.model.downPressed(on: "v2")
     XCTAssertEqual(rig.model.controls.row.map(\.id), ["v3", "old1", "old2"])

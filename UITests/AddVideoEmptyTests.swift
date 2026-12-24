@@ -17,6 +17,7 @@ extension MultiviewUITestCase {
     let bar = app.otherElements["Media Controls"]
     func seconds() -> Double { Double(position.value as? String ?? "") ?? 0 }
     try await DevServer.control(["scenario": "past-launch"])
+    app.launchArguments += ["-AATShowsVideos", "YES"]
     app.launch()
     XCTAssertTrue(gallery.waitForExistence(timeout: 15), "no list")
     try app.open(XCTUnwrap(URL(string: "adastratv://play/sample-1")))

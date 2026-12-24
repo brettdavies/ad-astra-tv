@@ -52,8 +52,8 @@ public final class Preferences {
     self.shared = sharedStore
     shelfStyle = ShelfStyle.read(from: sharedStore)
     filters = VideoFilters(
-      showsBroadcasts: Self.bool(defaults, Self.showsBroadcastsKey, fallback: true),
-      showsVideos: Self.bool(defaults, Self.showsVideosKey, fallback: true)
+      showsBroadcasts: Self.bool(defaults, Self.showsBroadcastsKey, fallback: VideoFilters.firstChoice.showsBroadcasts),
+      showsVideos: Self.bool(defaults, Self.showsVideosKey, fallback: VideoFilters.firstChoice.showsVideos)
     )
     multiviewMode = defaults.string(forKey: Self.multiviewModeKey).flatMap(MultiviewMode.init(rawValue:))
     multiviewControlsShown = Self.bool(defaults, Self.multiviewControlsShownKey, fallback: false)

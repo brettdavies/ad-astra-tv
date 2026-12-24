@@ -93,6 +93,7 @@ final class TroubleTests: XCTestCase {
 
   func testBothFiltersOffNamesThemAndShowAllBringsTheStillsBack() async throws {
     try await DevServer.control(["scenario": "nothing-live"])
+    app.launchArguments += ["-AATShowsVideos", "YES"]
     app.launch()
     XCTAssertTrue(app.buttons["sample-1"].appears(within: 20))
 
