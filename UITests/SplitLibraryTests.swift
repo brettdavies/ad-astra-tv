@@ -5,7 +5,7 @@ final class SplitLibraryTests: XCTestCase {
   private static let allTheVideos = 600
 
   private let app = XCUIApplication()
-  private var allVideosTile: XCUIElement { app.buttons["allVideos"] }
+  private var allVideosCard: XCUIElement { app.buttons["allVideos"] }
 
   override func setUp() async throws {
     continueAfterFailure = false
@@ -18,36 +18,36 @@ final class SplitLibraryTests: XCTestCase {
   }
 
   private var videoCount: Int? {
-    let words = NSPredicate(format: "label CONTAINS 'newest first'")
-    let fact = app.descendants(matching: .any).matching(words).firstMatch
-    guard fact.exists, let match = fact.label.firstMatch(of: /([0-9]+) videos?, newest first/) else { return nil }
+    let count = app.descendants(matching: .any)["launchCount"]
+    guard count.exists, let match = count.label.firstMatch(of: /([0-9]+) videos?/) else { return nil }
     return Int(match.1)
   }
 
-  private func launchAndFocusTheAllVideosTile(_ arguments: [String]) -> Bool {
+  private func launchAndOpenAllVideos(_ arguments: [String]) -> Bool {
     app.launchArguments = arguments
     app.launch()
-    guard app.buttons["sample-1"].appears(within: 20) else { return false }
-    for _ in 0 ..< 25 where !allVideosTile.hasFocus { XCUIRemote.shared.press(.right) }
-    return allVideosTile.hasFocus
+    guard app.buttons["sample-1"].appears(within: 20), app.focusAllVideosCard() else { return false }
+    XCUIRemote.shared.press(.select)
+    guard app.descendants(matching: .any)["allVideosScreen"].appears(within: 10) else { return false }
+    return eventually(5) { self.app.buttons["sample-1"].hasFocus } && app.chooseAllYears()
   }
 
-  private func countOnTheAllVideosTile(_ scenario: String) async throws -> Int {
+  private func countOnTheAllVideosPage(_ scenario: String) async throws -> Int {
     try await DevServer.control(["scenario": scenario])
-    XCTAssertTrue(launchAndFocusTheAllVideosTile(["-AATReset", "YES"]), "the All Videos still did not get focus")
+    XCTAssertTrue(launchAndOpenAllVideos(["-AATReset", "YES"]), "All Videos did not open with All Years chosen")
     XCTAssertTrue(eventually(30) { self.videoCount == Self.allTheVideos }, "\(scenario): \(String(describing: videoCount))")
     return try XCTUnwrap(videoCount)
   }
 
-  func testTheAllVideosStillReachesTheSameNumberWhenTheOlderOnesAreInASecondFile() async throws {
-    let years = try await countOnTheAllVideosTile("years")
+  func testAllVideosReachesTheSameNumberWhenTheOlderOnesAreInASecondFile() async throws {
+    let years = try await countOnTheAllVideosPage("years")
     app.terminate()
-    let split = try await countOnTheAllVideosTile("two-lists")
+    let split = try await countOnTheAllVideosPage("two-lists")
     XCTAssertEqual(split, years)
   }
 
   func testAfterOneOpenAnOfflineRelaunchShowsTheNoConnectionNoticeOverTheSavedStills() async throws {
-    _ = try await countOnTheAllVideosTile("two-lists")
+    _ = try await countOnTheAllVideosPage("two-lists")
     app.terminate()
     app.launchArguments = ["-AATOffline", "YES"]
     app.launch()
@@ -56,15 +56,15 @@ final class SplitLibraryTests: XCTestCase {
     XCTAssertTrue(
       app.staticTexts["Videos will be ready to play when this Apple TV is back online."].exists, "no saved copy"
     )
-    XCTAssertFalse(allVideosTile.exists, "a saved copy is reachable while offline")
+    XCTAssertFalse(allVideosCard.exists, "a saved copy is reachable while offline")
   }
 
   func testAfterOneOpenARelaunchWithTheServerDownShowsTheSameNumberFromTheSavedFiles() async throws {
-    _ = try await countOnTheAllVideosTile("two-lists")
+    _ = try await countOnTheAllVideosPage("two-lists")
     app.terminate()
     try await DevServer.control(["down": "on"])
 
-    XCTAssertTrue(launchAndFocusTheAllVideosTile([]), "the saved stills did not show with the server down")
+    XCTAssertTrue(launchAndOpenAllVideos([]), "the saved stills did not open with the server down")
     XCTAssertTrue(
       eventually(30) { self.videoCount == Self.allTheVideos }, "saved files: \(String(describing: videoCount))"
     )

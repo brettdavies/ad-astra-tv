@@ -28,6 +28,23 @@ enum ShelfFixture {
     )
   }
 
+  /// A launch that has flown: it has a file address and no planned liftoff.
+  static func flown(_ id: String, title: String? = nil, short: String? = nil, address: Bool = true) -> LaunchEntry {
+    LaunchEntry(
+      id: id, title: title ?? "Launch \(id)", shortTitle: short,
+      url: address ? URL(string: "https://data.example.org/v1/launches/\(id).json") : nil
+    )
+  }
+
+  /// `count` finished broadcasts of as many flown launches, the newest one a day old: `b1` of `p1`, `b2` of `p2`, and so on.
+  static func past(_ count: Int) -> (videos: [Video], launches: [LaunchEntry]) {
+    let ids = (0 ..< count).map { $0 + 1 }
+    return (
+      ids.map { video("b\($0)", minutesAgo: Double(1440 * $0), launch: "p\($0)") },
+      ids.map { flown("p\($0)") }
+    )
+  }
+
   static func catalog(
     _ videos: [Video] = [], launches: [LaunchEntry] = [], generatedSecondsAgo: Double = 30
   ) -> Catalog {

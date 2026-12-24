@@ -1,47 +1,41 @@
 import Foundation
 
-public struct ShelfItem: Sendable, Equatable {
-  public let identifier: String
-  public let contextTitle: String
-  public let title: String
-  public let imageURL: URL?
-  public let expiration: Date?
-  public let playLink: URL?
-  public let moreInfoLink: URL
-
-  /// What the system draws, so two shelves compare equal when only their expiry times moved.
-  public var withoutExpiry: ShelfItem {
-    ShelfItem(
-      identifier: identifier, contextTitle: contextTitle, title: title, imageURL: imageURL, expiration: nil,
-      playLink: playLink, moreInfoLink: moreInfoLink
-    )
-  }
-}
-
 public enum ShelfPlan {
   public static let linkScheme = "adastratv"
-  public static let itemLimit = 5
+  /// Cards in all, Launch Together included.
+  public static let itemLimit = 6
   public static let titleLimit = 80
+  public static let togetherNameLimit = 40
   public static let launchHorizon: Double = 365 * 86400
 
-  /// Live broadcasts, then the next launch, then the most recent launches' broadcasts, and recordings of other kinds
-  /// only when those run short. `clockOffset` is the server's time minus the device's: system code compares expiry with
-  /// the device's clock.
+  static let sharedLimit = itemLimit - 1
+  static let liveTitle = "Live Now"
+  static let togetherTitle = "Launch Together"
+  static let recentLaunchesTitle = "Recent Launches"
+  static let recentVideosTitle = "Recent Videos"
+
+  /// Live broadcasts, then the next launch, then Launch Together, then the most recent launches' broadcasts, and
+  /// recordings of other kinds only when those run short. Live, next and recent cards share `sharedLimit` places; the
+  /// one place kept for Launch Together stays empty without a pair. `clockOffset` is the server's time minus the
+  /// device's: system code compares expiry with the device's clock.
   public static func items(
     in catalog: Catalog, now: Date, calendar: Calendar, clockOffset: Double = 0
   ) -> [ShelfItem] {
     let live = liveVideos(in: catalog, now: now)
     let expiry = catalog.generatedAt.addingTimeInterval(VideoList.liveEntryLifetime - clockOffset)
-    var items = live.compactMap { item(for: $0, prefix: "live", context: "Live Now", expiration: expiry) }
-    guard items.count < itemLimit else { return items }
-    let launch = launchItem(
-      in: catalog, now: now, calendar: calendar, clockOffset: clockOffset, skipping: Set(live.compactMap(\.launchID))
-    )
-    items += [launch?.item].compactMap(\.self)
-    let recent = recentVideos(in: catalog, slots: itemLimit - items.count, skipping: launch?.id)
-    return items + recent.compactMap {
-      item(for: $0, prefix: "video", context: LaunchDateText.day($0.date, calendar: calendar), expiration: nil)
+    let liveItems = live.compactMap {
+      item(for: $0, prefix: "live", section: liveTitle, context: liveTitle, expiration: expiry)
     }
+    let launch = liveItems.count < sharedLimit
+      ? launchItem(
+        in: catalog, now: now, calendar: calendar, clockOffset: clockOffset, skipping: Set(live.compactMap(\.launchID))
+      ) : nil
+    let slots = sharedLimit - liveItems.count - (launch == nil ? 0 : 1)
+    let recent = recentVideos(in: catalog, slots: slots, skipping: launch?.id)
+    let together = TogetherPair.newest(in: catalog).flatMap(togetherItem)
+    return liveItems + [launch?.item, together].compactMap(\.self)
+      + recent.launches.compactMap { recentItem($0, section: recentLaunchesTitle, calendar: calendar) }
+      + recent.others.compactMap { recentItem($0, section: recentVideosTitle, calendar: calendar) }
   }
 
   /// A finished video that plays, by the same rule as `VideoList`.
@@ -55,27 +49,49 @@ public enum ShelfPlan {
 
   private static func liveVideos(in catalog: Catalog, now: Date) -> [Video] {
     guard StampFreshness.isFresh(catalog.generatedAt, within: VideoList.liveEntryLifetime, now: now) else { return [] }
-    var newest = NewestVideos(limit: itemLimit)
+    var newest = NewestVideos(limit: sharedLimit)
     for video in catalog.videos where video.isLive { newest.offer(video) }
     return newest.videos
   }
 
-  private static func recentVideos(in catalog: Catalog, slots: Int, skipping launchID: String?) -> [Video] {
-    guard slots > 0 else { return [] }
+  private static func recentVideos(
+    in catalog: Catalog, slots: Int, skipping launchID: String?
+  ) -> (launches: [Video], others: [Video]) {
+    guard slots > 0 else { return ([], []) }
     var launches = NewestVideos(limit: slots)
     var others = NewestVideos(limit: slots)
     for video in catalog.videos where isRecording(video) {
       if let launchID, video.launchID == launchID { continue }
       if video.kind == .broadcast, video.launchID != nil { launches.offer(video) } else { others.offer(video) }
     }
-    return launches.videos + others.videos.prefix(slots - launches.videos.count)
+    return (launches.videos, Array(others.videos.prefix(slots - launches.videos.count)))
   }
 
-  private static func item(for video: Video, prefix: String, context: String, expiration: Date?) -> ShelfItem? {
+  private static func recentItem(_ video: Video, section: String, calendar: Calendar) -> ShelfItem? {
+    item(
+      for: video, prefix: "video", section: section, context: LaunchDateText.day(video.date, calendar: calendar),
+      expiration: nil
+    )
+  }
+
+  private static func item(
+    for video: Video, prefix: String, section: String, context: String, expiration: Date?
+  ) -> ShelfItem? {
     guard let more = link("video", video.id), let play = link("play", video.id) else { return nil }
     return ShelfItem(
-      identifier: "\(prefix)-\(video.id)", contextTitle: context, title: String(video.title.prefix(titleLimit)),
-      imageURL: video.images.wide, expiration: expiration, playLink: play, moreInfoLink: more
+      identifier: "\(prefix)-\(video.id)", section: section, contextTitle: context,
+      title: String(video.title.prefix(titleLimit)), imageURL: video.images.wide, expiration: expiration,
+      playLink: play, moreInfoLink: more
+    )
+  }
+
+  private static func togetherItem(_ pair: TogetherPair) -> ShelfItem? {
+    guard let link = link("together", pair.first.id, pair.second.id) else { return nil }
+    let names = [pair.firstLaunch, pair.secondLaunch].map { String(($0.shortTitle ?? $0.title).prefix(togetherNameLimit)) }
+    return ShelfItem(
+      identifier: "together-\(pair.first.id)-\(pair.second.id)", section: togetherTitle, contextTitle: togetherTitle,
+      title: names.joined(separator: " and "), imageURL: pair.second.images.wide, expiration: nil, playLink: link,
+      moreInfoLink: link
     )
   }
 
@@ -96,25 +112,26 @@ public enum ShelfPlan {
     let when = isDay ? day : "\(day), \(LaunchDateText.time(planned, calendar: calendar))"
     let end = isDay ? calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: planned)) : planned
     let broadcast = catalog.videos.filter { $0.launchID == id }.max { $0.date < $1.date }
+    let heading = "Next Launch, \(when)"
     let item = ShelfItem(
-      identifier: "launch-\(id)", contextTitle: "Next Launch, \(when)", title: String(entry.title.prefix(titleLimit)),
+      identifier: "launch-\(id)", section: heading, contextTitle: heading, title: String(entry.title.prefix(titleLimit)),
       imageURL: broadcast?.images.wide, expiration: (end ?? planned).addingTimeInterval(-clockOffset),
       playLink: nil, moreInfoLink: more
     )
     return (id, item)
   }
 
-  private static func link(_ host: String, _ id: String) -> URL? {
+  private static func link(_ host: String, _ ids: String...) -> URL? {
     var parts = URLComponents()
     parts.scheme = linkScheme
     parts.host = host
-    parts.path = "/" + id
+    parts.path = ids.map { "/" + $0 }.joined()
     return parts.url
   }
 }
 
 /// The newest few videos of a stream of them, kept in `VideoList`'s order without sorting the whole library.
-private struct NewestVideos {
+struct NewestVideos {
   let limit: Int
   private(set) var videos: [Video] = []
 
@@ -125,7 +142,7 @@ private struct NewestVideos {
     if videos.count > limit { videos.removeLast() }
   }
 
-  private static func isNewer(_ lhs: Video, than rhs: Video) -> Bool {
+  static func isNewer(_ lhs: Video, than rhs: Video) -> Bool {
     lhs.date != rhs.date ? lhs.date > rhs.date : lhs.id < rhs.id
   }
 }
