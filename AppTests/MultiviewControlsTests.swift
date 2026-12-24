@@ -61,6 +61,32 @@ final class MultiviewControlsTests: XCTestCase {
     XCTAssertEqual(rig.model.focusRequest?.target, .row("old1"))
   }
 
+  func testAChoiceChangedWhileTheControlsAreOpenChangesTheRowAndALiveVideoStays() async throws {
+    let rig = try await started(2)
+    await rig.publish(live: 3)
+    rig.model.downPressed(on: "v2")
+    XCTAssertEqual(rig.model.controls.row.map(\.id), ["v3", "old1", "old2"])
+    XCTAssertEqual(rig.model.controls.heading, "Add Video")
+    rig.preferences.filters = VideoFilters(showsBroadcasts: false, showsVideos: true)
+    await rig.tick()
+    XCTAssertEqual(rig.model.controls.row.map(\.id), ["v3"])
+    XCTAssertEqual(rig.model.controls.heading, "Add Video, Videos only")
+    rig.preferences.filters = VideoFilters()
+    await rig.tick()
+    XCTAssertEqual(rig.model.controls.row.map(\.id), ["v3", "old1", "old2"])
+    XCTAssertEqual(rig.model.controls.heading, "Add Video")
+  }
+
+  func testWithLaunchTogetherOnTheHeadingStaysPlainWhateverTheChoice() async throws {
+    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
+    rig.model.openControls(.first)
+    await rig.turnOn()
+    XCTAssertTrue(rig.together.isOn)
+    rig.rig.preferences.filters = VideoFilters(showsBroadcasts: false, showsVideos: true)
+    rig.model.refreshControls()
+    XCTAssertEqual(rig.model.controls.heading, "Add Video")
+  }
+
   func testWithAnEmptyRowTheFirstFocusIsTheFirstButtonAndStillNeverRemove() async throws {
     let rig = try await started(2)
     rig.model.downPressed(on: "v2")
