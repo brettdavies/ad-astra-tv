@@ -109,9 +109,14 @@ public enum ControlRules {
     count >= TileLayout.maxPictures || picture.isOver
   }
 
-  public static func heading(replacing title: String?, asksToAdd: Bool) -> String {
+  public static func heading(replacing title: String?, asksToAdd: Bool, filters: VideoFilters = VideoFilters()) -> String {
     if let title { return "Replace \(title)" }
-    return asksToAdd ? "Add a video" : "Add Video"
+    if asksToAdd { return "Add a video" }
+    switch (filters.showsBroadcasts, filters.showsVideos) {
+    case (true, false): return "Add Video, Broadcasts only"
+    case (false, true): return "Add Video, Videos only"
+    default: return "Add Video"
+    }
   }
 
   public static func targetAfterPress(on buttons: [ControlButton]) -> ControlTarget {
@@ -127,8 +132,8 @@ public enum ControlRules {
     videos.min { $0.date != $1.date ? $0.date > $1.date : $0.id < $1.id }
   }
 
-  public static func row(in catalog: Catalog, showing: [String], lead: String?, now: Date) -> [Video] {
-    var videos = VideoList.videos(in: catalog, filters: VideoFilters(), now: now).filter { !showing.contains($0.id) }
+  public static func row(in catalog: Catalog, filters: VideoFilters, showing: [String], lead: String?, now: Date) -> [Video] {
+    var videos = VideoList.videos(in: catalog, filters: filters, now: now).filter { !showing.contains($0.id) }
     if let lead, let at = videos.firstIndex(where: { $0.id == lead }) {
       videos.insert(videos.remove(at: at), at: 0)
     }
