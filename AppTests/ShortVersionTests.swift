@@ -57,6 +57,13 @@ final class ShortVersionTests: XCTestCase {
     XCTAssertEqual(rig.chrome.subtitle, "Catch Up, 1 of 2")
   }
 
+  func testCatchUpOnALiveVideoMakesAPartOfALostLandingTheViewerHasReached() async throws {
+    let lost = MomentsData.event("Booster Landing", at: 389, kind: "land-catch", outcome: "lost")
+    let rig = try await ShortVersionRig.make(live: true, events: [lost], test: self)
+    await rig.press(.catchUp)
+    XCTAssertEqual(rig.chrome.subtitle, "Catch Up, 1 of 2")
+  }
+
   func testEachPartIsAnnouncedWithItsPlace() async throws {
     let rig = try await ShortVersionRig.make(events: [ShortVersionRig.separation, ShortVersionRig.landing], test: self)
     await rig.press(.shortVersion)

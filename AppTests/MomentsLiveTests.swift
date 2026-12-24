@@ -76,8 +76,8 @@ final class MomentsLiveTests: XCTestCase {
     XCTAssertEqual(rig.cards, confirmedOnly + ["event-land-catch-500"])
   }
 
-  func testAnOutcomeStaysHiddenWhileTheViewerIsOnTheLiveEdgeBeforeItsTime() async throws {
-    let rig = try await openLive(behind: 0, events: [landing, MomentsData.event("Ship Catch", at: 700, kind: "land-catch", outcome: "lost")])
+  func testAnOutcomeBeforeTheLiveEdgeStaysHiddenFromAViewerTwoMinutesBehind() async throws {
+    let rig = try await openLive(behind: 120, events: [landing, lostShip])
     XCTAssertEqual(rig.cards, ["start", "liftoff", "event-land-catch-389"])
   }
 
