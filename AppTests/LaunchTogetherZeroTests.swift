@@ -56,6 +56,19 @@ final class LaunchTogetherZeroTests: XCTestCase {
     XCTAssertNotEqual(rig.tile("b").phase, .reconnecting)
   }
 
+  func testTheDatesWayStillAcceptsAHalfSecondMissWhenTheFinerAimCannotBeReached() async throws {
+    let rig = try await started()
+    let target = Flights.b.leadIn - 30
+    rig.fake("b").dateShift = { position in
+      if position < 1 { return 0 }
+      return abs(position - target) < 0.001 ? 0.5 : target + 2 - position
+    }
+    await rig.turnOn()
+    XCTAssertNil(rig.together.zeros["b"])
+    XCTAssertEqual(try XCTUnwrap(rig.lastStart("b")).seconds, target - 0.5, accuracy: 0.001)
+    XCTAssertNotEqual(rig.tile("b").phase, .reconnecting)
+  }
+
   func testAZeroForAnotherDateOrAnotherPlayerIsNotUsedAndIsMappedAgain() async throws {
     let rig = try await started()
     await rig.turnOn()
@@ -99,7 +112,7 @@ final class LaunchTogetherZeroTests: XCTestCase {
 
   func testTurningItOffWhileAZeroIsBeingMappedStartsNothingAndKeepsNoZero() async throws {
     let rig = try await started()
-    let once = rig.onDateJump(of: "b") { [together = rig.together] in together.turnOff() }
+    let once = rig.onDateJump(of: "b") { [together = rig.together] _ in together.turnOff() }
     await rig.turnOn()
     XCTAssertTrue(once.fired)
     XCTAssertFalse(rig.together.isOn)
@@ -108,15 +121,47 @@ final class LaunchTogetherZeroTests: XCTestCase {
     XCTAssertTrue(rig.fake("b").starts.isEmpty)
   }
 
-  func testRemovingAPictureWhileAZeroIsBeingMappedStartsTheOthersWithoutIt() async throws {
+  func testRemovingAPictureWhileItsOwnZeroIsBeingMappedStartsTheOthersWithoutIt() async throws {
     let rig = try await started([Flights.a, Flights.b, Flights.c])
-    let once = rig.onDateJump(of: "c") { [model = rig.model] in model.perform(.remove) }
+    let gone = rig.fake("a")
+    let once = rig.onDateJump(of: "a") { [model = rig.model] _ in model.perform(.remove) }
     await rig.turnOn()
     XCTAssertTrue(once.fired)
     XCTAssertEqual(rig.model.tiles.map(\.id), ["b", "c"])
     XCTAssertTrue(rig.together.isOn)
+    XCTAssertTrue(gone.starts.isEmpty)
     XCTAssertEqual(rig.startsCount("b"), 1)
     XCTAssertEqual(rig.startsCount("c"), 1)
     XCTAssertEqual(rig.lastStart("b")?.hostTime, rig.lastStart("c")?.hostTime)
+  }
+
+  func testAPictureThatGetsANewPlayerWhileItsZeroIsBeingMappedIsMovedOnlyByTheNewJob() async throws {
+    let rig = try await started()
+    let replacement = FakePlayer()
+    replacement.dateOrigin = Flights.b.origin
+    replacement.duration = Double(Flights.b.duration)
+    replacement.hostTime = 1000
+    let once = rig.onDateJump(of: "b") { [together = rig.together, tile = rig.tile("b")] _ in
+      tile.adopt(replacement)
+      together.joined(tile)
+    }
+    await rig.turnOn()
+    XCTAssertTrue(once.fired)
+    XCTAssertEqual(replacement.dateTargets.count, 1, "the superseded job moved the new player too")
+    XCTAssertEqual(replacement.starts.count, 1)
+    XCTAssertEqual(replacement.starts.last?.seconds, 2942)
+    XCTAssertEqual(rig.startsCount("a"), 1)
+  }
+
+  func testTheClockReadsTheTargetWhileTheZerosAreBeingMapped() async throws {
+    let rig = try await started()
+    let once = rig.onDateJump(of: "a") { [together = rig.together] once in
+      together.tick()
+      once.seen = together.readout.text
+    }
+    await rig.turnOn()
+    XCTAssertTrue(once.fired)
+    XCTAssertEqual(once.seen, "T-0:30")
+    XCTAssertEqual(rig.together.readout.text, "T-0:30")
   }
 }

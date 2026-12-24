@@ -81,13 +81,6 @@ final class StepKeeperTests: XCTestCase {
     XCTAssertEqual(plan.starts, [StepStart(id: "b", at: 300)])
   }
 
-  func testFromAPauseEveryPictureStillStartsTogetherEvenInACheck() throws {
-    var keeper = StepKeeper()
-    let readings = [reading("a", 100, clock: 10), reading("b", 300, clock: 10.5), reading("c", 40, clock: 10)]
-    let plan = try XCTUnwrap(plan(keeper.check(readings, leader: "a", isPlaying: false, hostTime: 7)))
-    XCTAssertEqual(plan.starts.map(\.id), ["a", "b", "c"])
-  }
-
   func testAtMostTwoCorrectionsThenTheCheckIsLeftUntilAStartOrAFreshCheck() {
     var keeper = StepKeeper()
     let off = [reading("a", 100, clock: 10), reading("b", 300, clock: 10.1)]

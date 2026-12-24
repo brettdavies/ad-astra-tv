@@ -45,15 +45,14 @@ public struct StepKeeper: Sendable, Equatable {
     corrections = 0
   }
 
-  private static func pictures(off readings: [StepReading], leader: String) -> Set<String> {
-    guard let lead = readings.first(where: { $0.id == leader })?.clock else { return [] }
+  private static func misses(_ readings: [StepReading], leader: String) -> [String: Double] {
+    guard let lead = readings.first(where: { $0.id == leader })?.clock else { return [:] }
     let others = readings.filter { $0.id != leader }
-    return Set(others.filter { $0.clock.map { abs($0 - lead) > toleranceSeconds } ?? false }.map(\.id))
+    return Dictionary(others.compactMap { reading in reading.clock.map { (reading.id, abs($0 - lead)) } }, uniquingKeysWith: max)
   }
 
   public static func largestMiss(_ readings: [StepReading], leader: String) -> Double {
-    guard let lead = readings.first(where: { $0.id == leader })?.clock else { return 0 }
-    return readings.filter { $0.id != leader }.compactMap { $0.clock.map { abs($0 - lead) } }.max() ?? 0
+    misses(readings, leader: leader).values.max() ?? 0
   }
 
   /// A playing leader moves on by the head start before the shared moment arrives, so its start is that far ahead.
@@ -73,10 +72,11 @@ public struct StepKeeper: Sendable, Equatable {
     _ readings: [StepReading], leader: String, isPlaying: Bool, hostTime: Double
   ) -> StepVerdict {
     if let last = lastStart, hostTime < last + Self.settleSeconds { return .settling }
-    let off = Self.pictures(off: readings, leader: leader)
+    let misses = Self.misses(readings, leader: leader)
+    let off = Set(misses.filter { $0.value > Self.toleranceSeconds }.keys)
     guard !off.isEmpty else { return finished() }
     let lead = readings.first { $0.id == leader }?.clock
-    if let lead, Self.largestMiss(readings, leader: leader) > Self.startAgainSeconds { return .startAgain(clock: lead) }
+    if let lead, (misses.values.max() ?? 0) > Self.startAgainSeconds { return .startAgain(clock: lead) }
     guard corrections < Self.maxCorrections else { return finished() }
     lastStart = hostTime
     corrections += 1

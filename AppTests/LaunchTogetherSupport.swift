@@ -36,6 +36,7 @@ enum Flights {
 @MainActor
 final class Once {
   var fired = false
+  var seen: String?
 }
 
 @MainActor
@@ -132,14 +133,14 @@ final class TogetherRig {
   }
 
   /// Runs `action` once, from inside the first date read after picture `id` has taken a date jump.
-  func onDateJump(of id: String, _ action: @escaping @MainActor () -> Void) -> Once {
+  func onDateJump(of id: String, _ action: @escaping @MainActor (Once) -> Void) -> Once {
     let player = fake(id)
     let baseline = player.dateTargets.count
     let once = Once()
     player.dateShift = { _ in
       if !once.fired, player.dateTargets.count > baseline {
         once.fired = true
-        action()
+        action(once)
       }
       return 0
     }

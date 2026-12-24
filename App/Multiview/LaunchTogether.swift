@@ -52,8 +52,11 @@ final class LaunchTogether {
     return TogetherRules.isOffered(for: tiles.map(\.video), file: file(of:)) ? .offered : .unavailable
   }
 
+  /// The target while a start is prepared, as the pictures sit at their own zeros then; otherwise the sound picture's.
+  var sharedClock: Double? { run?.target ?? leader(among: members).flatMap(clock(of:)) }
+
   private var nextMomentSeconds: Double? {
-    guard let now = leader(among: members).flatMap(clock(of:)) else { return nil }
+    guard let now = sharedClock else { return nil }
     return TogetherRules.nextMoment(after: now, in: momentPictures)
   }
 
@@ -125,8 +128,7 @@ final class LaunchTogether {
   }
 
   func nextMoment() {
-    guard isOn, let now = leader(among: members).flatMap(clock(of:)),
-          let moment = TogetherRules.nextMoment(after: now, in: momentPictures)
+    guard isOn, let now = sharedClock, let moment = TogetherRules.nextMoment(after: now, in: momentPictures)
     else { return }
     begin(clock: TogetherRules.target(forMoment: moment))
   }

@@ -53,27 +53,28 @@ extension LaunchTogether {
   /// The place to start at once the picture has been moved to launch clock `target`, or nil when it cannot be.
   func placeAfterJump(of tile: TileModel, at target: Double) async -> Double? {
     guard let liftoff = liftoff(of: tile) else { return nil }
+    let player = tile.player
     let date = liftoff.addingTimeInterval(target)
-    var place = await placeFromZero(of: tile, at: target, date: date)
-    if place == nil, !Task.isCancelled { place = await placeByDate(of: tile, date) }
-    guard let place, !Task.isCancelled else { return nil }
-    var prerolled = await tile.player.preroll()
-    if !prerolled, !Task.isCancelled { prerolled = await tile.player.preroll() }
+    var place = await placeFromZero(of: tile, player: player, at: target, date: date)
+    if place == nil, !Task.isCancelled, tile.player === player { place = await placeByDate(player, date) }
+    guard let place, !Task.isCancelled, tile.player === player else { return nil }
+    var prerolled = await player.preroll()
+    if !prerolled, !Task.isCancelled { prerolled = await player.preroll() }
     return prerolled ? place : nil
   }
 
-  private func placeFromZero(of tile: TileModel, at target: Double, date: Date) async -> Double? {
+  private func placeFromZero(
+    of tile: TileModel, player: any PlayerControlling, at target: Double, date: Date
+  ) async -> Double? {
     guard let zero = await mappedZero(of: tile) else { return nil }
     let place = max(0, zero + target)
-    _ = await tile.player.seek(to: place, tolerance: 0)
-    guard !Task.isCancelled, let landed = tile.player.currentDate,
-          abs(landed.timeIntervalSince(date)) <= Self.zeroReach
+    _ = await player.seek(to: place, tolerance: 0)
+    guard !Task.isCancelled, let landed = player.currentDate, abs(landed.timeIntervalSince(date)) <= Self.zeroReach
     else { return nil }
     return place
   }
 
-  private func placeByDate(of tile: TileModel, _ date: Date) async -> Double? {
-    let player = tile.player
+  private func placeByDate(_ player: any PlayerControlling, _ date: Date) async -> Double? {
     let seeker = DateSeeker(player: player)
     var jumped = await seeker.jump(to: date, within: Self.zeroAim)
     if !jumped, !Task.isCancelled { jumped = await seeker.jump(to: date) }

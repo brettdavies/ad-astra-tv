@@ -4,7 +4,7 @@ import Foundation
 extension LaunchTogether {
   func refreshReadout() {
     let lead = leader(among: members)
-    let seconds = lead.flatMap(clock(of:))
+    let seconds = sharedClock
     var names: [String: String] = [:]
     var clocks: [String: Double] = [:]
     for tile in active {
