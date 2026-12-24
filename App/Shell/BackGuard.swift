@@ -8,11 +8,12 @@ enum BackGuardRule {
   enum Focus { case none, controller, hosted }
   enum Verdict { case pass, absorb, leave }
 
-  /// A controller that holds focus, or a cover that answers Back, gets the press unchanged. Otherwise nothing would
-  /// take it and the system would send the app Home: with the bar up the press is only used up, with it down the player
-  /// closes.
-  static func verdict(focus: Focus, barShown: Bool, blocked: Bool) -> Verdict {
-    guard focus != .controller, !blocked else { return .pass }
+  /// A controller that holds focus, or an item under a cover, or any item when the player was opened from Multiview,
+  /// answers Back itself and gets the press unchanged. Otherwise nothing would take it and the system would send the
+  /// app Home: with the bar up the press is only used up, with it down the player closes.
+  static func verdict(focus: Focus, barShown: Bool, covered: Bool, fromMultiview: Bool) -> Verdict {
+    guard !fromMultiview, focus != .controller else { return .pass }
+    if covered, focus != .none { return .pass }
     return barShown ? .absorb : .leave
   }
 
@@ -30,14 +31,16 @@ enum BackGuardRule {
 
 struct BackGuard: UIViewRepresentable {
   let barShown: @MainActor () -> Bool
-  let blocked: @MainActor () -> Bool
+  let covered: @MainActor () -> Bool
+  let fromMultiview: @MainActor () -> Bool
   let leave: @MainActor () -> Void
 
   func makeUIView(context: Context) -> GuardView { GuardView(recognizer: Recognizer()) }
 
   func updateUIView(_ view: GuardView, context: Context) {
     view.recognizer.barShown = barShown
-    view.recognizer.blocked = blocked
+    view.recognizer.covered = covered
+    view.recognizer.fromMultiview = fromMultiview
     view.recognizer.leave = leave
   }
 
@@ -66,7 +69,8 @@ struct BackGuard: UIViewRepresentable {
   @MainActor
   final class Recognizer: UIGestureRecognizer {
     var barShown: @MainActor () -> Bool = { false }
-    var blocked: @MainActor () -> Bool = { false }
+    var covered: @MainActor () -> Bool = { false }
+    var fromMultiview: @MainActor () -> Bool = { false }
     var leave: @MainActor () -> Void = {}
 
     init() {
@@ -80,7 +84,9 @@ struct BackGuard: UIViewRepresentable {
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent) {
       guard state == .possible else { return }
-      let verdict = BackGuardRule.verdict(focus: focus(), barShown: barShown(), blocked: blocked())
+      let verdict = BackGuardRule.verdict(
+        focus: focus(), barShown: barShown(), covered: covered(), fromMultiview: fromMultiview()
+      )
       switch verdict {
       case .pass: state = .failed
       case .absorb: state = .began

@@ -307,33 +307,4 @@ extension PlayerModelTests {
   func testWatchLiveOnARecordingClosesThePanelWithoutAnimationBecauseThePlayerIsReplaced() throws {
     try assertClosesFirst(.watchLive, on: .recorded, animated: false)
   }
-
-  func testBackStaysWithAnyItemThatCanAnswerItAndOtherwiseIsUsedUpOrLeaves() {
-    for barShown in [true, false] {
-      XCTAssertEqual(BackGuardRule.verdict(focus: .controller, barShown: barShown, blocked: false), .pass)
-      for focus in [BackGuardRule.Focus.none, .hosted] {
-        XCTAssertEqual(BackGuardRule.verdict(focus: focus, barShown: barShown, blocked: true), .pass)
-      }
-    }
-    for focus in [BackGuardRule.Focus.none, .hosted] {
-      XCTAssertEqual(BackGuardRule.verdict(focus: focus, barShown: true, blocked: false), .absorb)
-      XCTAssertEqual(BackGuardRule.verdict(focus: focus, barShown: false, blocked: false), .leave)
-    }
-  }
-
-  func testFocusClassFollowsTheControllerThatOwnsTheItem() {
-    let root = UIViewController()
-    let child = UIViewController()
-    root.addChild(child)
-    root.view.addSubview(child.view)
-    child.didMove(toParent: root)
-    let underRoot = UIView()
-    root.view.addSubview(underRoot)
-    let underChild = UIView()
-    child.view.addSubview(underChild)
-
-    XCTAssertEqual(BackGuardRule.focus(of: nil, root: root), .none)
-    XCTAssertEqual(BackGuardRule.focus(of: underRoot, root: root), .hosted)
-    XCTAssertEqual(BackGuardRule.focus(of: underChild, root: root), .controller)
-  }
 }

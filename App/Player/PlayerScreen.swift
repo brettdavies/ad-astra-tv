@@ -34,7 +34,8 @@ private struct PlayerContent: View {
     .background(
       BackGuard(
         barShown: { model.transportBarVisible },
-        blocked: { model.cover != nil || model.fromMultiview },
+        covered: { model.cover != nil },
+        fromMultiview: { model.fromMultiview },
         leave: { model.backPressed() }
       )
     )
