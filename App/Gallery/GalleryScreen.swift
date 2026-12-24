@@ -40,7 +40,10 @@ struct GalleryScreen: View {
     let isDimmed = TroubleRules.dimsStills(in: state)
     let row = services.galleryRow(at: now)
     let live = isDimmed ? [] : row.filter(\.isLive)
-    let cards = GalleryCards.shown(hasStills: !row.isEmpty, isDimmed: isDimmed, offersTogether: services.offersTogether)
+    let cards = GalleryCards.shown(
+      hasStills: !row.isEmpty, isDimmed: isDimmed, offersTogether: services.offersTogether,
+      offersLanding: services.offersLanding
+    )
     let start = startTarget(in: row, cards: cards)
     let startID = start.flatMap(Self.videoID)
     let hero = row.first { $0.id == (shownID ?? startID) } ?? row.first
@@ -189,7 +192,7 @@ struct GalleryScreen: View {
     let hasLive = row.contains(where: \.isLive)
     let cards = GalleryCards.shown(
       hasStills: !row.isEmpty, isDimmed: TroubleRules.dimsStills(in: services.catalog.state),
-      offersTogether: services.offersTogether
+      offersTogether: services.offersTogether, offersLanding: services.offersLanding
     )
     switch focus {
     case .nextLaunch where model.nextLaunchText != nil && !hasLive: await Task.yield(); focused = .nextLaunch

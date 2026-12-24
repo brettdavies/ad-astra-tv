@@ -4,6 +4,8 @@ struct GalleryCard: Identifiable {
   let name: String
   let line: String
   let action: AppRequest
+  /// True when `icon` names a drawing in the asset catalog rather than an SF Symbol.
+  var isDrawing = false
 
   var id: GalleryFocus { focus }
   var identifier: String { String(describing: focus) }
@@ -11,11 +13,17 @@ struct GalleryCard: Identifiable {
 }
 
 enum GalleryCards {
-  static let launchTogetherIcon = "arrow.up.to.line"
+  static let launchTogetherIcon = "LaunchTogether"
+  static let landTogetherIcon = "LandTogether"
 
   private static let launchTogether = GalleryCard(
     focus: .launchTogether, icon: launchTogetherIcon, name: "Launch Together",
-    line: "2 to 4 launches, lifting off at once", action: .launchTogether
+    line: "2 to 4 launches, lifting off at once", action: .launchTogether, isDrawing: true
+  )
+
+  private static let landTogether = GalleryCard(
+    focus: .landTogether, icon: landTogetherIcon, name: "Land Together",
+    line: "2 to 4 launches, landing at once", action: .landTogether, isDrawing: true
   )
 
   private static let allVideos = GalleryCard(
@@ -23,8 +31,8 @@ enum GalleryCards {
     action: .allVideos
   )
 
-  static func shown(hasStills: Bool, isDimmed: Bool, offersTogether: Bool) -> [GalleryCard] {
+  static func shown(hasStills: Bool, isDimmed: Bool, offersTogether: Bool, offersLanding: Bool = false) -> [GalleryCard] {
     guard hasStills, !isDimmed else { return [] }
-    return offersTogether ? [launchTogether, allVideos] : [allVideos]
+    return (offersTogether ? [launchTogether] : []) + (offersLanding ? [landTogether] : []) + [allVideos]
   }
 }

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct LaunchMenus: View {
   static let idPrefix = "#"
+  static let kindID = idPrefix + "kind"
   static let rocketID = idPrefix + "rocket"
   static let siteID = idPrefix + "site"
   static let yearID = idPrefix + "year"
@@ -10,9 +11,10 @@ struct LaunchMenus: View {
   let page: LaunchPage
   let focus: FocusState<String?>.Binding
   let choose: (LaunchChoice) -> Void
+  var chooseKind: (LandingKind) -> Void = { _ in }
 
   static func shownIDs(on page: LaunchPage) -> [String] {
-    (page.rockets.isEmpty ? [] : [rocketID]) + (page.sites.isEmpty ? [] : [siteID]) + (page.showsYearMenu ? [yearID] : [])
+    (page.showsKindMenu ? [kindID] : []) + (page.rockets.isEmpty ? [] : [rocketID]) + (page.sites.isEmpty ? [] : [siteID]) + (page.showsYearMenu ? [yearID] : [])
   }
 
   /// With no focus, the focus engine takes its default: the last menu that had focus while it is still on the page,
@@ -24,9 +26,20 @@ struct LaunchMenus: View {
   var body: some View {
     let shown = Self.shownIDs(on: page)
     HStack(spacing: GlassMetrics.buttonSpacing) {
+      if shown.contains(Self.kindID) { kindMenu }
       if shown.contains(Self.rocketID) { rocketMenu }
       if shown.contains(Self.siteID) { siteMenu }
       if shown.contains(Self.yearID) { yearMenu }
+    }
+  }
+
+  private var kindMenu: some View {
+    let kind = page.kind ?? .booster
+    return ChoiceMenu(
+      name: "Kind of landing", id: "kind", title: TogetherWords.kindTitle(kind), isChosen: kind != page.restKind,
+      focus: focus, selection: Binding(get: { kind }, set: { chooseKind($0) })
+    ) {
+      ForEach(page.kinds, id: \.self) { Text(TogetherWords.kindTitle($0)).tag($0) }
     }
   }
 

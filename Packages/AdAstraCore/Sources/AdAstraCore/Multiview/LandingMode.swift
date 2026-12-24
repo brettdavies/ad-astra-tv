@@ -24,4 +24,9 @@ public enum TogetherMode: Sendable, Equatable, Hashable {
   public var landingKind: LandingKind? {
     if case let .land(kind) = self { kind } else { nil }
   }
+
+  /// Whether a launch's Catalog entry names what the mode lines up on; Launch Together lines up on every liftoff.
+  public func offers(_ launch: LaunchEntry) -> Bool {
+    landingKind.map { LandingRules.offers(launch, kind: $0) } ?? true
+  }
 }

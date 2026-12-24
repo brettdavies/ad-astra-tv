@@ -7,12 +7,13 @@ struct TogetherHeader: View {
   let notice: TroubleNotice?
   let focus: FocusState<String?>.Binding
   let choose: (LaunchChoice) -> Void
+  let chooseKind: (LandingKind) -> Void
   let onNoticeButton: (TroubleButton) -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: TogetherLayout.menusGap) {
       HStack(alignment: .firstTextBaseline, spacing: 22) {
-        Text("Launch Together")
+        Text(page.kind == nil ? "Launch Together" : "Land Together")
           .typeStyle(.title1)
           .foregroundStyle(Palette.coolWhite)
           .accessibilityAddTraits(.isHeader)
@@ -22,7 +23,7 @@ struct TogetherHeader: View {
           .accessibilityIdentifier("launchCount")
       }
       if !isDimmed {
-        LaunchMenus(page: page, focus: focus, choose: choose)
+        LaunchMenus(page: page, focus: focus, choose: choose, chooseKind: chooseKind)
           .frame(maxWidth: .infinity, alignment: .leading)
           .focusSection()
       }

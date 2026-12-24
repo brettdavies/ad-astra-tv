@@ -184,7 +184,7 @@ class LandingsScenario(unittest.TestCase):
     def setUp(self):
         self.state, self.files = build("landings")
 
-    def test_five_flights_name_their_confirmed_landings_and_leave_the_field_out_of_none(self):
+    def test_six_flights_name_their_confirmed_landings_and_leave_the_field_out_of_none(self):
         self.assertEqual(
             landings_of(self.files),
             {
@@ -193,6 +193,7 @@ class LandingsScenario(unittest.TestCase):
                 "launch-4": ["Ship Splashdown"],
                 "launch-5": ["Booster Landing"],
                 "launch-6": ["Booster Landing"],
+                "launch-7": ["Booster Catch", "Ship Catch"],
             },
         )
 
@@ -219,12 +220,13 @@ class LandingsScenario(unittest.TestCase):
                 "launch-4": ("starship", "tower"),
                 "launch-5": ("falcon-9", "drone-ship"),
                 "launch-6": ("falcon-9", "land"),
+                "launch-7": ("starship", "tower"),
             },
         )
 
     def test_ship_landings_come_within_the_hour_and_inside_each_video(self):
         videos = {v["id"]: v for v in self.files["catalog.json"]["videos"]}
-        for n in (1, 3, 4, 5, 6):
+        for n in (1, 3, 4, 5, 6, 7):
             launch = self.files["launches/launch-%d.json" % n]
             video = videos["sample-%d" % n]
             lead = parse(launch["liftoffAt"]) - parse(video["date"])
@@ -237,9 +239,14 @@ class LandingsScenario(unittest.TestCase):
         videos = {v["id"]: v for v in self.files["catalog.json"]["videos"]}
         leads = {
             n: parse(self.files["launches/launch-%d.json" % n]["liftoffAt"]) - parse(videos["sample-%d" % n]["date"])
-            for n in (1, 3, 4, 5, 6)
+            for n in (1, 3, 4, 5, 6, 7)
         }
         self.assertEqual([n for n, lead in leads.items() if lead < 600], [3])
+
+    def test_only_the_last_flight_is_from_the_year_before_the_others(self):
+        years = {v["id"]: int(v["date"][:4]) for v in self.files["catalog.json"]["videos"] if v["id"] != "sample-2"}
+        newest = max(years.values())
+        self.assertEqual({n for n, year in years.items() if year != newest}, {"sample-7"})
 
     def test_the_catalog_agrees_with_the_launch_files(self):
         for entry in self.files["catalog.json"]["launches"]:

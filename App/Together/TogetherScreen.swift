@@ -40,7 +40,7 @@ struct TogetherScreen: View {
     let calendar = Calendar.autoupdatingCurrent
     let state = services.catalog.state
     let isDimmed = TroubleRules.dimsStills(in: state)
-    let page = services.togetherPage(together.choice, at: now, calendar: calendar)
+    let page = services.togetherPage(together.choice, mode: together.mode, at: now, calendar: calendar)
     let plan = together.plan(on: page, in: state.catalog, isDimmed: isDimmed)
     let live = isDimmed ? [] : liveVideos(at: now)
     let still = isDimmed ? nil : stillToReturnTo(on: page)
@@ -94,7 +94,7 @@ struct TogetherScreen: View {
           page: page, isDimmed: isDimmed,
           notice: TroubleRules.notice(for: services.catalog.state, filters: services.preferences.filters, now: now),
           focus: $focused, choose: { choose($0, together, now: now, calendar: calendar) },
-          onNoticeButton: { services.perform($0) }
+          chooseKind: { choose(kind: $0, together) }, onNoticeButton: { services.perform($0) }
         )
         AllVideosGrid(
           groups: MonthGroups.groups(from: page.videos, calendar: calendar, byYear: page.groupsByYear),
@@ -102,8 +102,10 @@ struct TogetherScreen: View {
           focus: $focused, onAppearing: { _ in }, onSelect: { press($0, together) },
           columnCount: TogetherLayout.columns(for: textSize),
           chosenPosition: { id in together.choices.ids.firstIndex(of: id).map { $0 + 1 } },
-          fadesUnchosen: together.choices.ids.count >= TogetherChoices.limit
+          fadesUnchosen: together.choices.ids.count >= TogetherChoices.limit,
+          landing: landingNamer(kind: page.kind)
         )
+        .id(page.kind)
       }
       .padding(.leading, StillRow.margin)
       .padding(.bottom, 60)
@@ -126,8 +128,25 @@ struct TogetherScreen: View {
     lastStill.flatMap { id in page.videos.contains { $0.id == id } ? id : nil } ?? page.videos.first?.id
   }
 
+  private func landingNamer(kind: LandingKind?) -> (Video) -> StillRowItem.Landing? {
+    guard let kind else { return { _ in nil } }
+    let launches = Dictionary(
+      (services.catalog.state.catalog?.launches ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }
+    )
+    return { video in
+      video.launchID.flatMap { launches[$0] }.flatMap { LandingRules.title(in: $0, kind: kind) }
+        .map { StillRowItem.Landing(title: $0, words: services.launchWords(for: video.launchID)) }
+    }
+  }
+
+  private func choose(kind: LandingKind, _ together: TogetherModel) {
+    let removed = together.change(to: kind, in: services.catalog.state.catalog)
+    lastStill = nil
+    if let words = TogetherWords.removedAnnouncement(count: removed, kind: kind) { Announcer.post(words) }
+  }
+
   private func choose(_ choice: LaunchChoice, _ together: TogetherModel, now: Date, calendar: Calendar) {
-    let next = services.togetherPage(choice, at: now, calendar: calendar)
+    let next = services.togetherPage(choice, mode: together.mode, at: now, calendar: calendar)
     together.choice = next.choice
     lastStill = nil
     Announcer.post("\(next.countLabel).")

@@ -23,14 +23,34 @@ extension AppModel {
 
   var splitCameFromTogetherPage: Bool { multiview?.openedFrom == .launchTogether }
 
+  func handleTogether(_ request: AppRequest) {
+    switch request {
+    case .launchTogether: showTogetherPage(.launch)
+    case .landTogether: showTogetherPage(.land(.booster))
+    case let .launchTogetherWith(video): openTogetherPage(with: video)
+    case let .landTogetherWith(video, kind): openTogetherPage(with: video, mode: .land(kind))
+    default: break
+    }
+  }
+
+  /// Opens the page of a mode. A page that is open in the other mode is not this one, so it goes.
+  func showTogetherPage(_ mode: TogetherMode) {
+    if let open = together, (open.mode.landingKind == nil) != (mode.landingKind == nil) { releaseTogether() }
+    if together == nil { together = TogetherModel(mode: mode) }
+    show(.launchTogether)
+  }
+
   var togetherPlan: TogetherPlan? {
     guard let together else { return nil }
     let state = services.catalog.state
-    let page = services.togetherPage(together.choice, at: services.time.now, calendar: .autoupdatingCurrent)
+    let page = services.togetherPage(
+      together.choice, mode: together.mode, at: services.time.now, calendar: .autoupdatingCurrent
+    )
     return together.plan(on: page, in: state.catalog, isDimmed: TroubleRules.dimsStills(in: state))
   }
 
   var togetherApartLine: String? {
+    guard togetherPlan?.mode.landingKind == nil else { return nil }
     let files = (togetherPlan?.start ?? []).map { $0.launchID.flatMap { services.launches.launchFile($0) } }
     return TogetherWords.mayBeApart(files: files) ? TogetherWords.apartLine : nil
   }
@@ -41,8 +61,8 @@ extension AppModel {
   }
 
   /// Opens the page with the video's launch chosen. Back leads to the video, at its place.
-  func openTogetherPage(with video: Video) {
-    guard case let .player(model, origin) = screen, origin != .multiview else { return show(.launchTogether) }
+  func openTogetherPage(with video: Video, mode: TogetherMode = .launch) {
+    guard case let .player(model, origin) = screen, origin != .multiview else { return showTogetherPage(mode) }
     if origin == .launchTogether {
       let id = listedID(of: video)
       if together?.choices.ids.contains(id) == false { together?.press(id) }
@@ -50,7 +70,7 @@ extension AppModel {
     }
     let position = model.player.position
     let back = MultiviewModel.PlayerReturn(video: model.video, origin: origin, startAt: position > 0 ? position : nil)
-    together = TogetherModel(choosing: [listedID(of: video)], returningTo: back)
+    together = TogetherModel(mode: mode, choosing: [listedID(of: video)], returningTo: back)
     show(.launchTogether)
   }
 
@@ -62,7 +82,8 @@ extension AppModel {
 
   func leaveTogetherPage() {
     guard case .launchTogether = screen else { return }
-    guard let back = together?.playerReturn else { return handle(.gallery(focus: .launchTogether)) }
+    let card: GalleryFocus = together?.mode.landingKind == nil ? .launchTogether : .landTogether
+    guard let back = together?.playerReturn else { return handle(.gallery(focus: card)) }
     returnToVideo(back)
   }
 
@@ -70,7 +91,7 @@ extension AppModel {
   func startTogether() {
     guard let together, let plan = togetherPlan, plan.canStart else { return }
     together.hasStarted = true
-    handle(.multiview(.together(plan.start)))
-    multiview?.turnOnTogetherWhenReady()
+    handle(.multiview(.together(plan.start, plan.mode)))
+    multiview?.turnOnTogetherWhenReady(mode: plan.mode)
   }
 }

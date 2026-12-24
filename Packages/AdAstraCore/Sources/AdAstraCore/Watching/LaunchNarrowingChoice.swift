@@ -32,10 +32,21 @@ public struct LaunchPage: Sendable, Equatable {
   public let choice: LaunchChoice
   public let window: YearOption
   public let groupsByYear: Bool
+  /// The kinds of landing the Land Together page can show; empty for every other page.
+  public let kinds: [LandingKind]
+  /// The kind in use, or nil when the page is not Land Together's.
+  public let kind: LandingKind?
 
   public var restWindow: YearOption { offersRecent ? .recent : .allYears }
 
+  /// Boosters are at rest, so the menu shows a check only for another kind.
+  public var restKind: LandingKind? { kinds.first }
+
+  /// Shown only while both kinds have a launch.
+  public var showsKindMenu: Bool { kinds.count > 1 }
+
   public var countLabel: String {
+    if kind != nil { return "\(count) landing\(count == 1 ? "" : "s")" }
     let unit = countsLaunches ? "launch" : "video"
     return "\(count) \(unit)\(count == 1 ? "" : countsLaunches ? "es" : "s")"
   }

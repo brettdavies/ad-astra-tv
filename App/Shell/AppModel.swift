@@ -80,8 +80,7 @@ final class AppModel {
     case let .countdown(launchID): show(.countdown(launchID: launchID))
     case .settings: show(.settings)
     case .allVideos: show(.allVideos(focus: nil))
-    case .launchTogether: show(.launchTogether)
-    case let .launchTogetherWith(video): openTogetherPage(with: video)
+    case .launchTogether, .landTogether, .launchTogetherWith, .landTogetherWith: handleTogether(request)
     }
   }
 
