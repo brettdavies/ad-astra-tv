@@ -51,6 +51,7 @@ final class MultiviewTests: MultiviewUITestCase {
 
   func testWithVideosOffOnTheListTheAddVideoRowShowsNoPostedVideo() async throws {
     try await DevServer.control(["scenario": "nothing-live"])
+    app.launchArguments += ["-AATShowsVideos", "YES"]
     app.launch()
     XCTAssertTrue(gallery.appears(within: 15))
     XCUIRemote.shared.press(.up)

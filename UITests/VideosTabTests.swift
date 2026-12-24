@@ -11,7 +11,7 @@ final class VideosTabTests: XCTestCase {
 
   override func setUp() async throws {
     continueAfterFailure = false
-    app.launchArguments = ["-AATReset", "YES"]
+    app.launchArguments = ["-AATReset", "YES", "-AATShowsVideos", "YES"]
   }
 
   private func seconds() -> Double { Double(position.value as? String ?? "") ?? 0 }

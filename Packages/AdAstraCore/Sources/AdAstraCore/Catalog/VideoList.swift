@@ -8,6 +8,9 @@ public struct VideoFilters: Sendable, Equatable {
     self.showsBroadcasts = showsBroadcasts
     self.showsVideos = showsVideos
   }
+
+  /// What a new install shows. `Preferences` falls back to this when the viewer has stored no choice.
+  public static let firstChoice = VideoFilters(showsBroadcasts: true, showsVideos: false)
 }
 
 public enum VideoList {
