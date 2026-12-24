@@ -231,6 +231,7 @@ final class FindLaunchTests: XCTestCase {
     press(.up)
     for id in ["menu-rocket", "menu-site", "menu-year"] {
       for _ in 0 ..< 3 where !isFocused(id) { press(.right) }
+      XCTAssertTrue(isFocused(id), "\(id) has no focus")
       inside(item(id).frame, id)
       press(.select)
       let first = app.cells.firstMatch
@@ -238,6 +239,7 @@ final class FindLaunchTests: XCTestCase {
       for menuItem in app.cells.allElementsBoundByIndex { inside(menuItem.frame, "a choice of \(id)") }
       press(.menu)
       XCTAssertTrue(first.vanishes(within: 5))
+      XCTAssertTrue(eventually(5) { self.isFocused(id) }, "focus did not return to \(id)")
     }
   }
 
