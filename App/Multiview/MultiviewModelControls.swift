@@ -85,6 +85,12 @@ extension MultiviewModel {
     }
   }
 
+  func showControls(for id: String) {
+    guard tile(id) != nil, !isFullScreen else { return }
+    if session.hear(id) { applyToAll() }
+    openControls(.first)
+  }
+
   func downPressed(on id: String) {
     guard !controls.isOpen, !isFullScreen, let index = session.index(of: id),
           TileLayout.isBottom(index, ofPictures: tiles.count)
