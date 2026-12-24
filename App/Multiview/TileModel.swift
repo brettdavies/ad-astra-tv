@@ -45,6 +45,7 @@ final class TileModel: Identifiable {
   @ObservationIgnored var wasPlayingBeforeBackground = false
   @ObservationIgnored var isTogether = false
   @ObservationIgnored var isHeldByTogether = false
+  @ObservationIgnored var isHoldingStill = false
   @ObservationIgnored let report: @MainActor (TileModel, TileReport) -> Void
   @ObservationIgnored let keeper: PlaceKeeper?
   @ObservationIgnored private var events: Task<Void, Never>?
@@ -73,16 +74,19 @@ final class TileModel: Identifiable {
     watchEvents()
     requestLaunchFile()
     player.load(url, isLive: video.isLive)
-    if plays { player.play() }
-    if plays, !startsOver, !video.isLive, let place = services.savedPlaces.place(for: video.id), place > 0 {
-      spot.position = place
-      Task { _ = await player.seek(to: place, tolerance: 0) }
-    }
+    if plays { play(startsOver: startsOver) }
     spinner = Task { [weak self] in
       guard let time = self?.services.time else { return }
       do { try await time.sleep(for: Self.spinnerAfterSeconds) } catch { return }
       self?.spinnerDue()
     }
+  }
+
+  func play(startsOver: Bool = false) {
+    player.play()
+    guard !startsOver, !video.isLive, let place = services.savedPlaces.place(for: video.id), place > 0 else { return }
+    spot.position = place
+    Task { _ = await player.seek(to: place, tolerance: 0) }
   }
 
   func close() {
@@ -192,6 +196,7 @@ final class TileModel: Identifiable {
     guard !isClosed, watched === player else { return }
     switch event {
     case .firstFrame, .state(.playing):
+      liftHeldStill()
       apply(playback.started())
     case let .failed(message):
       apply(playback.failed(on: opened, closedByRedirect: message == StreamPlayer.redirectFailure))

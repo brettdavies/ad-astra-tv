@@ -40,9 +40,10 @@ struct GalleryScreen: View {
     let isDimmed = TroubleRules.dimsStills(in: state)
     let row = services.galleryRow(at: now)
     let live = isDimmed ? [] : row.filter(\.isLive)
-    let startID = startTarget(in: row).flatMap(Self.videoID)
+    let cards = GalleryCards.shown(hasStills: !row.isEmpty, isDimmed: isDimmed, offersTogether: services.offersTogether)
+    let start = startTarget(in: row, cards: cards)
+    let startID = start.flatMap(Self.videoID)
     let hero = row.first { $0.id == (shownID ?? startID) } ?? row.first
-    let cards = GalleryCards.shown(hasStills: !row.isEmpty, isDimmed: isDimmed)
     let notice = TroubleRules.notice(for: state, filters: services.preferences.filters, now: now)
     ZStack(alignment: .topLeading) {
       GalleryBackdrop(video: hero)
@@ -53,7 +54,7 @@ struct GalleryScreen: View {
           .padding(.horizontal, StillRow.margin)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
-      GalleryCardPage(cards: cards, focus: $focused, start: startTarget(in: row), onOpen: { model.handle($0.action) }, upper: {
+      GalleryCardPage(cards: cards, focus: $focused, start: start, onOpen: { model.handle($0.action) }, upper: {
         VStack(alignment: .leading, spacing: 0) {
           topBand(live: live, hero: hero, isDimmed: isDimmed)
           heroSlot(hero, notice: notice, isDimmed: isDimmed, now: now, calendar: calendar)
@@ -66,7 +67,7 @@ struct GalleryScreen: View {
               )
             },
             focus: $focused,
-            start: startTarget(in: row),
+            start: start,
             isDimmed: isDimmed,
             onSelect: { model.handle(.watch($0, WatchOptions())) }
           )
@@ -81,7 +82,7 @@ struct GalleryScreen: View {
       if let id = Self.videoID(new) { shownID = id }
     }
     .onChange(of: isDimmed) { _, dimmed in
-      if !dimmed { focused = startTarget(in: row) }
+      if !dimmed { focused = start }
     }
     .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty, arrivedFromTrouble: model.arrivedFromTrouble)
     .movesWithTime(services: services, clock: $clock)
@@ -168,9 +169,9 @@ struct GalleryScreen: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
   }
 
-  private func startTarget(in row: [Video]) -> GalleryFocus? {
+  private func startTarget(in row: [Video], cards: [GalleryCard]) -> GalleryFocus? {
     if case let .video(id)? = focus, row.contains(where: { $0.id == id }) { return focus }
-    if focus == .allVideos, !row.isEmpty { return focus }
+    if let focus, cards.contains(where: { $0.focus == focus }) { return focus }
     return row.first.map { .video($0.id) }
   }
 
@@ -181,13 +182,14 @@ struct GalleryScreen: View {
   private func focusRequestedButton() async {
     let row = services.galleryRow(at: now)
     let hasLive = row.contains(where: \.isLive)
-    let hasCards = !GalleryCards.shown(
-      hasStills: !row.isEmpty, isDimmed: TroubleRules.dimsStills(in: services.catalog.state)
-    ).isEmpty
+    let cards = GalleryCards.shown(
+      hasStills: !row.isEmpty, isDimmed: TroubleRules.dimsStills(in: services.catalog.state),
+      offersTogether: services.offersTogether
+    )
     switch focus {
     case .nextLaunch where model.nextLaunchText != nil && !hasLive: await Task.yield(); focused = .nextLaunch
     case .settings: await Task.yield(); focused = .settings
-    case .allVideos where hasCards: await Task.yield(); focused = .allVideos
+    case let target? where cards.contains(where: { $0.focus == target }): await Task.yield(); focused = target
     default: break
     }
   }

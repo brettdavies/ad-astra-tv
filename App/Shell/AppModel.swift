@@ -29,6 +29,7 @@ final class AppModel {
   @ObservationIgnored var shelf = ShelfSignal()
   @ObservationIgnored var openedAt = ContinuousClock.now
   var multiview: MultiviewModel?
+  @ObservationIgnored var together: TogetherModel?
   @ObservationIgnored private var ticket: Ticket?
   @ObservationIgnored private var stillWatch: StillWatch?
   @ObservationIgnored private let queue: AsyncStream<Queued>.Continuation
@@ -62,6 +63,7 @@ final class AppModel {
     for watcher in watchers { watcher.cancel() }
     watchers = []
     releaseLaunchFiles()
+    releaseTogether()
     stillWatch?.cancel()
     retirePlayer()
     closeMultiview()
@@ -79,6 +81,7 @@ final class AppModel {
     case let .countdown(launchID): show(.countdown(launchID: launchID))
     case .settings: show(.settings)
     case .allVideos: show(.allVideos(focus: nil))
+    case .launchTogether: show(.launchTogether)
     }
   }
 
@@ -141,6 +144,7 @@ final class AppModel {
   func setScreen(_ next: Screen) {
     clearStill()
     if case .gallery = next { launchChoice = LaunchChoice() }
+    keepTogether(for: next)
     screen = next
     history.append(next.name)
     DebugLog.write("screen shown: \(next.name)")

@@ -17,6 +17,8 @@ final class MultiviewModel {
 
   @ObservationIgnored let playbackSession = PlaybackSession()
   @ObservationIgnored var openedFrom: Origin?
+  @ObservationIgnored var cameFromTogetherPage = false
+  @ObservationIgnored var holdsStart = false
   @ObservationIgnored var isInBackground = false
   @ObservationIgnored var isClosed = false
   @ObservationIgnored var tasks: [Task<Void, Never>] = []
@@ -64,7 +66,8 @@ final class MultiviewModel {
     guard tiles.isEmpty, !isClosed else { return }
     tiles = session.videos.map(makeTile)
     applyToAll()
-    for tile in tiles { tile.start() }
+    for tile in tiles { tile.start(plays: !holdsStart) }
+    if holdsStart { for tile in tiles { tile.holdStill() } }
     openAudioSession()
     announceOpening()
     watchCatalog()
@@ -90,6 +93,7 @@ final class MultiviewModel {
 
   func togglePlayPause() {
     noteActivity()
+    guard !holdsStart else { return }
     if together.isOn { return together.togglePlayPause() }
     soundID.flatMap(tile)?.togglePlayPause()
   }

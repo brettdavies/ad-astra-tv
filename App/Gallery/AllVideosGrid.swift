@@ -9,12 +9,15 @@ struct AllVideosGrid: View {
   let isDimmed: Bool
   let now: Date
   let calendar: Calendar
-  let places: SavedPlaces
+  let places: SavedPlaces?
   let showsDates: Bool
   let returnTarget: String?
   let focus: FocusState<String?>.Binding
   let onAppearing: (String) -> Void
   let onSelect: (Video) -> Void
+  var columnCount: Int?
+  var chosenPosition: (String) -> Int? = { _ in nil }
+  var fadesUnchosen = false
 
   @Environment(\.dynamicTypeSize) private var textSize
 
@@ -23,7 +26,7 @@ struct AllVideosGrid: View {
   private var columns: [GridItem] {
     Array(
       repeating: GridItem(.fixed(Self.cellWidth), spacing: Self.spacing, alignment: .topLeading),
-      count: Self.columnCount(for: textSize)
+      count: columnCount ?? Self.columnCount(for: textSize)
     )
   }
 
@@ -47,11 +50,13 @@ struct AllVideosGrid: View {
   }
 
   private func cell(_ video: Video) -> some View {
-    StillRowButton(
+    let position = chosenPosition(video.id)
+    return StillRowButton(
       item: StillRowItem(
-        video: video, placeSeconds: places.place(for: video.id), now: now, calendar: calendar, showsDate: showsDates
+        video: video, placeSeconds: places?.place(for: video.id), now: now, calendar: calendar, showsDate: showsDates,
+        chosenPosition: position
       ),
-      width: Self.cellWidth, isDimmed: isDimmed
+      width: Self.cellWidth, isDimmed: isDimmed, looksDimmed: fadesUnchosen && position == nil
     ) {
       onSelect(video)
     }

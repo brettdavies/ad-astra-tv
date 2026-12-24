@@ -3,29 +3,44 @@ import AdAstraCore
 extension MultiviewModel {
   static let togetherPollSeconds: Double = 0.25
   static let togetherWaitSeconds: Double = 30
+  static let togetherLeaveOutSeconds: Double = 10
 
-  /// Waits for both launch files and both players' dates, which Launch Together needs to line the pictures up, and
-  /// turns it on once. It gives up after `togetherWaitSeconds`, when the pictures change, when one goes full screen,
-  /// or when the viewer pauses one, and then leaves the pictures as they are.
+  /// Waits for the launch files and the players' dates, which Launch Together needs to line the pictures up, and turns
+  /// it on once. A start that holds its pictures turns on after `togetherLeaveOutSeconds` with the pictures that are
+  /// ready, from two. The wait gives up after `togetherWaitSeconds`, when the pictures change, when one goes full
+  /// screen, or, for pictures already playing, when the viewer pauses one. A held start plays its pictures then; a
+  /// start that plays already leaves them as they are.
   func turnOnTogetherWhenReady() {
     let pictures = Set(tiles.map(\.id))
     let polls = Int(Self.togetherWaitSeconds / Self.togetherPollSeconds)
+    let leaveOutFrom = Int(Self.togetherLeaveOutSeconds / Self.togetherPollSeconds)
     tasks.append(
       Task { [weak self] in
-        for _ in 0 ..< polls {
-          guard let self, !self.togetherIsSettled(for: pictures) else { return }
+        for poll in 0 ..< polls {
+          guard let self, !self.togetherIsSettled(for: pictures, mayLeaveOut: poll >= leaveOutFrom) else { return }
           do { try await services.time.sleep(for: Self.togetherPollSeconds) } catch { return }
         }
+        self?.releaseHold()
       }
     )
   }
 
-  private func togetherIsSettled(for pictures: Set<String>) -> Bool {
-    guard !isClosed, !together.isOn, !isFullScreen, !hasPausedPicture, Set(tiles.map(\.id)) == pictures else {
+  func releaseHold() {
+    guard holdsStart, !isClosed else { return }
+    holdsStart = false
+    for tile in tiles { tile.releaseHold() }
+  }
+
+  private func togetherIsSettled(for pictures: Set<String>, mayLeaveOut: Bool) -> Bool {
+    if isClosed || together.isOn { return true }
+    guard !isFullScreen, !(hasPausedPicture && !holdsStart), Set(tiles.map(\.id)) == pictures else {
+      releaseHold()
       return true
     }
-    guard together.controls == .offered, tiles.allSatisfy({ $0.player.currentDate != nil }) else { return false }
-    together.turnOn()
+    let ready = tiles.filter { together.liftoff(of: $0) != nil && $0.player.currentDate != nil }
+    let isEveryone = ready.count == tiles.count
+    guard ready.count >= TogetherChoices.minimum, isEveryone || (holdsStart && mayLeaveOut) else { return false }
+    together.turnOn(leavingOut: Set(pictures).subtracting(ready.map(\.id)))
     refreshControls()
     return true
   }

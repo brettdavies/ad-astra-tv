@@ -89,8 +89,12 @@ final class LaunchTogether {
 
   func tile(_ id: String) -> TileModel? { multiview.tile(id) }
 
-  func turnOn() {
-    guard !isOn, controls == .offered else { return }
+  /// Turns on for the pictures that can line up; each one in `left` says it can't play.
+  func turnOn(leavingOut left: Set<String> = []) {
+    let staying = tiles.filter { !left.contains($0.id) }
+    guard !isOn, TogetherRules.isOffered(for: staying.map(\.video), file: file(of:)) else { return }
+    multiview.holdsStart = false
+    for tile in tiles where left.contains(tile.id) { tile.apply(tile.playback.addressClosed()) }
     isOn = true
     for tile in tiles { tile.setTogether(true) }
     begin(clock: nil)

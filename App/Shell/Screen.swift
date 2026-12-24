@@ -13,6 +13,7 @@ enum Screen {
   case countdown(launchID: String)
   case settings
   case allVideos(focus: String?)
+  case launchTogether
 
   var isTrouble: Bool {
     if case .trouble = self { true } else { false }
@@ -28,6 +29,7 @@ enum Screen {
     case .countdown: "countdown"
     case .settings: "settings"
     case .allVideos: "allVideos"
+    case .launchTogether: "launchTogether"
     }
   }
 }

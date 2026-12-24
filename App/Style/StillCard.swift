@@ -10,6 +10,7 @@ struct StillCard: View {
   var width: CGFloat = 320
   var titleLines = 2
   var isDimmed = false
+  var isChosen = false
 
   private static let frameShape = RoundedRectangle(cornerRadius: 14)
   private static let dimmedOpacity = 0.32
@@ -49,6 +50,20 @@ struct StillCard: View {
       .opacity(isDimmed ? Self.dimmedOpacity : 1)
       .grayscale(isDimmed ? 1 : 0)
       .clipShape(Self.frameShape)
+      .overlay { if isChosen { chosenOutline } }
+      .overlay(alignment: .topTrailing) { if isChosen { chosenCheck } }
+  }
+
+  private var chosenOutline: some View {
+    Self.frameShape.strokeBorder(Palette.coolWhite, lineWidth: assistive.increaseContrast ? 4 : 2)
+  }
+
+  private var chosenCheck: some View {
+    Image(systemName: "checkmark.circle.fill")
+      .symbolRenderingMode(.palette)
+      .foregroundStyle(Palette.nearBlack, Palette.coolWhite)
+      .font(.system(size: 40))
+      .padding(12)
   }
 
   @ViewBuilder private var backdrop: some View {

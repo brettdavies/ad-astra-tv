@@ -1,0 +1,72 @@
+import AdAstraCore
+import SwiftUI
+
+struct TogetherList: View {
+  let plan: TogetherPlan
+  let apartLine: String?
+  let focus: FocusState<String?>.Binding
+  let defaultTarget: String?
+  let onRemove: (Video) -> Void
+  let onStart: () -> Void
+
+  @Environment(\.dynamicTypeSize) private var textSize
+
+  private var isLarge: Bool { textSize.isAccessibilitySize }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      if isLarge { ScrollView(showsIndicators: false) { places } } else { places }
+      startButton
+      if let apartLine {
+        Text(apartLine)
+          .typeStyle(.captionSmall)
+          .foregroundStyle(Palette.coolWhite.opacity(TextTone.supporting.opacity))
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+    .padding(24)
+    .frame(width: TogetherLayout.listWidth, alignment: .topLeading)
+    .frame(maxHeight: isLarge ? .infinity : nil, alignment: .top)
+    .glassSurface(in: RoundedRectangle(cornerRadius: 30))
+    .padding(.top, TogetherLayout.listTop)
+    .padding(.bottom, isLarge ? StillRow.margin / 2 : 0)
+    .frame(maxHeight: .infinity, alignment: .top)
+    .focusSection()
+    .defaultFocus(focus, defaultTarget, priority: .userInitiated)
+    .padding(.trailing, StillRow.margin)
+  }
+
+  private var places: some View {
+    let rows = plan.listed
+    return VStack(alignment: .leading, spacing: 12) {
+      Text(TogetherWords.heading(chosen: plan.chosen.count))
+        .typeStyle(.callout)
+        .foregroundStyle(Palette.coolWhite)
+      Text(TogetherWords.line(chosen: plan.chosen.count, hasPair: !plan.pair.isEmpty))
+        .typeStyle(.captionSmall)
+        .foregroundStyle(Palette.coolWhite.opacity(TextTone.supporting.opacity))
+        .padding(.bottom, 4)
+      ForEach(Array(rows.enumerated()), id: \.element.id) { index, video in
+        TogetherRow(
+          video: video, position: plan.chosen.isEmpty ? nil : index + 1, showsStill: !isLarge, focus: focus
+        ) {
+          onRemove(video)
+        }
+      }
+      ForEach(0 ..< max(0, TogetherChoices.limit - rows.count), id: \.self) { _ in TogetherEmptyRow() }
+    }
+  }
+
+  private var startButton: some View {
+    Button(action: onStart) {
+      Text("Start").frame(width: GlassMetrics.contentWidth(buttonWidth: TogetherLayout.listWidth - 48))
+    }
+    .buttonStyle(.capsuleGlass)
+    .opacity(plan.canStart ? 1 : 0.45)
+    .disabled(!plan.canStart)
+    .focused(focus, equals: TogetherLayout.startID)
+    .accessibilityLabel(TogetherWords.startLabel(for: plan.start))
+    .accessibilityHint(plan.canStart ? "" : TogetherWords.startHint(chosen: plan.chosen.count) ?? "")
+    .accessibilityIdentifier(TogetherLayout.startID)
+  }
+}
