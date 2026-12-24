@@ -56,7 +56,6 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     try await DevServer.control(["scenario": "nothing-live"])
     app.launch()
     XCTAssertTrue(gallery.appears(within: 15))
-    moveFocus(to: "sample-3", pressing: .down, upTo: 3)
     moveFocus(to: "sample-3", pressing: .right, upTo: 6)
     XCTAssertTrue(element("sample-3").hasFocus, "focus did not reach the recording")
     XCUIRemote.shared.press(.select)

@@ -58,4 +58,43 @@ final class LaunchTogetherStreamPlayerTests: XCTestCase {
     XCTAssertEqual(player.state, .playing)
     XCTAssertTrue(player.wantsToPlay)
   }
+
+  /// Starts a player `miss` seconds away from where the others are, corrects it to them, and returns how far from them it ends up.
+  private func missAfterCorrecting(from miss: Double) async throws -> (error: Double, player: StreamPlayer) {
+    let player = StreamPlayer(hosts: nil)
+    addTeardownBlock { @MainActor in player.close() }
+    player.waitsToMinimizeStalling = false
+    try player.load(silentSound(), isLive: false)
+    let ready = await eventually { player.avPlayer.currentItem?.status == .readyToPlay }
+    XCTAssertTrue(ready)
+    let prerolled = await player.preroll()
+    XCTAssertTrue(prerolled)
+
+    let origin = player.hostTime + 0.2
+    player.start(at: 5 + miss, hostTime: origin)
+    let started = await eventually { player.position > 5.5 + miss }
+    XCTAssertTrue(started)
+
+    let landing = player.hostTime + StepKeeper.headStart
+    player.start(at: 5 + (landing - origin), hostTime: landing)
+    let landed = await eventually { player.hostTime > landing + 0.5 }
+    XCTAssertTrue(landed)
+    let position = player.position
+    let others = 5 + (player.hostTime - origin)
+    return (position - others, player)
+  }
+
+  func testACorrectionOfATenthAheadLeavesItWithinTwoHundredthsOfItsPlaceAndPlaying() async throws {
+    let result = try await missAfterCorrecting(from: 0.1)
+    XCTAssertEqual(result.error, 0, accuracy: StepKeeper.toleranceSeconds)
+    XCTAssertEqual(result.player.state, .playing)
+    XCTAssertTrue(result.player.wantsToPlay)
+  }
+
+  func testACorrectionOfATenthBehindLeavesItWithinTwoHundredthsOfItsPlaceAndPlaying() async throws {
+    let result = try await missAfterCorrecting(from: -0.1)
+    XCTAssertEqual(result.error, 0, accuracy: StepKeeper.toleranceSeconds)
+    XCTAssertEqual(result.player.state, .playing)
+    XCTAssertTrue(result.player.wantsToPlay)
+  }
 }

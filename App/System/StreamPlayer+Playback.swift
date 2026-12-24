@@ -2,6 +2,8 @@ import AVFoundation
 import CoreMedia
 
 extension StreamPlayer {
+  static let timescale: CMTimeScale = 90000
+
   var isMuted: Bool {
     get { avPlayer.isMuted }
     set { avPlayer.isMuted = newValue }
@@ -44,8 +46,8 @@ extension StreamPlayer {
   }
 
   func seek(to seconds: Double, tolerance: Double) async -> Bool {
-    let target = CMTime(seconds: seconds, preferredTimescale: 600)
-    let slack = tolerance > 0 ? CMTime(seconds: tolerance, preferredTimescale: 600) : .zero
+    let target = CMTime(seconds: seconds, preferredTimescale: Self.timescale)
+    let slack = tolerance > 0 ? CMTime(seconds: tolerance, preferredTimescale: Self.timescale) : .zero
     return await avPlayer.seek(to: target, toleranceBefore: slack, toleranceAfter: slack)
   }
 
