@@ -17,7 +17,7 @@ enum ShelfItems {
     let card = TVTopShelfSectionedItem(identifier: item.identifier)
     card.title = item.title
     card.imageShape = .hdtv
-    card.expirationDate = item.expiration
+    // No expirationDate: the system captions a focused card that has one "N minutes Left" in place of its title.
     card.playAction = item.playLink.map { TVTopShelfAction(url: $0) }
     card.displayAction = TVTopShelfAction(url: item.selectLink)
     let picture = item.imageURL ?? Bundle.main.url(forResource: "ShelfPicture", withExtension: "png")
