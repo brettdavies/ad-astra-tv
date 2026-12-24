@@ -82,6 +82,65 @@ final class PreferencesTests: XCTestCase {
     XCTAssertFalse(preferences.videoDescriptions)
   }
 
+  func testTheShelfStyleStartsAsCards() {
+    XCTAssertEqual(Preferences(defaults: makeDefaults(), shared: makeDefaults()).shelfStyle, .cards)
+    XCTAssertEqual(Preferences(defaults: makeDefaults()).shelfStyle, .cards)
+  }
+
+  func testTheShelfStyleIsKeptInTheSharedStoreAndNowhereElse() {
+    let defaults = makeDefaults()
+    let shared = makeDefaults()
+    let first = Preferences(defaults: defaults, shared: shared)
+    first.shelfStyle = .fullScreen
+    XCTAssertEqual(shared.string(forKey: ShelfStyle.key), "fullScreen")
+    XCTAssertNil(defaults.object(forKey: ShelfStyle.key), "the style went to the other store")
+    XCTAssertEqual(Preferences(defaults: defaults, shared: shared).shelfStyle, .fullScreen)
+    XCTAssertEqual(Preferences(defaults: defaults).shelfStyle, .cards, "a store of its own is not the shared one")
+    first.shelfStyle = .cards
+    XCTAssertEqual(Preferences(defaults: defaults, shared: shared).shelfStyle, .cards)
+  }
+
+  func testTheOtherSettingsStayOutOfTheSharedStore() {
+    let defaults = makeDefaults()
+    let shared = makeDefaults()
+    let preferences = Preferences(defaults: defaults, shared: shared)
+    preferences.filters = VideoFilters(showsBroadcasts: false, showsVideos: false)
+    preferences.multiviewMode = .upToFour
+    preferences.multiviewControlsShown = true
+    preferences.videoDescriptions = true
+    preferences.spaceflightTerms = true
+    preferences.shelfStyle = .fullScreen
+    let others = [
+      Preferences.showsBroadcastsKey, Preferences.showsVideosKey, Preferences.multiviewModeKey,
+      Preferences.multiviewControlsShownKey, Preferences.videoDescriptionsKey, Preferences.spaceflightTermsKey,
+    ]
+    for key in others {
+      XCTAssertNil(shared.object(forKey: key), "\(key) went to the shared store")
+      XCTAssertNotNil(defaults.object(forKey: key), "\(key) did not stay in the main store")
+    }
+  }
+
+  func testWithoutASharedStoreTheShelfStyleIsKeptWithTheRest() {
+    let defaults = makeDefaults()
+    Preferences(defaults: defaults).shelfStyle = .fullScreen
+    XCTAssertEqual(defaults.string(forKey: ShelfStyle.key), "fullScreen")
+    XCTAssertEqual(Preferences(defaults: defaults).shelfStyle, .fullScreen)
+  }
+
+  func testAStoredShelfStyleOfAnUnknownWordReadsAsCards() {
+    let shared = makeDefaults()
+    shared.set("immersive", forKey: ShelfStyle.key)
+    XCTAssertEqual(Preferences(defaults: makeDefaults(), shared: shared).shelfStyle, .cards)
+  }
+
+  func testAChangeOfTheShelfStyleIsObservable() {
+    let preferences = Preferences(defaults: makeDefaults(), shared: makeDefaults())
+    let changed = Locked(false)
+    withObservationTracking { _ = preferences.shelfStyle } onChange: { changed.set(true) }
+    preferences.shelfStyle = .fullScreen
+    XCTAssertTrue(changed.value)
+  }
+
   func testChangesAreObservable() {
     let preferences = Preferences(defaults: makeDefaults())
     let changed = Locked(false)

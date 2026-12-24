@@ -70,7 +70,7 @@ extension AppServices {
         folder: folder
       ),
       savedPlaces: SavedPlaces(defaults: .standard),
-      preferences: Preferences(defaults: .standard),
+      preferences: Preferences(defaults: .standard, shared: ShelfStyle.sharedDefaults(in: bundle)),
       launches: LaunchStore(location: location, fetcher: fetcher, time: time)
     )
   }
