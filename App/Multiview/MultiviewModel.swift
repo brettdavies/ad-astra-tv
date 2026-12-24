@@ -16,8 +16,10 @@ final class MultiviewModel {
   let services: AppServices
 
   @ObservationIgnored let playbackSession = PlaybackSession()
-  @ObservationIgnored var openedFrom: Origin?
-  @ObservationIgnored var cameFromTogetherPage = false
+  @ObservationIgnored var openedFrom = Origin.gallery
+  @ObservationIgnored var openedWith: String?
+  @ObservationIgnored var cameFromPlayer = false
+  @ObservationIgnored var isUnderPlayer = false
   @ObservationIgnored var holdsStart = false
   @ObservationIgnored var isInBackground = false
   @ObservationIgnored var isClosed = false
@@ -34,7 +36,7 @@ final class MultiviewModel {
   @ObservationIgnored private var closing: Task<Void, Never>?
   @ObservationIgnored lazy var together = LaunchTogether(multiview: self)
   @ObservationIgnored let holdsTimers: @MainActor () -> Bool
-  @ObservationIgnored private let onAllEnded: @MainActor () -> Void
+  @ObservationIgnored let onAllEnded: @MainActor () -> Void
 
   init(
     services: AppServices, session: MultiviewSession,
@@ -48,7 +50,7 @@ final class MultiviewModel {
   }
 
   var soundID: String? { session.soundID }
-  var isFullScreen: Bool { fullScreenID != nil }
+  var isFullScreen: Bool { fullScreenID != nil || isUnderPlayer }
   var moreLine: String? { session.moreLiveCount > 0 && !together.isOn ? TileWords.moreLive(session.moreLiveCount) : nil }
   var holdsTitles: Bool { !isIdle || holdsTimers() }
 
@@ -162,18 +164,22 @@ final class MultiviewModel {
     case .none, .attempt(isFirst: false):
       break
     case .attempt(isFirst: true):
-      announce(TileWords.dropped(title))
+      say(TileWords.dropped(title))
     case .recovered:
-      if !tile.playback.isRelapsing { announce(TileWords.back(title)) }
+      if !tile.playback.isRelapsing { say(TileWords.back(title)) }
     case .ended, .cannotPlay:
       let moved = session.finish(tile.id)
       applyToAll()
       let other = moved.flatMap(self.tile)?.video.title
-      announce(outcome == .ended ? TileWords.ended(title, soundMovedTo: other) : TileWords.cannotPlay(title))
-      if session.allFinished { onAllEnded() }
+      say(outcome == .ended ? TileWords.ended(title, soundMovedTo: other) : TileWords.cannotPlay(title))
+      if session.allFinished, !isUnderPlayer { onAllEnded() }
       if case .tile = focus, let sound = soundID, focus != .tile(sound) { requestFocus(.tile(sound)) }
     }
     refreshControls()
+  }
+
+  private func say(_ words: String) {
+    if !isUnderPlayer { announce(words) }
   }
 
   private func announceOpening() {

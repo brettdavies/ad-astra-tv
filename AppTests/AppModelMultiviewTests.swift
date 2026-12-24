@@ -40,15 +40,21 @@ final class AppModelMultiviewTests: XCTestCase {
     XCTAssertEqual(openPlayers(fixture), 3, "a player closed on the way back")
   }
 
-  func testChoosingAnotherVideoFromAFullScreenTileClosesTheSplitAndLeavesOnePlayer() async throws {
+  func testChoosingARecordingFromAFullScreenTileKeepsTheSplitPausedUnderTheNewPlayer() async throws {
     let fixture = try await inTheSplit()
+    let pictures = fixture.bin.players
     fixture.model.openTile("v1")
     fixture.model.handle(.watch(.recorded, WatchOptions()))
-    XCTAssertNil(fixture.model.multiview)
-    XCTAssertEqual(openPlayers(fixture), 1)
-    XCTAssertEqual(fixture.bin.closedBeforeEachNewPlayer.last, true, "the new player started before the old ones closed")
-    guard case let .player(_, origin) = fixture.model.screen else { return XCTFail("not playing") }
-    XCTAssertEqual(origin, .gallery, "leaving the new player would return to a split that is gone")
+    XCTAssertNotNil(fixture.model.multiview)
+    XCTAssertEqual(openPlayers(fixture), 4, "the three pictures and the new player")
+    XCTAssertTrue(pictures.allSatisfy { !$0.wantsToPlay }, "a picture kept playing under the new player")
+    guard case let .player(model, origin) = fixture.model.screen else { return XCTFail("not playing") }
+    XCTAssertEqual(model.video.id, Video.recorded.id)
+    XCTAssertEqual(origin, .multiview, "leaving the new player returns to the split")
+    fixture.model.handle(.leavePlayer(alert: nil))
+    XCTAssertEqual(fixture.model.screen.name, "multiview")
+    XCTAssertEqual(openPlayers(fixture), 3)
+    XCTAssertTrue(pictures.allSatisfy(\.wantsToPlay), "a picture stayed paused after Back")
   }
 
   func testTenRoundsOfOpeningFullScreenAndBackNeverHoldMoreThanFourPlayersAndLeaveNone() async throws {

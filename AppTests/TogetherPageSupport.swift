@@ -17,23 +17,25 @@ final class TogetherPageRig {
   var services: AppServices { fixture.model.services }
 
   init(
-    ids: [String] = ["a", "b", "c", "d"], rockets: [String: String] = [:], live: Bool = false, test: XCTestCase
+    ids: [String] = ["a", "b", "c", "d"], rockets: [String: String] = [:], live: Bool = false,
+    alsoLive: [String] = [], test: XCTestCase
   ) throws {
     self.ids = ids
     self.rockets = rockets
     fixture = try AppFixture(test: test)
-    fixture.serve(catalogData(live: live))
+    fixture.serve(catalogData(live: live, alsoLive: alsoLive))
   }
 
   static func address(_ id: String) -> URL {
     URL(string: "\(ManifestFeed.root)/v1/launches/launch-\(id).json")!
   }
 
-  private func catalogData(live: Bool) -> Data {
+  private func catalogData(live: Bool, alsoLive: [String]) -> Data {
     var videos = ids.enumerated().map { index, id in
       ManifestFeed.video(id, minutesAgo: 600 + Double(index) * 100, launchID: "launch-\(id)")
     }
     if live { videos.append(ManifestFeed.live("now")) }
+    videos += alsoLive.map { ManifestFeed.live($0) }
     let entries: [[String: Any]] = ids.map { id in
       [
         "id": "launch-\(id)", "title": "Launch \(id)", "url": Self.address(id).absoluteString,

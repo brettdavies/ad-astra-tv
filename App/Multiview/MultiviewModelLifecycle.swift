@@ -46,7 +46,7 @@ extension MultiviewModel {
   }
 
   func resume() {
-    guard isInBackground, !isClosed else { return }
+    guard isInBackground, !isUnderPlayer, !isClosed else { return }
     isInBackground = false
     for tile in tiles { tile.resumeFromBackground(plays: !together.isOn) }
     together.resumeAfterInterruption()

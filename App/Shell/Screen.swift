@@ -1,7 +1,7 @@
 import AdAstraCore
 
 enum Origin: Equatable {
-  case gallery, allVideos, multiview
+  case gallery, allVideos, launchTogether, multiview
 }
 
 enum Screen {

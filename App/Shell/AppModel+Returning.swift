@@ -47,8 +47,10 @@ extension AppModel {
 
   private func leaveForGallery() {
     switch screen {
-    case let .player(model, _): show(.gallery(focus: .video(model.video.id)))
-    case .multiview, .trouble: show(.gallery(focus: nil))
+    case .player(_, .multiview): leaveSplit()
+    case let .player(model, origin): goBack(to: origin, on: model.video.id)
+    case .multiview: leaveSplit()
+    case .trouble: show(.gallery(focus: nil))
     default: break
     }
   }

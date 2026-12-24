@@ -5,6 +5,7 @@ struct WatchOptions: Sendable {
   var soundRise: Double = 0
   var startAt: Double?
   var savesPlace = true
+  var isOverSplit = false
 }
 
 enum GalleryFocus: Sendable, Equatable {

@@ -103,7 +103,7 @@ final class TogetherPageFilesTests: XCTestCase {
     }
   }
 
-  func testWatchLiveFromThePageDropsTheModelAndTheFiles() async throws {
+  func testWatchLiveFromThePageKeepsTheModelAndTheFilesWhileItPlaysAndDropsThemAtTheList() async throws {
     let rig = try TogetherPageRig(live: true, test: self)
     try rig.serveFiles()
     await rig.openPage()
@@ -112,6 +112,14 @@ final class TogetherPageFilesTests: XCTestCase {
     let live = try XCTUnwrap(rig.services.catalog.state.catalog?.videos.first { $0.id == "now" })
 
     rig.model.handle(.watch(live, WatchOptions()))
+
+    XCTAssertEqual(rig.model.screen.name, "player")
+    XCTAssertNotNil(rig.model.together, "the live player dropped the page")
+    XCTAssertEqual(read(rig), ["a", "b"])
+
+    rig.model.handle(.leavePlayer(alert: nil))
+    XCTAssertEqual(rig.model.screen.name, "launchTogether")
+    rig.model.handle(.gallery(focus: nil))
 
     XCTAssertNil(rig.model.together)
     XCTAssertEqual(read(rig), [])

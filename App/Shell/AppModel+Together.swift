@@ -9,6 +9,8 @@ extension AppModel {
       if together == nil { together = TogetherModel() }
     case .multiview, .player(_, origin: .multiview):
       if !splitCameFromTogetherPage { releaseTogether() }
+    case .player(_, origin: .launchTogether):
+      break
     default:
       releaseTogether()
     }
@@ -19,7 +21,7 @@ extension AppModel {
     together = nil
   }
 
-  var splitCameFromTogetherPage: Bool { multiview?.cameFromTogetherPage == true }
+  var splitCameFromTogetherPage: Bool { multiview?.openedFrom == .launchTogether }
 
   var togetherPlan: TogetherPlan? {
     guard let together else { return nil }
@@ -41,6 +43,11 @@ extension AppModel {
   /// Opens the page with the video's launch chosen. Back leads to the video, at its place.
   func openTogetherPage(with video: Video) {
     guard case let .player(model, origin) = screen, origin != .multiview else { return show(.launchTogether) }
+    if origin == .launchTogether {
+      let id = listedID(of: video)
+      if together?.choices.ids.contains(id) == false { together?.press(id) }
+      return show(.launchTogether)
+    }
     let position = model.player.position
     let back = MultiviewModel.PlayerReturn(video: model.video, origin: origin, startAt: position > 0 ? position : nil)
     together = TogetherModel(choosing: [listedID(of: video)], returningTo: back)

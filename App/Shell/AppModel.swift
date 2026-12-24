@@ -71,10 +71,9 @@ final class AppModel {
   }
 
   func handle(_ request: AppRequest) {
-    viewerActed = true
-    if returning != nil { actedWhileReturning = true }
+    noteViewerActed()
     switch request {
-    case let .watch(video, options): open(video, options: options, origin: origin(), showsStill: false)
+    case let .watch(video, options): watch(video, options)
     case let .leavePlayer(alert): leavePlayer(alert)
     case let .gallery(focus): show(.gallery(focus: focus))
     case let .multiview(start): showMultiview(start, showsStill: false)
@@ -103,7 +102,7 @@ final class AppModel {
 
   func open(_ video: Video, options: WatchOptions, origin: Origin, showsStill: Bool) {
     retirePlayer()
-    closeMultiview()
+    if origin != .multiview { closeMultiview() }
     let model = makePlayerModel(
       video, player: services.makePlayer(), options: options, lender: nil, session: PlaybackSession()
     )
@@ -122,24 +121,6 @@ final class AppModel {
       session: session, featureTypes: featureTypes,
       request: { [queue] request in queue.yield(Queued(request: request, ticket: ticket)) }
     )
-  }
-
-  private func leavePlayer(_ alert: AppAlert?) {
-    guard case let .player(model, origin) = screen else { return }
-    switch origin {
-    case .gallery: show(.gallery(focus: .video(model.video.id)))
-    case .allVideos: show(.allVideos(focus: model.video.id))
-    case .multiview: return returnToMultiview()
-    }
-    self.alert = alert
-  }
-
-  private func origin() -> Origin {
-    switch screen {
-    case let .player(_, origin): origin == .multiview ? .gallery : origin
-    case .allVideos: .allVideos
-    default: .gallery
-    }
   }
 
   func setScreen(_ next: Screen) {

@@ -24,8 +24,7 @@ extension AppModel {
   }
 
   func returnToVideo(_ back: MultiviewModel.PlayerReturn) {
-    viewerActed = true
-    if returning != nil { actedWhileReturning = true }
+    noteViewerActed()
     open(
       back.video, options: WatchOptions(showsOffer: false, startAt: back.startAt), origin: back.origin,
       showsStill: false
@@ -40,28 +39,23 @@ extension AppModel {
   }
 
   private func present(_ session: MultiviewSession, as start: MultiviewStart, linked: Bool = false) {
-    let openedFrom = playerOrigin
+    let origin = linked ? Origin.launchTogether : currentOrigin
+    let fromPlayer = !linked && playerOrigin != nil
     retirePlayer()
     closeMultiview()
-    guard !session.videos.isEmpty else { return show(.gallery(focus: nil)) }
-    let model = MultiviewModel(services: services, session: session) { [weak self] in
-      guard let self else { return }
-      show(splitCameFromTogetherPage ? .launchTogether : .gallery(focus: nil))
-    }
-    model.openedFrom = linked ? nil : openedFrom
-    model.cameFromTogetherPage = linked
-    if case .together = start {
-      model.cameFromTogetherPage = true
-      model.holdsStart = true
-    }
+    guard !session.videos.isEmpty else { return goBack(to: origin, on: nil) }
+    let model = MultiviewModel(services: services, session: session) { [weak self] in self?.leaveSplit() }
+    model.openedFrom = origin
+    model.cameFromPlayer = fromPlayer
+    if case let .with(video) = start { model.openedWith = video.id }
+    if case .together = start { model.holdsStart = true }
     multiview = model
     setScreen(.multiview(start))
     model.start()
   }
 
   func openTile(_ id: String) {
-    viewerActed = true
-    if returning != nil { actedWhileReturning = true }
+    noteViewerActed()
     guard case .multiview = screen, let multiview, let tile = multiview.enterFullScreen(id) else { return }
     let model = makePlayerModel(
       tile.video, player: tile.player, options: WatchOptions(showsOffer: false, savesPlace: !multiview.together.isOn), lender: multiview,
@@ -76,7 +70,8 @@ extension AppModel {
       if multiview.closeControlsOnBack() { return }
       if let back = multiview.returnToPlayer() { return returnToVideo(back) }
     }
-    handle(splitCameFromTogetherPage ? .launchTogether : .gallery(focus: nil))
+    noteViewerActed()
+    leaveSplit()
   }
 
   private var playerOrigin: Origin? {
@@ -86,7 +81,7 @@ extension AppModel {
   func returnToMultiview() {
     guard let multiview else { return show(.gallery(focus: nil)) }
     retirePlayer()
-    multiview.exitFullScreen()
+    if multiview.isUnderPlayer { multiview.comeBack(resumes: !wasInBackground) } else { multiview.exitFullScreen() }
     guard self.multiview === multiview else { return }
     setScreen(.multiview(.live(soundOn: multiview.soundID)))
   }
@@ -107,5 +102,30 @@ extension AppModel {
        !multiview.hasLive(in: catalog, now: services.time.now) { return false }
     multiview.resume()
     return true
+  }
+
+  /// A watch request while a split exists: the video is one of its pictures, or joins them when it is live and there
+  /// is room, or plays full screen with the split kept under it.
+  func watch(_ video: Video, _ options: WatchOptions) {
+    let origin = currentOrigin
+    guard let split = multiview else { return open(video, options: options, origin: origin, showsStill: false) }
+    let isPicture = split.tile(video.id) != nil
+    let joins = video.isLive && split.tiles.count < TileLayout.maxPictures && !split.together.isOn && !split.holdsStart
+    if !isPicture, !joins {
+      if split.fullScreenID != nil {
+        retirePlayer()
+        split.exitFullScreen()
+      }
+      guard multiview === split else { return open(video, options: options, origin: origin, showsStill: false) }
+      split.keepUnderPlayer()
+      var kept = options
+      kept.isOverSplit = true
+      return open(video, options: kept, origin: .multiview, showsStill: false)
+    }
+    if case .multiview = screen {} else { returnToMultiview() }
+    guard multiview === split else { return open(video, options: options, origin: origin, showsStill: false) }
+    if !isPicture { return split.join(video) }
+    openTile(video.id)
+    if case .multiview = screen { split.requestFocus(.tile(video.id)) }
   }
 }
