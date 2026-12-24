@@ -28,7 +28,7 @@ final class LaunchTogetherStepTests: XCTestCase {
     XCTAssertEqual(rig.startsCount("b"), 1, "it compared inside the settle window")
     await rig.play(1)
     XCTAssertEqual(rig.startsCount("b"), 2)
-    XCTAssertEqual(rig.startsCount("a"), 2)
+    XCTAssertEqual(rig.startsCount("a"), 1)
   }
 
   func testACorrectionKeepsTheLeaderOnItsOwnPlaceAndMovesTheOtherByTheMiss() async throws {
@@ -44,9 +44,9 @@ final class LaunchTogetherStepTests: XCTestCase {
     XCTAssertEqual(rig.clock("a"), rig.clock("b"), accuracy: 1e-6)
   }
 
-  func testAStallWithThePicturesTwoTenthsOffAlignsNothing() async throws {
+  func testAStallWithThePicturesAHundredthOffAlignsNothing() async throws {
     let rig = try await running()
-    rig.fake("b").position += 0.2
+    rig.fake("b").position += 0.01
     let before = (rig.fake("a").position, rig.fake("b").position)
     await rig.stall("b")
     XCTAssertEqual(rig.startsCount("a"), 2)
@@ -73,7 +73,7 @@ final class LaunchTogetherStepTests: XCTestCase {
     let jumps = rig.fake("b").dateTargets.count
     await rig.stall("b")
     XCTAssertEqual(rig.startsCount("a"), 2)
-    XCTAssertEqual(rig.fake("b").dateTargets.count, jumps + 1)
+    XCTAssertEqual(rig.fake("b").dateTargets.count, jumps, "the kept zero places it, with no jump by date")
     XCTAssertEqual(rig.lastStart("a")?.seconds, rig.place("a", atClock: 30))
     XCTAssertEqual(rig.lastStart("b")?.seconds, rig.place("b", atClock: 30))
     XCTAssertEqual(rig.lastStart("a")?.hostTime, 1061)
@@ -133,9 +133,10 @@ final class LaunchTogetherStepTests: XCTestCase {
     rig.model.exitFullScreen()
     await rig.play(2)
     XCTAssertEqual(rig.startsCount("a"), 2)
-    XCTAssertEqual(rig.startsCount("b"), 2)
+    XCTAssertEqual(rig.startsCount("b"), 1)
+    rig.fake("b").position += StepKeeper.headStart
     await rig.play(60)
-    XCTAssertEqual(rig.startsCount("b"), 2)
+    XCTAssertEqual(rig.startsCount("a"), 2)
   }
 
   func testComingBackFromFullScreenSavesNoPlace() async throws {

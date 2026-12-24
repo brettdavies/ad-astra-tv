@@ -17,6 +17,7 @@ final class TileModel: Identifiable {
   private(set) var player: any PlayerControlling
   var playback: TilePlayback
   private(set) var showsPicture = false
+  private(set) var covers = 0
   private(set) var showsSpinner = false
   private(set) var isAttached = true
   private(set) var swaps = 0
@@ -29,6 +30,7 @@ final class TileModel: Identifiable {
   var holdsTitle: Bool { readout.holdsTitle }
   var phase: TilePhase { playback.phase }
   var isLent: Bool { playback.isLent }
+  var isCovered: Bool { covers > 0 }
   var wakeReason: String { "multiview.\(video.id)" }
 
   @ObservationIgnored let services: AppServices
@@ -48,6 +50,7 @@ final class TileModel: Identifiable {
   @ObservationIgnored private var events: Task<Void, Never>?
   @ObservationIgnored private var spinner: Task<Void, Never>?
   @ObservationIgnored private var requestedLaunch: String?
+  @ObservationIgnored private var isReady = false
 
   init(
     video: Video, player: any PlayerControlling, services: AppServices,
@@ -103,8 +106,18 @@ final class TileModel: Identifiable {
     player.forwardBuffer = buffer
   }
 
-  func pictureChanged(_ isReady: Bool) {
-    showsPicture = isReady && isAttached
+  func pictureChanged(_ ready: Bool) {
+    isReady = ready
+    showPicture()
+  }
+
+  func cover(_ on: Bool) {
+    covers = max(0, covers + (on ? 1 : -1))
+    showPicture()
+  }
+
+  private func showPicture() {
+    showsPicture = isReady && isAttached && !isCovered
     if showsPicture { showsSpinner = false }
   }
 

@@ -153,4 +153,47 @@ final class DateSeekerTests: XCTestCase {
     XCTAssertEqual(reached, false)
     XCTAssertTrue(player.secondTargets.isEmpty)
   }
+
+  func testAMissOfATenthIsCorrectedWhenTheAimIsAHundredthAndNotByDefault() async {
+    let aimed = GapPlayer()
+    aimed.firstDateJumpLandsLate = 0.1
+    let reached = await DateSeeker(player: aimed).jump(to: target, within: 0.01)
+    XCTAssertTrue(reached)
+    XCTAssertEqual(aimed.secondTargets.count, 1)
+    XCTAssertEqual(aimed.tolerances, [0])
+    XCTAssertEqual(try XCTUnwrap(aimed.currentDate).timeIntervalSince(target), 0, accuracy: 1e-6)
+    let byDefault = GapPlayer()
+    byDefault.firstDateJumpLandsLate = 0.1
+    let plain = await DateSeeker(player: byDefault).jump(to: target)
+    XCTAssertTrue(plain)
+    XCTAssertTrue(byDefault.secondTargets.isEmpty)
+  }
+
+  func testThreeCorrectionsThatStayFiftyMillisecondsOffStillCount() async {
+    let player = GapPlayer()
+    player.firstDateJumpLandsLate = 0.1
+    player.correctionLandsOff = [0.05, 0.05, 0.05]
+    let reached = await DateSeeker(player: player).jump(to: target, within: 0.01)
+    XCTAssertTrue(reached)
+    XCTAssertEqual(player.secondTargets.count, DateSeeker.corrections)
+    XCTAssertEqual(player.currentDate?.timeIntervalSince(target) ?? 9, 0.05, accuracy: 1e-6)
+  }
+
+  func testAMissOfTwoSecondsThatStaysStillFailsAndGoesBack() async {
+    let player = GapPlayer()
+    player.firstDateJumpLandsLate = 138
+    player.secondsSeekLandsOff = 2
+    let reached = await DateSeeker(player: player).jump(to: target, within: 0.01)
+    XCTAssertFalse(reached)
+    XCTAssertEqual(player.secondTargets.count, DateSeeker.corrections + 1)
+    XCTAssertEqual(player.secondTargets.last, 500)
+  }
+
+  func testAMissJustOverASecondAfterTheLastCorrectionStillFailsWithAFinerAim() async {
+    let player = GapPlayer()
+    player.firstDateJumpLandsLate = 138
+    player.secondsSeekLandsOff = 1.01
+    let reached = await DateSeeker(player: player).jump(to: target, within: 0.01)
+    XCTAssertFalse(reached)
+  }
 }

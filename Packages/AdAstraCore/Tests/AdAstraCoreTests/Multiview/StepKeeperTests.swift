@@ -22,40 +22,41 @@ final class StepKeeperTests: XCTestCase {
     XCTAssertEqual(StepKeeper.largestMiss([reading("a", 1, clock: nil), reading("b", 2, clock: 4)], leader: "a"), 0)
   }
 
-  func testTwoTenthsOffIsLeftAloneAndThreeTenthsIsCorrected() {
+  func testTwoHundredthsOffIsLeftAloneAndThreeHundredthsIsCorrected() {
     var keeper = StepKeeper()
-    let near = [reading("a", 100, clock: 10), reading("b", 300, clock: 10.2)]
+    let near = [reading("a", 100, clock: 10), reading("b", 300, clock: 10.015)]
     XCTAssertEqual(keeper.check(near, leader: "a", isPlaying: true, hostTime: 50), .inStep)
-    let far = [reading("a", 100, clock: 10), reading("b", 300, clock: 10.3)]
+    let far = [reading("a", 100, clock: 10), reading("b", 300, clock: 10.03)]
     XCTAssertNotNil(plan(keeper.check(far, leader: "a", isPlaying: true, hostTime: 50)))
   }
 
   func testExactlyTheToleranceIsStillInStep() {
     var keeper = StepKeeper()
-    let edge = [reading("a", 100, clock: 10), reading("b", 300, clock: 10.25)]
+    let edge = [reading("a", 100, clock: 0), reading("b", 300, clock: StepKeeper.toleranceSeconds)]
     XCTAssertEqual(keeper.check(edge, leader: "a", isPlaying: true, hostTime: 50), .inStep)
-    let other = [reading("a", 100, clock: 10), reading("b", 300, clock: 9.75)]
+    let other = [reading("a", 100, clock: StepKeeper.toleranceSeconds), reading("b", 300, clock: 0)]
     XCTAssertEqual(keeper.check(other, leader: "a", isPlaying: true, hostTime: 50), .inStep)
+    XCTAssertEqual(StepKeeper.toleranceSeconds, 0.02)
   }
 
-  func testACorrectionStartsEveryoneAtOneHostTimeOneSecondAhead() throws {
+  func testACorrectionStartsOnlyThePicturesThatAreOffAtOneHostTimeOneSecondAhead() throws {
     var keeper = StepKeeper()
-    let readings = [reading("a", 100, clock: 10), reading("b", 300, clock: 10.4), reading("c", 700, clock: 9.5)]
+    let readings = [
+      reading("a", 100, clock: 10), reading("b", 300, clock: 10.4), reading("c", 700, clock: 9.5),
+      reading("d", 50, clock: 10.01),
+    ]
     let plan = try XCTUnwrap(plan(keeper.check(readings, leader: "a", isPlaying: true, hostTime: 50)))
     XCTAssertEqual(plan.hostTime, 51)
-    XCTAssertEqual(plan.starts.map(\.id), ["a", "b", "c"])
-    XCTAssertEqual(plan.starts[0].at, 101, accuracy: 1e-9)
-    XCTAssertEqual(plan.starts[1].at, 300 - 0.4 + 1, accuracy: 1e-9)
-    XCTAssertEqual(plan.starts[2].at, 700 + 0.5 + 1, accuracy: 1e-9)
+    XCTAssertEqual(plan.starts.map(\.id), ["b", "c"])
+    XCTAssertEqual(plan.starts[0].at, 300 - 0.4 + 1, accuracy: 1e-9)
+    XCTAssertEqual(plan.starts[1].at, 700 + 0.5 + 1, accuracy: 1e-9)
   }
 
-  func testTheLeaderIsNeverMovedRelativeToItsOwnClockAndOthersMeetIt() throws {
+  func testTheLeaderIsNeverStartedAndOthersMeetIt() throws {
     var keeper = StepKeeper()
     let readings = [reading("a", 100, clock: 10), reading("b", 300, clock: 12)]
     let plan = try XCTUnwrap(plan(keeper.check(readings, leader: "b", isPlaying: true, hostTime: 0)))
-    let at = Dictionary(uniqueKeysWithValues: plan.starts.map { ($0.id, $0.at) })
-    XCTAssertEqual(at["b"], 301)
-    XCTAssertEqual(at["a"], 103)
+    XCTAssertEqual(plan.starts, [StepStart(id: "a", at: 103)])
   }
 
   func testFromAPauseThereIsNoHeadStartInThePlace() throws {
@@ -73,11 +74,43 @@ final class StepKeeperTests: XCTestCase {
     XCTAssertEqual(plan.starts.map(\.at), [100, 300, 40])
   }
 
-  func testAPictureWithoutADateIsStartedWhereItIsEvenWhenOthersAreCorrected() throws {
+  func testAPictureWithoutADateIsLeftAloneWhenOthersAreCorrected() throws {
     var keeper = StepKeeper()
     let readings = [reading("a", 100, clock: 10), reading("b", 300, clock: 11), reading("c", 40, clock: nil)]
     let plan = try XCTUnwrap(plan(keeper.check(readings, leader: "a", isPlaying: true, hostTime: 0)))
-    XCTAssertEqual(plan.starts.map(\.at), [101, 300, 41])
+    XCTAssertEqual(plan.starts, [StepStart(id: "b", at: 300)])
+  }
+
+  func testAtMostTwoCorrectionsThenTheCheckIsLeftUntilAStartOrAFreshCheck() {
+    var keeper = StepKeeper()
+    let off = [reading("a", 100, clock: 10), reading("b", 300, clock: 10.1)]
+    XCTAssertNotNil(plan(keeper.check(off, leader: "a", isPlaying: true, hostTime: 200)))
+    XCTAssertNotNil(plan(keeper.check(off, leader: "a", isPlaying: true, hostTime: 201.5)))
+    XCTAssertEqual(keeper.check(off, leader: "a", isPlaying: true, hostTime: 203), .inStep)
+    XCTAssertEqual(keeper.lastStart, 201.5)
+  }
+
+  func testAStartFromOutsideTheCheckGivesTwoMoreCorrections() {
+    var keeper = StepKeeper()
+    let off = [reading("a", 100, clock: 10), reading("b", 300, clock: 10.1)]
+    _ = keeper.check(off, leader: "a", isPlaying: true, hostTime: 200)
+    _ = keeper.check(off, leader: "a", isPlaying: true, hostTime: 201.5)
+    keeper.started(at: 210)
+    XCTAssertNotNil(plan(keeper.check(off, leader: "a", isPlaying: true, hostTime: 211.5)))
+    XCTAssertNotNil(plan(keeper.check(off, leader: "a", isPlaying: true, hostTime: 213)))
+    XCTAssertEqual(keeper.check(off, leader: "a", isPlaying: true, hostTime: 214.5), .inStep)
+  }
+
+  func testAnInStepResultAndAGiveUpBothRenewTheCorrections() {
+    var keeper = StepKeeper()
+    let off = [reading("a", 100, clock: 10), reading("b", 300, clock: 10.1)]
+    let near = [reading("a", 100, clock: 10), reading("b", 300, clock: 10.01)]
+    _ = keeper.check(off, leader: "a", isPlaying: true, hostTime: 200)
+    XCTAssertEqual(keeper.check(near, leader: "a", isPlaying: true, hostTime: 202), .inStep)
+    _ = keeper.check(off, leader: "a", isPlaying: true, hostTime: 204)
+    _ = keeper.check(off, leader: "a", isPlaying: true, hostTime: 206)
+    XCTAssertEqual(keeper.check(off, leader: "a", isPlaying: true, hostTime: 208), .inStep)
+    XCTAssertNotNil(plan(keeper.check(off, leader: "a", isPlaying: true, hostTime: 210)))
   }
 
   func testNothingIsComparedForAMomentAndAHalfAfterAStart() {

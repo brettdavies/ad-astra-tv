@@ -36,14 +36,17 @@ struct TileView: View {
     .task(id: tile.id) { await loadStill() }
   }
 
-  @ViewBuilder private var stillImage: some View {
+  private var stillImage: some View {
+    cover
+      .opacity(tile.showsPicture ? 0 : 1)
+      .animation(tile.isCovered ? nil : fade, value: tile.showsPicture)
+  }
+
+  @ViewBuilder private var cover: some View {
     if let still {
-      Image(uiImage: still)
-        .resizable()
-        .scaledToFill()
-        .opacity(tile.showsPicture ? 0 : 1)
-        .animation(fade, value: tile.showsPicture)
-        .clipped()
+      Image(uiImage: still).resizable().scaledToFill().clipped()
+    } else {
+      Palette.nearBlack
     }
   }
 
