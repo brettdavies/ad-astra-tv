@@ -9,10 +9,12 @@ struct Flight {
   var hoursAgo: Double
   var duration = 86400
   var events: [(String, Int)] = [("Max Q", 58), ("Booster Landing", 389)]
+  var exactOffset: Double?
 
   var launchID: String { "launch-\(id)" }
   var address: URL { URL(string: "https://catalog.example/v1/launches/\(launchID).json")! }
   var liftoff: Date { MultiviewVideos.now.addingTimeInterval(-hoursAgo * 3600) }
+  var exactLiftoff: Date? { exactOffset.map { liftoff.addingTimeInterval($0) } }
   var origin: Date { liftoff.addingTimeInterval(-leadIn) }
 
   var video: Video {
@@ -165,11 +167,19 @@ final class TogetherRig {
 
   private static func launchData(_ flight: Flight) -> Data {
     let stamp = MultiviewVideos.now.formatted(.iso8601)
-    return json([
+    var file: [String: Any] = [
       "schemaVersion": 1, "id": flight.launchID, "generatedAt": stamp, "refreshSeconds": 3600,
       "status": "lifted-off", "liftoffAt": flight.liftoff.formatted(.iso8601), "clockCheckedAt": stamp,
       "events": flight.events.map { ["kind": "other", "title": $0.0, "at": $0.1] as [String: Any] },
-    ])
+    ]
+    if let exact = flight.exactLiftoff { file["liftoffExactAt"] = exactStamp(exact) }
+    return json(file)
+  }
+
+  private static func exactStamp(_ date: Date) -> String {
+    let millis = Int((date.timeIntervalSince1970 * 1000).rounded())
+    let whole = Date(timeIntervalSince1970: Double(millis / 1000)).formatted(.iso8601)
+    return "\(whole.dropLast()).\(String(format: "%03d", millis % 1000))Z"
   }
 
   private static func json(_ object: [String: Any]) -> Data {
