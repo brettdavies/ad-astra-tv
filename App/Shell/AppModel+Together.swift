@@ -65,6 +65,14 @@ extension AppModel {
     guard case let .player(model, origin) = screen, origin != .multiview else { return showTogetherPage(mode) }
     if origin == .launchTogether {
       let id = listedID(of: video)
+      if let open = together, (open.mode.landingKind == nil) != (mode.landingKind == nil) {
+        releaseTogether()
+        together = TogetherModel(mode: mode, choosing: [id], returningTo: open.playerReturn)
+        return show(.launchTogether)
+      }
+      if let kind = mode.landingKind, together?.mode != mode {
+        _ = together?.change(to: kind, in: services.catalog.state.catalog)
+      }
       if together?.choices.ids.contains(id) == false { together?.press(id) }
       return show(.launchTogether)
     }

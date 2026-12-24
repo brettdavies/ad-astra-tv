@@ -116,6 +116,16 @@ final class LandTogetherPageTests: XCTestCase, Polling {
     XCTAssertTrue(wait(until: { self.card.hasFocus }, upTo: 10), "focus did not return to the Land Together card")
   }
 
+  func testTheFourMenusStayLeftOfTheListAtTheLargestText() async throws {
+    try await openPage(extra: ["-AATTextSize", "largest"])
+
+    for id in ["menu-kind", "menu-rocket", "menu-site", "menu-year"] {
+      let frame = item(id).frame
+      XCTAssertGreaterThanOrEqual(frame.minX, 0, "\(id) runs off the left edge: \(frame)")
+      XCTAssertLessThanOrEqual(frame.maxX, 1450, "\(id) reaches the list: \(frame)")
+    }
+  }
+
   func testShipLandingsLeavesTheKindAndYearMenusAndHeadsEachYear() async throws {
     try await openPage()
 

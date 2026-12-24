@@ -197,6 +197,47 @@ final class LandTogetherPageTests: XCTestCase {
     XCTAssertEqual(multiview.tile("c")?.phase, .cannotPlay)
   }
 
+  private func playerOpenedOffThePage(landPage: Bool) async throws -> (rig: TogetherPageRig, old: Video) {
+    let rig = try TogetherPageRig(landings: Self.landings, live: true, test: self)
+    try rig.serveFiles()
+    if landPage { await rig.openLandPage() } else { await rig.openPage() }
+    rig.choose(["b"])
+    let videos = try XCTUnwrap(rig.services.catalog.state.catalog?.videos)
+    try rig.model.handle(.watch(XCTUnwrap(videos.first { $0.id == "now" }), WatchOptions()))
+    let old = try XCTUnwrap(videos.first { $0.id == "a" })
+    rig.model.handle(.watch(old, WatchOptions()))
+    return (rig, old)
+  }
+
+  func testLandTogetherFromAPlayerOpenedOffTheLaunchPageOpensTheLandPage() async throws {
+    let (rig, old) = try await playerOpenedOffThePage(landPage: false)
+
+    rig.model.handle(.landTogetherWith(old, .booster))
+
+    XCTAssertEqual(rig.model.screen.name, "launchTogether")
+    XCTAssertEqual(rig.model.together?.mode, .land(.booster))
+    XCTAssertEqual(rig.model.together?.choices.ids, ["a"])
+  }
+
+  func testLaunchTogetherFromAPlayerOpenedOffTheLandPageOpensTheLaunchPage() async throws {
+    let (rig, old) = try await playerOpenedOffThePage(landPage: true)
+
+    rig.model.handle(.launchTogetherWith(old))
+
+    XCTAssertEqual(rig.model.screen.name, "launchTogether")
+    XCTAssertEqual(rig.model.together?.mode, .launch)
+    XCTAssertEqual(rig.model.together?.choices.ids, ["a"])
+  }
+
+  func testShipsFromAPlayerOpenedOffTheBoosterPageDropsWhatHasNoShipLanding() async throws {
+    let (rig, old) = try await playerOpenedOffThePage(landPage: true)
+
+    rig.model.handle(.landTogetherWith(old, .ship))
+
+    XCTAssertEqual(rig.model.together?.mode, .land(.ship))
+    XCTAssertEqual(rig.model.together?.choices.ids, ["a"], "a booster-only launch stayed on the ships page")
+  }
+
   func testLandTogetherSaysNothingAboutTimesWhereLaunchTogetherDoes() async throws {
     let rig = try makeRig()
     await rig.openLandPage()
