@@ -10,6 +10,7 @@ final class GalleryCardLayoutTests: XCTestCase, Polling {
   private var gallery: XCUIElement { app.descendants(matching: .any)["gallery"] }
   private var hero: XCUIElement { app.descendants(matching: .any)["galleryHero"] }
   private var card: XCUIElement { app.buttons["allVideos"] }
+  private var firstCard: XCUIElement { app.buttons["launchTogether"] }
   private func part(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
   override func setUp() async throws {
@@ -66,7 +67,7 @@ final class GalleryCardLayoutTests: XCTestCase, Polling {
     let (heroBefore, stillBefore) = (hero.frame, app.buttons["sample-3"].frame)
 
     XCUIRemote.shared.press(.down)
-    XCTAssertTrue(wait(until: { self.card.hasFocus }, upTo: 5), "Down did not reach the card")
+    XCTAssertTrue(wait(until: { self.firstCard.hasFocus }, upTo: 5), "Down did not reach the card")
 
     XCTAssertEqual(hero.frame, heroBefore, "the title moved")
     XCTAssertEqual(app.buttons["sample-3"].frame, stillBefore, "the stills moved")
@@ -87,15 +88,15 @@ final class GalleryCardLayoutTests: XCTestCase, Polling {
     XCTAssertGreaterThanOrEqual(heroBefore.minY, Self.safeTop, "the title starts above the safe area")
 
     XCUIRemote.shared.press(.down)
-    XCTAssertTrue(wait(until: { self.card.hasFocus }, upTo: 5), "Down did not reach the card")
+    XCTAssertTrue(wait(until: { self.firstCard.hasFocus }, upTo: 5), "Down did not reach the card")
     XCTAssertTrue(
-      wait(until: { self.card.frame.maxY <= Self.safeBottom + Self.focusLift }, upTo: 5),
-      "the card is not inside the safe area: \(card.frame)"
+      wait(until: { self.firstCard.frame.maxY <= Self.safeBottom + Self.focusLift }, upTo: 5),
+      "the card is not inside the safe area: \(firstCard.frame)"
     )
-    XCTAssertGreaterThanOrEqual(card.frame.minY, Self.safeTop - Self.focusLift, "the card starts above the safe area")
-    XCTAssertGreaterThan(card.frame.height, 400, "the card did not grow: \(card.frame)")
-    XCTAssertGreaterThanOrEqual(card.frame.minX, 80 - Self.focusLift, "the card is left of the margin")
-    XCTAssertLessThanOrEqual(card.frame.maxX, 1840 + Self.focusLift, "the card is right of the margin")
+    XCTAssertGreaterThanOrEqual(firstCard.frame.minY, Self.safeTop - Self.focusLift, "the card starts above the safe area")
+    XCTAssertGreaterThan(firstCard.frame.height, 400, "the card did not grow: \(firstCard.frame)")
+    XCTAssertGreaterThanOrEqual(firstCard.frame.minX, 80 - Self.focusLift, "the card is left of the margin")
+    XCTAssertLessThanOrEqual(firstCard.frame.maxX, 1840 + Self.focusLift, "the card is right of the margin")
 
     XCUIRemote.shared.press(.up)
     XCTAssertTrue(wait(until: { self.app.buttons["sample-1"].hasFocus }, upTo: 5), "Up did not reach the first still")

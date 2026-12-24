@@ -11,6 +11,7 @@ final class TogetherPageRig {
   let fixture: AppFixture
   let ids: [String]
   private let rockets: [String: String]
+  private var readable: Set<String> = []
 
   var model: AppModel { fixture.model }
   var services: AppServices { fixture.model.services }
@@ -42,24 +43,29 @@ final class TogetherPageRig {
     return ManifestFeed.data(videos, launches: entries)
   }
 
-  private func launchFile(_ id: String) throws -> Data {
+  private func launchFile(_ id: String, liftedOff: Bool) throws -> Data {
     let stamp = ManifestFeed.now.formatted(.iso8601)
-    return try JSONSerialization.data(withJSONObject: [
+    var file: [String: Any] = [
       "schemaVersion": 1, "id": "launch-\(id)", "generatedAt": stamp, "refreshSeconds": 3600,
-      "status": "lifted-off", "liftoffAt": Self.liftoff.formatted(.iso8601), "clockCheckedAt": stamp, "events": [],
-    ] as [String: Any])
+      "status": liftedOff ? "lifted-off" : "scrubbed", "clockCheckedAt": stamp, "events": [],
+      "liftoffAtSignedOff": false,
+    ]
+    if liftedOff { file["liftoffAt"] = Self.liftoff.formatted(.iso8601) }
+    return try JSONSerialization.data(withJSONObject: file)
   }
 
-  func serveFiles(_ served: [String]? = nil, missing: Set<String> = []) throws {
+  func serveFiles(_ served: [String]? = nil, missing: Set<String> = [], scrubbed: Set<String> = []) throws {
     for id in ids {
       let works = (served?.contains(id) ?? true) && !missing.contains(id)
-      try fixture.fetcher.reply(works ? .file(launchFile(id)) : .failure(URLError(.timedOut)), for: Self.address(id))
+      let file = try launchFile(id, liftedOff: !scrubbed.contains(id))
+      if works { readable.insert("launch-\(id)") } else { readable.remove("launch-\(id)") }
+      try fixture.fetcher.reply(works ? .file(file) : .failure(URLError(.timedOut)), for: Self.address(id))
     }
   }
 
   func openPage() async {
     model.start()
-    let started = await waitUntil { self.model.screen.name == "gallery" }
+    let started = await waitUntil { !["opening", "trouble"].contains(self.model.screen.name) }
     XCTAssertTrue(started, "the app did not open")
     model.handle(.launchTogether)
   }
@@ -73,8 +79,12 @@ final class TogetherPageRig {
     for id in chosen { together.press(id) }
   }
 
+  /// Returns once every file Start would play, and that the fake server serves, is in the store.
   func sync() async {
     model.syncTogetherFiles()
+    let wanted = (model.togetherPlan?.start ?? []).compactMap(\.launchID).filter { readable.contains($0) }
+    let read = await waitUntil { wanted.allSatisfy { self.services.launches.launchFile($0) != nil } }
+    XCTAssertTrue(read, "the launch files were not read")
     await settle()
   }
 
@@ -99,5 +109,23 @@ final class TogetherPageRig {
 
   func giveDates(to pictures: [String]) {
     for id in pictures { fake(id).dateOrigin = Self.liftoff.addingTimeInterval(-Self.leadIn) }
+  }
+}
+
+extension TogetherPageRig {
+  func opened(choosing chosen: [String]) async throws -> MultiviewModel {
+    await openPage()
+    choose(chosen)
+    await sync()
+    return try await start()
+  }
+
+  func assertLinedUp(_ pictures: [String], file: StaticString = #filePath, line: UInt = #line) {
+    for id in pictures {
+      XCTAssertEqual(
+        fake(id).starts.last?.seconds ?? -1, Self.leadIn - 30, accuracy: 0.5, "\(id) did not start 30 seconds before liftoff",
+        file: file, line: line
+      )
+    }
   }
 }

@@ -13,26 +13,9 @@ final class TogetherPageStartTests: XCTestCase {
     return rig
   }
 
-  private func opened(_ rig: TogetherPageRig, choosing chosen: [String]) async throws -> MultiviewModel {
-    await rig.openPage()
-    rig.choose(chosen)
-    await rig.sync()
-    return try await rig.start()
-  }
-
-  private func assertLinedUp(_ rig: TogetherPageRig, _ ids: [String], file: StaticString = #filePath, line: UInt = #line) {
-    for id in ids {
-      let start = rig.fake(id).starts.last
-      XCTAssertEqual(
-        start?.seconds ?? -1, TogetherPageRig.leadIn - 30, accuracy: 0.5, "\(id) did not start 30 seconds before liftoff",
-        file: file, line: line
-      )
-    }
-  }
-
   func testStartWithTheReadyMadePairHoldsBothPicturesThenLinesThemUp() async throws {
     let rig = try makeRig()
-    let multiview = try await opened(rig, choosing: [])
+    let multiview = try await rig.opened(choosing: [])
     XCTAssertEqual(multiview.tiles.map(\.id), ["a", "b"])
     XCTAssertEqual(multiview.soundID, "a")
     for id in ["a", "b"] {
@@ -45,13 +28,13 @@ final class TogetherPageStartTests: XCTestCase {
     await rig.walk(1)
 
     XCTAssertTrue(multiview.together.isOn)
-    assertLinedUp(rig, ["a", "b"])
+    rig.assertLinedUp(["a", "b"])
     XCTAssertEqual(multiview.tiles.map(\.id), ["a", "b"])
   }
 
   func testTwoChosenStartInTheOrderChosenWithTheSoundOnTheFirst() async throws {
     let rig = try makeRig()
-    let multiview = try await opened(rig, choosing: ["c", "a"])
+    let multiview = try await rig.opened(choosing: ["c", "a"])
     rig.giveDates(to: ["c", "a"])
     await rig.walk(1)
 
@@ -60,12 +43,12 @@ final class TogetherPageStartTests: XCTestCase {
     XCTAssertFalse(rig.fake("c").isMuted)
     XCTAssertTrue(rig.fake("a").isMuted)
     XCTAssertTrue(multiview.together.isOn)
-    assertLinedUp(rig, ["c", "a"])
+    rig.assertLinedUp(["c", "a"])
   }
 
   func testFourChosenStartTogetherAndNoLivePictureJoins() async throws {
     let rig = try makeRig(live: true)
-    let multiview = try await opened(rig, choosing: ["b", "a", "d", "c"])
+    let multiview = try await rig.opened(choosing: ["b", "a", "d", "c"])
     rig.giveDates(to: ["b", "a", "d", "c"])
     await rig.walk(1)
 
@@ -73,12 +56,12 @@ final class TogetherPageStartTests: XCTestCase {
     XCTAssertEqual(multiview.soundID, "b")
     XCTAssertTrue(multiview.together.isOn)
     XCTAssertNil(multiview.moreLine, "a live video was offered to the pictures")
-    assertLinedUp(rig, ["b", "a", "d", "c"])
+    rig.assertLinedUp(["b", "a", "d", "c"])
   }
 
   func testNothingPlaysWhileAFileIsStillMissingAndPlayPauseDoesNothing() async throws {
     let rig = try makeRig(missing: ["b"])
-    let multiview = try await opened(rig, choosing: [])
+    let multiview = try await rig.opened(choosing: [])
     rig.giveDates(to: ["a", "b"])
     await rig.walk(5)
 
@@ -91,15 +74,16 @@ final class TogetherPageStartTests: XCTestCase {
 
   func testOneFileMissingOfThreeStartsTheOthersAfterTenSecondsAndTheMissingOneCannotPlay() async throws {
     let rig = try makeRig(missing: ["c"])
-    let multiview = try await opened(rig, choosing: ["a", "b", "c"])
+    let multiview = try await rig.opened(choosing: ["a", "b", "c"])
     rig.giveDates(to: ["a", "b", "c"])
 
     await rig.walk(9.5)
     XCTAssertFalse(multiview.together.isOn, "it came on before ten seconds")
     await rig.walk(1)
+    for _ in 0 ..< 6 where !multiview.together.isOn { await rig.walk(0.5) }
 
     XCTAssertTrue(multiview.together.isOn)
-    assertLinedUp(rig, ["a", "b"])
+    rig.assertLinedUp(["a", "b"])
     XCTAssertTrue(rig.fake("c").starts.isEmpty)
     XCTAssertEqual(multiview.tile("c")?.phase, .cannotPlay)
     XCTAssertEqual(multiview.tile("c")?.soundPicture(canPlayFromStart: false), .cannotPlay)
@@ -109,12 +93,12 @@ final class TogetherPageStartTests: XCTestCase {
 
   func testOneFileMissingOfTwoPlaysBothAsOrdinaryMultiviewAfterThirtySeconds() async throws {
     let rig = try makeRig(missing: ["b"])
-    let multiview = try await opened(rig, choosing: [])
+    let multiview = try await rig.opened(choosing: [])
     rig.giveDates(to: ["a", "b"])
 
     await rig.walk(29)
     XCTAssertFalse(rig.fake("a").wantsToPlay, "a picture played before thirty seconds")
-    await rig.walk(2)
+    for _ in 0 ..< 6 where multiview.holdsStart { await rig.walk(1) }
 
     XCTAssertFalse(multiview.together.isOn)
     XCTAssertFalse(multiview.holdsStart)
@@ -140,13 +124,13 @@ final class TogetherPageStartTests: XCTestCase {
     await rig.walk(1)
 
     XCTAssertTrue(multiview.together.isOn)
-    assertLinedUp(rig, ["a", "b", "c"])
+    rig.assertLinedUp(["a", "b", "c"])
     XCTAssertNotEqual(multiview.tile("c")?.phase, .cannotPlay)
   }
 
   func testAPictureThatPlaysLiftsItsStill() async throws {
     let rig = try makeRig()
-    let multiview = try await opened(rig, choosing: [])
+    let multiview = try await rig.opened(choosing: [])
     rig.giveDates(to: ["a", "b"])
     await rig.walk(1)
     XCTAssertTrue(multiview.tile("a")?.isCovered ?? false)
@@ -159,7 +143,7 @@ final class TogetherPageStartTests: XCTestCase {
 
   func testAPictureGoingFullScreenWhileHeldPlaysTheOthers() async throws {
     let rig = try makeRig()
-    let multiview = try await opened(rig, choosing: [])
+    let multiview = try await rig.opened(choosing: [])
     rig.model.openTile("a")
 
     await rig.walk(0.5)

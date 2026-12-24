@@ -49,7 +49,7 @@ struct TogetherScreen: View {
     return HStack(alignment: .top, spacing: 0) {
       pictures(together, page: page, isDimmed: isDimmed, still: still)
       TogetherList(
-        plan: plan, apartLine: apartLine(for: plan), focus: $focused, defaultTarget: listTarget,
+        plan: plan, apartLine: model.togetherApartLine, focus: $focused, defaultTarget: listTarget,
         onRemove: { remove($0, plan: plan, together) }, onStart: { model.startTogether() }
       )
     }
@@ -113,11 +113,6 @@ struct TogetherScreen: View {
     .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 1 } action: { _, new in
       atTop = new
     }
-  }
-
-  private func apartLine(for plan: TogetherPlan) -> String? {
-    let files = plan.start.map { $0.launchID.flatMap { services.launches.launchFile($0) } }
-    return TogetherWords.mayBeApart(files: files) ? TogetherWords.apartLine : nil
   }
 
   private func liveVideos(at now: Date) -> [Video] {

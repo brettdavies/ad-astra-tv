@@ -28,6 +28,11 @@ extension AppModel {
     return together.plan(on: page, in: state.catalog, isDimmed: TroubleRules.dimsStills(in: state))
   }
 
+  var togetherApartLine: String? {
+    let files = (togetherPlan?.start ?? []).map { $0.launchID.flatMap { services.launches.launchFile($0) } }
+    return TogetherWords.mayBeApart(files: files) ? TogetherWords.apartLine : nil
+  }
+
   func syncTogetherFiles() {
     guard let together, let plan = togetherPlan else { return }
     together.sync(plan, in: services.catalog.state.catalog, store: services.launches)

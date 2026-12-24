@@ -196,8 +196,8 @@ final class TileModel: Identifiable {
     guard !isClosed, watched === player else { return }
     switch event {
     case .firstFrame, .state(.playing):
-      liftHeldStill()
       apply(playback.started())
+      if phase == .playing { liftHeldStill() }
     case let .failed(message):
       apply(playback.failed(on: opened, closedByRedirect: message == StreamPlayer.redirectFailure))
     case .stalled:

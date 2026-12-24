@@ -35,7 +35,7 @@ struct TogetherEmptyRow: View {
   var body: some View {
     RoundedRectangle(cornerRadius: TogetherRowLabel.corner)
       .strokeBorder(Palette.coolWhite.opacity(0.25), lineWidth: 2)
-      .frame(height: TogetherLayout.rowHeight)
+      .togetherPlaceHeight()
       .accessibilityHidden(true)
   }
 }
@@ -61,12 +61,13 @@ private struct TogetherRowLabel: View {
       Text(name)
         .typeStyle(.captionSmall)
         .lineLimit(2)
+        .minimumScaleFactor(0.85)
         .frame(maxWidth: .infinity, alignment: .leading)
       if removes { Image(systemName: "xmark").imageScale(.small) }
     }
     .foregroundStyle(isFocused ? Palette.nearBlack : Palette.coolWhite)
     .padding(.horizontal, 12)
-    .frame(height: TogetherLayout.rowHeight)
+    .togetherPlaceHeight()
     .background {
       RoundedRectangle(cornerRadius: Self.corner)
         .fill(isFocused ? Palette.focusWhite : Palette.coolWhite.opacity(assistive.increaseContrast ? 0.28 : 0.14))

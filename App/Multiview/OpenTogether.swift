@@ -37,8 +37,13 @@ extension MultiviewModel {
       releaseHold()
       return true
     }
-    let ready = tiles.filter { together.liftoff(of: $0) != nil && $0.player.currentDate != nil }
-    let isEveryone = ready.count == tiles.count
+    let waiting = holdsStart ? tiles.filter { !$0.playback.isOver } : tiles
+    guard waiting.count >= TogetherChoices.minimum || !holdsStart else {
+      releaseHold()
+      return true
+    }
+    let ready = waiting.filter { together.liftoff(of: $0) != nil && $0.player.currentDate != nil }
+    let isEveryone = ready.count == waiting.count
     guard ready.count >= TogetherChoices.minimum, isEveryone || (holdsStart && mayLeaveOut) else { return false }
     together.turnOn(leavingOut: Set(pictures).subtracting(ready.map(\.id)))
     refreshControls()

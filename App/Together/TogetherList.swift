@@ -14,8 +14,22 @@ struct TogetherList: View {
   private var isLarge: Bool { textSize.isAccessibilitySize }
 
   var body: some View {
+    ViewThatFits(in: .vertical) {
+      panel(scrolls: false)
+      panel(scrolls: true)
+    }
+    .padding(.top, TogetherLayout.listTop)
+    .padding(.bottom, StillRow.margin / 2)
+    .frame(maxHeight: .infinity, alignment: .top)
+    .focusSection()
+    .defaultFocus(focus, defaultTarget, priority: .userInitiated)
+    .padding(.trailing, StillRow.margin)
+    .dynamicTypeSize(...TogetherLayout.largestListText)
+  }
+
+  private func panel(scrolls: Bool) -> some View {
     VStack(alignment: .leading, spacing: 16) {
-      if isLarge { ScrollView(showsIndicators: false) { places } } else { places }
+      if scrolls { ScrollView(showsIndicators: false) { places } } else { places }
       startButton
       if let apartLine {
         Text(apartLine)
@@ -26,14 +40,8 @@ struct TogetherList: View {
     }
     .padding(24)
     .frame(width: TogetherLayout.listWidth, alignment: .topLeading)
-    .frame(maxHeight: isLarge ? .infinity : nil, alignment: .top)
+    .frame(maxHeight: scrolls ? .infinity : nil, alignment: .top)
     .glassSurface(in: RoundedRectangle(cornerRadius: 30))
-    .padding(.top, TogetherLayout.listTop)
-    .padding(.bottom, isLarge ? StillRow.margin / 2 : 0)
-    .frame(maxHeight: .infinity, alignment: .top)
-    .focusSection()
-    .defaultFocus(focus, defaultTarget, priority: .userInitiated)
-    .padding(.trailing, StillRow.margin)
   }
 
   private var places: some View {
@@ -58,15 +66,12 @@ struct TogetherList: View {
   }
 
   private var startButton: some View {
-    Button(action: onStart) {
-      Text("Start").frame(width: GlassMetrics.contentWidth(buttonWidth: TogetherLayout.listWidth - 48))
-    }
-    .buttonStyle(.capsuleGlass)
-    .opacity(plan.canStart ? 1 : 0.45)
-    .disabled(!plan.canStart)
-    .focused(focus, equals: TogetherLayout.startID)
-    .accessibilityLabel(TogetherWords.startLabel(for: plan.start))
-    .accessibilityHint(plan.canStart ? "" : TogetherWords.startHint(chosen: plan.chosen.count) ?? "")
-    .accessibilityIdentifier(TogetherLayout.startID)
+    Button(action: onStart) { Text("Start").typeStyle(.callout) }
+      .buttonStyle(TogetherStartStyle())
+      .disabled(!plan.canStart)
+      .focused(focus, equals: TogetherLayout.startID)
+      .accessibilityLabel(TogetherWords.startLabel(for: plan.start))
+      .accessibilityHint(plan.canStart ? "" : TogetherWords.startHint(chosen: plan.chosen.count) ?? "")
+      .accessibilityIdentifier(TogetherLayout.startID)
   }
 }
