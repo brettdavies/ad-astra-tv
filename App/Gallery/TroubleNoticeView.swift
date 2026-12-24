@@ -7,13 +7,16 @@ struct TroubleNoticeView: View {
   let notice: TroubleNotice
   var size = Size.message
   var wantsFocus = false
+  var isCentered = false
   var onButton: ((TroubleButton) -> Void)?
 
   @FocusState private var buttonIsFocused: Bool
   private let assistive = AssistiveState.shared
 
+  private var edge: Alignment { isCentered ? .center : .leading }
+
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
+    VStack(alignment: isCentered ? .center : .leading, spacing: 14) {
       Text(notice.title)
         .typeStyle(size == .hero ? .display : .title3)
         .foregroundStyle(Palette.text(.primary, increaseContrast: assistive.increaseContrast))
@@ -22,7 +25,7 @@ struct TroubleNoticeView: View {
         Text(message)
           .typeStyle(.callout)
           .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
-          .frame(maxWidth: 900, alignment: .leading)
+          .frame(maxWidth: 900, alignment: edge)
           .fixedSize(horizontal: false, vertical: true)
       }
       if let button = notice.button, let onButton {
@@ -33,8 +36,8 @@ struct TroubleNoticeView: View {
           .padding(.top, 20)
       }
     }
-    .multilineTextAlignment(.leading)
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .multilineTextAlignment(isCentered ? .center : .leading)
+    .frame(maxWidth: .infinity, alignment: edge)
     .focusSection()
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("troubleNotice")

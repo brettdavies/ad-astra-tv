@@ -47,6 +47,11 @@ struct GalleryScreen: View {
       GalleryBackdrop(video: hero)
         .grayscale(isDimmed ? 1 : 0)
         .colorMultiply(isDimmed ? Color(white: 0.45) : .white)
+      if let notice, notice.button == nil {
+        TroubleNoticeView(notice: notice, isCentered: true)
+          .padding(.horizontal, StillRow.margin)
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
       VStack(alignment: .leading, spacing: textSize.isAccessibilitySize ? 24 : 60) {
         topBand(live: live, hero: hero, isDimmed: isDimmed)
         heroSlot(hero, notice: notice, isDimmed: isDimmed, now: now, calendar: calendar)
@@ -134,10 +139,14 @@ struct GalleryScreen: View {
   ) -> some View {
     Group {
       if let notice {
-        TroubleNoticeView(
-          notice: notice, size: isDimmed ? .hero : .message, wantsFocus: notice.button == .tryAgain,
-          onButton: { services.perform($0) }
-        )
+        if notice.button == nil {
+          Color.clear
+        } else {
+          TroubleNoticeView(
+            notice: notice, size: isDimmed ? .hero : .message, wantsFocus: notice.button == .tryAgain,
+            onButton: { services.perform($0) }
+          )
+        }
       } else if focused == .allVideos {
         GalleryHero(title: "All Videos", facts: [allVideosFact(now: now)], isLive: false, guestLine: nil)
       } else if let hero {

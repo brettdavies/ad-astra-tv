@@ -135,6 +135,9 @@ final class PlayerTests: XCTestCase, Polling {
     try app.open(XCTUnwrap(URL(string: "adastratv://play/sample-3")))
     XCTAssertTrue(position.appears(within: 15), "no player position element")
     XCTAssertTrue(wait(until: { seconds() >= 10 }, upTo: 6), "the recording started from the beginning")
+
+    XCTAssertNil(app.chooseInPanel("Play from Start"))
+    XCTAssertTrue(wait(until: { seconds() < 8 }, upTo: 10), "Play from Start did not go back to the beginning")
   }
 
   private func seconds() -> Double {
