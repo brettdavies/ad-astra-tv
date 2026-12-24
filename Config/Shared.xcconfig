@@ -11,6 +11,6 @@ CURRENT_PROJECT_VERSION = 1
 
 APP_BUNDLE_ID = com.example.adastratv
 
-// Empty selects the bundled sample files. An xcconfig reads // as a comment, so write a
-// default address as https:/$()/host/path. xcodebuild accepts CATALOG_URL=<address> directly.
-CATALOG_URL =
+// An empty value selects the bundled sample files, and `xcodebuild CATALOG_URL=` gives that.
+// An xcconfig reads // as a comment, so the address is written as https:/$()/host/path.
+CATALOG_URL = https:/$()/adastratv-data.davies.fyi/v1/catalog.json
