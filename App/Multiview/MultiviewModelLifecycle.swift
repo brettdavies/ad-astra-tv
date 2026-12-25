@@ -62,7 +62,6 @@ extension MultiviewModel {
     case let .ended(videos):
       for tile in tiles where videos.contains(where: { $0.id == tile.id }) { tile.catalogEnded() }
     case let .wentLive(videos):
-      refreshLive()
       wentLive(videos)
     case .removed:
       break

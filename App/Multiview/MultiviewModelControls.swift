@@ -156,7 +156,6 @@ extension MultiviewModel {
       next.subjectID = tile.id
       next.title = tile.video.title
       next.buttons = ControlRules.buttons(for: picture, at: index, of: tiles.count, together: together.controls, canLand: together.canLand)
-      next.selected = ControlRules.selectedMode(ofPictures: tiles.count)
       next.selectedButton = ControlRules.selectedButton(ofPictures: tiles.count, together: together.isOn ? together.mode : nil)
       next.replaces = replaces
       next.heading = ControlRules.heading(

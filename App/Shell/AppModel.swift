@@ -76,7 +76,7 @@ final class AppModel {
     case let .watch(video, options): watch(video, options)
     case let .leavePlayer(alert): leavePlayer(alert)
     case let .gallery(focus): show(.gallery(focus: focus))
-    case let .multiview(start): showMultiview(start, showsStill: false)
+    case let .multiview(start): showMultiview(start)
     case let .countdown(launchID): show(.countdown(launchID: launchID))
     case .settings: show(.settings)
     case .allVideos: show(.allVideos(focus: nil))

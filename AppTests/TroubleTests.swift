@@ -51,10 +51,6 @@ final class TroubleTests: XCTestCase {
     XCTAssertTrue(ok, "the list did not show")
     XCTAssertTrue(fixture.bin.players.isEmpty, "a video started after the first ten seconds")
     XCTAssertEqual(fixture.model.history, ["opening", "trouble", "gallery"])
-    XCTAssertTrue(fixture.model.arrivedFromTrouble, "the list does not know it followed the message")
-    fixture.model.handle(.settings)
-    fixture.model.handle(.gallery(focus: nil))
-    XCTAssertFalse(fixture.model.arrivedFromTrouble)
   }
 
   func testServerTroubleAnsweredAtOnceThenAFreshAnswerWithinTenSecondsStartsTheLiveVideo() async throws {

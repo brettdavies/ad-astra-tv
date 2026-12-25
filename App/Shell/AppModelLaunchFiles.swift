@@ -15,7 +15,6 @@ struct LaunchFileRequests {
 
   var endedIDs: [String] { ended.keys.sorted() }
   var endedAddresses: [String: URL] { ended.mapValues(\.address) }
-  var heldIDs: Set<String> { Set(held.keys) }
 
   func address(of id: String) -> URL? { held[id] }
 
