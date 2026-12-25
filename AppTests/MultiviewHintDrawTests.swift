@@ -9,10 +9,10 @@ final class MultiviewHintDrawTests: XCTestCase {
   private let strip: CGFloat = 34
   private var rigs: [AnyObject] = []
 
-  private func ink(of model: MultiviewModel) throws -> CGRect? {
+  private func ink(of model: MultiviewModel, strip: CGFloat? = nil, within area: CGRect? = nil) throws -> CGRect? {
     let view = ZStack(alignment: .topLeading) {
       Color.black
-      ControlsHint(multiview: model, strip: strip)
+      ControlsHint(multiview: model, strip: strip ?? self.strip)
     }
     .frame(width: 1920, height: 1080, alignment: .topLeading)
     let renderer = ImageRenderer(content: view)
@@ -29,28 +29,32 @@ final class MultiviewHintDrawTests: XCTestCase {
     }
     var box = CGRect.null
     for y in 0 ..< height {
-      for x in 0 ..< width where pixels[(y * width + x) * 4] > 100 {
+      for x in 0 ..< width where pixels[(y * width + x) * 4] > 100 && area?.contains(CGPoint(x: x, y: y)) ?? true {
         box = box.union(CGRect(x: x, y: y, width: 1, height: 1))
       }
     }
     return box.isNull ? nil : box
   }
 
-  private func place(pictures: Int, mode: TogetherMode?) -> CGRect {
+  private func place(pictures: Int, mode: TogetherMode?, strip: CGFloat? = nil) -> CGRect {
+    let strip = strip ?? self.strip
     let avoiding = mode.map { [TogetherRules.clockFrame(forPictures: pictures, strip: strip, mode: $0)] } ?? []
     let rect = TileLayout.hint(forPictures: pictures, strip: strip, avoiding: avoiding)
     return CGRect(x: rect.x, y: rect.y, width: rect.width, height: rect.height)
   }
 
+  private func playingRig(pictures: Int) async throws -> MultiviewRig {
+    let rig = try MultiviewRig(live: MultiviewVideos.live(pictures), test: self)
+    rigs.append(rig)
+    rig.start()
+    rig.show()
+    let allPlaying = await waitUntil { rig.model.tiles.count == pictures && rig.model.tiles.allSatisfy { $0.phase == .playing } }
+    XCTAssertTrue(allPlaying, "\(pictures) pictures did not all reach playing")
+    return rig
+  }
+
   private func model(pictures: Int, mode: TogetherMode?) async throws -> MultiviewModel {
-    guard let mode else {
-      let rig = try MultiviewRig(live: MultiviewVideos.live(pictures), test: self)
-      rigs.append(rig)
-      rig.start()
-      rig.show()
-      await settle()
-      return rig.model
-    }
+    guard let mode else { return try await playingRig(pictures: pictures).model }
     let flights = Array([Flights.a, Flights.b, Flights.c, Flights.d].prefix(pictures))
     let rig = try await TogetherRig.make(showing: flights, test: self)
     rigs.append(rig)
@@ -77,5 +81,38 @@ final class MultiviewHintDrawTests: XCTestCase {
         XCTAssertNil(try ink(of: model), "\(label): the hint stayed with the controls open")
       }
     }
+  }
+
+  func testFullScreenIsDrawnBesideControlsOnlyWhileSelectOnTheSoundPictureGoesFullScreen() async throws {
+    for pictures in 2 ... 3 {
+      let rig = try await playingRig(pictures: pictures)
+      let both = try XCTUnwrap(ink(of: rig.model), "\(pictures) pictures: nothing was drawn")
+      XCTAssertTrue(rig.model.showsFullScreenHint)
+
+      rig.fake("v1").fail("down")
+      _ = await rig.candidate(pictures + 1)
+      XCTAssertFalse(rig.model.showsFullScreenHint, "\(pictures) pictures: the model still promises it")
+      let alone = try XCTUnwrap(ink(of: rig.model), "\(pictures) pictures: Controls went away with Full Screen")
+      XCTAssertGreaterThan(both.width - alone.width, 60, "\(pictures) pictures: Full Screen was drawn over a picture it cannot open")
+      XCTAssertEqual(both.maxX, alone.maxX, accuracy: 1, "\(pictures) pictures: Controls moved when Full Screen left")
+    }
+  }
+
+  func testWithFourPicturesAtTheLargestTextFullScreenIsDrawnApartFromControlsOnlyWhileItIsTrue() async throws {
+    let large: CGFloat = 47
+    let rig = try await playingRig(pictures: 4)
+    let split = try XCTUnwrap(TileLayout.fullScreenHint(forPictures: 4, strip: large, moreLineInUse: false))
+    let apart = CGRect(x: split.x, y: split.y, width: split.width, height: split.height)
+    let controls = place(pictures: 4, mode: nil, strip: large)
+
+    let shown = try XCTUnwrap(ink(of: rig.model, strip: large, within: apart), "Full Screen was not drawn in its own place")
+    XCTAssertTrue(apart.insetBy(dx: -1, dy: -1).contains(shown))
+    let beside = try XCTUnwrap(ink(of: rig.model, strip: large, within: controls))
+    XCTAssertLessThan(beside.width, 200, "Full Screen was drawn in Controls' place as well: \(beside)")
+
+    rig.fake("v1").fail("down")
+    _ = await rig.candidate(5)
+    XCTAssertNil(try ink(of: rig.model, strip: large, within: apart), "Full Screen stayed over a picture it cannot open")
+    XCTAssertNotNil(try ink(of: rig.model, strip: large, within: controls), "Controls went away")
   }
 }

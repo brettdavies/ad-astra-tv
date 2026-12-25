@@ -26,6 +26,15 @@ struct ControlsShelf: View {
           .accessibilityIdentifier("addVideoHeading")
         if let label = remoteLabel { RemoteLabelView(label: label).layoutPriority(2) }
       }
+      #if DEBUG
+      .overlay(alignment: .topLeading) {
+        Color.clear
+          .frame(width: 1, height: 1)
+          .accessibilityElement()
+          .accessibilityIdentifier("controlsRemoteLabel")
+          .accessibilityValue(remoteLabel?.words ?? "none")
+      }
+      #endif
       .padding(.horizontal, Self.margin)
       ScrollView(.vertical) {
         VStack(alignment: .leading, spacing: 16) {
@@ -52,9 +61,7 @@ struct ControlsShelf: View {
   /// With one picture Back leaves Multiview, so Done would lie; Select on that picture is what the remote offers.
   private var remoteLabel: RemoteLabel? {
     if multiview.canCloseControls { return .done }
-    guard case .tile = focus.wrappedValue, let tile = multiview.soundID.flatMap(multiview.tile),
-          multiview.promisesFullScreen(tile)
-    else { return nil }
+    guard case .tile = focus.wrappedValue, multiview.showsFullScreenHint else { return nil }
     return .fullScreen
   }
 }

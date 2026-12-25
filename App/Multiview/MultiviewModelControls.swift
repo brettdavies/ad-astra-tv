@@ -24,7 +24,6 @@ extension MultiviewModel {
     refreshControls()
     noteActivity()
     let first = how == .first ? firstControlFocus() : pressFocus()
-    backHintTarget = canCloseControls ? first : nil
     requestFocus(first)
     if how == .afterPress, let title = soundID.flatMap(tile)?.video.title { announce(TileWords.controlsFor(title)) }
   }
@@ -144,6 +143,7 @@ extension MultiviewModel {
 
   func requestFocus(_ target: MultiviewFocus?) {
     guard let target else { return }
+    if canCloseControls, backHintTarget == nil, target.isInControls { backHintTarget = target }
     focusSerial += 1
     focusRequest = FocusRequest(target: target, serial: focusSerial)
   }
@@ -166,6 +166,7 @@ extension MultiviewModel {
     }
     if !next.isOpen { together.releaseRowFiles() }
     if next != controls { controls = next }
+    if !canCloseControls, backHintTarget != nil { backHintTarget = nil }
   }
 
   var initialFocus: MultiviewFocus? {

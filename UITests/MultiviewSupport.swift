@@ -18,7 +18,12 @@ class MultiviewUITestCase: XCTestCase, Polling {
   var controlsAreOpen: Bool { field("controls=") == "open" }
   var hintIsShown: Bool { field("hint=") == "shown" }
   var fullScreenLabelIsShown: Bool { field("fullScreen=") == "shown" }
-  var doneLabelIsShown: Bool { field("done=") == "shown" }
+  var shelfLabel: String {
+    let label = element("controlsRemoteLabel")
+    return label.exists ? label.value as? String ?? "" : "closed"
+  }
+
+  var doneLabelIsShown: Bool { shelfLabel == "Done" }
   var returnLabelIsShown: Bool { element("multiviewLabel").value as? String == "shown" }
 
   var barIsUp: Bool { (app.otherElements["controlsState"].value as? String ?? "").contains("bar=1") }

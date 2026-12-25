@@ -10,7 +10,8 @@ final class MultiviewSelectLabelTests: XCTestCase {
     rig.model.holdsStart = holdsStart
     rig.start()
     rig.show()
-    await settle()
+    let allPlaying = await waitUntil { rig.model.tiles.count == count && rig.model.tiles.allSatisfy { $0.phase == .playing } }
+    XCTAssertTrue(allPlaying, "\(count) pictures did not all reach playing")
     return rig
   }
 
@@ -74,8 +75,8 @@ final class MultiviewSelectLabelTests: XCTestCase {
     let rig = try MultiviewRig(live: MultiviewVideos.live(2), first: recording, test: self)
     rig.start()
     rig.fake("rec").fail("bad")
-    await settle()
-    XCTAssertEqual(rig.tile("rec").phase, .cannotPlay)
+    let failed = await waitUntil { rig.tile("rec").phase == .cannotPlay }
+    XCTAssertTrue(failed, "the picture stayed \(rig.tile("rec").phase)")
     assertSelectOpensTheControls(rig, on: "rec")
   }
 
@@ -126,5 +127,39 @@ final class MultiviewSelectLabelTests: XCTestCase {
 
     await rig.advance(ControlRules.lateSelectSeconds)
     XCTAssertTrue(rig.model.pressed("v1"))
+  }
+
+  func testOverTwoToFourPicturesPressBackWhenDoneIsOnTheControlFocusLandsOnAndBackTakesItAway() async throws {
+    for count in 2 ... 4 {
+      let rig = try await started(count)
+      rig.model.downPressed(on: "v\(count)")
+      let landed = try XCTUnwrap(rig.model.focusRequest?.target, "\(count) pictures: focus was not placed")
+      XCTAssertEqual(rig.model.backHintTarget, landed, "\(count) pictures")
+      XCTAssertTrue(rig.model.closeControlsOnBack())
+      XCTAssertNil(rig.model.backHintTarget, "\(count) pictures: it stayed after Back")
+
+      rig.model.showControls(for: "v1")
+      XCTAssertEqual(rig.model.backHintTarget, rig.model.focusRequest?.target, "\(count) pictures: the other way in")
+    }
+  }
+
+  func testWithOnePictureNoControlCarriesPressBackWhenDoneAndAddingASecondGivesItToTheFocusedOne() async throws {
+    let rig = try await started(1)
+    XCTAssertTrue(rig.model.controls.isOpen)
+    XCTAssertNil(rig.model.backHintTarget, "Back leaves Multiview with one picture")
+    rig.model.add(MultiviewVideos.live(2)[1])
+    XCTAssertTrue(rig.model.canCloseControls, "the second picture did not make Done appear")
+    let landed = try XCTUnwrap(rig.model.focusRequest?.target)
+    XCTAssertEqual(rig.model.backHintTarget, landed)
+  }
+
+  func testRemovingDownToOnePictureTakesPressBackWhenDoneOffTheControl() async throws {
+    let rig = try await started(2)
+    rig.model.downPressed(on: "v2")
+    XCTAssertNotNil(rig.model.backHintTarget)
+    rig.model.perform(.remove)
+    XCTAssertEqual(rig.model.tiles.count, 1)
+    XCTAssertTrue(rig.model.controls.isOpen)
+    XCTAssertNil(rig.model.backHintTarget, "a control still says Back closes the controls; Back now leaves")
   }
 }

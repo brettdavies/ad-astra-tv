@@ -5,9 +5,16 @@ import SwiftUI
 @MainActor @Observable
 final class ReturnLabelState {
   private(set) var isShown = false
+  private(set) var fade: ShortVersionState?
+
+  var isVisible: Bool { isShown && fade?.isBlack != true }
 
   func show(_ shown: Bool) {
     if shown != isShown { isShown = shown }
+  }
+
+  func follow(_ fade: ShortVersionState?) {
+    if fade !== self.fade { self.fade = fade }
   }
 }
 
@@ -27,7 +34,7 @@ final class MultiviewReturnLabel: PlayerFeature {
   private var isWaitingForBar = true
   private var barVisible = false
   private var isCovered = false
-  private lazy var overlay = AnyView(ReturnLabelView(state: state, short: context.feature(ShortVersion.self)?.state))
+  private lazy var overlay = AnyView(ReturnLabelView(state: state))
 
   var chrome: PlayerChrome {
     var chrome = PlayerChrome()
@@ -45,6 +52,7 @@ final class MultiviewReturnLabel: PlayerFeature {
 
   func handle(_ signal: PlayerSignal) {
     guard context.fromMultiview else { return }
+    state.follow(context.feature(ShortVersion.self)?.state)
     switch signal {
     case .playback(.firstFrame), .playback(.state(.playing)):
       hasPicture = true
@@ -57,7 +65,7 @@ final class MultiviewReturnLabel: PlayerFeature {
     case let .covered(covered):
       isCovered = covered
     case .tick:
-      timer.tick(isShowing: state.isShown, holdsTimers: Self.holdsTimers())
+      timer.tick(isShowing: state.isVisible, holdsTimers: Self.holdsTimers())
       if hasPicture { isWaitingForBar = false }
     default:
       break
@@ -74,16 +82,13 @@ final class MultiviewReturnLabel: PlayerFeature {
 
 private struct ReturnLabelView: View {
   let state: ReturnLabelState
-  let short: ShortVersionState?
   @ScaledMetric(relativeTo: .body) private var height = 52
   private let assistive = AssistiveState.shared
-
-  private var isVisible: Bool { state.isShown && short?.isBlack != true }
 
   var body: some View {
     ZStack(alignment: .topLeading) {
       Color.clear
-      if isVisible {
+      if state.isVisible {
         RemoteLabelView(label: .multiview)
           .padding(.horizontal, 28)
           .frame(height: height)
@@ -94,7 +99,7 @@ private struct ReturnLabelView: View {
       }
     }
     .ignoresSafeArea()
-    .animation(.easeOut(duration: assistive.reduceMotion ? 0.12 : 0.25), value: isVisible)
+    .animation(.easeOut(duration: assistive.reduceMotion ? 0.12 : 0.25), value: state.isVisible)
     .assistiveSettings()
     #if DEBUG
     .overlay(alignment: .topLeading) {
@@ -102,7 +107,7 @@ private struct ReturnLabelView: View {
         .frame(width: 1, height: 1)
         .accessibilityElement()
         .accessibilityIdentifier("multiviewLabel")
-        .accessibilityValue(isVisible ? "shown" : "hidden")
+        .accessibilityValue(state.isVisible ? "shown" : "hidden")
     }
     #endif
   }

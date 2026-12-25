@@ -161,8 +161,7 @@ private struct MultiviewReadout: View {
     let list = tiles.joined(separator: ",")
     let hint = multiview.showsHint ? "shown" : "hidden"
     let fullScreen = multiview.showsHint && multiview.showsFullScreenHint ? "shown" : "hidden"
-    let done = multiview.canCloseControls ? "shown" : "hidden"
-    return "sound=\(multiview.soundID ?? "none") tiles=\(list) players=\(StreamPlayer.openCount) controls=\(controls) hint=\(hint) fullScreen=\(fullScreen) done=\(done)"
+    return "sound=\(multiview.soundID ?? "none") tiles=\(list) players=\(StreamPlayer.openCount) controls=\(controls) hint=\(hint) fullScreen=\(fullScreen)"
   }
 }
 #endif

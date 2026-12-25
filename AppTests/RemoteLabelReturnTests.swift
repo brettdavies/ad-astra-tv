@@ -26,13 +26,15 @@ final class RemoteLabelReturnTests: XCTestCase {
     }
   }
 
-  private func fixture(fromMultiview: Bool = true, playing: Bool = true, settled: Bool = true) async throws -> PlayerFixture {
+  private func fixture(
+    fromMultiview: Bool = true, playing: Bool = true, settled: Bool = true, also: [any PlayerFeature.Type] = []
+  ) async throws -> PlayerFixture {
     let player = FakePlayer()
     player.state = playing ? .playing : .paused
     var options = WatchOptions()
     options.isOverSplit = fromMultiview
     let fixture = try PlayerFixture.make(
-      video: .live, options: options, player: player, featureTypes: [ProbeFeature.self, MultiviewReturnLabel.self], test: self
+      video: .live, options: options, player: player, featureTypes: [ProbeFeature.self] + also + [MultiviewReturnLabel.self], test: self
     )
     fixture.startAndAttach()
     if settled { await fixture.tick() }
@@ -40,7 +42,7 @@ final class RemoteLabelReturnTests: XCTestCase {
   }
 
   private func isShown(_ fixture: PlayerFixture) throws -> Bool {
-    try XCTUnwrap(fixture.model.feature(MultiviewReturnLabel.self)).state.isShown
+    try XCTUnwrap(fixture.model.feature(MultiviewReturnLabel.self)).state.isVisible
   }
 
   private func offer() -> UIAction { UIAction(title: "Watch Live") { _ in } }
@@ -59,7 +61,8 @@ final class RemoteLabelReturnTests: XCTestCase {
     await fixture.tick(3)
     XCTAssertFalse(try isShown(fixture))
     fixture.player.send(.firstFrame)
-    await settle()
+    let arrived = await waitUntil { fixture.feature.count { if case .playback(.firstFrame) = $0 { true } else { false } } > 0 }
+    XCTAssertTrue(arrived, "the first picture never reached the features")
     await fixture.tick(2)
     XCTAssertTrue(try isShown(fixture))
   }
@@ -95,6 +98,22 @@ final class RemoteLabelReturnTests: XCTestCase {
     XCTAssertTrue(try isShown(fixture), "it did not come back when the bar left")
     await fixture.tick(7)
     XCTAssertTrue(try isShown(fixture), "the bar leaving did not give a fresh eight seconds")
+    await fixture.tick()
+    XCTAssertFalse(try isShown(fixture))
+  }
+
+  func testItIsHiddenDuringAShortVersionFadeToBlackWithoutCountingItsSecondsAndComesBackAfter() async throws {
+    let fixture = try await fixture(also: [ShortVersion.self])
+    let fade = try XCTUnwrap(fixture.model.feature(ShortVersion.self)).state
+    await fixture.tick(4)
+    XCTAssertTrue(try isShown(fixture))
+    fade.black(true)
+    XCTAssertFalse(try isShown(fixture), "it stayed over the fade to black")
+    await fixture.tick(20)
+    fade.black(false)
+    XCTAssertTrue(try isShown(fixture), "it did not come back, or the fade used up its seconds")
+    await fixture.tick(3)
+    XCTAssertTrue(try isShown(fixture), "the fade took seconds from the eight")
     await fixture.tick()
     XCTAssertFalse(try isShown(fixture))
   }
