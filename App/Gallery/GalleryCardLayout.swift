@@ -12,8 +12,11 @@ enum GalleryCardLayout {
 
   static func height(largeText: Bool) -> CGFloat { largeText ? 460 : 132 }
 
-  /// Next to a two-line live notice (104 high) a three-line title (358) fits only with this gap at 10 or less.
-  static func gapBelowBand(_ size: DynamicTypeSize) -> CGFloat { size.isAccessibilitySize ? 24 : 8 }
+  /// How much of the backdrop the cards' page hides once focus is on a card at the largest text.
+  static let cardsShade = 0.72
+
+  /// Under the top line, 113 high at the largest text, a three-line title (358) fits only with this gap at 15 or less.
+  static func gapBelowBand(_ size: DynamicTypeSize) -> CGFloat { size.isAccessibilitySize ? 15 : 8 }
 
   /// Above the default size the title and captions grow while the card does not, so this gap gives way too.
   static func gapAboveRow(_ size: DynamicTypeSize) -> CGFloat {

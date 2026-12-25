@@ -7,6 +7,18 @@ public enum GalleryRules {
     Array(VideoList.videos(in: catalog, filters: filters, now: now).prefix(rowLimit))
   }
 
+  public static func topLine(
+    live: [Video], nextLaunch: (launchID: String, text: String)?, hasMultiview: Bool
+  ) -> TopLineContent {
+    let first: TopLineContent.First? =
+      if let newest = live.first {
+        .watchLive(name: live.count == 1 ? newest.shortTitle ?? newest.title : "\(live.count) broadcasts")
+      } else {
+        nextLaunch.map { .nextLaunch(launchID: $0.launchID, text: $0.text) }
+      }
+    return TopLineContent(first: first, hasMultiview: hasMultiview)
+  }
+
   public static func progress(of video: Video, placeSeconds: Double?) -> Double? {
     guard let place = watchedPlace(of: video, placeSeconds), let duration = video.durationSeconds else { return nil }
     return min(place / Double(duration), 1)
@@ -78,6 +90,36 @@ public enum GalleryRules {
         )
       )
     )
+  }
+}
+
+/// What the Gallery's top line shows: the first button, if any, and whether Multiview sits beside it. The gear is always
+/// there.
+public struct TopLineContent: Sendable, Equatable {
+  public enum First: Sendable, Equatable {
+    case nextLaunch(launchID: String, text: String)
+    /// `name` is the broadcast's name, or "2 broadcasts" for two or more.
+    case watchLive(name: String)
+
+    public var label: String {
+      switch self {
+      case let .nextLaunch(_, text): text
+      case let .watchLive(name): "Watch Live, \(name)"
+      }
+    }
+  }
+
+  public var first: First?
+  public var hasMultiview: Bool
+
+  public init(first: First?, hasMultiview: Bool) {
+    self.first = first
+    self.hasMultiview = hasMultiview
+  }
+
+  /// While any button of the line has focus the line stays as it is, the countdown's text included.
+  public static func next(current: TopLineContent, wanted: TopLineContent, hasFocus: Bool) -> TopLineContent {
+    hasFocus ? current : wanted
   }
 }
 

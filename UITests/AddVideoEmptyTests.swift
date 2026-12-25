@@ -17,7 +17,7 @@ extension MultiviewUITestCase {
     XCTAssertTrue(gallery.waitForExistence(timeout: 15), "no list")
     XCTAssertTrue(app.buttons["sample-3"].appears(within: 10), "the only broadcast did not appear")
     XCUIRemote.shared.press(.up)
-    moveFocus(to: "galleryMultiview", pressing: .left, upTo: 4)
+    moveFocus(to: "galleryMultiview", pressing: .right, upTo: 4)
     XCTAssertTrue(element("galleryMultiview").hasFocus, "focus did not reach the Multiview button")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(readout.waitForExistence(timeout: 20), "the split did not open")

@@ -7,6 +7,10 @@ extension View {
   ) -> some View {
     modifier(LiveNoticeFeed(words: words, services: services, hasLive: hasLive, arrivedFromTrouble: arrivedFromTrouble))
   }
+
+  func announcesGoingLive(services: AppServices) -> some View {
+    task { await GoingLive.announce(services: services, whenLive: {}) }
+  }
 }
 
 private struct LiveNoticeFeed: ViewModifier {
@@ -34,9 +38,16 @@ private struct LiveNoticeFeed: ViewModifier {
   }
 
   private func announceGoingLive() async {
+    await GoingLive.announce(services: services, whenLive: words.show)
+  }
+}
+
+private enum GoingLive {
+  @MainActor
+  static func announce(services: AppServices, whenLive: () -> Void) async {
     for await event in services.catalog.events() {
       guard case let .wentLive(videos) = event, let newest = videos.first else { continue }
-      words.show()
+      whenLive()
       Announcer.post("\(newest.shortTitle ?? newest.title) is live.")
     }
   }

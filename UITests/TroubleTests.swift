@@ -137,11 +137,8 @@ final class TroubleTests: XCTestCase {
     try await DevServer.control(["down": "off"])
 
     XCTAssertTrue(gallery.appears(within: 60), "the list did not come back")
-    XCTAssertTrue(app.buttons["watchLive"].appears(within: 10), "no notice")
-    XCTAssertTrue(
-      app.descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH 'Live now'")).firstMatch.exists,
-      "the notice has no words"
-    )
+    XCTAssertTrue(app.buttons["watchLive"].appears(within: 10), "no live button")
+    XCTAssertTrue(app.buttons["watchLive"].label.hasPrefix("Watch Live, "), app.buttons["watchLive"].label)
     XCTAssertFalse(position.exists, "a video started")
   }
 
