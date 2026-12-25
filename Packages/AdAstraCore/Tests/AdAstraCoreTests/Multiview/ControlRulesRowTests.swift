@@ -26,6 +26,16 @@ final class ControlRulesRowTests: XCTestCase {
     XCTAssertEqual(ids(ControlRules.row(in: all, filters: VideoFilters(), showing: ["a"], lead: nil, now: now)), ["b", "new", "old"])
   }
 
+  func testWithBroadcastsOnTheRowHoldsNoPostedVideo() {
+    let all = catalog([
+      recording("video", minutesAgo: 10, kind: .postedVideo), recording("show", minutesAgo: 20),
+    ])
+    let row = ControlRules.row(
+      in: all, filters: VideoFilters(showsBroadcasts: true, showsVideos: false), showing: [], lead: nil, now: now
+    )
+    XCTAssertEqual(ids(row), ["show"])
+  }
+
   func testALiveVideoStaysWhateverTheChoiceIs() {
     let all = catalog([
       MultiviewFixture.video("a", minutesAgo: 3), recording("show", minutesAgo: 20),

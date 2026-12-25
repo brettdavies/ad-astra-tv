@@ -186,4 +186,11 @@ final class MultiviewSessionTests: XCTestCase {
     session.recordStall(at: Fixture.now.addingTimeInterval(59))
     XCTAssertEqual(session.maximumHeight, 720)
   }
+
+  func testStallsMoreThanAMinuteApartChangeNothing() {
+    var session = MultiviewSession(live: Fixture.live(2), mode: nil)
+    session.recordStall(at: Fixture.now)
+    session.recordStall(at: Fixture.now.addingTimeInterval(61))
+    XCTAssertEqual(session.maximumHeight, 1080)
+  }
 }
