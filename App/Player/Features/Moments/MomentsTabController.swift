@@ -14,6 +14,7 @@ final class MomentsTabController: UIHostingController<MomentsView> {
     super.init(rootView: MomentsView(state: state, choose: choose, chooseShortVersion: chooseShortVersion))
     title = "Moments"
     view.backgroundColor = .clear
+    safeAreaRegions = []
     resize(for: AssistiveState.shared.textSize)
   }
 

@@ -40,6 +40,7 @@ struct MomentsView: View {
       .onChange(of: state.moments.isEmpty) { scroll(proxy) }
       .onChange(of: focused) { previous, current in enter(from: previous, to: current) }
     }
+    .padding(.bottom, MomentsLayout.settledBottomInset)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .assistiveSettings()
   }

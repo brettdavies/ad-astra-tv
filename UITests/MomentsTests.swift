@@ -69,6 +69,7 @@ final class MomentsTests: XCTestCase, Polling {
       XCUIRemote.shared.press(.left)
       _ = Poll.until(upTo: 2) { shortVersionCard.hasFocus }
     }
+    settle(shortVersionCard)
     return shortVersionCard.hasFocus
   }
 
@@ -76,11 +77,13 @@ final class MomentsTests: XCTestCase, Polling {
     try await play("sample-1", scenario: "past-launch")
     openMomentsTab()
     XCTAssertTrue(wait(until: { card("start").hasFocus }, upTo: 5), "focus did not start on Start")
+    settle(card("start"))
     XCTAssertTrue(pressLeftUntilTheShortVersionHasFocus(), "Left from Start did not reach the Short Version")
     XCTAssertTrue(shortVersionCard.label.hasPrefix("Short Version, "), shortVersionCard.label)
     XCTAssertTrue(shortVersionCard.label.hasSuffix(" minutes"), shortVersionCard.label)
     XCUIRemote.shared.press(.right)
     XCTAssertTrue(wait(until: { card("start").hasFocus }, upTo: 5), "Right did not return to Start")
+    settle(card("start"))
     XCTAssertTrue(pressLeftUntilTheShortVersionHasFocus(), "Left did not reach the Short Version again; focus \(app.focusedLabels())")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait(until: { abs(seconds() - 2806) < 6 }, upTo: 20), "the Short Version did not start at liftoff")
@@ -96,6 +99,64 @@ final class MomentsTests: XCTestCase, Polling {
     let frames = [shortVersionCard, card("start"), card("liftoff")].map(\.frame)
     XCTAssertEqual([frames[1].minX - frames[0].maxX, frames[2].minX - frames[1].maxX], [40, 40], "\(frames)")
     XCTAssertEqual(frames[0].size, CGSize(width: 320, height: 168))
+  }
+
+  /// The value once it has read the same `reads` times in a row, which says an animation has finished.
+  private func steadyValue<T: Equatable>(of read: () -> T, reads: Int, upTo limit: TimeInterval = 10) -> T? {
+    var last: T?
+    var steady = 0
+    let found = wait(until: {
+      let value = read()
+      steady = value == last ? steady + 1 : 0
+      last = value
+      return steady >= reads
+    }, upTo: limit)
+    return found ? last : nil
+  }
+
+  /// No card has focus yet, because a card in focus grows.
+  private func settledTop(of element: XCUIElement) -> CGFloat? {
+    steadyValue(of: { element.frame.minY }, reads: 5)
+  }
+
+  /// A card grows while it takes focus, and a press sent before it has stopped is lost.
+  private func settle(_ element: XCUIElement) {
+    _ = steadyValue(of: { element.frame }, reads: 3, upTo: 3)
+  }
+
+  private func openThePanelAndMeasure(_ tab: XCUIElement) throws -> CGFloat {
+    for _ in 0 ..< 3 where !app.openPanel.exists {
+      app.waitForFocus()
+      XCUIRemote.shared.press(.down)
+      _ = app.openPanel.appears(within: 4)
+    }
+    XCTAssertTrue(app.openPanel.exists, "the panel did not open")
+    for _ in 0 ..< 3 where !tab.exists {
+      app.waitForFocusInPanel()
+      XCUIRemote.shared.press(.right)
+      _ = tab.appears(within: 3)
+    }
+    XCTAssertTrue(tab.exists, "the panel did not show \(tab)")
+    return try XCTUnwrap(settledTop(of: tab), "\(tab) never stopped moving")
+  }
+
+  private func closeThePanel() {
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(wait(until: { !app.openPanel.exists }, upTo: 5), "Back left the panel open")
+    app.waitForFocus()
+    waitForTheBarToHide()
+  }
+
+  /// AVKit sizes a tab from the hosting view's fitting size, which includes a bottom inset left over from the last time the panel closed.
+  func testASecondOpeningDrawsEachTabAtTheHeightOfTheFirst() async throws {
+    try await play("sample-1", scenario: "past-launch")
+    for tab in [shortVersionCard] {
+      let first = try openThePanelAndMeasure(tab)
+      closeThePanel()
+      let second = try openThePanelAndMeasure(tab)
+      XCTAssertEqual(second, first, "the second opening put \(tab) \(first - second) points off the first")
+      closeThePanel()
+    }
   }
 
   private func seconds() -> Double {
