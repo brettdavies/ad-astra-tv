@@ -84,17 +84,18 @@ final class TogetherPageRig {
   }
 
   func openPage() async {
-    model.start()
-    let started = await waitUntil { !["opening", "trouble"].contains(self.model.screen.name) }
-    XCTAssertTrue(started, "the app did not open")
-    model.handle(.launchTogether)
+    await open(.launchTogether)
   }
 
   func openLandPage() async {
+    await open(.landTogether)
+  }
+
+  private func open(_ request: AppRequest) async {
     model.start()
     let started = await waitUntil { !["opening", "trouble"].contains(self.model.screen.name) }
     XCTAssertTrue(started, "the app did not open")
-    model.handle(.landTogether)
+    model.handle(request)
   }
 
   var together: TogetherModel {

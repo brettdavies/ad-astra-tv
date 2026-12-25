@@ -44,6 +44,19 @@ enum ManifestFeed {
       preconditionFailure("the fixture manifest did not encode: \(error)")
     }
   }
+
+  static func launchAddress(_ id: String) -> URL {
+    URL(string: "\(root)/v1/launches/launch-\(id).json")!
+  }
+
+  static func signedLaunchFile(_ id: String) throws -> Data {
+    let stamp = now.formatted(.iso8601)
+    return try JSONSerialization.data(withJSONObject: [
+      "schemaVersion": 1, "id": "launch-\(id)", "generatedAt": stamp, "refreshSeconds": 3600,
+      "status": "lifted-off", "liftoffAt": now.addingTimeInterval(-3600).formatted(.iso8601),
+      "clockCheckedAt": stamp, "events": [], "liftoffAtSignedOff": true,
+    ] as [String: Any])
+  }
 }
 
 @MainActor
@@ -135,6 +148,10 @@ final class AppFixture {
     let done = await waitUntil { !self.model.isReturning }
     XCTAssertTrue(done, "the return did not finish")
     await settle()
+  }
+
+  var openPlayers: Int {
+    bin.players.filter { !$0.isClosed }.count
   }
 
   var catalogIsFresh: Bool {

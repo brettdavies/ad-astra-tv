@@ -122,6 +122,10 @@ print(s["passedTests"], s["failedTests"], s["skippedTests"])' <<<"$summary") || 
   }
   read -r passed failed skipped <<<"$counts"
   note "app tests: $passed passed, $failed failed, $skipped skipped"
+  if [ $((passed + failed + skipped)) -eq 0 ]; then
+    printf 'app tests: the result bundle %s counts no test, so the run ran none\n' "$bundle" >&2
+    return 1
+  fi
   if [ "$failed" -ne 0 ]; then
     printf 'app tests: %s failed. A test may run %s s (%s s when it asks for more) and fails when it runs longer. Failed:\n' \
       "$failed" "$APP_TEST_ALLOWANCE" "$APP_TEST_MAXIMUM" >&2

@@ -16,10 +16,6 @@ final class MultiviewReturnTests: XCTestCase {
     return fixture
   }
 
-  private func openPlayers(_ fixture: AppFixture) -> Int {
-    fixture.bin.players.filter { !$0.isClosed }.count
-  }
-
   private func origin(of fixture: AppFixture) throws -> Origin {
     guard case let .player(_, origin) = fixture.model.screen else {
       XCTFail("not in a player")
@@ -48,7 +44,7 @@ final class MultiviewReturnTests: XCTestCase {
     reopened.send(.ready)
     let moved = await waitUntil { reopened.seekTargets == [90] }
     XCTAssertTrue(moved, "the player did not open at the spot the picture reached")
-    XCTAssertEqual(openPlayers(fixture), 1)
+    XCTAssertEqual(fixture.openPlayers, 1)
   }
 
   func testTheSplitOpenedFromARecordingUnderAMinuteInCarriesOnAtTheSpotThePlayerReached() async throws {
@@ -68,7 +64,7 @@ final class MultiviewReturnTests: XCTestCase {
     XCTAssertEqual(fixture.model.screen.name, "multiview")
     fixture.model.exitPressedOnSplit()
     XCTAssertEqual(fixture.model.screen.name, "gallery")
-    XCTAssertEqual(openPlayers(fixture), 0)
+    XCTAssertEqual(fixture.openPlayers, 0)
   }
 
   func testBackAfterRemovingDownToOneReturnsToThePlayerTheSplitWasOpenedFrom() async throws {
@@ -89,7 +85,7 @@ final class MultiviewReturnTests: XCTestCase {
     guard case let .player(player, back) = fixture.model.screen else { return XCTFail("not back in the player") }
     XCTAssertEqual(player.video.id, Video.recorded.id)
     XCTAssertEqual(back, origin)
-    XCTAssertEqual(openPlayers(fixture), 1)
+    XCTAssertEqual(fixture.openPlayers, 1)
   }
 
   func testBackWithTwoPicturesAndTheControlsOpenClosesTheControlsBeforeLeaving() async throws {
@@ -100,10 +96,10 @@ final class MultiviewReturnTests: XCTestCase {
     fixture.model.exitPressedOnSplit()
     XCTAssertEqual(fixture.model.screen.name, "multiview")
     XCTAssertFalse(multiview.controls.isOpen)
-    XCTAssertEqual(openPlayers(fixture), 3)
+    XCTAssertEqual(fixture.openPlayers, 3)
     fixture.model.exitPressedOnSplit()
     XCTAssertEqual(fixture.model.screen.name, "gallery")
-    XCTAssertEqual(openPlayers(fixture), 0)
+    XCTAssertEqual(fixture.openPlayers, 0)
   }
 
   func testBackWithOneLiveVideoReturnsToItsPlayerWithNoPlaceToResumeAt() async throws {

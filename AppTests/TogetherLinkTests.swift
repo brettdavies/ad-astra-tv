@@ -8,10 +8,6 @@ final class TogetherLinkTests: XCTestCase {
   private let ids = ["a", "b", "c"]
   private let link = URL(string: "adastratv://together/a/b")!
 
-  private func address(_ id: String) -> URL {
-    URL(string: "\(ManifestFeed.root)/v1/launches/launch-\(id).json")!
-  }
-
   private func past(_ id: String, minutesAgo: Double, launch: String? = nil) -> [String: Any] {
     ManifestFeed.video(id, state: "ended", minutesAgo: minutesAgo, launchID: launch ?? "launch-\(id)")
   }
@@ -22,24 +18,15 @@ final class TogetherLinkTests: XCTestCase {
     videos.append(ManifestFeed.video("nofile", state: "ended", minutesAgo: 950, launchID: "launch-none"))
     if live { videos.append(ManifestFeed.live("now")) }
     let entries = ids.map {
-      ["id": "launch-\($0)", "title": "Launch \($0)", "url": address($0).absoluteString, "liftoffSignedOff": true]
+      ["id": "launch-\($0)", "title": "Launch \($0)", "url": ManifestFeed.launchAddress($0).absoluteString, "liftoffSignedOff": true]
     }
     return ManifestFeed.data(videos, launches: entries)
   }
 
-  private func launchFile(_ id: String) throws -> Data {
-    let stamp = ManifestFeed.now.formatted(.iso8601)
-    return try JSONSerialization.data(withJSONObject: [
-      "schemaVersion": 1, "id": "launch-\(id)", "generatedAt": stamp, "refreshSeconds": 3600,
-      "status": "lifted-off", "liftoffAt": ManifestFeed.now.addingTimeInterval(-3600).formatted(.iso8601),
-      "clockCheckedAt": stamp, "events": [], "liftoffAtSignedOff": true,
-    ] as [String: Any])
-  }
-
   private func serveFiles(_ fixture: AppFixture, working: Bool = true) throws {
     for id in ids {
-      let reply: StubFetcher.Reply = working ? try .file(launchFile(id)) : .failure(URLError(.timedOut))
-      fixture.fetcher.reply(reply, for: address(id))
+      let reply: StubFetcher.Reply = working ? try .file(ManifestFeed.signedLaunchFile(id)) : .failure(URLError(.timedOut))
+      fixture.fetcher.reply(reply, for: ManifestFeed.launchAddress(id))
     }
   }
 

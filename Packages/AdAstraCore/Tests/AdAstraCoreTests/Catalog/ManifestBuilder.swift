@@ -2,8 +2,6 @@
 import Foundation
 
 enum ManifestBuilder {
-  static let appleStream =
-    "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8"
   static let broadcastHost = StreamHosts.broadcastHosts[0]
   static let broadcastStream = "https://prod-fastly-p.\(broadcastHost)/a/master.m3u8"
   static let serverRoot = "https://data.example.org/v1"
