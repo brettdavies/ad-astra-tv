@@ -7,10 +7,9 @@ final class LiveOffer: PlayerFeature {
   static let lifetime: Double = 8
 
   private let context: any PlayerContext
-  private var barVisible = false
   private var jump: Task<Void, Never>?
 
-  private lazy var presenter: LiveOfferPresenter = .init(lifetime: Self.lifetime, actions: [fromStart, keepWatching])
+  private lazy var presenter: LiveOfferPresenter = .init(lifetime: Self.lifetime, actions: actions)
   private lazy var titleView: AnyView = .init(OfferTitle(state: presenter.title))
   private lazy var keepWatching: UIAction = .init(
     title: "Keep Watching", identifier: UIAction.Identifier("liveOffer.keepWatching")
@@ -18,6 +17,9 @@ final class LiveOffer: PlayerFeature {
   private lazy var fromStart: UIAction = .init(
     title: InfoActions.title(for: .fromStart, isLive: true), identifier: UIAction.Identifier("liveOffer.fromStart")
   ) { [weak self] _ in self?.watchFromStart() }
+  private lazy var catchUp: UIAction = .init(
+    title: InfoActions.title(for: .catchUp, isLive: true), identifier: UIAction.Identifier("liveOffer.catchUp")
+  ) { [weak self] _ in self?.startCatchUp() }
   private lazy var watchLiveItem: UIAction = .init(
     title: InfoActions.title(for: .watchLive, isLive: true),
     image: UIImage(systemName: "dot.radiowaves.left.and.right"),
@@ -48,20 +50,11 @@ final class LiveOffer: PlayerFeature {
   }
 
   func handle(_ signal: PlayerSignal) {
-    switch signal {
-    case let .transportBar(visible):
-      barVisible = visible
-      presenter.update(isPlaying: isPlaying, barVisible: visible)
-    case .tick:
-      presenter.tick(isPlaying: isPlaying, barVisible: barVisible, holdsTimers: AssistiveState.shared.holdsTimers)
-    case .playback(.state):
-      presenter.update(isPlaying: isPlaying, barVisible: barVisible)
-    case .actionsDismissed:
-      presenter.dismissIfShowing()
-    case let .catalog(.wentLive(videos)) where videos.contains(where: { $0.id != context.video.id }):
+    if shortVersion?.isRunning == true { presenter.close() }
+    presenter.setActions(actions)
+    presenter.handle(signal, context: context)
+    if case let .catalog(.wentLive(videos)) = signal, videos.contains(where: { $0.id != context.video.id }) {
       presenter.close()
-    default:
-      break
     }
   }
 
@@ -70,10 +63,19 @@ final class LiveOffer: PlayerFeature {
     presenter.close()
   }
 
-  private var isPlaying: Bool { context.player.state == .playing }
+  private var shortVersion: ShortVersion? { context.feature(ShortVersion.self) }
+
+  private var actions: [UIAction] {
+    shortVersion?.isOffered == true ? [fromStart, catchUp, keepWatching] : [fromStart, keepWatching]
+  }
 
   private var secondsBehind: Double? {
     LiveEdge.secondsBehind(position: context.player.position, seekable: context.player.seekableRange)
+  }
+
+  private func startCatchUp() {
+    presenter.close()
+    shortVersion?.begin()
   }
 
   private func watchFromStart() {

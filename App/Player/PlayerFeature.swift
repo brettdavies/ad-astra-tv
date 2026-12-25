@@ -5,7 +5,7 @@ import UIKit
 enum PlayerSignal: Sendable {
   case playback(PlaybackEvent), catalog(CatalogEvent), tick
   case transportBar(visible: Bool), userMoved(to: Double), skip(forward: Bool)
-  case actionsDismissed
+  case actionsDismissed, selectPressed
   case background, foreground
 }
 
@@ -20,6 +20,7 @@ enum PlayerSignal: Sendable {
   func request(_ request: AppRequest)
   func setPlacePolicy(_ policy: PlacePolicy)
   func holdPlaceSaves(_ held: Bool)
+  func feature<F: PlayerFeature>(_ type: F.Type) -> F?
 }
 
 enum InfoAction: Hashable { case watchLive, catchUp, shortVersion, stopShortVersion, fromStart }

@@ -28,17 +28,9 @@ class ShortVersionCase: XCTestCase, Polling {
     XCTAssertTrue(wait(until: { seconds() >= 3 && !bar.exists }, upTo: 20), "the transport bar did not hide")
   }
 
-  var offerIsUp: Bool {
-    let state = app.otherElements["controlsState"].value as? String ?? ""
-    return state.contains("actions=") && !state.hasSuffix("actions=0")
-  }
+  var offerIsUp: Bool { app.offerIsUp }
 
-  func dismissTheOffer() {
-    guard wait(until: { offerIsUp }, upTo: 4) else { return }
-    XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(wait(until: { !offerIsUp }, upTo: 5), "Back left the offer up")
-    app.waitForFocus()
-  }
+  func dismissTheOffer() { app.dismissTheOffer() }
 
   func showTheBar() {
     for _ in 0 ..< 3 where !bar.exists {
@@ -54,13 +46,18 @@ class ShortVersionCase: XCTestCase, Polling {
     XCTAssertNil(problem)
   }
 
-  func openRecording() async throws {
+  func openRecordingWithItsOffer() async throws {
     try await DevServer.control(["scenario": "past-launch"])
     app.launch()
     XCTAssertTrue(app.descendants(matching: .any)["gallery"].appears(within: 15), "no list")
     try app.open(XCTUnwrap(URL(string: "adastratv://play/sample-1")))
     XCTAssertTrue(position.appears(within: 15), "the player did not open")
+  }
+
+  func openRecording() async throws {
+    try await openRecordingWithItsOffer()
     waitForTheBarToHide()
+    dismissTheOffer()
   }
 
   func openBroadcast() async throws {
@@ -82,6 +79,20 @@ class ShortVersionCase: XCTestCase, Polling {
 
 @MainActor
 extension XCUIApplication {
+  /// The player's readout counts the contextual buttons on screen, so an offer is up while it counts any.
+  var offerIsUp: Bool {
+    let state = otherElements["controlsState"].value as? String ?? ""
+    return state.contains("actions=") && !state.hasSuffix("actions=0")
+  }
+
+  /// Back removes an opening offer and changes nothing else, so a test that meets one by chance starts from the same place.
+  func dismissTheOffer() {
+    guard Poll.until(upTo: 4, { offerIsUp }) else { return }
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(Poll.until(upTo: 5) { !offerIsUp }, "Back left the offer up")
+    waitForFocus()
+  }
+
   private var infoPanel: XCUIElement { otherElements["AVInfoPanelDescriptionView"] }
 
   /// "Watch Live" is also an item of the transport bar and "Catch Up" part of "Stop Catch Up", so labels match exactly.

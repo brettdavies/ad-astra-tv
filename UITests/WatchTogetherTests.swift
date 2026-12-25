@@ -22,6 +22,7 @@ final class WatchTogetherTests: MultiviewUITestCase {
     try app.open(XCTUnwrap(URL(string: "adastratv://play/sample-1")))
     XCTAssertTrue(position.waitForExistence(timeout: 15), "the player did not open")
     XCTAssertTrue(wait(upTo: 40) { seconds > limit }, "the video did not play past \(limit) seconds")
+    app.dismissTheOffer()
   }
 
   private func focusTheButton() {

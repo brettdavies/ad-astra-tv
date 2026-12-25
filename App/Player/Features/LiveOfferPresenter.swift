@@ -1,24 +1,31 @@
+import AdAstraCore
 import UIKit
 
 @MainActor
 final class LiveOfferPresenter {
+  static let lateSelectSeconds: Double = 1
+  static var announce: @MainActor (String) -> Void = { Announcer.post($0) }
+  static var holdsTimers: @MainActor () -> Bool = { AssistiveState.shared.holdsTimers }
+
   let title = OfferTitleState()
 
   private let lifetime: Double
-  private let actions: [UIAction]
-  private let announce: @MainActor (String) -> Void
+  private var actions: [UIAction]
   private var timer: LiveOfferTimer
   private var announcement = ""
   private var hasAnnounced = false
+  private var barVisible = false
+  private var actionsAreFixed = false
+  private var leftAt: Date?
+  private var selectedAt: Date?
   private(set) var isOpen = false
   private(set) var isShowing = false
 
   var contextualActions: [UIAction] { isShowing ? actions : [] }
 
-  init(lifetime: Double, actions: [UIAction], announce: @escaping @MainActor (String) -> Void = { Announcer.post($0) }) {
+  init(lifetime: Double, actions: [UIAction]) {
     self.lifetime = lifetime
     self.actions = actions
-    self.announce = announce
     timer = LiveOfferTimer(lifetime: lifetime)
   }
 
@@ -27,37 +34,85 @@ final class LiveOfferPresenter {
     title.showsLiveBadge = showsLiveBadge
     self.announcement = announcement
     hasAnnounced = false
+    actionsAreFixed = false
+    leftAt = nil
+    selectedAt = nil
     timer = LiveOfferTimer(lifetime: lifetime)
     isOpen = true
   }
 
-  func update(isPlaying: Bool, barVisible: Bool) {
+  /// The buttons may change until the first tick that finds the offer showing; after that they stay as they are.
+  func setActions(_ new: [UIAction]) {
+    if !actionsAreFixed { actions = new }
+  }
+
+  func handle(_ signal: PlayerSignal, context: any PlayerContext) {
+    let isPlaying = context.player.state == .playing
+    let now = context.services.time.now
+    switch signal {
+    case let .transportBar(visible):
+      barVisible = visible
+      update(isPlaying: isPlaying)
+    case .tick:
+      tick(isPlaying: isPlaying, holdsTimers: Self.holdsTimers(), now: now)
+    case let .playback(.state(state)):
+      update(isPlaying: isPlaying)
+      if state == .paused { resumeIfSelectedLate(context.player, now: now) }
+    case .actionsDismissed:
+      if isShowing { close() }
+    case .selectPressed:
+      noteSelect(isPlaying: isPlaying, now: now)
+    default:
+      break
+    }
+  }
+
+  func update(isPlaying: Bool) {
     let shows = isOpen && isPlaying && !barVisible
     if shows, !hasAnnounced {
       hasAnnounced = true
-      announce(announcement)
+      Self.announce(announcement)
     }
     guard shows != isShowing else { return }
     isShowing = shows
     title.isVisible = shows
   }
 
-  func tick(isPlaying: Bool, barVisible: Bool, holdsTimers: Bool) {
+  func tick(isPlaying: Bool, holdsTimers: Bool, now: Date) {
     timer.tick(isShowing: isShowing, holdsTimers: holdsTimers)
     if timer.isOver {
-      close()
+      if isOpen { leave(at: now) }
     } else {
-      update(isPlaying: isPlaying, barVisible: barVisible)
+      update(isPlaying: isPlaying)
+      if isShowing { actionsAreFixed = true }
     }
   }
 
-  func dismissIfShowing() {
-    if isShowing { close() }
+  func withdraw(at now: Date) {
+    if isShowing { leave(at: now) } else { close() }
   }
 
   func close() {
     isOpen = false
     isShowing = false
     title.isVisible = false
+  }
+
+  private func leave(at now: Date) {
+    close()
+    leftAt = now
+  }
+
+  /// A Select just after the offer left by itself is meant for the offer's Keep Watching, so the pause it causes is undone.
+  private func noteSelect(isPlaying: Bool, now: Date) {
+    guard isPlaying, let leftAt, now.timeIntervalSince(leftAt) <= Self.lateSelectSeconds else { return }
+    self.leftAt = nil
+    selectedAt = now
+  }
+
+  private func resumeIfSelectedLate(_ player: any PlayerControlling, now: Date) {
+    guard let selectedAt else { return }
+    self.selectedAt = nil
+    if now.timeIntervalSince(selectedAt) <= Self.lateSelectSeconds { player.play() }
   }
 }

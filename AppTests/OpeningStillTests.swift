@@ -35,6 +35,18 @@ final class OpeningStillTests: XCTestCase {
     return player
   }
 
+  func testBackWhileTheStillIsUpOpensTheGalleryOnThatVideoAndClosesItsPlayer() async throws {
+    let opened = try await openLiveUnderTheStill()
+    XCTAssertNotNil(opened.fixture.model.openingStill)
+    opened.model.backPressed()
+    let ok = await waitUntil { opened.fixture.model.screen.name == "gallery" }
+    XCTAssertTrue(ok, "Back under the still did not reach the Gallery")
+    guard case let .gallery(focus) = opened.fixture.model.screen else { return XCTFail("not the Gallery") }
+    XCTAssertEqual(focus, .video(opened.model.video.id))
+    XCTAssertTrue(opened.first.isClosed, "the player stayed open")
+    XCTAssertNil(opened.fixture.model.openingStill)
+  }
+
   func testTheStillGoesWhenAReplacementShowsItsFirstFrame() async throws {
     let opened = try await openLiveUnderTheStill()
     let second = waiting()

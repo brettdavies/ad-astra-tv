@@ -84,8 +84,8 @@ final class PlayerTests: XCTestCase, Polling {
     try await DevServer.control(["scenario": "one-live"])
     app.launch()
     XCTAssertTrue(position.appears(within: 15), "no player position element")
-    XCTAssertTrue(wait(until: { field("controlsState", "actions") == 2 }, upTo: 20), "no opening offer")
-    XCTAssertFalse(wait(until: { field("controlsState", "actions") != 2 }, upTo: 12), "the offer left with VoiceOver on")
+    XCTAssertTrue(wait(until: { field("controlsState", "actions") == 3 }, upTo: 20), "no opening offer")
+    XCTAssertFalse(wait(until: { field("controlsState", "actions") != 3 }, upTo: 12), "the offer left with VoiceOver on")
   }
 
   func testALongDropShowsTheCoverWithItsButtonFocusedAndBackLeaves() async throws {

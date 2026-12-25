@@ -23,6 +23,7 @@ extension MultiviewUITestCase {
     try app.open(XCTUnwrap(URL(string: "adastratv://play/sample-1")))
     XCTAssertTrue(position.waitForExistence(timeout: 15), "the player did not open")
     XCTAssertTrue(wait(upTo: 30) { seconds() >= 3 && !bar.exists }, "the transport bar did not hide")
+    app.dismissTheOffer()
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(app.otherElements["AVInfoPanelDescriptionView"].appears(within: 5), "the panel did not open")
     app.waitForFocusInPanel()
