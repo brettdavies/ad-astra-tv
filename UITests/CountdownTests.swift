@@ -17,6 +17,20 @@ final class CountdownTests: XCTestCase {
     return target.hasFocus
   }
 
+  /// A Down sent within a second of arriving on Watch Live is dropped, and focus reports no sign that it is ready.
+  private func focusHolds(on target: XCUIElement, for span: TimeInterval) -> Bool {
+    var since: Date?
+    return screens.eventually(upTo: span + 4) {
+      guard target.hasFocus else {
+        since = nil
+        return false
+      }
+      let start = since ?? Date()
+      since = start
+      return Date().timeIntervalSince(start) >= span
+    }
+  }
+
   func testTheCountdownShowsTheClockThePlannedTimeAndThePromiseThenAHoldASlipAndACallOffChangeTheWords() async throws {
     try await screens.openCountdown()
 
@@ -61,7 +75,8 @@ final class CountdownTests: XCTestCase {
     XCTAssertTrue(screens.countdown.exists, "the countdown closed")
     XCTAssertTrue(screens.goToGallery.hasFocus, "focus moved when something went live")
     XCTAssertTrue(moveFocus(.up, to: screens.watchLive), "Up did not reach Watch Live")
-    XCTAssertTrue(moveFocus(.down, to: screens.goToGallery), "Down did not return; focused \(focusedButtonID(in: app))")
+    XCTAssertTrue(focusHolds(on: screens.watchLive, for: 1), "Watch Live did not keep focus for a second")
+    XCTAssertTrue(moveFocus(.down, to: screens.goToGallery), "Down did not return; focused \(app.focusedButtonLabels())")
     XCTAssertTrue(moveFocus(.up, to: screens.watchLive), "Up did not reach Watch Live again")
 
     XCUIRemote.shared.press(.menu)
