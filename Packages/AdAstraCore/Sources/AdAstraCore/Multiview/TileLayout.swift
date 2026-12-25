@@ -94,7 +94,7 @@ public enum TileLayout {
     guard splitsHint(forPictures: count, strip: strip) else { return nil }
     let line = moreLine(forPictures: count, strip: strip)
     let left = frames(forPictures: count, strip: strip)[2].picture.x
-    return TileRect(x: moreLineInUse ? left : (1920 - hintWidth) / 2, y: line.y - 1, width: hintWidth, height: line.height + 4)
+    return TileRect(x: moreLineInUse ? left : (1920 - hintWidth) / 2, y: line.y - 2, width: hintWidth, height: line.height + 4)
   }
 
   public static func isBottom(_ index: Int, ofPictures count: Int) -> Bool {
