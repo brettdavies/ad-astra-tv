@@ -70,7 +70,7 @@ final class AppFixture {
 
   init(
     online: Bool = true, saved: Data? = nil, featureTypes: [any PlayerFeature.Type] = AppModel.defaultFeatureTypes,
-    firstMultiview: Bool = false, test: XCTestCase
+    test: XCTestCase
   ) throws {
     let folder = FileManager.default.temporaryDirectory.appending(path: "app-\(UUID().uuidString)")
     if let saved {
@@ -88,7 +88,6 @@ final class AppFixture {
       fetcher: fetcher, time: corrected, reachability: reachability, folder: folder
     )
     let preferences = Preferences(defaults: defaults)
-    preferences.multiviewControlsShown = !firstMultiview
     let services = AppServices(
       time: corrected, fetcher: fetcher, reachability: reachability, makePlayer: { bin.make() },
       catalog: catalog, savedPlaces: SavedPlaces(defaults: defaults), preferences: preferences,

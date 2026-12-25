@@ -6,24 +6,13 @@ import XCTest
 @MainActor
 final class MultiviewControlsTests: XCTestCase {
   private func started(
-    _ count: Int = 4, soundOn: String? = nil, firstTime: Bool = false, mode: MultiviewMode? = nil
+    _ count: Int = 4, soundOn: String? = nil, mode: MultiviewMode? = nil
   ) async throws -> MultiviewRig {
-    let rig = try MultiviewRig(
-      live: MultiviewVideos.live(count), soundOn: soundOn, mode: mode, firstTime: firstTime, test: self
-    )
+    let rig = try MultiviewRig(live: MultiviewVideos.live(count), soundOn: soundOn, mode: mode, test: self)
     rig.start()
     rig.show()
     await settle()
     return rig
-  }
-
-  func testOnANewInstallTheControlsDoNotOpenByThemselvesAndFocusStartsOnThePictureWithTheSound() async throws {
-    let rig = try await started(2, firstTime: true)
-    XCTAssertFalse(rig.model.controls.isOpen)
-    XCTAssertEqual(rig.model.focusRequest?.target, .tile("v1"))
-    await rig.advance(30)
-    XCTAssertFalse(rig.model.controls.isOpen)
-    XCTAssertFalse(rig.preferences.multiviewControlsShown, "the first opening was still recorded")
   }
 
   func testTheControlsStartClosedWithTwoOrMore() async throws {
@@ -31,6 +20,8 @@ final class MultiviewControlsTests: XCTestCase {
     XCTAssertFalse(rig.model.controls.isOpen)
     XCTAssertFalse(rig.model.controls.replaces)
     XCTAssertEqual(rig.model.focusRequest?.target, .tile("v1"))
+    await rig.advance(30)
+    XCTAssertFalse(rig.model.controls.isOpen)
   }
 
   func testDownFromTheBottomPictureOpensTheControlsOnTheFirstVideoInTheRowAndNeverOnRemove() async throws {

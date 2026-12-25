@@ -35,7 +35,7 @@ final class MultiviewRig {
 
   init(
     live: [Video], first: Video? = nil, soundOn: String? = nil, mode: MultiviewMode? = nil,
-    firstTime: Bool = false, test: XCTestCase
+    test: XCTestCase
   ) throws {
     let suite = "MultiviewTests.\(UUID().uuidString)"
     test.addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: suite) }
@@ -49,7 +49,6 @@ final class MultiviewRig {
     )
     let places = SavedPlaces(defaults: defaults)
     let preferences = Preferences(defaults: defaults)
-    preferences.multiviewControlsShown = !firstTime
     let made = made
     let services = AppServices(
       time: corrected, fetcher: fetcher, reachability: reachability, makePlayer: { made.make() },
