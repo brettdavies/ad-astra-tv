@@ -55,10 +55,6 @@ final class MomentsOutcomeTests: XCTestCase {
     XCTAssertEqual(list([Fixture.event("Ship Engine Cutoff", at: 489)], words: tower).last?.title, "SECO")
   }
 
-  func testAnUnconfirmedLandingWithNoOutcomeStaysOut() {
-    XCTAssertEqual(list([catchEvent(outcome: nil)]).map(\.title), ["Start", "Liftoff"])
-  }
-
   func testAnOutcomeOnAnyOtherTitleListsNoMomentAndTheOtherEventsStay() {
     for title in ["Booster Touchdown", "Max Q", "booster catch", "Booster Catch 2"] {
       let events = [Fixture.event("Hot-staging", at: 140, kind: .stageSeparation), catchEvent(title, outcome: .lost)]

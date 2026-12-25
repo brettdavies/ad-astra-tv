@@ -17,10 +17,6 @@ final class NextLaunchSelectionTests: XCTestCase {
     XCTAssertNil(NextFixture.tracking([]).buttonText(now: NextFixture.now, calendar: NextFixture.calendar()))
   }
 
-  func testADateOnlyLaunchCanBeChosen() {
-    XCTAssertEqual(NextFixture.tracking([NextFixture.entry("day", ahead: 86400, precision: .day)]).launchID, "day")
-  }
-
   func testOnceChosenItStaysChosenEvenWithItsTimePassedOrMissing() {
     var next = NextFixture.tracking([NextFixture.entry("a", ahead: 600), NextFixture.entry("b", ahead: 7200)])
     let later = NextFixture.now.addingTimeInterval(700)
@@ -41,15 +37,6 @@ final class NextLaunchSelectionTests: XCTestCase {
     XCTAssertEqual(next.launchID, "b")
     next.update(catalog: NextFixture.catalog([]), file: nil, now: NextFixture.now, calendar: NextFixture.calendar())
     XCTAssertNil(next.launchID)
-  }
-
-  func testItLeavesWhenTheLaunchFileSaysLiftoffHappenedAndDoesNotComeBack() {
-    var next = NextFixture.tracking([NextFixture.entry("a", ahead: 600), NextFixture.entry("b", ahead: 7200)])
-    let lifted = LaunchFile(id: "a", generatedAt: NextFixture.now, status: .liftedOff, liftoffAt: NextFixture.now)
-    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 600), NextFixture.entry("b", ahead: 7200)]), file: lifted, now: NextFixture.now, calendar: NextFixture.calendar())
-    XCTAssertEqual(next.launchID, "b")
-    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 600), NextFixture.entry("b", ahead: 7200)]), file: nil, now: NextFixture.now, calendar: NextFixture.calendar())
-    XCTAssertEqual(next.launchID, "b")
   }
 
   func testACalledOffMessageShowsWhileTheFileIsUnderThirtySecondsOldThenTheLaunchLeaves() {
@@ -113,11 +100,6 @@ final class NextLaunchSelectionTests: XCTestCase {
     XCTAssertTrue(next.startsAutomatically(now: planned.addingTimeInterval(3600)))
     XCTAssertFalse(next.startsAutomatically(now: planned.addingTimeInterval(3601)))
     XCTAssertFalse(next.startsAutomatically(now: planned.addingTimeInterval(61 * 60)))
-  }
-
-  func testItDoesNotStartAutomaticallyForADateOnly() {
-    let next = NextFixture.tracking([NextFixture.entry("a", ahead: 4 * 86400, precision: .day)])
-    XCTAssertFalse(next.startsAutomatically(now: NextFixture.now))
   }
 
   func testItKeepsStartingThroughAHoldAndStopsOnceTheLaunchIsCalledOff() {

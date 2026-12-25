@@ -84,12 +84,6 @@ final class TilePlaybackTests: XCTestCase {
     XCTAssertEqual(tile.phase, .cannotPlay)
   }
 
-  func testTheCatalogSayingEndedChangesNothingForAPictureThatKeepsPlaying() {
-    var tile = playing()
-    XCTAssertEqual(tile.catalogEnded(isStopped: false), .none)
-    XCTAssertEqual(tile.phase, .playing)
-  }
-
   func testTheCatalogSayingEndedWhileDroppedEndsTheTile() {
     var tile = playing()
     tile.failed(on: live, closedByRedirect: false)

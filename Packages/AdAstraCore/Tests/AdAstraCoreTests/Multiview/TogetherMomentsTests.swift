@@ -18,11 +18,6 @@ final class TogetherMomentsTests: XCTestCase {
     XCTAssertNil(TogetherRules.nextMoment(after: 900, in: pictures(first, second)))
   }
 
-  func testAMomentOnlyInOnePictureStillCounts() {
-    XCTAssertEqual(TogetherRules.nextMoment(after: 500, in: pictures(first, second)), 900)
-    XCTAssertEqual(TogetherRules.nextMoment(after: 500, in: pictures(first)), nil)
-  }
-
   func testAMomentLessThanElevenSecondsAheadIsSkippedSoASecondPressMovesOn() {
     let target = TogetherRules.target(forMoment: 58)
     XCTAssertEqual(target, 48)

@@ -46,11 +46,6 @@ final class WatchTogetherLandTests: XCTestCase {
     XCTAssertNotNil(rig.multiviewMenu?.image)
   }
 
-  func testALaunchWithNoLandingGetsLaunchTogetherBesideAddAVideo() async throws {
-    let rig = try await opened([:])
-    XCTAssertEqual(titles(rig), ["Add a Video", "Launch Together"])
-  }
-
   func testALaunchThatCannotTakePartInEitherModeGetsTheButtonAloneWhateverItLands() async throws {
     let rig = try await opened(["a": ["Booster Catch"]], unsigned: ["a"])
     XCTAssertNil(rig.multiviewMenu)

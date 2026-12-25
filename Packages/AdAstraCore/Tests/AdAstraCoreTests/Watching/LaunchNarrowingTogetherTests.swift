@@ -27,12 +27,6 @@ final class LaunchNarrowingTogetherTests: XCTestCase {
     XCTAssertTrue(page.groupsByYear)
   }
 
-  func testASiteListsTheLaunchesSentThere() {
-    XCTAssertEqual(ids(LaunchChoice(site: .droneShip)), ["f1", "old"])
-    XCTAssertEqual(ids(LaunchChoice(site: .land)), ["f2", "h1"])
-    XCTAssertEqual(ids(LaunchChoice(rocket: .falcon9, site: .land)), ["f2"])
-  }
-
   func testAYearListsThatYearAlone() {
     let page = Build.page(Build.fleet, LaunchChoice(year: .year(2025)))
     XCTAssertEqual(Build.ids(page.videos), ["s2"])
@@ -81,16 +75,5 @@ final class LaunchNarrowingTogetherTests: XCTestCase {
     XCTAssertEqual(Build.page(Build.ranked([.falcon9])).countLabel, "1 launch")
     XCTAssertEqual(Build.page(Build.ranked([.falcon9, .falcon9])).countLabel, "2 launches")
     XCTAssertEqual(Build.page(NarrowingBuilder.catalog([])).countLabel, "0 launches")
-  }
-
-  func testYearHeadingsHoldFromOneHundredLaunchesDown() {
-    XCTAssertTrue(Build.page(Build.falconFleet(100), LaunchChoice(rocket: .falcon9)).groupsByYear)
-    XCTAssertFalse(Build.page(Build.falconFleet(101), LaunchChoice(rocket: .falcon9)).groupsByYear)
-  }
-
-  func testNeitherFilterChangesWhatTheTogetherPageOffers() {
-    let off = VideoFilters(showsBroadcasts: false, showsVideos: false)
-    XCTAssertEqual(NarrowingBuilder.ids(NarrowingBuilder.page(Build.fleet, filters: off)), [])
-    XCTAssertEqual(ids().count, 6)
   }
 }

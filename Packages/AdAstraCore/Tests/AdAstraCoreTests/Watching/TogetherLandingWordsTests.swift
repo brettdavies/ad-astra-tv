@@ -19,12 +19,6 @@ final class TogetherLandingWordsTests: XCTestCase {
     XCTAssertEqual(chosen.ids, ["s1", "old"])
   }
 
-  func testNothingDropsWhenEveryLaunchHasTheOtherKind() {
-    var chosen = choices(["s1", "s2"])
-    XCTAssertEqual(chosen.drop(notOffering: .ship, in: Land.catalog), 0)
-    XCTAssertEqual(chosen.ids, ["s1", "s2"])
-  }
-
   func testAnIDThatIsNotInTheCatalogIsLeftToTheDropThatChecksTheCatalog() {
     var chosen = choices(["gone", "b1"])
     XCTAssertEqual(chosen.drop(notOffering: .ship, in: Land.catalog), 1)

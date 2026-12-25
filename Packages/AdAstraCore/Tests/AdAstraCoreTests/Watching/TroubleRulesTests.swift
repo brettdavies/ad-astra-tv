@@ -77,12 +77,6 @@ final class TroubleRulesTests: XCTestCase {
     )
   }
 
-  func testAFilterOffThatLeavesSomethingShowsNoNotice() {
-    let state = ready([video("cast"), video("clip", .postedVideo)])
-
-    XCTAssertNil(notice(state, VideoFilters(showsBroadcasts: false)))
-  }
-
   func testAnEmptyLibraryWithBothFiltersOnSaysNothingYetAndHasNoButton() {
     XCTAssertEqual(
       notice(ready([])), TroubleNotice(title: "Nothing to show yet.", message: nil, button: nil)

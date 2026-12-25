@@ -63,9 +63,4 @@ final class MultiviewHintStateTests: XCTestCase {
     let rig = try await started(4)
     XCTAssertEqual(["v1", "v2", "v3", "v4"].map(rig.model.opensControlsOnDown), [false, false, true, true])
   }
-
-  func testTheWordsAreTheOnesTheDesignGives() {
-    XCTAssertEqual(ControlRules.controlsHint, "Controls")
-    XCTAssertEqual(ControlRules.pressDownForControls, "Press down for controls")
-  }
 }

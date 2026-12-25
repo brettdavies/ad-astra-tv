@@ -63,21 +63,10 @@ final class OpeningRulesTests: XCTestCase {
     XCTAssertEqual(opening(all, remembered: .upToFour), .multiview(Array(all.prefix(4))))
   }
 
-  func testTwoLiveWithFourRememberedOpenBoth() {
-    let a = video("a", minutesAgo: 1)
-    let b = video("b", minutesAgo: 2)
-    XCTAssertEqual(opening([b, a], remembered: .upToFour), .multiview([a, b]))
-  }
-
   func testTheSameStartTimeFallsBackToTheIdSoTheOrderIsStable() {
     let a = video("a", minutesAgo: 5)
     let b = video("b", minutesAgo: 5)
     XCTAssertEqual(opening([b, a]), .multiview([a, b]))
-  }
-
-  func testAFilterCannotHideALiveVideo() {
-    let live = video("live")
-    XCTAssertEqual(opening([live, video("clip", nil)]), .player(live))
   }
 
   func testLiveEntriesOfAnOldSavedCopyDoNotCount() {

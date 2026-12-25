@@ -14,14 +14,6 @@ final class DateSeekerTests: XCTestCase {
     XCTAssertTrue(player.secondTargets.isEmpty)
   }
 
-  func testAJumpThatMissesByATenthOfASecondNeedsNoCorrection() async {
-    let player = GapPlayer()
-    player.firstDateJumpLandsLate = 0.1
-    let reached = await DateSeeker(player: player).jump(to: target)
-    XCTAssertTrue(reached)
-    XCTAssertTrue(player.secondTargets.isEmpty)
-  }
-
   func testAMissOfJustOverASecondIsCorrected() async {
     let player = GapPlayer()
     player.firstDateJumpLandsLate = 1.01

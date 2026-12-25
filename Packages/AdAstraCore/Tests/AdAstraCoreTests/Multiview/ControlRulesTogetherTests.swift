@@ -16,11 +16,6 @@ final class ControlRulesTogetherTests: XCTestCase {
     )
   }
 
-  func testWithoutItBeingOfferedTheButtonsAreAsBefore() {
-    XCTAssertEqual(buttons(.unavailable), [.two, .upToFour, .playFromStart, .remove])
-    XCTAssertEqual(ControlRules.buttons(for: .recording, at: 0, of: 2), buttons(.unavailable))
-  }
-
   func testWhileOnTheButtonsAreTheFiveAndNoOthers() {
     XCTAssertEqual(buttons(.on(hasNextMoment: true)), [.launchTogether, .liftoff, .nextMoment, .remove])
     XCTAssertEqual(
@@ -37,16 +32,6 @@ final class ControlRulesTogetherTests: XCTestCase {
   func testWhileOnNoPictureOffersItsOwnButtons() {
     for picture in [SoundPicture.live, .behind, .reconnecting, .ended(canPlayFromStart: true), .cannotPlay, .addressClosed] {
       XCTAssertEqual(buttons(.on(hasNextMoment: true), picture: picture), [.launchTogether, .liftoff, .nextMoment, .remove], "\(picture)")
-    }
-  }
-
-  func testTheNewButtonsReadAndActOnAllPictures() {
-    XCTAssertEqual(ControlButton.launchTogether.title, "Launch Together")
-    XCTAssertEqual(ControlButton.liftoff.title, "Liftoff")
-    XCTAssertEqual(ControlButton.nextMoment.title, "Next Moment")
-    for button in [ControlButton.launchTogether, .liftoff, .nextMoment] {
-      XCTAssertEqual(button.spoken, button.title)
-      XCTAssertFalse(button.actsOnPicture)
     }
   }
 

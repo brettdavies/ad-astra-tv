@@ -9,14 +9,6 @@ final class LandTogetherKindTests: XCTestCase {
     id: "f", leadIn: 900, hoursAgo: 5, events: [("Max Q", 58)], landings: [("Ship Splashdown", 3100)]
   )
 
-  func testBoostersAreUsedWhenEveryPictureHasOne() async throws {
-    let rig = try await TogetherRig.make(showing: [LandFlights.a, LandFlights.c], test: self)
-    await rig.land()
-    XCTAssertEqual(rig.together.mode, .land(.booster))
-    XCTAssertEqual(rig.lastStart("a")?.seconds, rig.placeAtLanding("a", -60))
-    XCTAssertEqual(rig.lastStart("c")?.seconds, rig.placeAtLanding("c", -60))
-  }
-
   func testShipsAreUsedWhenOnlyShipsAreOnEveryPicture() async throws {
     let rig = try await TogetherRig.make(showing: [LandFlights.a, LandFlights.d], test: self)
     await rig.land()

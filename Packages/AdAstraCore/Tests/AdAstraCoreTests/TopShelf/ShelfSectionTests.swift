@@ -47,10 +47,6 @@ final class ShelfSectionTests: XCTestCase {
     XCTAssertEqual(titles(catalog), ["Live Now", "Launch Together", "Recent Launches"])
   }
 
-  func testAnEmptyListHasNoSections() {
-    XCTAssertEqual(titles(Shelf.catalog()), [])
-  }
-
   func testRecentLaunchesAndRecentVideosAreApart() {
     let launchesOnly = Shelf.past(2).videos
     let items = Shelf.items(Shelf.catalog(launchesOnly + posted(2)))

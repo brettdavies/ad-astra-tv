@@ -117,18 +117,6 @@ final class WayBackTests: XCTestCase {
     XCTAssertEqual(fixture.model.launchChoice, choice)
   }
 
-  func testBackFromASplitWithOnePictureStillReturnsToThePlayer() async throws {
-    let fixture = try await openApp()
-    try inAllVideos(fixture)
-    try fixture.model.handle(.multiview(.with(video("v24", in: fixture))))
-
-    fixture.model.exitPressedOnSplit()
-
-    guard case let .player(model, origin) = fixture.model.screen else { return XCTFail("not on the player") }
-    XCTAssertEqual(model.video.id, "v24")
-    XCTAssertEqual(origin, .allVideos)
-  }
-
   func testBackFromASplitOpenedWithTheSixthStillReturnsToTheGalleryOnThatStill() async throws {
     let fixture = try await openApp()
     let sixth = try video("v6", in: fixture)

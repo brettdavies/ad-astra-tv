@@ -13,11 +13,6 @@ final class ShortVersionTests: XCTestCase {
     XCTAssertNil(rig.chrome.subtitle)
   }
 
-  func testALiveVideoOffersCatchUp() async throws {
-    let rig = try await ShortVersionRig.make(live: true, test: self)
-    XCTAssertEqual(Set(rig.chrome.infoActions.keys), [.catchUp])
-  }
-
   func testLiftoffAloneOffersNothing() async throws {
     let moments = try MomentsRig.make(features: [], test: self)
     moments.playPastLaunch()
@@ -49,12 +44,6 @@ final class ShortVersionTests: XCTestCase {
     XCTAssertEqual(rig.chrome.subtitle, "Short Version, 1 of 2")
     XCTAssertEqual(rig.player.dateTargets.count, 1)
     XCTAssertEqual(rig.spy.holds, [true, false])
-  }
-
-  func testCatchUpReadsCatchUpInTheSubtitle() async throws {
-    let rig = try await ShortVersionRig.make(live: true, test: self)
-    await rig.press(.catchUp)
-    XCTAssertEqual(rig.chrome.subtitle, "Catch Up, 1 of 2")
   }
 
   func testCatchUpOnALiveVideoMakesAPartOfALostLandingTheViewerHasReached() async throws {

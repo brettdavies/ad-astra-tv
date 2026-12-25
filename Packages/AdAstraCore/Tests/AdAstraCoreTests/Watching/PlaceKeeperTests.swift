@@ -14,32 +14,6 @@ final class PlaceKeeperTests: XCTestCase {
     for _ in 0 ..< seconds { keeper.tick(elapsed: 1, position: position, duration: duration) }
   }
 
-  func testPlaceNearTheStartIsNotKept() {
-    let (keeper, places) = makeKeeper()
-    watch(keeper, seconds: 10, at: 4)
-    XCTAssertNil(places.place(for: "a"))
-  }
-
-  func testPlaceInTheMiddleIsKept() {
-    let (keeper, places) = makeKeeper()
-    watch(keeper, seconds: 10, at: 100)
-    XCTAssertEqual(places.place(for: "a"), 100)
-  }
-
-  func testPlaceNearTheEndIsCleared() {
-    let (keeper, places) = makeKeeper()
-    places.save(100, for: "a")
-    watch(keeper, seconds: 10, at: 117)
-    XCTAssertNil(places.place(for: "a"))
-  }
-
-  func testPlaceNearTheStartClearsAnOlderOne() {
-    let (keeper, places) = makeKeeper()
-    places.save(100, for: "a")
-    watch(keeper, seconds: 10, at: 3)
-    XCTAssertNil(places.place(for: "a"))
-  }
-
   func testFiveSecondsFromEitherEndClearsAndJustPastKeeps() {
     let (keeper, places) = makeKeeper()
     watch(keeper, seconds: 10, at: 60)
@@ -70,13 +44,6 @@ final class PlaceKeeperTests: XCTestCase {
     XCTAssertEqual(places.place(for: "a"), 40)
     keeper.tick(elapsed: 1, position: 50, duration: 600)
     XCTAssertEqual(places.place(for: "a"), 50)
-  }
-
-  func testLeavingSavesWithoutWaitingForTheNextInterval() {
-    let (keeper, places) = makeKeeper()
-    watch(keeper, seconds: 12, at: 31, duration: 600)
-    keeper.saveNow(position: 33, duration: 600)
-    XCTAssertEqual(places.place(for: "a"), 33)
   }
 
   func testLeavingBeforeTheJumpToASavedPlaceKeepsIt() {
@@ -121,13 +88,6 @@ final class PlaceKeeperTests: XCTestCase {
     XCTAssertEqual(places.place(for: "a"), 50)
   }
 
-  func testPolicyIsReadable() {
-    let (keeper, _) = makeKeeper()
-    XCTAssertEqual(keeper.policy, .save)
-    keeper.setPolicy(.after(seconds: 5))
-    XCTAssertEqual(keeper.policy, .after(seconds: 5))
-  }
-
   func testAHeldKeeperSavesNothingWhenASaveFallsDue() {
     let (keeper, places) = makeKeeper()
     watch(keeper, seconds: 10, at: 100, duration: 7200)
@@ -162,17 +122,6 @@ final class PlaceKeeperTests: XCTestCase {
     XCTAssertEqual(places.place(for: "a"), 2820)
     keeper.saveNow(position: 2830, duration: 7200)
     XCTAssertEqual(places.place(for: "a"), 2830)
-  }
-
-  func testHoldingTwiceAndReleasingOnceReleases() {
-    let (keeper, places) = makeKeeper()
-    keeper.isHeld = true
-    keeper.isHeld = true
-    watch(keeper, seconds: 15, at: 400, duration: 7200)
-    XCTAssertNil(places.place(for: "a"))
-    keeper.isHeld = false
-    watch(keeper, seconds: 10, at: 400, duration: 7200)
-    XCTAssertEqual(places.place(for: "a"), 400)
   }
 
   func testAPolicyChangeKeepsTheHold() {

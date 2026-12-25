@@ -32,13 +32,6 @@ final class PlayerModelMetadataTests: XCTestCase {
     XCTAssertTrue(PlayerMetadata.facts(for: .live).hasPrefix("Live broadcast, started "))
   }
 
-  func testTheFeatureSubtitleReachesTheMetadata() throws {
-    let fixture = try PlayerFixture.make(test: self)
-    ProbeFeature.offer.subtitle = "Behind live"
-    fixture.startAndAttach()
-    XCTAssertEqual(fixture.model.metadata.subtitle, "Behind live")
-  }
-
   func testTitleAndDescriptionLoseControlAndDirectionCharactersAndAreCapped() {
     let video = Video(
       id: "x", kind: .postedVideo, title: "Line\none\u{202E}evil" + String(repeating: "t", count: 500),

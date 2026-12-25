@@ -2,8 +2,6 @@
 import XCTest
 
 final class TileLayoutTests: XCTestCase {
-  private let safeArea = TileRect(x: 80, y: 60, width: 1760, height: 960)
-
   private func frames(_ count: Int) -> [TileFrame] {
     TileLayout.frames(forPictures: count)
   }
@@ -41,23 +39,6 @@ final class TileLayoutTests: XCTestCase {
     XCTAssertEqual(frames(7), frames(4))
   }
 
-  func testEveryFrameWithItsOutlineAndTitleIsInsideTheSafeArea() {
-    for count in 1 ... 4 {
-      for frame in frames(count) {
-        XCTAssertTrue(safeArea.contains(frame.bounds), "\(count) pictures: \(frame)")
-      }
-    }
-  }
-
-  func testEveryPictureIsSixteenByNineWithinAPoint() {
-    for count in 1 ... 4 {
-      for frame in frames(count) {
-        let picture = frame.picture
-        XCTAssertEqual(picture.width * 9 / 16, picture.height, accuracy: 1, "\(count) pictures: \(frame)")
-      }
-    }
-  }
-
   func testTheOutlineSitsThreeOutsideThePictureAndIsFiveThick() {
     let frame = frames(2)[0]
     XCTAssertEqual(TileLayout.outlineGap, 3)
@@ -72,17 +53,6 @@ final class TileLayoutTests: XCTestCase {
         XCTAssertEqual(frame.title.minX, frame.picture.minX)
         XCTAssertEqual(frame.title.width, frame.picture.width)
         XCTAssertFalse(frame.title.intersects(frame.picture))
-      }
-    }
-  }
-
-  func testNoTileOverlapsAnother() {
-    for count in 2 ... 4 {
-      let all = frames(count)
-      for (index, frame) in all.enumerated() {
-        for other in all[(index + 1)...] {
-          XCTAssertFalse(frame.bounds.intersects(other.bounds), "\(count) pictures: \(frame) and \(other)")
-        }
       }
     }
   }

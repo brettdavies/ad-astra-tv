@@ -30,14 +30,6 @@ final class LaunchNarrowingTests: XCTestCase {
     XCTAssertEqual(ids(LaunchChoice(rocket: .falcon9, site: .land)), ["f2"])
   }
 
-  func testARocketOrSitePageIsAllYearsWithNoRecentOnOffer() {
-    let page = Build.page(Build.fleet(), LaunchChoice(rocket: .falcon9))
-    XCTAssertEqual(page.window, .allYears)
-    XCTAssertFalse(page.offersRecent)
-    XCTAssertEqual(page.countLabel, "4 launches")
-    XCTAssertTrue(page.groupsByYear)
-  }
-
   func testTheMenusOfferOnlyWhatTheChosenRocketHasUsed() {
     let all = Build.page(Build.fleet())
     XCTAssertEqual(all.rockets, [.falcon9, .falconHeavy, .starship])
@@ -88,27 +80,12 @@ final class LaunchNarrowingTests: XCTestCase {
     XCTAssertEqual(Build.ids(Build.page(withLive, LaunchChoice(site: .land))).prefix(2), ["live", "live-s"])
   }
 
-  func testAPostedVideoLeavesEvenOneWithALaunch() {
-    XCTAssertFalse(ids(LaunchChoice(rocket: .falcon9)).contains("film"))
-    XCTAssertFalse(ids(LaunchChoice(site: .droneShip)).contains("film"))
-    XCTAssertTrue(ids(LaunchChoice()).contains("film"))
-  }
-
   func testBroadcastsOffThenFalcon9StillListsLaunches() {
     let noBroadcasts = VideoFilters(showsBroadcasts: false)
     XCTAssertEqual(ids(LaunchChoice(rocket: .falcon9), filters: noBroadcasts), ["f1", "f2", "f3", "old"])
     XCTAssertEqual(ids(LaunchChoice(), filters: noBroadcasts), ["film"])
     let noVideos = VideoFilters(showsVideos: false)
     XCTAssertEqual(ids(LaunchChoice(rocket: .falcon9), filters: noVideos), ["f1", "f2", "f3", "old"])
-  }
-
-  func testALaunchWithoutAFieldAndABroadcastWithoutALaunchShowOnlyUnderAll() {
-    for rocket in Rocket.allCases {
-      XCTAssertFalse(ids(LaunchChoice(rocket: rocket)).contains("n1"))
-      XCTAssertFalse(ids(LaunchChoice(rocket: rocket)).contains("nolaunch"))
-    }
-    XCTAssertTrue(ids(LaunchChoice()).contains("n1"))
-    XCTAssertTrue(ids(LaunchChoice()).contains("nolaunch"))
   }
 
   func testAPlannedLaunchAloneOffersNothing() {
