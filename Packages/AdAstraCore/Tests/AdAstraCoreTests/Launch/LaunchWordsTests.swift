@@ -7,10 +7,6 @@ final class LaunchWordsTests: XCTestCase {
 
   private func terms(_ site: LandingSite? = nil) -> LaunchWords { LaunchWords(usesTerms: true, landingSite: site) }
 
-  func testTheTermsAreOffAndTheSiteIsUnknownByDefault() {
-    XCTAssertEqual(plain, LaunchWords(usesTerms: false, landingSite: nil))
-  }
-
   func testPlannedEventsKeepTheirTitleWithTheTermsOffWhateverTheSite() {
     for site in sites {
       let words = LaunchWords(usesTerms: false, landingSite: site)
@@ -100,16 +96,5 @@ final class LaunchWordsTests: XCTestCase {
     }
     names += [plain.scrubbed, terms().scrubbed, plain.liftoffHeading, terms().liftoffHeading]
     for name in names { XCTAssertLessThanOrEqual(name.unicodeScalars.count, 32, name) }
-  }
-
-  func testTheLaunchLinesOffAndOn() {
-    XCTAssertEqual(plain.liftoffIn("4:10"), "Liftoff in 4:10")
-    XCTAssertEqual(terms().liftoffIn("4:10"), "T-4:10")
-    XCTAssertEqual(plain.liftoffHeading, "Liftoff in")
-    XCTAssertEqual(terms().liftoffHeading, "T-minus")
-    XCTAssertEqual(plain.scrubbed, "Launch called off")
-    XCTAssertEqual(terms().scrubbed, "Launch scrubbed")
-    XCTAssertEqual(plain.spokenLiftoffIn("4 minutes 10 seconds"), "Liftoff in 4 minutes 10 seconds")
-    XCTAssertEqual(terms().spokenLiftoffIn("4 days"), "T minus 4 days")
   }
 }

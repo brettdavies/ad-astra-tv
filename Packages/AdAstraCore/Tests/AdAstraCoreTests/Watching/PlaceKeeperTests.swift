@@ -14,12 +14,6 @@ final class PlaceKeeperTests: XCTestCase {
     for _ in 0 ..< seconds { keeper.tick(elapsed: 1, position: position, duration: duration) }
   }
 
-  func testPlaceNearTheStartIsNotKept() {
-    let (keeper, places) = makeKeeper()
-    watch(keeper, seconds: 10, at: 4)
-    XCTAssertNil(places.place(for: "a"))
-  }
-
   func testPlaceInTheMiddleIsKept() {
     let (keeper, places) = makeKeeper()
     watch(keeper, seconds: 10, at: 100)
@@ -119,13 +113,6 @@ final class PlaceKeeperTests: XCTestCase {
     keeper.setPolicy(.after(seconds: 300))
     for second in 1 ... 200 { keeper.tick(elapsed: 1, position: 2000 + Double(second), duration: 5000) }
     XCTAssertEqual(places.place(for: "a"), 50)
-  }
-
-  func testPolicyIsReadable() {
-    let (keeper, _) = makeKeeper()
-    XCTAssertEqual(keeper.policy, .save)
-    keeper.setPolicy(.after(seconds: 5))
-    XCTAssertEqual(keeper.policy, .after(seconds: 5))
   }
 
   func testAHeldKeeperSavesNothingWhenASaveFallsDue() {

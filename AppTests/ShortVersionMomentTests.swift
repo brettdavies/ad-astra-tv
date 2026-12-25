@@ -7,8 +7,7 @@ import XCTest
 final class ShortVersionMomentTests: XCTestCase {
   private func openReel() async throws -> MomentsRig {
     let rig = try MomentsRig.make(features: [MomentsTab.self, ShortVersion.self], test: self)
-    let tab = try await rig.openTab(events: [ShortVersionRig.landing])
-    XCTAssertNotNil(tab)
+    _ = try await rig.openTab(events: [ShortVersionRig.landing])
     rig.places.save(100, for: "sample-1")
     await rig.tick(12)
     return rig

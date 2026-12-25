@@ -46,6 +46,19 @@ final class PlaybackGoLiveTests: XCTestCase {
     XCTAssertEqual(fixture.watched.first?.options.showsOffer, false)
   }
 
+  func testKeepWatchingTakesTheOfferAndChangesNothingElse() async throws {
+    let fixture = try await openedRecording()
+    await fixture.publish(entries(other: "live", newer: "ended"), started: true)
+    let keep = try XCTUnwrap(fixture.surface.contextualActions.last)
+    XCTAssertEqual(keep.title, "Keep Watching")
+    trigger(keep)
+    XCTAssertEqual(fixture.contextual, [])
+    XCTAssertFalse(fixture.overlayShown)
+    XCTAssertEqual(fixture.requests.leaves, 0)
+    XCTAssertTrue(fixture.watched.isEmpty)
+    XCTAssertEqual(fixture.infoTitles, ["Watch Live"])
+  }
+
   func testSeveralGoingLiveTogetherOfferTheNewestOne() async throws {
     let fixture = try await openedRecording()
     await fixture.publish(entries(other: "live", newer: "live"), started: true)

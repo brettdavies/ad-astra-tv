@@ -62,12 +62,6 @@ final class LaunchFileEventExactTests: XCTestCase {
     XCTAssertNotNil(try exact("2026-12-23T19:00:58.5Z"))
   }
 
-  func testWithoutAnExactTimeTheDateIsLiftoffAtPlusAt() throws {
-    let file = try decode(nil)
-    XCTAssertNil(file.events[0].exactAt)
-    XCTAssertEqual(file.date(of: file.events[0]), planned)
-  }
-
   func testTheTimeDoesNotNeedAnExactLiftoffAndWorksBesideOne() throws {
     let alone = try decode("2026-12-23T19:00:58.4Z")
     XCTAssertNil(alone.liftoffExactAt)

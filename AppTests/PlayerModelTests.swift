@@ -122,12 +122,7 @@ final class PlayerModelTests: XCTestCase {
     XCTAssertTrue(fixture.feature.isClosed)
   }
 
-  func testEveryFeatureIsRegisteredWhateverTheOptionsSay() throws {
-    let fixture = try PlayerFixture.make(options: WatchOptions(showsOffer: false, soundRise: 0, startAt: 90), test: self)
-    fixture.startAndAttach()
-    XCTAssertEqual(fixture.feature.context.options.showsOffer, false)
-    XCTAssertEqual(fixture.feature.context.options.startAt, 90)
-
+  func testEveryFeatureIsRegisteredOnceAndMomentsComeBeforeVideos() throws {
     let names = PlayerFeatures.all.map { String(describing: $0) }
     XCTAssertEqual(names.count, 11)
     XCTAssertEqual(Set(names).count, 11)

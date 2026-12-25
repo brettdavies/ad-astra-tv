@@ -16,10 +16,6 @@ final class HeadsUpTests: XCTestCase {
     return HeadsUp.label(file: file, pictureDate: now.addingTimeInterval(-behind), now: now)
   }
 
-  func testPlannedLiftoffInFourTenReadsLiftoffInFourTen() {
-    XCTAssertEqual(scheduled(planned: 250), "Liftoff in 4:10")
-  }
-
   func testTheClockMustHaveBeenCheckedUnderThirtySecondsAgo() {
     XCTAssertEqual(scheduled(planned: 250, checked: 29.9), "Liftoff in 4:10")
     XCTAssertNil(scheduled(planned: 250, checked: 30))

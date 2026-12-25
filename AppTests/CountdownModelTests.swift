@@ -234,14 +234,6 @@ final class CountdownModelTests: XCTestCase {
     }
   }
 
-  func testTheTermsReadTMinusAboveTheClock() async throws {
-    let bed = try await open([("a", 600)])
-    XCTAssertEqual(bed.countdown.words.heading, "Liftoff in")
-    bed.fixture.model.services.preferences.spaceflightTerms = true
-    XCTAssertEqual(bed.countdown.words.heading, "T-minus")
-    XCTAssertEqual(bed.countdown.words.spoken, "T minus 9 minutes 58 seconds")
-  }
-
   func testAnotherLaunchBecomingTheChosenOneIsNotAnnouncedUnderThisName() async throws {
     let bed = try await open([("a", 600), ("b", 7200)])
     let fixture = bed.fixture

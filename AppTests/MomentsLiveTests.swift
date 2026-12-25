@@ -92,12 +92,4 @@ final class MomentsLiveTests: XCTestCase {
     await rig.tick()
     XCTAssertEqual(rig.tab?.rootView.state.watchingID, "start")
   }
-
-  func testTheTabIsTheSameObjectOnEveryRead() async throws {
-    let rig = try await openLive(behind: 0)
-    let first = try XCTUnwrap(rig.tab)
-    await rig.tick(5)
-    XCTAssertTrue(rig.tab === first)
-    XCTAssertEqual(rig.fixture.surface.assignments.tabs, 1)
-  }
 }

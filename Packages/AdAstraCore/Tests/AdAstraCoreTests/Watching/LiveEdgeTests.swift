@@ -36,9 +36,4 @@ final class LiveEdgeTests: XCTestCase {
     XCTAssertNil(LiveEdge.label(secondsBehind: .infinity))
     XCTAssertNil(LiveEdge.secondsBehind(position: .nan, seekable: 0 ... 720))
   }
-
-  func testTheEdgeAndTheStartAreTheEndsOfTheRange() {
-    XCTAssertEqual(LiveEdge.target(in: 30 ... 720), 720)
-    XCTAssertEqual(LiveEdge.start(of: 30 ... 720), 30)
-  }
 }

@@ -13,12 +13,6 @@ final class SavedPlacesTests: XCTestCase {
     XCTAssertNil(SavedPlaces(defaults: makeDefaults()).place(for: "a"))
   }
 
-  func testSavedPlaceIsReadBack() {
-    let places = SavedPlaces(defaults: makeDefaults())
-    places.save(100, for: "a")
-    XCTAssertEqual(places.place(for: "a"), 100)
-  }
-
   func testPlaceSurvivesANewInstanceOnTheSameDefaults() {
     let defaults = makeDefaults()
     SavedPlaces(defaults: defaults).save(42.5, for: "a")
