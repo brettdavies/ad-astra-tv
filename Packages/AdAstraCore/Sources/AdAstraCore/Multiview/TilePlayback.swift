@@ -130,7 +130,10 @@ public struct TilePlayback: Sendable, Equatable {
   }
 
   public mutating func replaced() {
-    if case .failure = held { held = nil }
+    if case let .failure(video, closedByRedirect) = held {
+      address.failed(on: video, beforeStart: false, closedByRedirect: closedByRedirect)
+      held = nil
+    }
     awaitsReplacement = false
   }
 

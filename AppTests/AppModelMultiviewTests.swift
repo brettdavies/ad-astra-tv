@@ -225,4 +225,36 @@ final class AppModelMultiviewTests: XCTestCase {
     fixture.model.handle(.leavePlayer(alert: nil))
     XCTAssertTrue(try XCTUnwrap(fixture.bin.players.first).wantsToPlay, "the video stayed paused after Back")
   }
+
+  func testAnAddressTheRedirectCheckClosedStaysClosedWhenATileGoesFullScreen() async throws {
+    let fixture = try AppFixture(featureTypes: [Reconnecting.self], test: self)
+    var recording = Feed.video("rec")
+    recording["captionedStreamUrl"] = "\(Feed.root)/v1/media/rec/captioned.m3u8"
+    fixture.serve(Feed.data([recording]))
+    fixture.model.start()
+    let listed = await waitUntil { fixture.model.screen.name == "gallery" }
+    XCTAssertTrue(listed)
+    let video = try XCTUnwrap(fixture.catalog.state.catalog?.videos.first { $0.id == "rec" })
+    fixture.model.handle(.multiview(.with(video)))
+    let first = try XCTUnwrap(fixture.bin.players.first)
+    XCTAssertEqual(first.loaded?.url, video.captionedStreamURL)
+    first.send(.firstFrame)
+    await settle()
+    first.send(.failed(StreamPlayer.redirectFailure))
+    let opened = await waitUntil { fixture.bin.players.count == 2 && fixture.bin.players[1].loaded != nil }
+    XCTAssertTrue(opened)
+    let second = fixture.bin.players[1]
+    XCTAssertEqual(second.loaded?.url, video.streamURL)
+    second.send(.ready)
+    await settle()
+    second.send(.firstFrame)
+    await settle()
+    fixture.model.openTile("rec")
+    guard case let .player(model, _) = fixture.model.screen else { return XCTFail("not full screen") }
+    model.start()
+    second.fail("down")
+    let retried = await waitUntil { fixture.bin.players.count == 3 && fixture.bin.players[2].loaded != nil }
+    XCTAssertTrue(retried)
+    XCTAssertEqual(fixture.bin.players.last?.loaded?.url, video.streamURL)
+  }
 }

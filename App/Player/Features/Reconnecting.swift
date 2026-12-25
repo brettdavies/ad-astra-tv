@@ -14,7 +14,7 @@ final class Reconnecting: PlayerFeature {
   let context: any PlayerContext
   let display = ReconnectingDisplay()
   var reconnector = Reconnector()
-  var address = StreamAddress()
+  var address: StreamAddress
   var opened: Video
   var spot: ResumeSpot
   var attempt: Task<Void, Never>?
@@ -55,6 +55,7 @@ final class Reconnecting: PlayerFeature {
     self.context = context
     hasStarted = context.player.state == .playing
     opened = context.video
+    address = context.options.address
     spot = ResumeSpot(sampling: context.player, isLive: context.video.isLive)
     spot.wantsToPlay = true
     display.title = context.video.title

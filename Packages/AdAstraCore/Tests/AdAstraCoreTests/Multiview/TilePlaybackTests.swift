@@ -272,4 +272,15 @@ final class TilePlaybackTests: XCTestCase {
     XCTAssertEqual(tile.failed(on: live, closedByRedirect: false), .none)
     XCTAssertEqual(tile.takeBack(isPlaying: false), .cannotPlay)
   }
+
+  func testAnAddressTheRedirectCheckClosedWhileLentStaysClosedWhenThePlayerIsReplaced() {
+    var captioned = recording
+    captioned.captionedStreamURL = URL(string: "https://example.com/r-captioned.m3u8")
+    var tile = playing(live: false)
+    tile.lend()
+    tile.failed(on: captioned, closedByRedirect: true)
+    tile.replaced()
+    tile.takeBack(isPlaying: false)
+    XCTAssertEqual(tile.address.url(for: captioned), captioned.streamURL)
+  }
 }
