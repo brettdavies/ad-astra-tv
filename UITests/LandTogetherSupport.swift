@@ -2,35 +2,10 @@ import XCTest
 
 @MainActor
 extension LaunchTogetherUITestCase {
-  func openTwoLandingLaunches() async throws {
-    try await openTwoPastLaunches(scenario: "landings")
-  }
-
   var sharedClockSays: String { sharedClock.value as? String ?? "" }
 
   var focusIsInTheRow: Bool {
     app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-' AND hasFocus == true")).count > 0
-  }
-
-  /// Presses `id` in the controls and waits for the clocks to show `count` pictures with the controls closed.
-  func turnOnOrSwitch(_ id: String, pictures count: Int = 2) {
-    openTheControls()
-    press(id)
-    XCTAssertTrue(wait { !controlsAreOpen }, "Select left the controls open")
-    XCTAssertTrue(wait(upTo: 30) { clocks.count == count && sharedClock.exists }, "\(id) did not start them: \(clocks)")
-  }
-
-  /// Keeps the screen once the pictures have stopped moving, so a layout still animating is never the capture.
-  func capture(_ title: String) {
-    var last = CGRect.null
-    var steady = 0
-    _ = wait(upTo: 5) {
-      let now = element("tile-sample-1").frame
-      steady = now == last ? steady + 1 : 0
-      last = now
-      return steady >= 6
-    }
-    keepScreen(title)
   }
 
   /// With four pictures a Down from the top row moves to the row below, so Down is pressed until the controls open.

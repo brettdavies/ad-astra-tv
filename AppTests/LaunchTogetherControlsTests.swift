@@ -55,6 +55,9 @@ final class LaunchTogetherControlsTests: XCTestCase {
       XCTAssertFalse(rig.model.controls.isOpen, "\(button.title) left the controls open")
     }
     XCTAssertFalse(rig.together.isOn)
+    rig.model.openControls(.first)
+    let buttons = rig.model.controls.buttons
+    XCTAssertTrue(buttons.contains(.two) && buttons.contains(.upToFour), "Two and Up to Four did not come back when it turned off")
   }
 
   func testRemoveKeepsTheControlsOpenForTheNextAction() async throws {

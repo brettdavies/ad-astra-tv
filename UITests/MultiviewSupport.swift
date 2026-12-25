@@ -20,6 +20,11 @@ class MultiviewUITestCase: XCTestCase, Polling {
 
   var barIsUp: Bool { (app.otherElements["controlsState"].value as? String ?? "").contains("bar=1") }
 
+  var offerIsUp: Bool {
+    let state = app.otherElements["controlsState"].value as? String ?? ""
+    return state.contains("actions=") && !state.hasSuffix("actions=0")
+  }
+
   var barItem: XCUIElement {
     app.descendants(matching: .any).matching(
       NSPredicate(format: "label == 'Multiview' OR identifier == 'Multiview'")
@@ -115,5 +120,14 @@ class MultiviewUITestCase: XCTestCase, Polling {
 
   func field(_ name: String) -> String? {
     (readout.value as? String)?.split(separator: " ").first { $0.hasPrefix(name) }.map { String($0.dropFirst(name.count)) }
+  }
+
+  /// Up from the bar's own focus, then a bounded walk along its items until `reached` holds.
+  func walkTheBar(until reached: () -> Bool) {
+    XCUIRemote.shared.press(.up)
+    for press in [XCUIRemote.Button.right, .right, .left, .left, .left, .left] where !reached() {
+      XCUIRemote.shared.press(press)
+      _ = wait(upTo: 1) { reached() }
+    }
   }
 }
