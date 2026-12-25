@@ -88,12 +88,13 @@ public enum TileLayout {
   }
 
   /// The place of Full Screen when `splitsHint`, otherwise nil. It is centered on the more line's row, and starts at
-  /// the left picture's edge when that line is in use.
+  /// the left picture's edge when that line is in use. Its symbol and words run a point taller than the title line,
+  /// which the rows' gap has room for.
   public static func fullScreenHint(forPictures count: Int, strip: Double, moreLineInUse: Bool) -> TileRect? {
     guard splitsHint(forPictures: count, strip: strip) else { return nil }
     let line = moreLine(forPictures: count, strip: strip)
     let left = frames(forPictures: count, strip: strip)[2].picture.x
-    return TileRect(x: moreLineInUse ? left : (1920 - hintWidth) / 2, y: line.y, width: hintWidth, height: line.height)
+    return TileRect(x: moreLineInUse ? left : (1920 - hintWidth) / 2, y: line.y - 1, width: hintWidth, height: line.height + 4)
   }
 
   public static func isBottom(_ index: Int, ofPictures count: Int) -> Bool {

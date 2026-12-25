@@ -13,10 +13,11 @@ final class MultiviewTests: MultiviewUITestCase {
     XCTAssertTrue(wait { sound != nil && sound != first }, "Right did not move the sound")
     let second = try XCTUnwrap(sound)
     XCTAssertEqual(tiles.filter(\.hasSound).map(\.id), [second], "more or fewer than one tile has sound after Right")
-    XCTAssertTrue(wait { hintIsShown }, "a press did not show the hint")
+    XCTAssertTrue(wait { hintIsShown && fullScreenLabelIsShown }, "a press did not show the hint with Full Screen")
 
     pressDownForTheControls()
     XCTAssertTrue(wait { !hintIsShown }, "the hint stayed with the controls open")
+    XCTAssertTrue(wait { doneLabelIsShown }, "the controls opened without Done")
     XCTAssertTrue(wait { focusIsInTheControls }, "focus did not settle in the controls")
     XCTAssertTrue(wait { element("controlsTitle").label.contains(title(of: second)) }, element("controlsTitle").label)
     XCUIRemote.shared.press(.up)
@@ -28,6 +29,7 @@ final class MultiviewTests: MultiviewUITestCase {
 
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(wait { !controlsAreOpen }, "the first Back did not close the controls")
+    XCTAssertFalse(doneLabelIsShown, "Done stayed with the controls closed")
     XCTAssertTrue(readout.exists, "the first Back left the split")
     XCTAssertTrue(wait { element("tile-\(first)").hasFocus }, "focus did not return to the picture")
     XCTAssertTrue(wait { hintIsShown }, "the hint did not return with the controls closed")
@@ -82,6 +84,7 @@ final class MultiviewTests: MultiviewUITestCase {
   private func selectThenBackKeepsTheTile(_ chosen: String) async throws {
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait { shellState.contains(">player") }, "Select did not open the tile full screen")
+    XCTAssertTrue(wait { returnLabelIsShown }, "full screen did not show the Multiview label")
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(wait { shellState.contains(">player>multiview ") }, "one Back did not return to the split")
     XCTAssertTrue(readout.appears(within: 10), "the split did not come back")

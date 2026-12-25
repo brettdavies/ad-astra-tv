@@ -58,7 +58,7 @@ struct ControlsHintLabel: View {
   var includesFullScreen = true
 
   var body: some View {
-    HStack(spacing: 32) {
+    HStack(spacing: 27) {
       if includesFullScreen { RemoteLabelView(label: .fullScreen).opacity(showsFullScreen ? 1 : 0) }
       RemoteLabelView(label: .controls)
     }

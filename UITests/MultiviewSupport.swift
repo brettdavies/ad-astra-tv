@@ -17,6 +17,9 @@ class MultiviewUITestCase: XCTestCase, Polling {
   var sound: String? { field("sound=").flatMap { $0 == "none" ? nil : $0 } }
   var controlsAreOpen: Bool { field("controls=") == "open" }
   var hintIsShown: Bool { field("hint=") == "shown" }
+  var fullScreenLabelIsShown: Bool { field("fullScreen=") == "shown" }
+  var doneLabelIsShown: Bool { field("done=") == "shown" }
+  var returnLabelIsShown: Bool { element("multiviewLabel").value as? String == "shown" }
 
   var barIsUp: Bool { (app.otherElements["controlsState"].value as? String ?? "").contains("bar=1") }
 

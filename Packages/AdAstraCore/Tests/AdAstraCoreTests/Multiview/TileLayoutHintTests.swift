@@ -64,7 +64,8 @@ final class TileLayoutHintTests: XCTestCase {
       let beside = try XCTUnwrap(TileLayout.fullScreenHint(forPictures: 4, strip: strip, moreLineInUse: true))
       XCTAssertEqual(free.x + free.width / 2, 960, accuracy: 1e-9)
       XCTAssertEqual(beside.x, frames[2].picture.x, accuracy: 1e-9, "starts at the left picture's edge")
-      XCTAssertEqual(free.y, TileLayout.moreLine(forPictures: 4, strip: strip).y, "it sits on the more line's row")
+      let line = TileLayout.moreLine(forPictures: 4, strip: strip)
+      XCTAssertEqual(free.y + free.height / 2, line.y + line.height / 2, accuracy: 1e-9, "it sits on the more line's row")
       XCTAssertEqual(beside.y, free.y)
       let others = frames.flatMap { [$0.outline, $0.title] } + narrowedTitles(4, strip: strip, mode: nil)
       for place in [free, beside] {

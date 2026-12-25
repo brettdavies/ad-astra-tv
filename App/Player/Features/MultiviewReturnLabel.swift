@@ -16,6 +16,7 @@ final class ReturnLabelState {
 final class MultiviewReturnLabel: PlayerFeature {
   static let seconds: Double = 8
   static var announce: @MainActor (String) -> Void = { Announcer.post($0) }
+  static var holdsTimers: @MainActor () -> Bool = { AssistiveState.shared.holdsTimers }
 
   let state = ReturnLabelState()
   private let context: any PlayerContext
@@ -50,7 +51,7 @@ final class MultiviewReturnLabel: PlayerFeature {
     case let .covered(covered):
       isCovered = covered
     case .tick:
-      timer.tick(isShowing: state.isShown, holdsTimers: AssistiveState.shared.holdsTimers)
+      timer.tick(isShowing: state.isShown, holdsTimers: Self.holdsTimers())
     default:
       break
     }
