@@ -25,9 +25,5 @@
 	<array>
 		<string>D-DIN.otf</string>
 	</array>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>audio</string>
-	</array>
 </dict>
 </plist>
