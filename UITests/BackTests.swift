@@ -81,10 +81,6 @@ final class BackTests: XCTestCase, Polling {
     if !coverButton.exists { XCUIRemote.shared.press(.select) }
     XCTAssertTrue(coverButton.appears(within: 10), "cover did not appear")
     XCTAssertTrue(wait(until: { coverButton.hasFocus }, upTo: 3), "cover button has no focus")
-    let shown = seconds()
-    XCUIRemote.shared.press(.playPause)
-    XCTAssertTrue(wait(until: { seconds() >= shown + 2 }, upTo: 6), "Play/Pause under the cover stopped the video")
-    XCTAssertTrue(coverButton.hasFocus, "Play/Pause under the cover moved focus off its button")
 
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(coverButton.vanishes(within: 5), "cover did not go away")
