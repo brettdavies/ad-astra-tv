@@ -9,22 +9,30 @@ struct TileTitle: View {
   var moment: String?
   var insets = TitleInsets(leading: 0, trailing: 0)
 
+  @Environment(\.dynamicTypeSize) private var textSize
   private let assistive = AssistiveState.shared
 
   private var isLiveNow: Bool { tile.video.isLive && tile.phase == .playing }
-  private var label: String? { moment ?? (isLiveNow ? tile.headsUp : nil) }
+  private var headsUp: String? { isLiveNow ? tile.headsUp : nil }
   private var usable: CGFloat { width - insets.leading - insets.trailing }
+  private var name: String { tile.video.shortTitle ?? tile.video.title }
 
   var body: some View {
     Group {
-      if let label, TileLayout.isNarrow(usable) {
+      if let moment {
+        MomentLine(largestText: textSize.isAccessibilitySize) {
+          Text(name).typeStyle(.caption).lineLimit(1).truncationMode(.tail)
+          momentSpeaker.fixedSize()
+          Text(moment).typeStyle(.label).fixedSize().frame(minWidth: 0, maxWidth: .infinity, alignment: .leading).clipped()
+        }
+      } else if let headsUp, TileLayout.isNarrow(width) {
         HStack(spacing: 12) {
           speaker
-          Text(label).typeStyle(.caption).lineLimit(1).truncationMode(.tail)
+          Text(headsUp).typeStyle(.caption).lineLimit(1).truncationMode(.tail)
         }
       } else {
-        FittedTitle(tile.video.shortTitle ?? tile.video.title, limit: usable - speakerWidth, scale: .caption) {
-          accessories(label)
+        FittedTitle(name, limit: usable - speakerWidth, scale: .caption) {
+          accessories(headsUp)
         }
       }
     }
@@ -40,6 +48,11 @@ struct TileTitle: View {
     if hasSound { Image(systemName: "speaker.wave.2.fill").imageScale(.small) }
   }
 
+  /// `MomentLine` reads its three subviews by position, so the speaker's place is held when there is no sound.
+  @ViewBuilder private var momentSpeaker: some View {
+    if hasSound { speaker } else { Color.clear.frame(width: 0, height: 0) }
+  }
+
   private func accessories(_ label: String?) -> some View {
     HStack(spacing: 12) {
       speaker
@@ -50,6 +63,40 @@ struct TileTitle: View {
       } else if isLiveNow {
         LiveBadge()
       }
+    }
+  }
+}
+
+/// Lays out a name, a speaker and an event on one line, and gives the event a width of zero where the rule says it leaves.
+private struct MomentLine: Layout {
+  let largestText: Bool
+
+  private let gap: CGFloat = 12
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+    let natural = sizes.map(\.width).reduce(0, +) + gap * 2
+    return CGSize(width: proposal.width ?? natural, height: sizes.map(\.height).max() ?? 0)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+    let speaker = sizes[1].width > 0 ? sizes[1].width + gap : 0
+    let fit = TogetherRules.momentFit(
+      name: sizes[0].width, event: sizes[2].width, room: bounds.width - speaker, gap: gap, largestText: largestText
+    )
+    let widths: (name: CGFloat, event: CGFloat) =
+      switch fit {
+      case .whole: (sizes[0].width, sizes[2].width)
+      case let .cutName(width): (width, sizes[2].width)
+      case .nameOnly: (min(sizes[0].width, bounds.width - speaker), 0)
+      }
+    var x = bounds.minX
+    for (index, width) in [widths.name, sizes[1].width, widths.event].enumerated() {
+      subviews[index].place(
+        at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(width: width, height: bounds.height)
+      )
+      x += width + (width > 0 || index == 0 ? gap : 0)
     }
   }
 }

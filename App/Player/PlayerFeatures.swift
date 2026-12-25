@@ -12,6 +12,5 @@ enum PlayerFeatures {
     VideosTab.self,
     HeadsUpOverlay.self,
     MultiviewButton.self,
-    WatchTogetherButton.self,
   ]
 }

@@ -1,4 +1,5 @@
 import AdAstraCore
+import Foundation
 import Observation
 
 @MainActor @Observable
@@ -28,7 +29,7 @@ final class MultiviewModel {
   @ObservationIgnored var isArmed = false
   @ObservationIgnored var controlsLead: String?
   @ObservationIgnored var asksToAdd = false
-  @ObservationIgnored var isFirstTimeOpen = false
+  @ObservationIgnored var closedByTimerAt: Date?
   @ObservationIgnored var lineTimer: Task<Void, Never>?
   @ObservationIgnored var focusSerial = 0
   @ObservationIgnored var announce: @MainActor (String) -> Void = { Announcer.post($0) }
@@ -101,7 +102,6 @@ final class MultiviewModel {
   }
 
   func viewerActed() {
-    isFirstTimeOpen = false
     noteActivity()
   }
 
@@ -111,7 +111,7 @@ final class MultiviewModel {
     closing?.cancel()
     guard !holdsTimers() else { return }
     if controls.isOpen {
-      if tiles.count > 1 { closing = timer(isFirstTimeOpen ? ControlRules.firstTimeSeconds : ControlRules.closeSeconds) { $0.closeControls() } }
+      if tiles.count > 1 { closing = timer(ControlRules.closeSeconds) { $0.closeControlsByTimer() } }
     } else {
       idle = timer(Self.idleSeconds) { $0.isIdle = true }
     }

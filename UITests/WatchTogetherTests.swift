@@ -6,10 +6,6 @@ final class WatchTogetherTests: MultiviewUITestCase {
   private var seconds: Double { Double(position.value as? String ?? "") ?? 0 }
   private var page: XCUIElement { element("togetherScreen") }
 
-  private var button: XCUIElement {
-    app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Watch Together'")).firstMatch
-  }
-
   private var stills: [XCUIElement] {
     app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'sample-'")).allElementsBoundByIndex
       .filter { $0.frame.minX >= 0 && $0.frame.width > 100 }
@@ -25,25 +21,59 @@ final class WatchTogetherTests: MultiviewUITestCase {
     app.dismissTheOffer()
   }
 
-  private func focusTheButton() {
+  private func reachTheButton() {
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait { barIsUp }, "the player's bar did not show")
     XCTAssertTrue(wait { anythingHasFocus }, "nothing in the bar has focus")
-    walkTheBar { button.hasFocus }
-    XCTAssertTrue(button.hasFocus, "focus did not reach Watch Together")
+    walkTheBar { barItemFocused }
+    XCTAssertTrue(barItemFocused, "focus did not reach Multiview")
   }
 
-  func testFromAPastLaunchsPlayerTheButtonOpensThePageWithItChosenAndBackReturnsPastThePlace() async throws {
+  func testTheButtonOpensAMenuInsteadOfMultiview() async throws {
     try await openThePlayer(watching: 8)
-    focusTheButton()
+    reachTheButton()
+    pressTheBarButton()
 
-    XCUIRemote.shared.press(.select)
-    let item = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Launch Together'")).firstMatch
-    XCTAssertTrue(item.waitForExistence(timeout: 5), "the menu did not open")
+    XCTAssertFalse(readout.exists, "the button opened Multiview without the menu")
+    XCTAssertFalse(page.exists, "the button opened a page without the menu")
+    let shot = XCTAttachment(screenshot: app.screenshot())
+    shot.name = "menu"
+    shot.lifetime = .keepAlways
+    add(shot)
+  }
+
+  func testBackClosesTheMenuAndReturnsToTheButton() async throws {
+    try await openThePlayer(watching: 8)
+    reachTheButton()
+    pressTheBarButton()
+
+    XCUIRemote.shared.press(.menu)
+
+    XCTAssertTrue(wait { barItemFocused }, "Back did not bring the bar back with the button in focus")
+    XCTAssertTrue(barIsUp, "Back took the bar away")
+    XCTAssertFalse(readout.exists, "Back opened Multiview")
+  }
+
+  func testFocusStartsOnAddAVideoWhichOpensMultiviewWithThisVideoAndBackReturnsToThePlayer() async throws {
+    try await openThePlayer(watching: 8)
+    reachTheButton()
+    pressTheBarButton()
+    chooseInTheMenu()
+
+    XCTAssertTrue(readout.appears(within: 20), "Multiview did not open")
+    XCTAssertTrue(wait { tiles.map(\.id) == ["sample-1"] }, "it did not open with this video: \(tiles.map(\.id))")
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(position.appears(within: 15), "Back did not return to the player")
+  }
+
+  func testLaunchTogetherOpensThePageWithItChosenAndBackReturnsPastThePlace() async throws {
+    try await openThePlayer(watching: 8)
     let left = seconds
-    XCUIRemote.shared.press(.select)
+    reachTheButton()
+    pressTheBarButton()
+    chooseInTheMenu(entry: 1)
 
-    XCTAssertTrue(page.waitForExistence(timeout: 10), "the page did not open")
+    XCTAssertTrue(page.appears(within: 10), "the page did not open")
     XCTAssertTrue(wait { stills.first?.hasFocus ?? false }, "focus did not start on the first still")
     XCTAssertTrue(wait { element("chosen-sample-1").exists }, "this launch is not in the list")
     XCTAssertEqual(stills.filter { $0.label.contains("chosen, ") }.count, 1, "more than this launch is chosen")

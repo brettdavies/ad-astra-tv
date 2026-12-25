@@ -12,7 +12,7 @@ struct TileView: View {
   private let assistive = AssistiveState.shared
 
   private var hasSound: Bool { multiview.soundID == tile.id }
-  private var fade: Animation { .easeOut(duration: assistive.reduceMotion ? 0.12 : 0.35) }
+  private var fade: Animation { .titleFade(reduceMotion: assistive.reduceMotion) }
 
   var body: some View {
     picture
@@ -21,6 +21,7 @@ struct TileView: View {
       .overlay(alignment: .topLeading) { title }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(multiview.spoken(tile))
+      .accessibilityHint(multiview.opensControlsOnDown(tile.id) ? ControlRules.pressDownForControls : "")
       .accessibilityIdentifier("tile-\(tile.id)")
       .accessibilityAddTraits(.isButton)
   }
@@ -75,11 +76,10 @@ struct TileView: View {
   }
 
   private var insets: TitleInsets {
-    guard multiview.together.isOn, let index = multiview.session.index(of: tile.id) else {
-      return TitleInsets(leading: 0, trailing: 0)
-    }
+    guard let index = multiview.session.index(of: tile.id) else { return TitleInsets(leading: 0, trailing: 0) }
     return TogetherRules.titleInsets(
-      forPicture: index, ofPictures: multiview.tiles.count, mode: multiview.together.mode
+      forPicture: index, ofPictures: multiview.tiles.count,
+      mode: multiview.together.isOn ? multiview.together.mode : nil
     )
   }
 

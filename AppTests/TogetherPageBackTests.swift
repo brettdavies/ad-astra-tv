@@ -43,7 +43,7 @@ final class TogetherPageBackTests: XCTestCase {
 
   func testBackWithTheControlsOpenClosesThemFirst() async throws {
     let (rig, multiview) = try await opened(choosing: ["a", "b"])
-    multiview.openControls(.stay)
+    multiview.openControls(.first)
     XCTAssertTrue(multiview.controls.isOpen)
 
     rig.model.exitPressedOnSplit()

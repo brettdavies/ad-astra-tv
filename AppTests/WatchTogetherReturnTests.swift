@@ -20,7 +20,7 @@ final class WatchTogetherReturnTests: XCTestCase {
     try await rig.watch(id, from: origin)
     rig.fakePlayer?.duration = 3600
     rig.fakePlayer?.position = place
-    let action = try XCTUnwrap(rig.watchTogether?.children.first as? UIAction)
+    let action = try XCTUnwrap(rig.action("Launch Together"))
     action.performWithSender(nil, target: nil)
     let shown = await waitUntil { rig.model.screen.name == "launchTogether" }
     XCTAssertTrue(shown, "the page did not open; screen \(rig.model.screen.name)")
@@ -119,7 +119,7 @@ final class WatchTogetherReturnTests: XCTestCase {
     await rig.tick(Int(PlaceKeeper.saveInterval))
     let leftAt = place + 7
     rig.fakePlayer?.position = leftAt
-    let action = try XCTUnwrap(rig.watchTogether?.children.first as? UIAction)
+    let action = try XCTUnwrap(rig.action("Launch Together"))
 
     action.performWithSender(nil, target: nil)
     let shown = await waitUntil { rig.model.screen.name == "launchTogether" }
@@ -146,7 +146,7 @@ final class WatchTogetherReturnTests: XCTestCase {
   func testAVideoSeenFromTheStartComesBackFromTheStart() async throws {
     let rig = try await rig()
     try await rig.watch("a")
-    let action = try XCTUnwrap(rig.watchTogether?.children.first as? UIAction)
+    let action = try XCTUnwrap(rig.action("Launch Together"))
     action.performWithSender(nil, target: nil)
     _ = await waitUntil { rig.model.screen.name == "launchTogether" }
 

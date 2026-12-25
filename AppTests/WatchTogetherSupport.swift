@@ -75,7 +75,13 @@ final class WatchTogetherRig {
 
   var menus: [UIMenu] { surface.transportBarCustomMenuItems.compactMap { $0 as? UIMenu } }
 
-  var watchTogether: UIMenu? { menus.first { $0.title == WatchTogetherButton.menuTitle } }
+  var multiviewMenu: UIMenu? { menus.first { $0.title == MultiviewButton.title } }
+
+  var barItems: [UIMenuElement] { surface.transportBarCustomMenuItems }
+
+  func action(_ title: String) -> UIAction? {
+    (multiviewMenu?.children as? [UIAction])?.first { $0.title == title }
+  }
 
   var fakePlayer: FakePlayer? { fixture.bin.players.last }
 }

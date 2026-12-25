@@ -16,6 +16,7 @@ class MultiviewUITestCase: XCTestCase, Polling {
   var shellState: String { app.otherElements["shellState"].value as? String ?? "" }
   var sound: String? { field("sound=").flatMap { $0 == "none" ? nil : $0 } }
   var controlsAreOpen: Bool { field("controls=") == "open" }
+  var hintIsShown: Bool { field("hint=") == "shown" }
 
   var barIsUp: Bool { (app.otherElements["controlsState"].value as? String ?? "").contains("bar=1") }
 
@@ -57,14 +58,32 @@ class MultiviewUITestCase: XCTestCase, Polling {
     app.descendants(matching: .any)[id]
   }
 
-  func openSplit(scenario: String, waitsForTheFirstControlsToClose: Bool = true) async throws {
+  func openSplit(scenario: String) async throws {
     try await DevServer.control(["scenario": scenario])
     app.launch()
     XCTAssertTrue(readout.appears(within: 20), "the split did not open")
-    if waitsForTheFirstControlsToClose {
-      XCTAssertTrue(wait(upTo: 20) { field("controls=") == "closed" }, "the first-time controls stayed open")
-      XCTAssertTrue(wait { soundHasFocus }, "focus did not settle on the picture with the sound")
-    }
+    XCTAssertTrue(wait { soundHasFocus }, "focus did not settle on the picture with the sound")
+  }
+
+  /// With two pictures every picture is a bottom one, so one Down opens the controls.
+  func pressDownForTheControls() {
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(wait { controlsAreOpen }, "Down did not open the controls")
+  }
+
+  /// Select on the bar's button, which opens a menu. The menu's entries are out of reach of the app's tree, so it counts
+  /// as open once the focus has left the button, and a press sent before that is lost. The player takes the bar and the
+  /// menu away a few seconds after the last press, so the presses that follow come without further queries.
+  func pressTheBarButton() {
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(wait { !barItemFocused }, "the menu did not take the focus from the button")
+  }
+
+  /// Takes the menu's entry at `index`; focus starts on the first. Select is sent once, since a second press would land
+  /// on whatever the first one opened.
+  func chooseInTheMenu(entry index: Int = 0) {
+    for _ in 0 ..< index { XCUIRemote.shared.press(.down) }
+    XCUIRemote.shared.press(.select)
   }
 
   func openOneVideo() async throws {

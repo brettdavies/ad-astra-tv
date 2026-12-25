@@ -60,7 +60,9 @@ public enum ControlTarget: Sendable, Equatable {
 
 public enum ControlRules {
   public static let closeSeconds: Double = 15
-  public static let firstTimeSeconds: Double = 5
+  public static let lateSelectSeconds: Double = 1
+  public static let controlsHint = "Controls"
+  public static let pressDownForControls = "Press down for controls"
   public static let lineSeconds: Double = 15
   public static let rowLimit = GalleryRules.rowLimit
 
@@ -118,14 +120,9 @@ public enum ControlRules {
     count >= TileLayout.maxPictures || picture.isOver
   }
 
-  public static func heading(replacing title: String?, asksToAdd: Bool, filters: VideoFilters = VideoFilters()) -> String {
+  public static func heading(replacing title: String?, asksToAdd: Bool) -> String {
     if let title { return "Replace \(title)" }
-    if asksToAdd { return "Add a video" }
-    switch (filters.showsBroadcasts, filters.showsVideos) {
-    case (true, false): return "Add Video, Broadcasts only"
-    case (false, true): return "Add Video, Videos only"
-    default: return "Add Video"
-    }
+    return asksToAdd ? "Add a video" : "Add Video"
   }
 
   public static func targetAfterPress(on buttons: [ControlButton]) -> ControlTarget {
