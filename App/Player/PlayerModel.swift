@@ -23,7 +23,7 @@ final class PlayerModel: PlayerContext {
   var playerHandlesBack: Bool { transportBarVisible && cover == nil }
   var handlesPlayPause: Bool { video.isLive && cover == nil }
   #if DEBUG
-  var contextualActionCount: Int { surfaceWriter.applied.contextual.count }
+  var contextualActionCount: Int { surfaceWriter.contextualActionCount }
   #endif
 
   @ObservationIgnored private let lender: (any PlayerLender)?
@@ -130,7 +130,7 @@ final class PlayerModel: PlayerContext {
   }
 
   func backPressed() {
-    guard cover != nil || surfaceWriter.applied.contextual.isEmpty else {
+    guard cover != nil || !surfaceWriter.hasContextualActions else {
       surfaceWriter.clearContextualActions()
       send(.actionsDismissed)
       return

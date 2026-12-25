@@ -2,7 +2,7 @@ import UIKit
 
 @MainActor
 final class PlayerSurfaceWriter {
-  struct AppliedChrome {
+  private struct AppliedChrome {
     var contextual: [MergedChrome.ActionKey] = []
     var info: [InfoAction] = []
     var tabs: [ObjectIdentifier] = []
@@ -10,10 +10,15 @@ final class PlayerSurfaceWriter {
     var ownsSkips = false
   }
 
-  private(set) var applied = AppliedChrome()
   private weak var surface: (any PlayerSurface)?
+  private var applied = AppliedChrome()
   private var infoHandlers: [InfoAction: @MainActor () -> Void] = [:]
   private let isLive: Bool
+
+  var hasContextualActions: Bool { !applied.contextual.isEmpty }
+  #if DEBUG
+  var contextualActionCount: Int { applied.contextual.count }
+  #endif
 
   init(isLive: Bool) {
     self.isLive = isLive
