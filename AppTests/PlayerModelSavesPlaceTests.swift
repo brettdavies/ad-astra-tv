@@ -7,7 +7,7 @@ import XCTest
 final class PlayerModelSavesPlaceTests: XCTestCase {
   private func playing(savesPlace: Bool) async throws -> PlayerFixture {
     let fixture = try PlayerFixture.make(options: WatchOptions(savesPlace: savesPlace), test: self)
-    fixture.places.save(50, for: "recorded")
+    fixture.places.save(90, for: "recorded")
     fixture.startAndAttach()
     fixture.player.duration = 600
     fixture.player.position = 300
@@ -17,11 +17,11 @@ final class PlayerModelSavesPlaceTests: XCTestCase {
 
   func testAPlayerThatSavesNoPlaceKeepsTheOldOneThroughTimeBackgroundingAndClosing() async throws {
     let fixture = try await playing(savesPlace: false)
-    XCTAssertEqual(fixture.places.place(for: "recorded"), 50)
+    XCTAssertEqual(fixture.places.place(for: "recorded"), 90)
     fixture.model.scenePhaseChanged(.background)
-    XCTAssertEqual(fixture.places.place(for: "recorded"), 50)
+    XCTAssertEqual(fixture.places.place(for: "recorded"), 90)
     fixture.model.close()
-    XCTAssertEqual(fixture.places.place(for: "recorded"), 50)
+    XCTAssertEqual(fixture.places.place(for: "recorded"), 90)
   }
 
   func testAFeatureCannotTurnSavingBackOnForAPlayerThatSavesNoPlace() async throws {
@@ -30,7 +30,7 @@ final class PlayerModelSavesPlaceTests: XCTestCase {
     fixture.player.position = 400
     await fixture.tick(12)
     fixture.model.close()
-    XCTAssertEqual(fixture.places.place(for: "recorded"), 50)
+    XCTAssertEqual(fixture.places.place(for: "recorded"), 90)
   }
 
   func testAPlayerThatSavesAPlaceStillDoes() async throws {

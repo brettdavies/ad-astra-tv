@@ -55,6 +55,15 @@ struct SystemPlayer: UIViewControllerRepresentable {
       with coordinator: any AVPlayerViewControllerAnimationCoordinator
     ) {
       model.transportBar(visible: visible)
+      if visible, let panel = playerViewController.presentedViewController { settle(panel) }
+    }
+
+    /// Just after the info panel closes, AVKit fades its content for 0.25 s and hides it when the fade ends. A panel
+    /// opened again as the fade ends stays empty, so the fade is cut short. It starts after the transition's completion.
+    private func settle(_ panel: UIViewController) {
+      panel.transitionCoordinator?.animate(alongsideTransition: nil) { _ in
+        DispatchQueue.main.async { panel.view.removeAllAnimations() }
+      }
     }
 
     func playerViewController(
@@ -73,5 +82,12 @@ struct SystemPlayer: UIViewControllerRepresentable {
     func skipToPreviousItem(for playerViewController: AVPlayerViewController) {
       model.skip(forward: false)
     }
+  }
+}
+
+private extension UIView {
+  func removeAllAnimations() {
+    layer.removeAllAnimations()
+    for view in subviews { view.removeAllAnimations() }
   }
 }

@@ -11,39 +11,39 @@ final class SavedPlacesTests: XCTestCase {
 
   func testPlaceSurvivesANewInstanceOnTheSameDefaults() {
     let defaults = makeDefaults()
-    SavedPlaces(defaults: defaults).save(42.5, for: "a")
-    XCTAssertEqual(SavedPlaces(defaults: defaults).place(for: "a"), 42.5)
+    SavedPlaces(defaults: defaults).save(142.5, for: "a")
+    XCTAssertEqual(SavedPlaces(defaults: defaults).place(for: "a"), 142.5)
   }
 
   func testSavingAgainReplacesThePlace() {
     let places = SavedPlaces(defaults: makeDefaults())
-    places.save(10, for: "a")
-    places.save(70, for: "a")
-    XCTAssertEqual(places.place(for: "a"), 70)
+    places.save(100, for: "a")
+    places.save(170, for: "a")
+    XCTAssertEqual(places.place(for: "a"), 170)
   }
 
   func testVideosKeepSeparatePlaces() {
     let places = SavedPlaces(defaults: makeDefaults())
-    places.save(10, for: "a")
-    places.save(20, for: "b")
-    XCTAssertEqual(places.place(for: "a"), 10)
-    XCTAssertEqual(places.place(for: "b"), 20)
+    places.save(100, for: "a")
+    places.save(200, for: "b")
+    XCTAssertEqual(places.place(for: "a"), 100)
+    XCTAssertEqual(places.place(for: "b"), 200)
   }
 
   func testClearRemovesOnlyThatVideo() {
     let places = SavedPlaces(defaults: makeDefaults())
-    places.save(10, for: "a")
-    places.save(20, for: "b")
+    places.save(100, for: "a")
+    places.save(200, for: "b")
     places.clear("a")
     XCTAssertNil(places.place(for: "a"))
-    XCTAssertEqual(places.place(for: "b"), 20)
+    XCTAssertEqual(places.place(for: "b"), 200)
   }
 
   func testClearingAVideoWithNoPlaceChangesNothing() {
     let places = SavedPlaces(defaults: makeDefaults())
-    places.save(20, for: "b")
+    places.save(200, for: "b")
     places.clear("a")
-    XCTAssertEqual(places.place(for: "b"), 20)
+    XCTAssertEqual(places.place(for: "b"), 200)
   }
 
   func testNegativeAndNonFiniteSecondsAreNotSaved() {
@@ -58,18 +58,18 @@ final class SavedPlacesTests: XCTestCase {
 
   func testRejectedSaveKeepsTheOldPlace() {
     let places = SavedPlaces(defaults: makeDefaults())
-    places.save(30, for: "a")
+    places.save(300, for: "a")
     places.save(-5, for: "a")
-    XCTAssertEqual(places.place(for: "a"), 30)
+    XCTAssertEqual(places.place(for: "a"), 300)
   }
 
   func testStoredValueOfTheWrongKindReadsAsNoPlace() {
     let defaults = makeDefaults()
-    defaults.set(["a": "later", "b": -3.0, "c": 12.0], forKey: SavedPlaces.storageKey)
+    defaults.set(["a": "later", "b": -3.0, "c": 112.0], forKey: SavedPlaces.storageKey)
     let places = SavedPlaces(defaults: defaults)
     XCTAssertNil(places.place(for: "a"))
     XCTAssertNil(places.place(for: "b"))
-    XCTAssertEqual(places.place(for: "c"), 12)
+    XCTAssertEqual(places.place(for: "c"), 112)
   }
 
   func testStoredValueThatIsNotADictionaryIsReplacedOnTheNextSave() {
@@ -77,7 +77,35 @@ final class SavedPlacesTests: XCTestCase {
     defaults.set("broken", forKey: SavedPlaces.storageKey)
     let places = SavedPlaces(defaults: defaults)
     XCTAssertNil(places.place(for: "a"))
-    places.save(8, for: "a")
-    XCTAssertEqual(places.place(for: "a"), 8)
+    places.save(108, for: "a")
+    XCTAssertEqual(places.place(for: "a"), 108)
+  }
+
+  func testAPlaceUnderAMinuteReadsAsNoPlaceAndOneFromAMinuteOnReadsAsSaved() {
+    let places = SavedPlaces(defaults: makeDefaults())
+    places.save(59, for: "short")
+    places.save(60, for: "edge")
+    places.save(61, for: "long")
+    XCTAssertNil(places.place(for: "short"))
+    XCTAssertEqual(places.place(for: "edge"), 60)
+    XCTAssertEqual(places.place(for: "long"), 61)
+  }
+
+  func testAPlaceAlreadyOnTheDeviceUnderAMinuteReadsAsNoPlace() {
+    let defaults = makeDefaults()
+    defaults.set(["a": 30.0, "b": 59.9, "c": 60.1], forKey: SavedPlaces.storageKey)
+    let places = SavedPlaces(defaults: defaults)
+    XCTAssertNil(places.place(for: "a"))
+    XCTAssertNil(places.place(for: "b"))
+    XCTAssertEqual(places.place(for: "c"), 60.1)
+  }
+
+  func testAShortPlaceStaysStoredAndComesBackOnceItIsPastAMinute() {
+    let defaults = makeDefaults()
+    let places = SavedPlaces(defaults: defaults)
+    places.save(30, for: "a")
+    XCTAssertEqual((defaults.dictionary(forKey: SavedPlaces.storageKey) as? [String: Double])?["a"], 30)
+    places.save(90, for: "a")
+    XCTAssertEqual(places.place(for: "a"), 90)
   }
 }

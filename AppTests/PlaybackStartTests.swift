@@ -91,6 +91,24 @@ final class PlaybackStartTests: XCTestCase {
     XCTAssertEqual(fixture.player.seekTargets, [50])
   }
 
+  func testASavedPlaceUnderAMinuteIsNoPlaceAndOneFromAMinuteOnIsOpened() async throws {
+    let brief = try started(place: 59)
+    brief.player.send(.ready)
+    let longer = try started(place: 61)
+    longer.player.send(.ready)
+    await settle()
+    XCTAssertTrue(brief.player.seekTargets.isEmpty)
+    XCTAssertEqual(brief.infoTitles, [])
+    XCTAssertEqual(longer.player.seekTargets, [61])
+  }
+
+  func testAPlaceFromTheScreenUnderAMinuteStaysExact() async throws {
+    let fixture = try started(options: WatchOptions(startAt: 30), place: 59)
+    fixture.player.send(.ready)
+    await settle()
+    XCTAssertEqual(fixture.player.seekTargets, [30])
+  }
+
   func testNoPlaceNoJumpAndNoPlayFromStart() async throws {
     let fixture = try started()
     fixture.player.send(.ready)

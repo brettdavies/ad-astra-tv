@@ -35,6 +35,9 @@ enum ShelfItems {
     let carousel = TVTopShelfCarouselItem(identifier: item.identifier)
     carousel.contextTitle = item.contextTitle
     carousel.title = item.title
+    carousel.summary = item.summary
+    carousel.creationDate = item.creationDate
+    carousel.duration = item.duration ?? 0
     carousel.expirationDate = item.expiration
     carousel.playAction = item.playLink.map { TVTopShelfAction(url: $0) }
     carousel.displayAction = item.moreInfoLink == item.playLink ? nil : TVTopShelfAction(url: item.moreInfoLink)
