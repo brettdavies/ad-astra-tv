@@ -10,22 +10,23 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     return state.contains("actions=") && !state.hasSuffix("actions=0")
   }
 
-  func testTheFirstTimeTheControlsOpenWithFocusOnThePictureAndCloseOnTheirOwn() async throws {
-    try await openSplit(scenario: "two-live", waitsForTheFirstControlsToClose: false)
-    XCTAssertTrue(wait(upTo: 3) { controlsAreOpen }, "the controls did not open the first time")
+  func testTheControlsDoNotOpenByThemselvesAndOnceOpenedCloseOnTheirOwnWithFocusOnThePicture() async throws {
+    try await openSplit(scenario: "two-live")
+    XCTAssertFalse(controlsAreOpen, "the controls opened without a press")
     let heard = try XCTUnwrap(sound)
+    pressDownForTheControls()
     XCTAssertTrue(element("controlsShelf").exists)
-    XCTAssertTrue(wait { element("tile-\(heard)").hasFocus }, "focus left the picture")
-    XCTAssertTrue(wait(upTo: 9) { !controlsAreOpen }, "the controls stayed open past the five seconds")
-    XCTAssertTrue(element("tile-\(heard)").hasFocus, "focus left the picture when the controls closed")
+    XCTAssertTrue(wait(upTo: 25) { !controlsAreOpen }, "the controls stayed open past the fifteen seconds")
+    XCTAssertTrue(wait { element("tile-\(heard)").hasFocus }, "focus left the picture when the controls closed")
   }
 
   func testWhileTheControlsAreOpenTheTitleFollowsTheSound() async throws {
-    try await openSplit(scenario: "two-live", waitsForTheFirstControlsToClose: false)
-    XCTAssertTrue(wait(upTo: 3) { controlsAreOpen })
+    try await openSplit(scenario: "two-live")
+    pressDownForTheControls()
     let first = try XCTUnwrap(sound)
     XCTAssertTrue(wait { element("controlsTitle").label.contains(title(of: first)) }, element("controlsTitle").label)
-    XCTAssertTrue(wait { soundHasFocus }, "focus did not settle on the picture")
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(wait { soundHasFocus }, "focus did not return to the picture")
     XCUIRemote.shared.press(.right)
     XCTAssertTrue(wait { sound != nil && sound != first }, "Right did not move the sound")
     let second = try XCTUnwrap(sound)
@@ -78,7 +79,8 @@ final class MultiviewControlsTests: MultiviewUITestCase {
       _ = wait(upTo: 1) { barItemFocused }
     }
     XCTAssertTrue(barItemFocused, "focus did not reach the button")
-    XCUIRemote.shared.press(.select)
+    pressTheBarButton(opensMenu: true)
+    chooseInTheMenu { readout.exists }
     XCTAssertTrue(readout.appears(within: 20), "the split did not open")
     XCTAssertTrue(wait { tiles.map(\.id) == ["sample-3"] }, "it did not open with the one video: \(tiles.map(\.id))")
     XCTAssertTrue(wait { focusIsInTheControls }, "focus did not settle in the controls")

@@ -6,14 +6,6 @@ final class WatchTogetherLandTests: MultiviewUITestCase {
   private var seconds: Double { Double(position.value as? String ?? "") ?? 0 }
   private var page: XCUIElement { element("togetherScreen") }
 
-  private var button: XCUIElement {
-    app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Watch Together'")).firstMatch
-  }
-
-  private func menuItem(_ title: String) -> XCUIElement {
-    app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
-  }
-
   private func openTheMenu(playing id: String) async throws {
     try await DevServer.control(["scenario": "landings"])
     app.launch()
@@ -25,21 +17,24 @@ final class WatchTogetherLandTests: MultiviewUITestCase {
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait { barIsUp }, "the player's bar did not show")
     XCTAssertTrue(wait { anythingHasFocus }, "nothing in the bar has focus")
-    walkTheBar { button.hasFocus }
-    XCTAssertTrue(button.hasFocus, "focus did not reach Watch Together")
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(menuItem("Launch Together").waitForExistence(timeout: 5), "the menu did not open")
+    walkTheBar { barItemFocused }
+    XCTAssertTrue(barItemFocused, "focus did not reach Multiview")
+    pressTheBarButton(opensMenu: true)
+    XCTAssertTrue(menuItem("Launch Together").exists, "the menu has no Launch Together")
   }
 
   private func pressLandTogether() {
     XCTAssertTrue(menuItem("Land Together").exists, "the menu has no Land Together")
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(wait { menuItem("Land Together").hasFocus }, "Down did not reach Land Together")
-    XCUIRemote.shared.press(.select)
+    for _ in 0 ..< 3 where !menuItem("Land Together").hasFocus {
+      XCUIRemote.shared.press(.down)
+      _ = wait(upTo: 1) { menuItem("Land Together").hasFocus }
+    }
+    XCTAssertTrue(menuItem("Land Together").hasFocus, "Down did not reach Land Together")
+    chooseInTheMenu { page.exists }
     XCTAssertTrue(page.waitForExistence(timeout: 10), "the page did not open")
   }
 
-  func testTheMenuHoldsBothModesAndLandTogetherOpensBoostersWithThisLaunchChosen() async throws {
+  func testTheMenuHoldsAddAVideoAndBothModesAndLandTogetherOpensBoostersWithThisLaunchChosen() async throws {
     try await openTheMenu(playing: "sample-1")
 
     pressLandTogether()
@@ -59,7 +54,7 @@ final class WatchTogetherLandTests: MultiviewUITestCase {
     XCTAssertEqual(element("launchCount").label, "4 landings")
   }
 
-  func testALaunchWithNoLandingHoldsLaunchTogetherAlone() async throws {
+  func testALaunchWithNoLandingHoldsLaunchTogetherBesideAddAVideo() async throws {
     try await DevServer.control(["scenario": "nothing-live"])
     app.launch()
     XCTAssertTrue(gallery.waitForExistence(timeout: 15), "no list")
@@ -69,9 +64,9 @@ final class WatchTogetherLandTests: MultiviewUITestCase {
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait { barIsUp }, "the player's bar did not show")
     XCTAssertTrue(wait { anythingHasFocus }, "nothing in the bar has focus")
-    walkTheBar { button.hasFocus }
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(menuItem("Launch Together").waitForExistence(timeout: 5), "the menu did not open")
+    walkTheBar { barItemFocused }
+    pressTheBarButton(opensMenu: true)
+    XCTAssertTrue(menuItem("Launch Together").exists, "the menu has no Launch Together")
     XCTAssertFalse(menuItem("Land Together").exists, "a launch with no landing offers Land Together")
   }
 }

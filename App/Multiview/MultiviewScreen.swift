@@ -43,6 +43,7 @@ private struct MultiviewStage: View {
           frame: TogetherRules.clockFrame(forPictures: multiview.tiles.count, strip: strip, mode: multiview.together.mode)
         )
       }
+      ControlsHint(multiview: multiview, strip: strip)
       if isOpen { ControlsShelf(multiview: multiview, focus: $focus, pending: $pending) }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -158,7 +159,8 @@ private struct MultiviewReadout: View {
     let tiles = multiview.tiles.map { "\($0.id):\($0.phase):\($0.player.state):\($0.player.isMuted ? "muted" : "sound")" }
     let controls = multiview.controls.isOpen ? "open" : "closed"
     let list = tiles.joined(separator: ",")
-    return "sound=\(multiview.soundID ?? "none") tiles=\(list) players=\(StreamPlayer.openCount) controls=\(controls)"
+    let hint = multiview.showsHint ? "shown" : "hidden"
+    return "sound=\(multiview.soundID ?? "none") tiles=\(list) players=\(StreamPlayer.openCount) controls=\(controls) hint=\(hint)"
   }
 }
 #endif

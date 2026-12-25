@@ -10,13 +10,20 @@ public struct TitleInsets: Sendable, Equatable {
   }
 }
 
+public enum MomentFit: Sendable, Equatable {
+  case whole, cutName(to: Double), nameOnly
+}
+
 public enum TogetherRules {
   public static let clockWidth: Double = 200
   public static let clockHeight: Double = 46
   static let clockGap: Double = 80
+  public static let hintGap: Double = 100
+  public static let hintGapWithClock: Double = 170
 
   public static let leadSeconds: Double = 30
   public static let nameSeconds: Double = 20
+  public static let nameFloor: Double = 200
   static let momentMargin: Double = 1
 
   public static func liftoff(of video: Video, file: LaunchFile?) -> Date? {
@@ -83,6 +90,15 @@ public enum TogetherRules {
       .min()
   }
 
+  /// The event follows the name; when both do not fit the name is cut down to `nameFloor` (or its own width, when
+  /// shorter) and then the event leaves. At the largest text only the name shows.
+  public static func momentFit(name: Double, event: Double, room: Double, gap: Double, largestText: Bool) -> MomentFit {
+    if largestText { return .nameOnly }
+    if name + gap + event <= room { return .whole }
+    let cut = room - gap - event
+    return cut >= min(nameFloor, name) ? .cutName(to: cut) : .nameOnly
+  }
+
   public static func clockText(_ seconds: Double, mode: TogetherMode) -> String {
     mode == .launch ? LaunchClock.text(seconds) : LaunchClock.landingText(seconds)
   }
@@ -138,9 +154,18 @@ public enum TogetherRules {
     mode == .launch ? 0 : LandingRules.clockInset
   }
 
-  public static func titleInsets(forPicture index: Int, ofPictures count: Int, mode: TogetherMode) -> TitleInsets {
+  /// Space a title leaves free on the side facing the middle of a four-picture split. The upper row's clock sits
+  /// between its titles; the lower row leaves room for the hint, and for the clock's width when one is on.
+  /// A nil `mode` means no clock is on.
+  public static func titleInsets(forPicture index: Int, ofPictures count: Int, mode: TogetherMode?) -> TitleInsets {
     guard count >= TileLayout.maxPictures else { return TitleInsets(leading: 0, trailing: 0) }
-    let gap = mode == .launch ? clockGap : LandingRules.clockGap
+    let gap = innerGap(isLower: index >= 2, mode: mode)
     return index % 2 == 0 ? TitleInsets(leading: 0, trailing: gap) : TitleInsets(leading: gap, trailing: 0)
+  }
+
+  private static func innerGap(isLower: Bool, mode: TogetherMode?) -> Double {
+    guard let mode else { return isLower ? hintGap : 0 }
+    if isLower { return hintGapWithClock }
+    return mode == .launch ? clockGap : LandingRules.clockGap
   }
 }

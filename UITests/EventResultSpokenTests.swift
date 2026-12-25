@@ -55,8 +55,8 @@ final class EventResultSpokenTests: ShortVersionCase {
 final class EventResultSpokenMultiviewTests: MultiviewUITestCase {
   func testTheShelfHeadsUpIsSpokenAsAMinusCountWithSpaceflightTermsOn() async throws {
     try await turnSpaceflightTermsOn(app, scenario: "nothing-live")
-    try await openSplit(scenario: "two-live", waitsForTheFirstControlsToClose: false)
-    XCTAssertTrue(wait(upTo: 3) { controlsAreOpen }, "the controls did not open")
+    try await openSplit(scenario: "two-live")
+    pressDownForTheControls()
     let title = element("controlsTitle")
     XCTAssertTrue(wait(upTo: 4) { title.exists && title.label.contains("T minus ") }, title.exists ? title.label : "no title")
   }

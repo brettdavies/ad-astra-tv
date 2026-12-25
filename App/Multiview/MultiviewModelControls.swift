@@ -1,7 +1,7 @@
 import AdAstraCore
 
 extension MultiviewModel {
-  enum OpenFocus { case first, afterPress, stay }
+  enum OpenFocus { case first, afterPress }
 
   struct PlayerReturn {
     let video: Video
@@ -10,21 +10,12 @@ extension MultiviewModel {
   }
 
   func openAtStart() {
-    let first = !services.preferences.multiviewControlsShown
-    if first { services.preferences.multiviewControlsShown = true }
-    if tiles.count < 2 {
-      openControls(.first)
-    } else if first {
-      isFirstTimeOpen = true
-      openControls(.stay)
-      requestFocus(soundID.map(MultiviewFocus.tile))
-    } else {
-      requestFocus(soundID.map(MultiviewFocus.tile))
-    }
+    if tiles.count < 2 { openControls(.first) } else { requestFocus(soundID.map(MultiviewFocus.tile)) }
   }
 
   func openControls(_ how: OpenFocus) {
     guard !isClosed, !isFullScreen, !controls.isOpen else { return }
+    closedByTimerAt = nil
     controlsLead = liveLine?.videoID
     liveLine = nil
     lineTimer?.cancel()
@@ -37,19 +28,28 @@ extension MultiviewModel {
     case .afterPress:
       requestFocus(pressFocus())
       if let title = soundID.flatMap(tile)?.video.title { announce(TileWords.controlsFor(title)) }
-    case .stay: break
     }
   }
 
   func closeControls() {
     guard controls.isOpen, tiles.count > 1 else { return }
     controls.isOpen = false
+    closedByTimerAt = nil
     controlsLead = nil
     asksToAdd = false
-    isFirstTimeOpen = false
     refreshControls()
     noteActivity()
     if focus?.isInControls ?? true { requestFocus(soundID.map(MultiviewFocus.tile)) }
+  }
+
+  func closeControlsByTimer() {
+    guard controls.isOpen, tiles.count > 1 else { return }
+    closeControls()
+    closedByTimerAt = services.time.now
+  }
+
+  private var selectIsLate: Bool {
+    closedByTimerAt.map { services.time.now.timeIntervalSince($0) < ControlRules.lateSelectSeconds } ?? false
   }
 
   func closeControlsOnBack() -> Bool {
@@ -66,21 +66,19 @@ extension MultiviewModel {
 
   func pressed(_ id: String) -> Bool {
     viewerActed()
-    guard let tile = tile(id) else { return false }
+    guard let tile = tile(id), !selectIsLate else { return false }
     if session.hear(id) { applyToAll() }
+    let opensFullScreen = tile.phase == .opening || tile.phase == .playing
     if controls.isOpen {
+      if tiles.count == 1, opensFullScreen { return true }
       refreshControls()
       announce(TileWords.controlsFor(tile.video.title))
       requestFocus(pressFocus())
       return false
     }
-    switch tile.phase {
-    case .opening, .playing:
-      return true
-    case .ended, .cannotPlay, .reconnecting:
-      openControls(.afterPress)
-      return false
-    }
+    if opensFullScreen { return true }
+    openControls(.afterPress)
+    return false
   }
 
   func showControls(for id: String) {
@@ -150,8 +148,7 @@ extension MultiviewModel {
       next.selectedButton = ControlRules.selectedButton(ofPictures: tiles.count, together: together.isOn ? together.mode : nil)
       next.replaces = replaces
       next.heading = ControlRules.heading(
-        replacing: replaces ? tile.video.shortTitle ?? tile.video.title : nil, asksToAdd: asksToAdd,
-        filters: together.isOn ? VideoFilters() : services.preferences.filters
+        replacing: replaces ? tile.video.shortTitle ?? tile.video.title : nil, asksToAdd: asksToAdd
       )
       if controls.isOpen { next.row = rowVideos() }
     }
@@ -160,7 +157,7 @@ extension MultiviewModel {
   }
 
   var initialFocus: MultiviewFocus? {
-    controls.isOpen && !isFirstTimeOpen ? firstControlFocus() : soundID.map(MultiviewFocus.tile)
+    controls.isOpen ? firstControlFocus() : soundID.map(MultiviewFocus.tile)
   }
 
   func firstControlFocus() -> MultiviewFocus? {

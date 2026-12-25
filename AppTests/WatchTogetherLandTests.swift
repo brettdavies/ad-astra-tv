@@ -27,11 +27,11 @@ final class WatchTogetherLandTests: XCTestCase {
   }
 
   private func titles(_ rig: WatchTogetherRig) -> [String]? {
-    (rig.watchTogether?.children as? [UIAction])?.map(\.title)
+    (rig.multiviewMenu?.children as? [UIAction])?.map(\.title)
   }
 
-  private func openPage(_ rig: WatchTogetherRig, item: Int) async throws {
-    let action = try XCTUnwrap(rig.watchTogether?.children[item] as? UIAction)
+  private func openPage(_ rig: WatchTogetherRig, item title: String) async throws {
+    let action = try XCTUnwrap(rig.action(title))
     action.performWithSender(nil, target: nil)
     let shown = await waitUntil { rig.model.screen.name == "launchTogether" }
     XCTAssertTrue(shown, "the page did not open; screen \(rig.model.screen.name)")
@@ -40,26 +40,27 @@ final class WatchTogetherLandTests: XCTestCase {
   func testALaunchWithALandingGetsBothModesAndBothIconsLoad() async throws {
     let rig = try await opened(["a": ["Booster Catch"]])
 
-    XCTAssertEqual(titles(rig), ["Launch Together", "Land Together"])
-    let actions = try XCTUnwrap(rig.watchTogether?.children as? [UIAction])
+    XCTAssertEqual(titles(rig), ["Add a Video", "Launch Together", "Land Together"])
+    let actions = try XCTUnwrap(rig.multiviewMenu?.children as? [UIAction])
     XCTAssertTrue(actions.allSatisfy { $0.image != nil }, "an icon did not load")
-    XCTAssertNotNil(rig.watchTogether?.image)
+    XCTAssertNotNil(rig.multiviewMenu?.image)
   }
 
-  func testALaunchWithNoLandingGetsLaunchTogetherAlone() async throws {
+  func testALaunchWithNoLandingGetsLaunchTogetherBesideAddAVideo() async throws {
     let rig = try await opened([:])
-    XCTAssertEqual(titles(rig), ["Launch Together"])
+    XCTAssertEqual(titles(rig), ["Add a Video", "Launch Together"])
   }
 
-  func testALaunchThatCannotTakePartInEitherModeGetsNoButtonWhateverItLands() async throws {
+  func testALaunchThatCannotTakePartInEitherModeGetsTheButtonAloneWhateverItLands() async throws {
     let rig = try await opened(["a": ["Booster Catch"]], unsigned: ["a"])
-    XCTAssertNil(rig.watchTogether)
+    XCTAssertNil(rig.multiviewMenu)
+    XCTAssertEqual(rig.barItems.map(\.title), ["Multiview"])
   }
 
   func testLandTogetherOpensTheBoosterPageWithThisLaunchChosen() async throws {
     let rig = try await opened(["a": ["Booster Catch", "Ship Catch"]], play: "a")
 
-    try await openPage(rig, item: 1)
+    try await openPage(rig, item: "Land Together")
 
     XCTAssertEqual(rig.model.together?.mode, .land(.booster))
     XCTAssertEqual(rig.model.together?.choices.ids, ["a"])
@@ -68,9 +69,9 @@ final class WatchTogetherLandTests: XCTestCase {
 
   func testWhereOnlyTheShipsLandingCountsItOpensShips() async throws {
     let rig = try await opened(["a": ["Ship Splashdown"], "b": ["Booster Landing"]], play: "a")
-    XCTAssertEqual(titles(rig), ["Launch Together", "Land Together"])
+    XCTAssertEqual(titles(rig), ["Add a Video", "Launch Together", "Land Together"])
 
-    try await openPage(rig, item: 1)
+    try await openPage(rig, item: "Land Together")
 
     XCTAssertEqual(rig.model.together?.mode, .land(.ship))
     XCTAssertEqual(rig.model.together?.choices.ids, ["a"])
@@ -79,7 +80,7 @@ final class WatchTogetherLandTests: XCTestCase {
   func testTheLaunchTogetherItemStillOpensLaunchTogether() async throws {
     let rig = try await opened(["a": ["Booster Catch"]])
 
-    try await openPage(rig, item: 0)
+    try await openPage(rig, item: "Launch Together")
 
     XCTAssertEqual(rig.model.together?.mode, .launch)
     XCTAssertEqual(rig.model.together?.choices.ids, ["a"])
@@ -87,7 +88,7 @@ final class WatchTogetherLandTests: XCTestCase {
 
   func testBackFromAPageOpenedHereReturnsToTheVideo() async throws {
     let rig = try await opened(["a": ["Booster Catch"]])
-    try await openPage(rig, item: 1)
+    try await openPage(rig, item: "Land Together")
 
     rig.model.leaveTogetherPage()
 

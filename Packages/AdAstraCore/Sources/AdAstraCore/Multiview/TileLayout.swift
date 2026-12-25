@@ -73,6 +73,9 @@ public enum TileLayout {
   private static let two = [rect(88, 277, 852, 479), rect(980, 277, 852, 479)]
   private static let lineWidth = 900.0
   private static let lowestLineTop = 944.0
+  private static let hintTop = 984.0
+  private static let hintWidth = 240.0
+  private static let hintClearance = 6.0
 
   public static func isNarrow(_ width: Double) -> Bool { width < narrowTitleWidth }
 
@@ -120,6 +123,25 @@ public enum TileLayout {
     }
     let bottom = all.map(\.bounds.maxY).max() ?? 0
     return TileRect(x: x, y: max(lowestLineTop, bottom + 6), width: lineWidth, height: height)
+  }
+
+  /// With four pictures the hint takes the lower titles' own line between them; otherwise it is centered at the
+  /// bottom and steps below any line in `avoiding` that it would touch.
+  public static func hint(
+    forPictures count: Int, strip: Double = titleHeight, clockOn: Bool = false, avoiding lines: [TileRect] = []
+  ) -> TileRect {
+    let strip = min(max(strip, titleHeight), maxStrip)
+    let all = frames(forPictures: max(2, count), strip: strip)
+    if count >= maxPictures, all.count >= maxPictures {
+      let gap = clockOn ? TogetherRules.hintGapWithClock : TogetherRules.hintGap
+      let left = all[2].picture.maxX - gap
+      return TileRect(x: left, y: all[2].title.y, width: all[3].picture.x + gap - left, height: strip)
+    }
+    var place = TileRect(x: (1920 - hintWidth) / 2, y: hintTop, width: hintWidth, height: strip)
+    for line in lines.sorted(by: { $0.minY < $1.minY }) where place.intersects(line.outset(by: hintClearance)) {
+      place.y = line.maxY + hintClearance
+    }
+    return place
   }
 
   private static func three(_ strip: Double) -> [TileRect] {

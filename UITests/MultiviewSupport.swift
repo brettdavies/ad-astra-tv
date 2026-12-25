@@ -16,6 +16,7 @@ class MultiviewUITestCase: XCTestCase, Polling {
   var shellState: String { app.otherElements["shellState"].value as? String ?? "" }
   var sound: String? { field("sound=").flatMap { $0 == "none" ? nil : $0 } }
   var controlsAreOpen: Bool { field("controls=") == "open" }
+  var hintIsShown: Bool { field("hint=") == "shown" }
 
   var barIsUp: Bool { (app.otherElements["controlsState"].value as? String ?? "").contains("bar=1") }
 
@@ -57,14 +58,37 @@ class MultiviewUITestCase: XCTestCase, Polling {
     app.descendants(matching: .any)[id]
   }
 
-  func openSplit(scenario: String, waitsForTheFirstControlsToClose: Bool = true) async throws {
+  func openSplit(scenario: String) async throws {
     try await DevServer.control(["scenario": scenario])
     app.launch()
     XCTAssertTrue(readout.appears(within: 20), "the split did not open")
-    if waitsForTheFirstControlsToClose {
-      XCTAssertTrue(wait(upTo: 20) { field("controls=") == "closed" }, "the first-time controls stayed open")
-      XCTAssertTrue(wait { soundHasFocus }, "focus did not settle on the picture with the sound")
+    XCTAssertTrue(wait { soundHasFocus }, "focus did not settle on the picture with the sound")
+  }
+
+  /// With two pictures every picture is a bottom one, so one Down opens the controls.
+  func pressDownForTheControls() {
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(wait { controlsAreOpen }, "Down did not open the controls")
+  }
+
+  func menuItem(_ title: String) -> XCUIElement {
+    app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
+  }
+
+  /// Select on the menu's focused entry until `done`; a press sent as focus arrives can be lost, and the menu stays up then.
+  func chooseInTheMenu(until done: () -> Bool) {
+    for _ in 0 ..< 3 where !done() {
+      XCUIRemote.shared.press(.select)
+      _ = wait(upTo: 4, done)
     }
+  }
+
+  /// Select on the bar's Multiview button. A past launch that can join a mode gets a menu, which then holds the focus.
+  func pressTheBarButton(opensMenu: Bool) {
+    XCUIRemote.shared.press(.select)
+    guard opensMenu else { return }
+    XCTAssertTrue(menuItem("Add a Video").appears(within: 5), "the menu did not open")
+    XCTAssertTrue(wait { menuItem("Add a Video").hasFocus }, "focus did not start on Add a Video")
   }
 
   func openOneVideo() async throws {

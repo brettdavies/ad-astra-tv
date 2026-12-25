@@ -36,15 +36,33 @@ final class TogetherClockTests: XCTestCase {
     XCTAssertEqual(box(1), box(2))
   }
 
-  func testOnlyFourNarrowsItsTitlesAndOnlyOnTheSidesNextToTheClock() {
-    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 0, ofPictures: 4, mode: .launch), TitleInsets(leading: 0, trailing: 80))
-    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 1, ofPictures: 4, mode: .launch), TitleInsets(leading: 80, trailing: 0))
-    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 2, ofPictures: 4, mode: .launch), TitleInsets(leading: 0, trailing: 80))
-    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 3, ofPictures: 4, mode: .launch), TitleInsets(leading: 80, trailing: 0))
+  func testOnlyFourNarrowsItsTitlesTheUpperRowBesideTheClockAndTheLowerRowForTheHintAndTheClock() {
+    let upper = [TitleInsets(leading: 0, trailing: 80), TitleInsets(leading: 80, trailing: 0)]
+    let lower = [TitleInsets(leading: 0, trailing: 170), TitleInsets(leading: 170, trailing: 0)]
+    XCTAssertEqual((0 ... 3).map { TogetherRules.titleInsets(forPicture: $0, ofPictures: 4, mode: .launch) }, upper + lower)
     for count in 1 ... 3 {
       for index in 0 ..< count {
         XCTAssertEqual(TogetherRules.titleInsets(forPicture: index, ofPictures: count, mode: .launch), TitleInsets(leading: 0, trailing: 0))
       }
+    }
+  }
+
+  func testWithNoClockFourLeavesNothingAboveAnd100BelowOnTheInnerSide() {
+    let none = TitleInsets(leading: 0, trailing: 0)
+    let expected = [none, none, TitleInsets(leading: 0, trailing: 100), TitleInsets(leading: 100, trailing: 0)]
+    XCTAssertEqual((0 ... 3).map { TogetherRules.titleInsets(forPicture: $0, ofPictures: 4, mode: nil) }, expected)
+    for count in 1 ... 3 {
+      for index in 0 ..< count {
+        XCTAssertEqual(TogetherRules.titleInsets(forPicture: index, ofPictures: count, mode: nil), none)
+      }
+    }
+  }
+
+  func testWithALandingClockTheUpperRowKeeps170AndTheLowerRowIs170InBothModes() {
+    for mode in [TogetherMode.land(.booster), .land(.ship)] {
+      let rows = (0 ... 3).map { TogetherRules.titleInsets(forPicture: $0, ofPictures: 4, mode: mode) }
+      XCTAssertEqual(rows.map(\.leading), [0, 170, 0, 170])
+      XCTAssertEqual(rows.map(\.trailing), [170, 0, 170, 0])
     }
   }
 }

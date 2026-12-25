@@ -17,35 +17,16 @@ final class MultiviewControlsTests: XCTestCase {
     return rig
   }
 
-  func testTheFirstTimeTheControlsOpenForFiveSecondsAndFocusStaysOnTheSoundPicture() async throws {
+  func testOnANewInstallTheControlsDoNotOpenByThemselvesAndFocusStartsOnThePictureWithTheSound() async throws {
     let rig = try await started(2, firstTime: true)
-    XCTAssertTrue(rig.model.controls.isOpen)
-    XCTAssertEqual(rig.model.focusRequest?.target, .tile("v1"))
-    XCTAssertTrue(rig.preferences.multiviewControlsShown)
-    await rig.advance(4.9)
-    XCTAssertTrue(rig.model.controls.isOpen)
-    await rig.advance(0.2)
     XCTAssertFalse(rig.model.controls.isOpen)
-  }
-
-  func testTheFirstTimeAFocusMoveOntoThePictureWithTheSoundLeavesTheFiveSecondsAlone() async throws {
-    let rig = try await started(2, firstTime: true)
-    rig.model.focusMoved(to: .tile("v1"))
-    await rig.advance(4.9)
-    XCTAssertTrue(rig.model.controls.isOpen)
-    await rig.advance(0.2)
-    XCTAssertFalse(rig.model.controls.isOpen, "the first focus restarted the timer for fifteen seconds")
-  }
-
-  func testTheFirstTimeFocusLandingOnAnotherPictureIsSentBackToThePictureWithTheSound() async throws {
-    let rig = try await started(2, firstTime: true)
-    rig.model.focusMoved(to: .tile("v2"))
     XCTAssertEqual(rig.model.focusRequest?.target, .tile("v1"))
-    XCTAssertEqual(rig.model.soundID, "v1")
-    XCTAssertTrue(rig.model.controls.isOpen)
+    await rig.advance(30)
+    XCTAssertFalse(rig.model.controls.isOpen)
+    XCTAssertFalse(rig.preferences.multiviewControlsShown, "the first opening was still recorded")
   }
 
-  func testAfterTheFirstTimeTheControlsStartClosed() async throws {
+  func testTheControlsStartClosedWithTwoOrMore() async throws {
     let rig = try await started(2)
     XCTAssertFalse(rig.model.controls.isOpen)
     XCTAssertFalse(rig.model.controls.replaces)
@@ -71,7 +52,7 @@ final class MultiviewControlsTests: XCTestCase {
     rig.preferences.filters = VideoFilters(showsBroadcasts: false, showsVideos: true)
     await rig.tick()
     XCTAssertEqual(rig.model.controls.row.map(\.id), ["v3"])
-    XCTAssertEqual(rig.model.controls.heading, "Add Video, Videos only")
+    XCTAssertEqual(rig.model.controls.heading, "Add Video", "the choice was named in the heading")
     rig.preferences.filters = VideoFilters()
     await rig.tick()
     XCTAssertEqual(rig.model.controls.row.map(\.id), ["v3", "old1", "old2"])
