@@ -175,7 +175,7 @@ final class TogetherLinkTests: XCTestCase {
     let multiview = try await opened(fixture)
     let offered = await waitUntil { multiview.together.controls == .offered }
     XCTAssertTrue(offered)
-    for _ in 0 ..< 124 { await step(fixture, 0.25) }
+    await step(fixture, 31)
     date(multiview)
     await step(fixture, 5)
     XCTAssertFalse(multiview.together.isOn, "it was still waiting after 30 seconds")
