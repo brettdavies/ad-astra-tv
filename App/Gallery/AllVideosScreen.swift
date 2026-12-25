@@ -23,6 +23,7 @@ struct AllVideosScreen: View {
     _pendingFocus = State(initialValue: held)
     _returnTarget = State(initialValue: held)
     _lastStill = State(initialValue: held)
+    _lastMenu = State(initialValue: focus == LaunchMenus.searchID ? focus : nil)
     _words = State(initialValue: NoticeWords(time: model.services.time))
   }
 
@@ -44,13 +45,13 @@ struct AllVideosScreen: View {
     let live = isDimmed ? [] : list.filter(\.isLive)
     let groups = MonthGroups.groups(from: list, calendar: calendar, byYear: page.groupsByYear)
     let target = isDimmed ? nil : stillToReturnTo(in: list)
-    let menus = isDimmed ? [] : LaunchMenus.shownIDs(on: page)
+    let menus = isDimmed ? [] : LaunchMenus.shownIDs(on: page) + [LaunchMenus.searchID]
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         AllVideosHeader(
           page: page, isDimmed: isDimmed, notice: TroubleRules.notice(for: state, filters: filters, now: now),
           focus: $focused, choose: { choose($0, now: now, calendar: calendar) },
-          onNoticeButton: { services.perform($0) }
+          onNoticeButton: { services.perform($0) }, onSearch: { model.handle(.search) }
         )
         AllVideosGrid(
           groups: groups, isDimmed: isDimmed, now: now, calendar: calendar, places: services.savedPlaces,

@@ -94,6 +94,7 @@ struct GalleryScreen: View {
           onNextLaunch: { model.handle(.countdown(launchID: $0)) },
           onWatchLive: { if let request = AppRequest.watchLive(liveNow) { model.handle(request) } },
           onMultiview: { if let hero { model.handle(.multiview(.with(hero))) } },
+          onSearch: { model.handle(.search) },
           onSettings: { model.handle(.settings) }
         )
       }
@@ -164,6 +165,7 @@ struct GalleryScreen: View {
     switch focus {
     case .nextLaunch where model.nextLaunchText != nil && !hasLive: await Task.yield(); focused = .nextLaunch
     case .settings: await Task.yield(); focused = .settings
+    case .search: await Task.yield(); focused = .search
     case let target? where cards.contains(where: { $0.focus == target }): await Task.yield(); focused = target
     default: break
     }

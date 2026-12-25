@@ -205,7 +205,8 @@ final class AppModelTests: XCTestCase {
   func testEveryOtherRequestShowsItsScreen() async throws {
     let fixture = try await AppFixture.inTheList(test: self)
     for (request, name) in [
-      (AppRequest.settings, "settings"), (.allVideos, "allVideos"), (.countdown(launchID: "l"), "countdown"),
+      (AppRequest.settings, "settings"), (.search, "search"), (.allVideos, "allVideos"),
+      (.countdown(launchID: "l"), "countdown"),
       (.gallery(focus: .nextLaunch), "gallery"),
     ] {
       fixture.model.handle(request)

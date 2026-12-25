@@ -9,13 +9,14 @@ struct GalleryTopLine: View {
   let onNextLaunch: (String) -> Void
   let onWatchLive: () -> Void
   let onMultiview: () -> Void
+  let onSearch: () -> Void
   let onSettings: () -> Void
 
   @State private var kept: TopLineContent?
 
   private var hasFocus: Bool {
     switch focus.wrappedValue {
-    case .nextLaunch?, .multiview?, .settings?: true
+    case .nextLaunch?, .multiview?, .search?, .settings?: true
     default: false
     }
   }
@@ -26,6 +27,7 @@ struct GalleryTopLine: View {
       if let first = shown.first { firstButton(first) }
       if shown.hasMultiview { multiview }
       Spacer(minLength: GlassMetrics.buttonSpacing)
+      if shown.hasMultiview { search }
       settings
     }
     .focusSection()
@@ -75,6 +77,17 @@ struct GalleryTopLine: View {
     .fixedSize()
     .focused(focus, equals: .multiview)
     .accessibilityIdentifier("galleryMultiview")
+  }
+
+  private var search: some View {
+    Button(action: onSearch) {
+      Image(systemName: "magnifyingglass")
+    }
+    .buttonStyle(.capsuleGlass)
+    .fixedSize()
+    .focused(focus, equals: .search)
+    .accessibilityLabel("Search")
+    .accessibilityIdentifier("gallerySearch")
   }
 
   private var settings: some View {

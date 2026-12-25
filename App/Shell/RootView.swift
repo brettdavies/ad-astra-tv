@@ -37,6 +37,7 @@ struct RootView: View {
     case .settings: SettingsScreen(model: model)
     case let .allVideos(focus): AllVideosScreen(model: model, focus: focus)
     case .launchTogether: TogetherScreen(model: model)
+    case let .search(focus): SearchScreen(model: model, focus: focus)
     }
   }
 

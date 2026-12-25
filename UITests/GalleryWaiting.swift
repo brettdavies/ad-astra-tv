@@ -16,7 +16,7 @@ extension XCTestCase {
   }
 
   func assertTheTopLineIsOneLineAtTheMargins(in app: XCUIApplication, at setting: String) {
-    let parts = ["nextLaunchButton", "galleryMultiview", "settingsButton"].map { app.buttons[$0] }
+    let parts = ["nextLaunchButton", "galleryMultiview", "gallerySearch", "settingsButton"].map { app.buttons[$0] }
     let frames = parts.map(\.frame)
     for (part, frame) in zip(parts, frames) {
       XCTAssertFalse(frame.isEmpty, "\(part.identifier) has no frame at \(setting)")
@@ -24,9 +24,10 @@ extension XCTestCase {
       XCTAssertEqual(frame.height, frames[0].height, accuracy: 2, "\(part.identifier) is not as high as the first button at \(setting)")
     }
     XCTAssertEqual(frames[0].minX, 80, accuracy: 2, "the first button is not at the left margin at \(setting)")
-    XCTAssertEqual(frames[2].maxX, 1840, accuracy: 2, "the gear does not end at the right margin at \(setting)")
+    XCTAssertEqual(frames[3].maxX, 1840, accuracy: 2, "the gear does not end at the right margin at \(setting)")
     XCTAssertLessThanOrEqual(frames[0].maxX, frames[1].minX, "the first button overlaps Multiview at \(setting)")
-    XCTAssertLessThanOrEqual(frames[1].maxX, frames[2].minX, "Multiview overlaps the gear at \(setting)")
+    XCTAssertLessThanOrEqual(frames[1].maxX, frames[2].minX, "Multiview overlaps Search at \(setting)")
+    XCTAssertLessThanOrEqual(frames[2].maxX, frames[3].minX, "Search overlaps the gear at \(setting)")
   }
 
   func pressBackUntilTheGallery(in app: XCUIApplication) {

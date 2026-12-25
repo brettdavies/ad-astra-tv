@@ -7,6 +7,7 @@ extension AppModel {
     case .player(_, .multiview), .multiview: multiview?.openedFrom ?? .gallery
     case let .player(_, origin): origin
     case .allVideos: .allVideos
+    case .search: .search
     case .launchTogether: .launchTogether
     default: .gallery
     }
@@ -16,8 +17,22 @@ extension AppModel {
     switch origin {
     case .gallery: show(.gallery(focus: videoID.map(GalleryFocus.video)))
     case .allVideos: show(.allVideos(focus: videoID))
+    case .search: show(.search(focus: videoID))
     case .launchTogether: show(.launchTogether)
     case .multiview: returnToMultiview()
+    }
+  }
+
+  func openSearch() {
+    searchOrigin = currentOrigin
+    show(.search(focus: nil))
+  }
+
+  func leaveSearch() {
+    if searchOrigin == .allVideos {
+      goBack(to: .allVideos, on: LaunchMenus.searchID)
+    } else {
+      show(.gallery(focus: .search))
     }
   }
 
