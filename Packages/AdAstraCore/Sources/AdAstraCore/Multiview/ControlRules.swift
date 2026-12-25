@@ -62,9 +62,26 @@ public enum ControlRules {
   public static let closeSeconds: Double = 15
   public static let lateSelectSeconds: Double = 1
   public static let controlsHint = "Controls"
-  public static let pressDownForControls = "Press down for controls"
+  public static let fullScreenHint = "Full Screen"
+  public static let doneHint = "Done"
+  public static let multiviewHint = "Multiview"
+  public static let opensFullScreen = "Opens full screen."
+  public static let pressDownForControls = "Press down for controls."
+  public static let pressBackWhenDone = "Press Back when done."
+  public static let pressBackForMultiview = "Press Back for Multiview."
   public static let lineSeconds: Double = 15
   public static let rowLimit = GalleryRules.rowLimit
+
+  /// What Select does on a picture, and so whether "Full Screen" may show: with the controls open it goes to the
+  /// controls, unless the one picture is all there is.
+  public static func selectOpensFullScreen(_ phase: TilePhase, controlsOpen: Bool, pictures: Int) -> Bool {
+    phase.canGoFullScreen && (!controlsOpen || pictures == 1)
+  }
+
+  public static func tileHint(opensFullScreen: Bool, opensControlsOnDown: Bool) -> String {
+    [opensFullScreen ? Self.opensFullScreen : nil, opensControlsOnDown ? pressDownForControls : nil]
+      .compactMap(\.self).joined(separator: " ")
+  }
 
   public static func buttons(
     for picture: SoundPicture, at index: Int, of count: Int, together: TogetherControls = .unavailable,

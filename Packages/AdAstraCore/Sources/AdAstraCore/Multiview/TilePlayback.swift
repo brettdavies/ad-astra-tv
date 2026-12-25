@@ -2,6 +2,8 @@ import Foundation
 
 public enum TilePhase: Sendable, Equatable {
   case opening, playing, reconnecting, ended, cannotPlay
+
+  public var canGoFullScreen: Bool { self == .opening || self == .playing }
 }
 
 public enum TileOutcome: Sendable, Equatable {

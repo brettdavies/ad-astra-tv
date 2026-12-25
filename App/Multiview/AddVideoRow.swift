@@ -21,6 +21,7 @@ struct AddVideoRow: View {
   let services: AppServices
   var focus: FocusState<MultiviewFocus?>.Binding
   @Binding var pending: MultiviewFocus?
+  let backHint: MultiviewFocus?
   let isReplacing: Bool
   let onChoose: (Video) -> Void
 
@@ -72,6 +73,7 @@ struct AddVideoRow: View {
     .buttonStyle(StillRowButtonStyle(stillWidth: stillWidth))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("\(isReplacing ? "Replace with" : "Add") \(item.label)")
+    .accessibilityHint(backHint == .row(item.id) ? ControlRules.pressBackWhenDone : "")
     .accessibilityIdentifier("add-\(item.id)")
     .accessibilityAddTraits(.isButton)
     .multiviewFocus(.row(item.id), focus, pending: $pending)

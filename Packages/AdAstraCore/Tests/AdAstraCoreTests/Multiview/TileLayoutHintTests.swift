@@ -19,15 +19,66 @@ final class TileLayoutHintTests: XCTestCase {
     mode.map { TogetherRules.clockFrame(forPictures: count, strip: strip, mode: $0) }
   }
 
-  func testFourSitsBetweenTheLowerTitlesInTheirOwnLineWithRoomFor240Or380() {
+  func testFourSitsBetweenTheLowerTitlesInTheirOwnLineWith440FreeWhetherOrNotAClockIsOn() {
     for strip in strips {
       let frames = TileLayout.frames(forPictures: 4, strip: strip)
-      for (clockOn, width) in [(false, 240.0), (true, 380.0)] {
-        let place = TileLayout.hint(forPictures: 4, strip: strip, clockOn: clockOn)
+      for mode: TogetherMode? in [nil, .launch] {
+        let place = TileLayout.hint(forPictures: 4, strip: strip)
+        let titles = narrowedTitles(4, strip: strip, mode: mode)
         XCTAssertEqual(place.y, frames[2].title.y, "strip \(strip)")
         XCTAssertEqual(place.height, strip)
-        XCTAssertEqual(place.width, width, "strip \(strip), clock \(clockOn)")
+        XCTAssertEqual(place.width, 440, "strip \(strip), mode \(String(describing: mode))")
         XCTAssertEqual(place.x + place.width / 2, 960, accuracy: 1e-9)
+        XCTAssertEqual(place.x, titles[2].maxX, accuracy: 1e-9, "the place starts where the left title ends")
+        XCTAssertEqual(place.maxX, titles[3].minX, accuracy: 1e-9, "the place ends where the right title starts")
+      }
+    }
+  }
+
+  func testTwoAndThreeKeepARoomOf440AndWidenTo680OnceTheTitleLineIsTallerThan37() {
+    for count in 2 ... 3 {
+      XCTAssertEqual(TileLayout.hint(forPictures: count, strip: 34).width, 440)
+      XCTAssertEqual(TileLayout.hint(forPictures: count, strip: 37).width, 440)
+      for strip in [38.0, 47, 60] {
+        let place = TileLayout.hint(forPictures: count, strip: strip)
+        XCTAssertEqual(place.width, 680, "\(count) pictures, strip \(strip)")
+        XCTAssertEqual(place.x + place.width / 2, 960, accuracy: 1e-9)
+      }
+    }
+  }
+
+  func testOnlyFourSplitsAndOnlyOnceTheTitleLineIsTallerThan37() {
+    for count in 1 ... 3 {
+      for strip in strips { XCTAssertFalse(TileLayout.splitsHint(forPictures: count, strip: strip), "\(count) pictures") }
+    }
+    XCTAssertFalse(TileLayout.splitsHint(forPictures: 4, strip: 34))
+    XCTAssertFalse(TileLayout.splitsHint(forPictures: 4, strip: 37))
+    XCTAssertTrue(TileLayout.splitsHint(forPictures: 4, strip: 38))
+    XCTAssertTrue(TileLayout.splitsHint(forPictures: 4, strip: 60))
+  }
+
+  func testASplitPutsFullScreenBetweenTheRowsCenteredOrAtTheLeftEdgeWhenTheMoreLineIsInUse() throws {
+    for strip in [47.0, 60] {
+      let frames = TileLayout.frames(forPictures: 4, strip: strip)
+      let free = try XCTUnwrap(TileLayout.fullScreenHint(forPictures: 4, strip: strip, moreLineInUse: false))
+      let beside = try XCTUnwrap(TileLayout.fullScreenHint(forPictures: 4, strip: strip, moreLineInUse: true))
+      XCTAssertEqual(free.x + free.width / 2, 960, accuracy: 1e-9)
+      XCTAssertEqual(beside.x, frames[2].picture.x, accuracy: 1e-9, "starts at the left picture's edge")
+      let line = TileLayout.moreLine(forPictures: 4, strip: strip)
+      XCTAssertEqual(free.y + free.height / 2, line.y + line.height / 2, accuracy: 1e-9, "it sits on the more line's row")
+      XCTAssertEqual(beside.y, free.y)
+      let others = frames.flatMap { [$0.outline, $0.title] } + narrowedTitles(4, strip: strip, mode: nil)
+      for place in [free, beside] {
+        for other in others { XCTAssertFalse(place.intersects(other), "strip \(strip): \(place) touches \(other)") }
+        XCTAssertTrue(canvas.contains(place))
+      }
+    }
+  }
+
+  func testNoSplitMeansNoSeparateFullScreenPlace() {
+    for count in 1 ... 4 {
+      for strip in strips where !TileLayout.splitsHint(forPictures: count, strip: strip) {
+        XCTAssertNil(TileLayout.fullScreenHint(forPictures: count, strip: strip, moreLineInUse: false))
       }
     }
   }
@@ -41,7 +92,7 @@ final class TileLayoutHintTests: XCTestCase {
             let line = moreLine ? TileLayout.moreLine(forPictures: count, strip: strip) : nil
             let clock = clock(count, strip: strip, mode: mode)
             let avoid = [line, clock].compactMap(\.self)
-            let place = TileLayout.hint(forPictures: count, strip: strip, clockOn: mode != nil, avoiding: avoid)
+            let place = TileLayout.hint(forPictures: count, strip: strip, avoiding: avoid)
             let label = "\(count) pictures, strip \(strip), mode \(String(describing: mode)), more line \(moreLine)"
             let others =
               TileLayout.frames(forPictures: count, strip: strip).map(\.outline)

@@ -15,8 +15,10 @@ extension MultiviewModel {
     let pictures = Set(tiles.map(\.id))
     let polls = Int(Self.togetherWaitSeconds / Self.togetherPollSeconds)
     let leaveOutFrom = Int(Self.togetherLeaveOutSeconds / Self.togetherPollSeconds)
+    isLiningUp = true
     tasks.append(
       Task { [weak self] in
+        defer { self?.isLiningUp = false }
         for poll in 0 ..< polls {
           guard let self, !self.togetherIsSettled(for: pictures, mode: mode, mayLeaveOut: poll >= leaveOutFrom)
           else { return }

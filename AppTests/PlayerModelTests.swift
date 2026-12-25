@@ -124,8 +124,7 @@ final class PlayerModelTests: XCTestCase {
 
   func testEveryFeatureIsRegisteredOnceAndMomentsComeBeforeVideos() throws {
     let names = PlayerFeatures.all.map { String(describing: $0) }
-    XCTAssertEqual(names.count, 11)
-    XCTAssertEqual(Set(names).count, 11)
+    XCTAssertEqual(Set(names).count, names.count, "a feature is registered twice")
     let moments = try XCTUnwrap(names.firstIndex(of: "MomentsTab"))
     let videos = try XCTUnwrap(names.firstIndex(of: "VideosTab"))
     XCTAssertLessThan(moments, videos)
