@@ -91,7 +91,7 @@ final class Reconnecting: PlayerFeature {
 
   func recovered() {
     guard reconnector.isDown else { return }
-    reconnector.recovered()
+    reconnector.returned()
     cancelAttempt()
     isFirstTry = true
     WakeLock.shared.remove(wakeReason)
@@ -179,11 +179,11 @@ final class Reconnecting: PlayerFeature {
   private func act(on step: Reconnector.Step) {
     guard !isFinished else { return }
     defer { syncDisplay() }
+    if reconnector.isDown { beginDrop() }
     switch step {
     case .none:
       break
     case .attempt:
-      beginDrop()
       startAttempt()
     case .giveUp:
       leave(.couldNotReconnect(context.video))
@@ -193,7 +193,7 @@ final class Reconnecting: PlayerFeature {
   private func beginDrop() {
     guard !isDropping else { return }
     isDropping = true
-    display.secondsDown = 0
+    display.secondsDown = reconnector.secondsDown
     display.lostAt = context.services.time.now
     WakeLock.shared.add(wakeReason)
     Announcer.post("\(context.video.title) stopped. Reconnecting.")

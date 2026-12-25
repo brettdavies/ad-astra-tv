@@ -238,7 +238,24 @@ final class PlaybackReconnectTests: XCTestCase {
       XCTAssertEqual(fixture.made.open, 1, "round \(round)")
       XCTAssertEqual(fixture.made.all.count, round)
       XCTAssertTrue(fixture.model.player === candidate)
+      await fixture.tick(30)
     }
     assertNoPlayerLeaked(fixture)
+  }
+
+  func testAStreamThatPlaysAMomentAndFailsAgainWaitsOutTheGap() async throws {
+    let fixture = try await playingLive()
+    fixture.player.fail("down")
+    let first = await fixture.candidateReady()
+    first.send(.firstFrame)
+    await settle()
+    XCTAssertFalse(fixture.overlayShown)
+    first.fail("down again")
+    await settle()
+    XCTAssertEqual(fixture.made.all.count, 1, "it tried again at once")
+    XCTAssertTrue(fixture.overlayShown)
+    XCTAssertTrue(holdsWake)
+    await fixture.tick(5)
+    XCTAssertEqual(fixture.made.all.count, 2)
   }
 }
