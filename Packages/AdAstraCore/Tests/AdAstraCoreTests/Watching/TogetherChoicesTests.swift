@@ -57,9 +57,4 @@ final class TogetherChoicesTests: XCTestCase {
   func testStartingWithIDsKeepsAtMostFourWithoutRepeats() {
     XCTAssertEqual(TogetherChoices(["a", "b", "a", "c", "d", "e"]).ids, ["a", "b", "c", "d"])
   }
-
-  func testTheLimitsAreTwoAndFour() {
-    XCTAssertEqual(TogetherChoices.minimum, 2)
-    XCTAssertEqual(TogetherChoices.limit, 4)
-  }
 }

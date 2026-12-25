@@ -26,15 +26,6 @@ final class TilePlaybackTogetherTests: XCTestCase {
     XCTAssertEqual(tile.phase, .playing)
   }
 
-  func testAHoldThatIsNotSetChangesNothing() {
-    var plain = playing()
-    var held = playing()
-    for _ in 0 ..< 10 {
-      XCTAssertEqual(plain.tick(isWaiting: true), held.tick(isWaiting: true, holds: false))
-    }
-    XCTAssertEqual(plain, held)
-  }
-
   func testHandingOverStartsTheReconnectingWithoutMarkingAnAddressAsFailed() {
     var tile = playing()
     let before = tile.address

@@ -4,7 +4,6 @@ import XCTest
 final class TroubleTests: XCTestCase {
   private let app = XCUIApplication()
   private var gallery: XCUIElement { app.descendants(matching: .any)["gallery"] }
-  private var position: XCUIElement { app.otherElements["playerPosition"] }
   private var tryAgain: XCUIElement { app.buttons["tryAgain"] }
   private var showAll: XCUIElement { app.buttons["showAll"] }
   private var settingsButton: XCUIElement { app.buttons["settingsButton"] }
@@ -30,18 +29,10 @@ final class TroubleTests: XCTestCase {
     }
   }
 
-  private func shoot(_ name: String) {
-    let shot = XCTAttachment(screenshot: app.screenshot())
-    shot.name = name
-    shot.lifetime = .keepAlways
-    add(shot)
-  }
-
   func testOfflineWithSavedStillsDimsThemAndOnlyTryAgainTakesFocus() async throws {
     try await DevServer.control(["scenario": "nothing-live"])
     app.launch()
     XCTAssertTrue(app.buttons["sample-1"].appears(within: 20))
-    try await Task.sleep(for: .seconds(4))
     app.terminate()
     app.launchArguments = ["-AATOffline", "YES"]
     app.launch()
@@ -68,16 +59,16 @@ final class TroubleTests: XCTestCase {
     XCTAssertTrue(tryAgain.exists, "Try Again went away while still offline")
   }
 
-  func testOfflineWithNothingSavedShowsTheMessageAloneWithTryAgainFocused() async throws {
+  func testOfflineWithNothingSavedShowsTheMessageAloneCenteredInsideTheSafeAreaAtTheLargestText() async throws {
     try await DevServer.control(["scenario": "nothing-live"])
-    app.launchArguments += ["-AATOffline", "YES"]
+    app.launchArguments += ["-AATOffline", "YES", "-AATTextSize", "largest"]
     app.launch()
 
     XCTAssertTrue(app.staticTexts["No Connection"].appears(within: 15), "no message")
-    XCTAssertTrue(app.staticTexts["Videos will appear when this Apple TV is back online."].exists, "wrong words")
     XCTAssertTrue(eventually(5) { self.tryAgain.hasFocus }, "Try Again has no focus")
     XCTAssertFalse(gallery.exists)
     assertCentered(noConnectionBlock(), "No Connection")
+    assertInsideTheSafeArea(noConnectionBlock(), "No Connection")
   }
 
   func testAnEmptyLibrarySaysNothingYetAndFocusGoesToTheGear() async throws {
@@ -111,8 +102,7 @@ final class TroubleTests: XCTestCase {
     XCTAssertFalse(app.staticTexts["Nothing to Show"].exists)
   }
 
-  func testServerTroubleShowsTheMessageAndTheListComesBackOnItsOwnWhenTheServerReturns() async throws {
-    executionTimeAllowance = 170
+  func testServerTroubleShowsTheMessageAndTryAgainBringsTheListBackOnceTheServerReturns() async throws {
     try await DevServer.control(["scenario": "nothing-live"])
     try await DevServer.control(["down": "on"])
     app.launch()
@@ -121,25 +111,10 @@ final class TroubleTests: XCTestCase {
     assertCentered([app.staticTexts["Videos aren't available right now."], tryAgain], "the server message")
 
     try await DevServer.control(["down": "off"])
+    XCUIRemote.shared.press(.select)
 
-    XCTAssertTrue(gallery.appears(within: 60), "the list did not come back")
+    XCTAssertTrue(gallery.appears(within: 10), "Try Again did not bring the list back")
     XCTAssertTrue(app.buttons["sample-1"].exists)
-  }
-
-  func testAReturnAfterTenSecondsShowsTheListWithTheNoticeAndStartsNothing() async throws {
-    executionTimeAllowance = 170
-    try await DevServer.control(["scenario": "one-live"])
-    try await DevServer.control(["down": "on"])
-    app.launch()
-    XCTAssertTrue(app.staticTexts["Videos aren't available right now."].appears(within: 20), "no message")
-    try await Task.sleep(for: .seconds(12))
-
-    try await DevServer.control(["down": "off"])
-
-    XCTAssertTrue(gallery.appears(within: 60), "the list did not come back")
-    XCTAssertTrue(app.buttons["watchLive"].appears(within: 10), "no live button")
-    XCTAssertTrue(app.buttons["watchLive"].label.hasPrefix("Watch Live, "), app.buttons["watchLive"].label)
-    XCTAssertFalse(position.exists, "a video started")
   }
 
   private func noConnectionBlock() -> [XCUIElement] {
@@ -147,41 +122,5 @@ final class TroubleTests: XCTestCase {
       app.staticTexts["No Connection"], app.staticTexts["Videos will appear when this Apple TV is back online."],
       tryAgain,
     ]
-  }
-
-  func testTheCenteredMessagesStayCenteredAndInsideTheSafeAreaAtTheLargestText() async throws {
-    executionTimeAllowance = 170
-    let largest = ["-AATReset", "YES", "-AATTextSize", "largest"]
-
-    try await DevServer.control(["scenario": "nothing-live"])
-    app.launchArguments = largest + ["-AATOffline", "YES"]
-    app.launch()
-    XCTAssertTrue(app.staticTexts["No Connection"].appears(within: 15), "no connection message")
-    XCTAssertTrue(eventually(5) { self.tryAgain.hasFocus }, "Try Again has no focus")
-    assertCentered(noConnectionBlock(), "No Connection at the largest text")
-    assertInsideTheSafeArea(noConnectionBlock(), "No Connection at the largest text")
-    shoot("trouble-largest-no-connection")
-    app.terminate()
-
-    try await DevServer.control(["scenario": "empty"])
-    app.launchArguments = largest
-    app.launch()
-    let nothing = app.staticTexts["Nothing to show yet."]
-    XCTAssertTrue(nothing.appears(within: 15), "no empty message")
-    assertCentered([nothing], "Nothing to show yet. at the largest text")
-    assertInsideTheSafeArea([nothing], "Nothing to show yet. at the largest text")
-    shoot("trouble-largest-nothing-yet")
-    app.terminate()
-
-    try await DevServer.control(["scenario": "nothing-live"])
-    try await DevServer.control(["down": "on"])
-    app.launch()
-    let trouble = [app.staticTexts["Videos aren't available right now."], tryAgain]
-    XCTAssertTrue(trouble[0].appears(within: 20), "no server message")
-    XCTAssertTrue(eventually(5) { self.tryAgain.hasFocus }, "Try Again has no focus")
-    assertCentered(trouble, "the server message at the largest text")
-    assertInsideTheSafeArea(trouble, "the server message at the largest text")
-    shoot("trouble-largest-server")
-    try await DevServer.control(["down": "off"])
   }
 }

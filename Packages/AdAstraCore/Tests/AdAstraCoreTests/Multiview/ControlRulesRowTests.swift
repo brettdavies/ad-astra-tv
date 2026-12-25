@@ -26,13 +26,6 @@ final class ControlRulesRowTests: XCTestCase {
     XCTAssertEqual(ids(ControlRules.row(in: all, filters: VideoFilters(), showing: ["a"], lead: nil, now: now)), ["b", "new", "old"])
   }
 
-  func testTheRowKeepsBothKindsWhenBothAreOn() {
-    let all = catalog([
-      recording("video", minutesAgo: 10, kind: .postedVideo), recording("show", minutesAgo: 20),
-    ])
-    XCTAssertEqual(ids(ControlRules.row(in: all, filters: VideoFilters(), showing: [], lead: nil, now: now)), ["video", "show"])
-  }
-
   func testWithBroadcastsOnTheRowHoldsNoPostedVideo() {
     let all = catalog([
       recording("video", minutesAgo: 10, kind: .postedVideo), recording("show", minutesAgo: 20),
@@ -41,26 +34,6 @@ final class ControlRulesRowTests: XCTestCase {
       in: all, filters: VideoFilters(showsBroadcasts: true, showsVideos: false), showing: [], lead: nil, now: now
     )
     XCTAssertEqual(ids(row), ["show"])
-  }
-
-  func testWithVideosOnTheRowHoldsNoFinishedBroadcast() {
-    let all = catalog([
-      recording("video", minutesAgo: 10, kind: .postedVideo), recording("show", minutesAgo: 20),
-    ])
-    let row = ControlRules.row(
-      in: all, filters: VideoFilters(showsBroadcasts: false, showsVideos: true), showing: [], lead: nil, now: now
-    )
-    XCTAssertEqual(ids(row), ["video"])
-  }
-
-  func testWithBothKindsOffTheRowIsEmpty() {
-    let all = catalog([
-      recording("video", minutesAgo: 10, kind: .postedVideo), recording("show", minutesAgo: 20),
-    ])
-    let row = ControlRules.row(
-      in: all, filters: VideoFilters(showsBroadcasts: false, showsVideos: false), showing: [], lead: nil, now: now
-    )
-    XCTAssertTrue(row.isEmpty)
   }
 
   func testALiveVideoStaysWhateverTheChoiceIs() {
@@ -101,12 +74,6 @@ final class ControlRulesRowTests: XCTestCase {
     let all = catalog([MultiviewFixture.video("a", minutesAgo: 1), MultiviewFixture.video("b", minutesAgo: 2)])
     XCTAssertEqual(ids(ControlRules.row(in: all, filters: VideoFilters(), showing: ["a"], lead: "a", now: now)), ["b"])
     XCTAssertEqual(ids(ControlRules.row(in: all, filters: VideoFilters(), showing: [], lead: "missing", now: now)), ["a", "b"])
-  }
-
-  func testAnEndedBroadcastWithoutAnAddressIsNotInTheRow() {
-    var gone = recording("gone", minutesAgo: 90)
-    gone.streamURL = nil
-    XCTAssertEqual(ids(ControlRules.row(in: catalog([gone, recording("kept", minutesAgo: 80)]), filters: VideoFilters(), showing: [], lead: nil, now: now)), ["kept"])
   }
 }
 

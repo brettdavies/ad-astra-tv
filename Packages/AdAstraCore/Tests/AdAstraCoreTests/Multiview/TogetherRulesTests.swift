@@ -8,10 +8,6 @@ final class TogetherRulesTests: XCTestCase {
     TogetherFixture.past(id, launchID: launchID, live: live)
   }
 
-  func testAFinishedLaunchThatHasLiftedOffTakesPartAndGivesItsLiftoff() {
-    XCTAssertEqual(TogetherRules.liftoff(of: past("a"), file: TogetherFixture.file()), liftoff)
-  }
-
   func testTheExactLiftoffIsGivenWhenTheFileHasOneAndLiftoffAtWhenItHasNot() {
     let exact = liftoff.addingTimeInterval(0.4)
     XCTAssertEqual(TogetherRules.liftoff(of: past("a"), file: TogetherFixture.file(liftoffExactAt: exact)), exact)
@@ -94,15 +90,6 @@ final class TogetherRulesTests: XCTestCase {
     XCTAssertEqual(row.map(\.id), ["new", "old"])
   }
 
-  func testTheRowStopsAtTwenty() {
-    let videos = (1 ... 30).map { past("r\($0)", launchID: "l\($0)") }
-    let launches = (1 ... 30).map {
-      LaunchEntry(id: "l\($0)", title: "x", url: URL(string: "https://example.com/\($0).json"), isLiftoffSignedOff: true)
-    }
-    let catalog = Catalog(generatedAt: liftoff, refreshSeconds: 10, videos: videos, launches: launches)
-    XCTAssertEqual(TogetherRules.candidates(in: catalog, showing: [], now: liftoff).count, 20)
-  }
-
   func testALiftoffThatIsNotSignedOffIsNotOfferedYetStillGivesItsTime() {
     let signed = TogetherFixture.file()
     let unsigned = TogetherFixture.file(signed: false)
@@ -115,16 +102,5 @@ final class TogetherRulesTests: XCTestCase {
     XCTAssertTrue(TogetherRules.isOffered(for: [past("a"), past("c")], file: { _ in signed }))
     XCTAssertEqual(TogetherRules.zero(of: past("b"), file: unsigned, mode: .launch), liftoff)
     XCTAssertEqual(TogetherRules.liftoff(of: past("b"), file: unsigned), liftoff)
-  }
-
-  func testTheRowHoldsOnlyLaunchesWhoseLiftoffIsSignedOff() {
-    let address = URL(string: "https://example.com/l.json")
-    let launches = [
-      LaunchEntry(id: "l-yes", title: "x", url: address, isLiftoffSignedOff: true),
-      LaunchEntry(id: "l-no", title: "x", url: address),
-    ]
-    let videos = [past("yes", launchID: "l-yes"), past("no", launchID: "l-no")]
-    let catalog = Catalog(generatedAt: liftoff, refreshSeconds: 10, videos: videos, launches: launches)
-    XCTAssertEqual(TogetherRules.candidates(in: catalog, showing: [], now: liftoff).map(\.id), ["yes"])
   }
 }

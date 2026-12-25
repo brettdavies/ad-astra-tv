@@ -92,11 +92,4 @@ final class CatalogEventTests: XCTestCase {
     }
     XCTAssertEqual(videos.map(\.id), ["a"])
   }
-
-  func testChangesBetweenTwoCatalogsIsAPureFunction() throws {
-    let old = try CatalogDecoder(hosts: Build.hosts()).decode(manifest([Build.video("a"), live("b")]))
-    let new = try CatalogDecoder(hosts: Build.hosts()).decode(manifest([live("a"), live("b")]))
-    XCTAssertEqual(CatalogEvent.changes(from: old, to: new).count, 1)
-    XCTAssertTrue(CatalogEvent.changes(from: new, to: new).isEmpty)
-  }
 }

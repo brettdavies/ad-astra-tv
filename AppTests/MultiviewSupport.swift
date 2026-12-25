@@ -175,7 +175,7 @@ final class MultiviewRig {
       _ = await waitBriefly { self.time.pendingSleepers > 0 }
       let armed = time.pendingSleepers
       await time.advance(by: 1)
-      _ = await waitBriefly { self.time.pendingSleepers >= armed }
+      for _ in 0 ..< 200 where time.pendingSleepers < armed { await Task.yield() }
     }
     await settle()
   }

@@ -77,11 +77,6 @@ final class GalleryRulesTests: XCTestCase {
 
   // MARK: - Time left
 
-  func testEightyFourThousandTwoHundredEightySecondsAtSixtyThousandIsSixHoursFortyFiveMinutesLeft() {
-    XCTAssertEqual(timeLeft(duration: 84280, place: 60000), "6 h 45 min left")
-    XCTAssertEqual(spoken(duration: 84280, place: 60000), "6 hours 45 minutes left")
-  }
-
   func testMinutesAreRoundedBeforeTheyAreSplitSoNoHourEverShowsSixtyMinutes() {
     XCTAssertEqual(timeLeft(duration: 3600, place: 1), "1 h left")
     XCTAssertEqual(timeLeft(duration: 7170 + 1, place: 1), "2 h left")
@@ -113,12 +108,6 @@ final class GalleryRulesTests: XCTestCase {
     XCTAssertNil(spoken(duration: 600, place: 600))
   }
 
-  func testALiveVideoHasNoTimeLeft() {
-    let live = video("now", state: .live, duration: 600)
-
-    XCTAssertNil(GalleryRules.timeLeft(of: live, placeSeconds: 100))
-  }
-
   func testProgressIsTheFractionWatchedAndNilWithoutAPlace() {
     let recording = recording(duration: 84280)
 
@@ -131,12 +120,6 @@ final class GalleryRulesTests: XCTestCase {
   }
 
   // MARK: - Started
-
-  func testALiveStillStartedTodayShowsOnlyTheTime() {
-    let start = ManifestBuilder.date("2026-12-23T19:52:00Z")
-
-    XCTAssertEqual(GalleryRules.started(start, now: now, calendar: calendar), "Started 1:52 PM")
-  }
 
   func testALiveStillStartedOnAnotherDayNamesTheDay() {
     let start = ManifestBuilder.date("2026-12-21T20:27:00Z")

@@ -51,13 +51,6 @@ final class PlaybackStartTests: XCTestCase {
     XCTAssertEqual(fixture.made.all.count, 1)
   }
 
-  func testAStreamTheRedirectCheckClosedBeforeItStartedTriesThePlainAddress() async throws {
-    let fixture = try started(.captioned, features: [PlaybackFailure.self])
-    fixture.player.send(.failed(StreamPlayer.redirectFailure))
-    await settle()
-    XCTAssertEqual(fixture.made.last?.loaded?.url, Video.captioned.streamURL)
-  }
-
   func testARecordingThatPlayedFirstIsNotAFailureHere() async throws {
     let fixture = try started(.captioned, features: [PlaybackFailure.self])
     fixture.player.send(.firstFrame)

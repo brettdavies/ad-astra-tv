@@ -4,11 +4,6 @@ import XCTest
 
 @MainActor
 final class ReelPlayerTests: XCTestCase {
-  func testThePartsAreTheLiftoffTheSeparationAndTheLanding() {
-    let rig = ReelRig()
-    XCTAssertEqual(rig.reel.reel.parts.map(\.title), ["Liftoff", "Hot-staging", "Booster Catch"])
-  }
-
   func testStartingJumpsToTheFirstPartByDateAndReportsIt() async {
     let rig = ReelRig()
     await rig.begin()

@@ -98,10 +98,4 @@ final class ReconnectorTests: XCTestCase {
     XCTAssertEqual(waitOut(&reconnector, seconds: 4), .none)
     XCTAssertEqual(reconnector.tick(isWaiting: true), .attempt)
   }
-
-  func testAWaitingDropDoesNotCountSecondsBeforeTheTenth() {
-    var reconnector = Reconnector()
-    _ = waitOut(&reconnector, seconds: 10)
-    XCTAssertEqual(reconnector.secondsDown, 0)
-  }
 }

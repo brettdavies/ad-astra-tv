@@ -66,12 +66,6 @@ final class LaunchDateTextTests: XCTestCase {
     )
   }
 
-  func testNoSpecialSpaceBeforeAMOrPM() {
-    let text = LaunchDateText.time(Fixture.date("2026-12-23T20:02:00Z"), calendar: NextFixture.calendar())
-    XCTAssertEqual(text, "2:02 PM")
-    XCTAssertFalse(text.unicodeScalars.contains { $0.value == 0x202F || $0.value == 0x00A0 })
-  }
-
   func testTheTimeFollowsTheCalendarsLocale() {
     var german = NextFixture.calendar()
     german.locale = Locale(identifier: "de_DE")

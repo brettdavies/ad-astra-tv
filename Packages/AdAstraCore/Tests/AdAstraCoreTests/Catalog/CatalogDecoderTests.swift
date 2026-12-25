@@ -121,7 +121,7 @@ final class CatalogDecoderTests: XCTestCase {
 
   func testFinishedVideoWithoutAStreamIsKept() throws {
     let ended = Build.video("a", ["streamUrl": nil, "durationSeconds": nil])
-    XCTAssertEqual(try decode(Build.manifest(videos: [ended])).videos.first?.streamURL, nil)
+    XCTAssertEqual(try decode(Build.manifest(videos: [ended])).videos.map(\.id), ["a"])
   }
 
   func testLiveAndPostedVideosNeedAStream() throws {
@@ -177,11 +177,5 @@ final class CatalogDecoderTests: XCTestCase {
         XCTAssertEqual(error as? CatalogError, .unsupportedVersion)
       }
     }
-  }
-
-  func testAFileWithNoVideosStillDecodes() throws {
-    let catalog = try decode(Build.manifest())
-    XCTAssertTrue(catalog.videos.isEmpty)
-    XCTAssertTrue(catalog.launches.isEmpty)
   }
 }

@@ -77,16 +77,18 @@ extension AppFixture {
     await settle()
   }
 
-  func pass(_ seconds: Double) async {
+  func pass(_ seconds: Double, every interval: Double? = nil) async {
     await settle()
-    let step = seconds <= 60 ? 1.0 : 30.0
+    let armed = time.pendingSleepers
+    let step = interval ?? (seconds <= 60 ? 1.0 : 30.0)
     var left = seconds
     while left > 0 {
       let part = min(step, left)
       await advance(by: part)
-      await settle()
+      for _ in 0 ..< 200 where time.pendingSleepers < armed { await Task.yield() }
       left -= part
     }
+    await settle()
   }
 
   func hasRequested(_ id: String) -> Bool {

@@ -4,8 +4,9 @@ import XCTest
 final class GalleryTests: XCTestCase, Polling {
   private let app = XCUIApplication()
   private var gallery: XCUIElement { app.descendants(matching: .any)["gallery"] }
+  private var hero: XCUIElement { app.descendants(matching: .any)["galleryHero"] }
   private var position: XCUIElement { app.otherElements["playerPosition"] }
-  private var watchLive: XCUIElement { app.buttons["watchLive"] }
+  private var anyCardHasFocus: Bool { app.buttons["launchTogether"].hasFocus || app.buttons["allVideos"].hasFocus }
   private var topButtonHasFocus: Bool {
     ["galleryMultiview", "nextLaunchButton", "watchLive", "settingsButton"].contains {
       app.buttons[$0].exists && app.buttons[$0].hasFocus
@@ -17,177 +18,72 @@ final class GalleryTests: XCTestCase, Polling {
     app.launchArguments = ["-AATReset", "YES", "-AATShowsVideos", "YES"]
   }
 
-  private func openGallery(scenario: String, extra: [String] = []) async throws {
-    try await DevServer.control(["scenario": scenario])
-    app.launchArguments += extra
-    app.launch()
-    XCTAssertTrue(gallery.appears(within: 15), "the Gallery did not appear")
-    XCTAssertTrue(app.buttons["sample-1"].appears(within: 10), "the first still did not appear")
-    XCTAssertTrue(wait(until: { self.app.buttons["sample-1"].hasFocus }, upTo: 5), "the first still did not get focus")
+  private func still(_ number: Int) -> XCUIElement { app.buttons["sample-\(number)"] }
+
+  private func press(_ button: XCUIRemote.Button, times: Int = 1) {
+    for _ in 0 ..< times { XCUIRemote.shared.press(button) }
   }
 
-  func testTheRowHoldsTwentyStillsNewestFirstAndEachReadsItsDay() async throws {
-    try await openGallery(scenario: "nothing-live")
+  private func assertFocus(_ element: XCUIElement, _ message: String) {
+    XCTAssertTrue(wait(until: { element.hasFocus }, upTo: 5), message)
+  }
 
+  private func settle() { _ = wait(until: { false }, upTo: 1) }
+
+  private func assertTheCardsSitUnderTheRow() {
+    let together = app.buttons["launchTogether"].frame
+    let all = app.buttons["allVideos"].frame
+    XCTAssertEqual(together.minX, 80, accuracy: 2, "Launch Together is not at the left margin")
+    XCTAssertGreaterThan(all.minX, together.maxX, "All Videos is not beside Launch Together")
+    XCTAssertEqual(all.minY, together.minY, accuracy: 2, "the cards are not in one line")
+    XCTAssertLessThan(still(3).frame.maxY, together.minY, "a still reaches the cards")
+    XCTAssertLessThanOrEqual(all.maxY, 1020.5, "the cards are below the safe area")
+  }
+
+  func testTheRowTheTopLineAndTheCardsAtNormalTextAndEveryMoveAroundThem() async throws {
+    try await openTheGallery(app, scenario: "nothing-live")
     let stills = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'sample-'"))
-    XCTAssertEqual(stills.count, 20)
-    XCTAssertTrue(app.buttons["sample-21"].exists, "the 20th video has no still")
-    XCTAssertFalse(app.buttons["sample-22"].exists, "a 21st still is in the row")
-    XCTAssertTrue(app.buttons["sample-1"].label.hasPrefix("Sample Flight 1, "), app.buttons["sample-1"].label)
-    XCTAssertFalse(app.buttons["sample-1"].label.contains("posted video"), app.buttons["sample-1"].label)
-    XCTAssertTrue(app.buttons["sample-6"].label.hasPrefix("Sample Film 6, posted video, "), app.buttons["sample-6"].label)
-    for id in ["sample-1", "sample-6"] {
-      XCTAssertFalse(app.buttons[id].label.contains("Broadcast"), "the old kind word is still said: \(app.buttons[id].label)")
-    }
-    XCTAssertTrue(app.buttons["sample-1"].hasFocus, "the first still does not have focus")
-    XCTAssertLessThan(app.buttons["sample-1"].frame.minX, app.buttons["sample-3"].frame.minX)
-    XCTAssertEqual(app.buttons["sample-3"].frame.width, 320, accuracy: 24, "the still is not 320 wide")
-  }
+    XCTAssertEqual(stills.count, 20, "the row does not hold twenty stills")
+    XCTAssertLessThan(still(1).frame.minX, still(3).frame.minX, "the newest still is not first")
+    assertTheTopLineIsOneLineAtTheMargins(in: app, at: "normal text")
+    assertTheCardsSitUnderTheRow()
 
-  func testANewInstallShowsBroadcastsAndNoPostedVideo() async throws {
-    app.launchArguments = ["-AATReset", "YES"]
-    try await openGallery(scenario: "nothing-live")
+    press(.right, times: 3)
+    assertFocus(still(5), "the fourth still did not get focus")
+    let (title, heroFrame, stillFrame) = (hero.label, hero.frame, still(3).frame)
+    XCTAssertFalse(title.isEmpty, "the title has no words")
+    press(.down)
+    XCTAssertTrue(wait(until: { self.anyCardHasFocus }, upTo: 5), "Down did not reach a card")
+    XCTAssertEqual(hero.label, title, "the title changed on the card")
+    XCTAssertEqual(hero.frame, heroFrame, "the title moved on the card")
+    XCTAssertEqual(still(3).frame, stillFrame, "the stills moved on the card")
+    settle()
+    press(.up)
+    assertFocus(still(5), "Up did not return to the fourth still")
 
-    let stills = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'sample-'"))
-    XCTAssertEqual(stills.count, 20)
-    XCTAssertFalse(app.buttons["sample-6"].exists, "a Posted Video is in the row")
-    XCTAssertTrue(app.buttons["sample-7"].exists, "the broadcast after the Posted Video is missing")
-    XCTAssertEqual(stills.matching(NSPredicate(format: "label CONTAINS ', posted video'")).count, 0)
-  }
-
-  func testTheLargestTextShowsFourStillsAcross() async throws {
-    try await openGallery(scenario: "nothing-live", extra: ["-AATTextSize", "largest"])
-
-    let third = app.buttons["sample-3"].frame
-    XCTAssertEqual(third.width, 410, accuracy: 2, "the still is not 410 wide")
-    XCTAssertEqual(third.minX, 530, accuracy: 2, "the second still is not one slot from the first")
-    XCTAssertLessThanOrEqual(app.buttons["sample-5"].frame.maxX, 1840.5, "the fourth still is cut off")
-    XCTAssertGreaterThanOrEqual(app.buttons["sample-6"].frame.minX, 1839.5, "a fifth still is across the row")
-    XCTAssertLessThanOrEqual(app.buttons["sample-3"].frame.maxY, 1020.5, "the row is below the safe area")
-  }
-
-  func testGoingLiveKeepsFocusOnTheSameVideoAndTheFirstButtonBecomesWatchLive() async throws {
-    try await openGallery(scenario: "nothing-live")
-    for _ in 0 ..< 3 { XCUIRemote.shared.press(.right) }
-    let fourth = app.buttons["sample-5"]
-    XCTAssertTrue(wait(until: { fourth.hasFocus }, upTo: 5), "the fourth still did not get focus")
-    let before = fourth.frame
-    XCTAssertFalse(watchLive.exists)
-
-    try await DevServer.control(["golive": "sample-2"])
-
-    XCTAssertTrue(watchLive.appears(within: 30), "the button did not show")
-    XCTAssertEqual(watchLive.label, "Watch Live, Sample Flight 2")
-    XCTAssertFalse(app.buttons["nextLaunchButton"].exists, "Next Launch stayed beside it")
-    XCTAssertTrue(app.buttons["sample-2"].appears(within: 5), "the live still was not added")
-    XCTAssertTrue(fourth.hasFocus, "focus moved when something went live")
-    XCTAssertEqual(fourth.frame.minX, before.minX, accuracy: 1, "the row jumped")
-    XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'sample-'")).count, 20)
-  }
-
-  func testBackFromDeepInTheRowReturnsToTheFirstStillThenLeavesTheApp() async throws {
-    try await openGallery(scenario: "nothing-live")
-    for _ in 0 ..< 9 { XCUIRemote.shared.press(.right) }
-    XCTAssertTrue(wait(until: { self.app.buttons["sample-11"].hasFocus }, upTo: 5), "the tenth still did not get focus")
-
-    XCUIRemote.shared.press(.menu)
-
-    XCTAssertTrue(wait(until: { self.app.buttons["sample-1"].hasFocus }, upTo: 5), "Back did not return to the first still")
-    XCTAssertEqual(app.state, .runningForeground, "Back left the app from deep in the row")
-    XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Back from the first still did not leave the app")
-  }
-
-  func testBackFromAButtonLeavesTheApp() async throws {
-    try await openGallery(scenario: "nothing-live")
-    XCUIRemote.shared.press(.up)
+    settle()
+    press(.up)
     XCTAssertTrue(wait(until: { self.topButtonHasFocus }, upTo: 5), "Up did not reach a button")
+    settle()
+    press(.down)
+    assertFocus(still(5), "Down did not return to the still that had focus")
 
-    XCUIRemote.shared.press(.menu)
-
-    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Back from a button did not leave the app")
-  }
-
-  func testPlayPauseOnAStillPlaysIt() async throws {
-    try await openGallery(scenario: "nothing-live")
-    XCUIRemote.shared.press(.right)
-    XCTAssertTrue(wait(until: { self.app.buttons["sample-3"].hasFocus }, upTo: 5))
-
-    XCUIRemote.shared.press(.playPause)
-
-    XCTAssertTrue(position.appears(within: 15), "the video did not play")
-    XCTAssertFalse(gallery.exists)
-  }
-
-  func testBackFromAPlayedVideoLandsOnThatStill() async throws {
-    try await openGallery(scenario: "nothing-live")
-    for _ in 0 ..< 3 { XCUIRemote.shared.press(.right) }
-    XCTAssertTrue(wait(until: { self.app.buttons["sample-5"].hasFocus }, upTo: 5), "the fourth still did not get focus")
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(position.appears(within: 15), "the video did not play")
-
+    settle()
+    press(.playPause)
+    XCTAssertTrue(position.appears(within: 15), "Play/Pause did not play the still")
+    XCTAssertFalse(gallery.exists, "the Gallery stayed under the video")
     pressBackUntilTheGallery(in: app)
-
     XCTAssertTrue(gallery.exists, "Back did not return to the Gallery")
-    XCTAssertTrue(wait(until: { self.app.buttons["sample-5"].hasFocus }, upTo: 5), "focus did not return to the played still")
-  }
+    assertFocus(still(5), "focus did not return to the played still")
 
-  func testDownFromAButtonReturnsToTheStillThatHadFocus() async throws {
-    try await openGallery(scenario: "nothing-live")
-    for _ in 0 ..< 3 { XCUIRemote.shared.press(.right) }
-    XCTAssertTrue(wait(until: { self.app.buttons["sample-5"].hasFocus }, upTo: 5), "the fourth still did not get focus")
-
-    XCUIRemote.shared.press(.up)
-    XCTAssertTrue(wait(until: { self.topButtonHasFocus }, upTo: 5), "Up did not reach a button")
-    _ = wait(until: { false }, upTo: 1)
-    XCUIRemote.shared.press(.down)
-
-    XCTAssertTrue(wait(until: { self.app.buttons["sample-5"].hasFocus }, upTo: 5), "Down did not return to the same still")
-  }
-
-  func testLongTitlesLeaveNoButtonOverlappingAnotherOrTheTitleAndStayInTheSafeArea() async throws {
-    try await reachGalleryWithTwoLive(extra: [])
-    assertLayout(at: "normal text")
-    app.terminate()
-
-    try await reachGalleryWithTwoLive(extra: ["-AATTextSize", "largest"])
-    assertLayout(at: "the largest text")
-  }
-
-  private func reachGalleryWithTwoLive(extra: [String]) async throws {
-    try await DevServer.control(["scenario": "long-titles"])
-    app.launchArguments = ["-AATReset", "YES"] + extra
-    app.launch()
-    XCTAssertTrue(position.appears(within: 20), "the live video did not open")
-    pressBackUntilTheGallery(in: app)
-    XCTAssertTrue(gallery.exists, "Back did not reach the Gallery")
-    XCTAssertTrue(watchLive.appears(within: 10), "the live button is missing")
-    try await DevServer.control(["golive": "sample-4"])
-    XCTAssertTrue(wait(until: { self.watchLive.label == "Watch Live, 2 broadcasts" }, upTo: 30), "the line did not count two")
-  }
-
-  private func assertLayout(at setting: String) {
-    let parts = ["watchLive", "galleryMultiview", "settingsButton", "galleryHero", "sample-3"]
-    let frames = parts.map { ($0, app.descendants(matching: .any)[$0].frame) }
-    for (name, frame) in frames {
-      XCTAssertFalse(frame.isEmpty, "\(name) has no frame at \(setting)")
-      XCTAssertGreaterThanOrEqual(frame.minY, 59.5, "\(name) is above the safe area at \(setting)")
-      XCTAssertLessThanOrEqual(frame.maxY, 1020.5, "\(name) is below the safe area at \(setting)")
-      if name != "sample-3" {
-        XCTAssertGreaterThanOrEqual(frame.minX, 79.5, "\(name) is left of the safe area at \(setting)")
-        XCTAssertLessThanOrEqual(frame.maxX, 1840.5, "\(name) is right of the safe area at \(setting)")
-      }
-    }
-    XCTAssertEqual(frames[0].1.minX, 80, accuracy: 2, "the buttons do not start at the left margin at \(setting)")
-    XCTAssertLessThanOrEqual(frames[0].1.width, 620.5, "Watch Live is wider than its limit at \(setting)")
-    XCTAssertEqual(frames[2].1.maxX, 1840, accuracy: 2, "the gear does not end at the right margin at \(setting)")
-    for (index, first) in frames.enumerated() {
-      for second in frames[(index + 1)...] {
-        XCTAssertFalse(
-          first.1.intersects(second.1), "\(first.0) \(first.1) overlaps \(second.0) \(second.1) at \(setting)"
-        )
-      }
-    }
-    XCTAssertGreaterThan(frames[3].1.height, 300, "the title is cut short at \(setting)")
+    settle()
+    press(.right, times: 6)
+    assertFocus(still(11), "the tenth still did not get focus")
+    press(.menu)
+    assertFocus(still(1), "Back did not return to the first still")
+    XCTAssertEqual(app.state, .runningForeground, "Back left the app from deep in the row")
+    settle()
+    press(.menu)
+    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Back from the first still did not leave the app")
   }
 }

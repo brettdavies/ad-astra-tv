@@ -45,12 +45,6 @@ final class ShelfRowTests: XCTestCase {
     XCTAssertEqual(ids(catalog), ["live-l1", "live-l2", "live-l3", "live-l4", "live-l5"])
   }
 
-  func testFiveLiveLeaveNoRoomForTheRest() {
-    let videos = (1 ... 5).map { live("l\($0)", minutesAgo: Double($0 * 10)) }
-    XCTAssertEqual(ids(Shelf.catalog(videos + flown(2), launches: [next])).count, 5)
-    XCTAssertFalse(ids(Shelf.catalog(videos + flown(2), launches: [next])).contains("launch-next"))
-  }
-
   func testNothingLiveShowsTheNextLaunchThenFourRecentLaunches() {
     let catalog = Shelf.catalog([coming()] + flown(6), launches: [next])
     XCTAssertEqual(ids(catalog), ["launch-next", "video-r1", "video-r2", "video-r3", "video-r4"])

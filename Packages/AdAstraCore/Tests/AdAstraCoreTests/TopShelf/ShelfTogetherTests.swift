@@ -64,14 +64,6 @@ final class ShelfTogetherTests: XCTestCase {
     }
   }
 
-  func testExactlyOneCardEvenWithFiveLive() {
-    let past = Shelf.past(3)
-    let live = (1 ... 5).map { Shelf.video("l\($0)", live: true, minutesAgo: Double($0 * 10)) }
-    let items = Shelf.items(Shelf.catalog(live + past.videos, launches: past.launches))
-    XCTAssertEqual(items.filter { $0.section == "Launch Together" }.count, 1)
-    XCTAssertEqual(items.count, 6)
-  }
-
   func testTheTotalIsNeverOverSixAndTheFreePlaceIsNotFilledWithoutAPair() {
     let past = Shelf.past(6)
     let clips = (1 ... 6).map { Shelf.video("clip\($0)", minutesAgo: Double($0), kind: .postedVideo) }

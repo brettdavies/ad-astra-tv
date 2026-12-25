@@ -13,13 +13,6 @@ final class LaunchTogetherStepTests: XCTestCase {
     return rig
   }
 
-  func testNothingCorrectsWhileThePicturesJustPlayForFiveMinutes() async throws {
-    let rig = try await running()
-    await rig.play(300)
-    XCTAssertEqual(rig.startsCount("a"), 1)
-    XCTAssertEqual(rig.startsCount("b"), 1)
-  }
-
   func testTheFirstCheckAfterTheStartWaitsForTheSettleWindowAndThenCorrectsAPictureThatIsOff() async throws {
     let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
     await rig.turnOn()

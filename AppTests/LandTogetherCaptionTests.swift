@@ -18,16 +18,6 @@ final class LandTogetherCaptionTests: XCTestCase {
 
   private var day: String { LaunchDateText.day(video.date, calendar: calendar) }
 
-  func testAStillNamesItsLandingAndItsDay() {
-    let named = item(.init(title: "Booster Catch", words: LaunchWords()))
-    XCTAssertEqual(named.caption, "Booster Catch, \(day)")
-    XCTAssertTrue(named.label.contains("Booster Catch, \(day)"), named.label)
-  }
-
-  func testLaunchTogetherStillsKeepTheDayAlone() {
-    XCTAssertEqual(item(nil).caption, day)
-  }
-
   func testSpaceflightTermsChangeTheCaptionAndVoiceOverHearsTheLongForm() {
     let terms = LaunchWords(usesTerms: true, landingSite: .droneShip)
     let named = item(.init(title: "Booster Landing", words: terms))

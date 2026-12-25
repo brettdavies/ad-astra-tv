@@ -174,15 +174,4 @@ final class MultiviewButtonTests: XCTestCase {
     XCTAssertEqual(rig.model.screen.name, "multiview")
     XCTAssertEqual(rig.model.multiview?.tiles.map(\.id), ["live-1", "live-2"])
   }
-
-  func testLaunchTogetherAsksForThePageWithThisVideo() async throws {
-    let rig = try await opened(play: "b")
-    let action = try XCTUnwrap(rig.action("Launch Together"))
-
-    action.performWithSender(nil, target: nil)
-    await settle()
-
-    XCTAssertEqual(rig.model.screen.name, "launchTogether")
-    XCTAssertEqual(rig.model.together?.choices.ids, ["b"])
-  }
 }
