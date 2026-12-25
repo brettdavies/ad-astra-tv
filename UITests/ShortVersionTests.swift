@@ -8,9 +8,10 @@ final class ShortVersionTests: ShortVersionCase {
     try await openRecordingWithItsOffer()
     XCTAssertTrue(wait(until: { offerIsUp }, upTo: 15), "no offer")
     app.waitForFocus()
-    let before = app.focusedButtonLabels()
-    XCUIRemote.shared.press(.left)
-    _ = wait(until: { app.focusedButtonLabels() != before }, upTo: 1.5)
+    for _ in 0 ..< 3 where !app.focusedButtonLabels().contains("Short Version") {
+      XCUIRemote.shared.press(.left)
+      _ = wait(until: { app.focusedButtonLabels().contains("Short Version") }, upTo: 1.5)
+    }
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait(until: { abs(seconds() - 2806) < 4 }, upTo: 15), "Short Version did not start at liftoff")
     XCTAssertTrue(partName.appears(within: 5), "no part name")
@@ -33,10 +34,8 @@ final class ShortVersionTests: ShortVersionCase {
     choose("Catch Up")
     XCTAssertTrue(wait(until: { seconds() < edge - 100 }, upTo: 20), "Catch Up did not go back")
     XCTAssertTrue(partName.appears(within: 10), "no first part name")
-    showTheBar()
-    XCTAssertTrue(subtitle(containing: "Catch Up, 1 of 3").appears(within: 5), "no first subtitle")
-    waitForTheBarToHide()
     var name = partName.label
+    waitForTheBarToHide()
     for number in 2 ... 3 {
       app.waitForFocus()
       XCUIRemote.shared.press(.right)

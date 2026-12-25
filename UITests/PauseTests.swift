@@ -9,6 +9,7 @@ final class PauseTests: ShortVersionCase {
     try await DevServer.control(["golive": "sample-2"])
     app.launch()
     XCTAssertTrue(position.appears(within: 15), "the player did not open")
+    _ = bar.appears(within: 4)
     waitForTheBarToHide()
     let pressedAt = seconds()
     XCTAssertLessThan(pressedAt, 55, "the stream was old enough for AVKit to act by itself, so this proves nothing")

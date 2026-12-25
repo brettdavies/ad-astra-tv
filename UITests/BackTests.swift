@@ -31,7 +31,7 @@ final class BackTests: XCTestCase, Polling {
     XCTAssertTrue(position.appears(within: 15), "no player position element")
     XCTAssertTrue(wait(until: { seconds() >= 3 && !bar.exists }, upTo: 20), "transport bar did not hide")
     // Back would also dismiss the test's own actions, which this test needs to see.
-    if actionsAt == nil { app.dismissTheOffer() }
+    if actionsAt == nil, app.offerIsUp { app.dismissTheOffer() }
   }
 
   private func assertLeftThePlayer(_ message: String) {

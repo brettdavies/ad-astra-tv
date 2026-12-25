@@ -59,6 +59,15 @@ final class PlayerModelPlayPauseTests: XCTestCase {
     XCTAssertTrue(fixture.player.wantsToPlay, "the app paused again after the system played")
   }
 
+  func testPlayAfterASystemPauseIsNotPausedAgainWhenAVKitPlays() async throws {
+    let fixture = try await liveFixture()
+    fixture.player.state = .paused
+    await press(fixture)
+    fixture.player.play()
+    await waitOut(fixture)
+    XCTAssertEqual(fixture.player.state, .playing, "the app paused the video AVKit had just played")
+  }
+
   func testPlayAfterASystemPausePlaysWhenAVKitIgnoresThePress() async throws {
     let fixture = try await liveFixture()
     fixture.player.state = .paused

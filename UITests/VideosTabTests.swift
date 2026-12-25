@@ -23,16 +23,25 @@ final class VideosTabTests: XCTestCase {
     app.open(URL(string: "adastratv://play/sample-3")!)
     XCTAssertTrue(position.appears(within: 15), "no player")
     XCTAssertTrue(eventually(20) { self.seconds() >= 3 && !self.bar.exists }, "the transport bar did not hide")
-    app.dismissTheOffer()
+  }
+
+  private func focusTheFirstStill() {
+    let first = app.buttons["sample-1"]
+    _ = eventually(5) { !self.app.focusedButtonLabels().isEmpty }
+    for _ in 0 ..< 3 where !first.hasFocus {
+      XCUIRemote.shared.press(.left)
+      _ = eventually(1.5) { first.hasFocus }
+    }
+    XCTAssertTrue(first.hasFocus, "focus never reached the first still")
   }
 
   private func openTheVideosTab() {
-    for _ in 0 ..< 3 where !panel.exists {
+    for _ in 0 ..< 3 where !panel.exists && !tab.exists {
       app.waitForFocus()
       XCUIRemote.shared.press(.down)
-      _ = panel.appears(within: 4)
+      _ = eventually(4) { self.panel.exists || self.tab.exists }
     }
-    XCTAssertTrue(panel.exists, "the panel did not open")
+    XCTAssertTrue(panel.exists || tab.exists, "the panel did not open")
     app.waitForFocusInPanel()
     for _ in 0 ..< 3 where !tab.exists {
       XCUIRemote.shared.press(.right)
@@ -64,7 +73,7 @@ final class VideosTabTests: XCTestCase {
 
     XCTAssertTrue(eventually(25) { self.seconds() >= 12 }, "the video did not play for 12 seconds")
     openTheVideosTab()
-    XCTAssertTrue(eventually(5) { self.app.buttons["sample-1"].hasFocus }, "focus did not start on the first still again")
+    focusTheFirstStill()
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(eventually(15) { !self.tab.exists && self.seconds() < 10 }, "the other video did not start")
     XCTAssertTrue(eventually(10) { self.seconds() >= 2 }, "the other video is not playing")

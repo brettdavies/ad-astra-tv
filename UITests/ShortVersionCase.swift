@@ -97,6 +97,7 @@ extension XCUIApplication {
 
   /// One number of the player's `controlsState` readout, -1 while it is missing.
   func controlsField(_ name: String) -> Int {
+    guard otherElements["controlsState"].exists else { return -1 }
     let value = otherElements["controlsState"].value as? String ?? ""
     let part = value.split(separator: " ").first { $0.hasPrefix("\(name)=") }
     return Int(part?.dropFirst(name.count + 1) ?? "") ?? -1
