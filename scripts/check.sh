@@ -34,6 +34,8 @@ set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 # shellcheck source=scripts/hooks/_lib.sh disable=SC1091
 . ./scripts/hooks/_lib.sh || exit 1
+# shellcheck source=scripts/hooks/_app.sh disable=SC1091
+. ./scripts/hooks/_app.sh || exit 1
 # shellcheck source=scripts/tools.sh disable=SC1091
 . ./scripts/tools.sh || exit 1
 
