@@ -52,7 +52,7 @@ final class MomentsFirstTests: XCTestCase {
     XCTAssertEqual(identifiers(rig), [.commonIdentifierTitle, .commonIdentifierCreationDate])
   }
 
-  func testAVideoWithoutALaunchGivesBothAtOnceAndAVideoWithMomentsGivesOnlyTheLeftOutParts() throws {
+  func testAVideoWithoutALaunchGivesBothAtOnce() throws {
     let rig = try make(video: .recorded)
     XCTAssertEqual(rig.fixture.model.metadata.description, PlayerMetadata.facts(for: .recorded))
     rig.fixture.startAndAttach()

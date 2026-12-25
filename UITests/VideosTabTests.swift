@@ -5,7 +5,6 @@ final class VideosTabTests: XCTestCase {
   private let app = XCUIApplication()
   private var position: XCUIElement { app.otherElements["playerPosition"] }
   private var bar: XCUIElement { app.otherElements["Media Controls"] }
-  private var panel: XCUIElement { app.otherElements["AVInfoPanelDescriptionView"] }
   private var tab: XCUIElement { app.descendants(matching: .any)["videosTab"] }
   private var gallery: XCUIElement { app.descendants(matching: .any)["gallery"] }
 

@@ -45,10 +45,12 @@ final class MomentsLiveTests: XCTestCase {
   func testALiveVideoWithNoDateYetShowsNoTabAndGainsOneWhenTheDateArrives() async throws {
     let rig = try await openLive(behind: 0, dated: false)
     XCTAssertNil(rig.tab)
+    XCTAssertNil(rig.fixture.model.metadata.description)
     rig.fixture.player.dateOrigin = rig.start.addingTimeInterval(-1620)
     await rig.tick()
     XCTAssertEqual(rig.cards, ["start", "liftoff", "event-land-catch-389"])
     XCTAssertEqual(rig.fixture.surface.assignments.tabs, 1)
+    XCTAssertNil(rig.fixture.model.metadata.description)
   }
 
   func testALostDateForOneReadKeepsTheTabAndDoesNotReassignIt() async throws {

@@ -216,7 +216,7 @@ extension XCUIApplication {
         XCUIRemote.shared.press(.select)
         _ = otherElements["Media Controls"].appears(within: 3)
       }
-      _ = Poll.until(upTo: 1) { false }
+      _ = Poll.until(upTo: 3) { !focusedLabels().isEmpty }
       XCUIRemote.shared.press(.up)
       _ = Poll.until(upTo: 2.5) { focusedLabels().contains(title) }
     }

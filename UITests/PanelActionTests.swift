@@ -24,9 +24,10 @@ final class PanelActionTests: ShortVersionCase {
     XCTAssertTrue(bar.appears(within: 5), "the bar was not up after the panel closed")
     app.waitForFocus()
     if focusStartsOnABarControl {
-      _ = Poll.until(upTo: 1.5) { false }
+      XCTAssertTrue(wait(until: { !app.focusedLabels().isEmpty }, upTo: 5), "no bar control had focus")
+      let control = app.focusedLabels()
       XCUIRemote.shared.press(.menu)
-      _ = Poll.until(upTo: 1.5) { false }
+      XCTAssertTrue(wait(until: { app.focusedLabels() != control }, upTo: 5), "Back left focus on the bar control")
       XCTAssertTrue(bar.exists, "Back left the bar from a control in its top row")
     }
     XCUIRemote.shared.press(.menu)

@@ -5,7 +5,6 @@ final class BackTests: XCTestCase, Polling {
   private let app = XCUIApplication()
   private var position: XCUIElement { app.otherElements["playerPosition"] }
   private var bar: XCUIElement { app.otherElements["Media Controls"] }
-  // Apple's own accessibility identifier for the Info tab's content.
   private var panel: XCUIElement { app.openPanel }
   private var coverButton: XCUIElement { app.buttons["coverButton"] }
   private var gallery: XCUIElement { app.descendants(matching: .any)["gallery"] }
