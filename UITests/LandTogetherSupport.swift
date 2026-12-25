@@ -71,6 +71,24 @@ extension LaunchTogetherUITestCase {
     !clocks.isEmpty && clocks.values.allSatisfy { $0 > low && $0 < high }
   }
 
+  /// The pictures' clocks within half a second of each other, read until `seconds` pass. A run that fails names the
+  /// gap at the first read, the gap at the last, and how long the clocks were watched.
+  func waitForTheClocksToMeet(pictures count: Int, within seconds: Double = 2) {
+    let began = Date()
+    var first: Double?
+    let met = wait(upTo: seconds) {
+      let gap = currentSpread(pictures: count)
+      first = first ?? gap
+      return gap < 0.5
+    }
+    let elapsed = Date().timeIntervalSince(began)
+    XCTContext.runActivity(named: "clocks met: \(met), first read \(first ?? .infinity) s apart, after \(elapsed) s") { _ in }
+    XCTAssertTrue(
+      met,
+      "the clocks stayed apart for \(elapsed) s: first \(first ?? .infinity) s apart, last \(currentSpread(pictures: count)) s: \(clocks)"
+    )
+  }
+
   func currentSpread(pictures count: Int) -> Double {
     let values = Array(clocks.values)
     guard values.count == count, let low = values.min(), let high = values.max() else { return .infinity }

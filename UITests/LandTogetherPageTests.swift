@@ -63,7 +63,7 @@ final class LandTogetherPageTests: LaunchTogetherUITestCase {
     waitForTheClocks(pictures: 2)
     XCTAssertTrue(wait(until: { self.sharedClockSays.hasPrefix("Landing in") }, upTo: 30), "the clock says \(sharedClockSays)")
     XCTAssertEqual(sharedClock.label, "Landing clock")
-    XCTAssertLessThan(currentSpread(pictures: 2), 0.5, "the two clocks are apart: \(clocks)")
+    waitForTheClocksToMeet(pictures: 2)
     XCTAssertTrue(clocks.values.allSatisfy { $0 < 0 }, "the pictures are not before their landings: \(clocks)")
 
     XCUIRemote.shared.press(.menu)

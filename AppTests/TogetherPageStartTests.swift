@@ -111,7 +111,7 @@ final class TogetherPageStartTests: XCTestCase {
     await rig.walk(9.5)
     XCTAssertFalse(multiview.together.isOn, "it came on before ten seconds")
     await rig.walk(1)
-    for _ in 0 ..< 6 where !multiview.together.isOn { await rig.walk(0.5) }
+    await rig.walkUntilStarted(multiview, atMost: 3)
 
     XCTAssertTrue(multiview.together.isOn)
     rig.assertLinedUp(["a", "b"])

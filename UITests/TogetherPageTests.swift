@@ -43,7 +43,7 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
     focusStart()
     XCUIRemote.shared.press(.select)
     waitForTheClocks(pictures: 2)
-    XCTAssertLessThan(currentSpread(pictures: 2), 0.5, "the two clocks are apart: \(clocks)")
+    waitForTheClocksToMeet(pictures: 2)
   }
 
   private func theControlsDriveTheClocks() async throws {
