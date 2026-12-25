@@ -83,38 +83,17 @@ extension TileModel {
     second.maximumHeight = player.maximumHeight
     second.forwardBuffer = player.forwardBuffer
     second.load(url, isLive: video.isLive)
-    guard await isReady(events, on: newest), isCurrent(id) else { return discard(second) }
-    await jump(second)
+    let ready = await waitUntilReady(events) { closedByRedirect in
+      apply(playback.attemptFailed(on: newest, closedByRedirect: closedByRedirect))
+    }
+    guard ready, isCurrent(id) else { return discard(second) }
+    await spot.restore(on: second, isLive: video.isLive)
     guard isCurrent(id) else { return discard(second) }
     swapIn(second)
   }
 
   func newestVideo() -> Video {
     services.catalog.state.catalog?.videos.first { $0.id == video.id } ?? opened
-  }
-
-  private func isReady(_ events: AsyncStream<PlaybackEvent>, on video: Video) async -> Bool {
-    for await event in events {
-      switch event {
-      case .ready:
-        return true
-      case let .failed(message):
-        apply(playback.attemptFailed(on: video, closedByRedirect: message == StreamPlayer.redirectFailure))
-        return false
-      default:
-        continue
-      }
-    }
-    return false
-  }
-
-  private func jump(_ second: any PlayerControlling) async {
-    if video.isLive {
-      guard spot.wasBehind, let date = spot.date else { return }
-      _ = await DateSeeker(player: second).jump(to: date)
-    } else if spot.position > 0 {
-      _ = await second.seek(to: spot.position, tolerance: 0)
-    }
   }
 
   private func swapIn(_ second: any PlayerControlling) {
