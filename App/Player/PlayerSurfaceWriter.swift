@@ -16,6 +16,7 @@ final class PlayerSurfaceWriter {
   private let isLive: Bool
 
   var hasContextualActions: Bool { !applied.contextual.isEmpty }
+  var isPanelOpen: Bool { surface?.isInfoPanelOpen ?? false }
   #if DEBUG
   var contextualActionCount: Int { applied.contextual.count }
   #endif
@@ -31,6 +32,10 @@ final class PlayerSurfaceWriter {
 
   func detach() {
     surface = nil
+  }
+
+  func closePanel() {
+    surface?.closeInfoPanel(animated: true)
   }
 
   func clearContextualActions() {
@@ -49,7 +54,7 @@ final class PlayerSurfaceWriter {
       applied.info = merged.infoOrder
       surface.infoViewActions = merged.infoOrder.isEmpty ? nil : merged.infoOrder.map(infoAction)
     }
-    if merged.tabsKey != applied.tabs {
+    if merged.tabsKey != applied.tabs, !surface.isInfoPanelOpen {
       applied.tabs = merged.tabsKey
       surface.customInfoViewControllers = merged.chrome.infoTabs
     }

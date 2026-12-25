@@ -13,7 +13,9 @@ struct PressObserver: UIViewRepresentable {
   static func countsAsActing(_ heading: UIFocusHeading) -> Bool { !heading.isEmpty }
 
   nonisolated static func heading(in note: Notification) -> UIFocusHeading {
-    (note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext)?.focusHeading ?? []
+    let key = MainActor.assumeIsolated { UIFocusSystem.focusUpdateContextUserInfoKey }
+    let context = note.userInfo?[key] as? UIFocusUpdateContext
+    return MainActor.assumeIsolated { context?.focusHeading ?? [] }
   }
 
   func makeUIView(context: Context) -> ObserverView {

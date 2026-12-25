@@ -5,7 +5,6 @@ final class VideosTabTests: XCTestCase {
   private let app = XCUIApplication()
   private var position: XCUIElement { app.otherElements["playerPosition"] }
   private var bar: XCUIElement { app.otherElements["Media Controls"] }
-  private var panel: XCUIElement { app.otherElements["AVInfoPanelDescriptionView"] }
   private var tab: XCUIElement { app.descendants(matching: .any)["videosTab"] }
   private var gallery: XCUIElement { app.descendants(matching: .any)["gallery"] }
 
@@ -48,12 +47,12 @@ final class VideosTabTests: XCTestCase {
   }
 
   private func openTheVideosTab() {
-    for _ in 0 ..< 3 where !panel.exists && !tab.exists {
+    for _ in 0 ..< 3 where !app.openPanel.exists {
       app.waitForFocus()
       XCUIRemote.shared.press(.down)
-      _ = eventually(4) { self.panel.exists || self.tab.exists }
+      _ = eventually(4) { self.app.openPanel.exists }
     }
-    XCTAssertTrue(panel.exists || tab.exists, "the panel did not open")
+    XCTAssertTrue(app.openPanel.exists, "the panel did not open")
     app.waitForFocusInPanel()
     for _ in 0 ..< 3 where !tab.exists {
       XCUIRemote.shared.press(.right)

@@ -41,6 +41,7 @@ final class PlayerModel: PlayerContext {
   @ObservationIgnored private var wasInBackground = false
   @ObservationIgnored private var reportedBar = false
   @ObservationIgnored private var reportedCovered = false
+  @ObservationIgnored private var holdsInfoBack: Bool
 
   init(
     video: Video,
@@ -66,8 +67,10 @@ final class PlayerModel: PlayerContext {
     let placeKeeper = PlaceKeeper(places: services.savedPlaces, videoID: video.id)
     if !options.savesPlace { placeKeeper.setPolicy(.never) }
     keeper = placeKeeper
+    let holds = !services.preferences.videoDescriptions && MomentsTab.mayHaveMoments(video)
+    holdsInfoBack = holds
     metadata = PlayerMetadata(
-      video: video, subtitle: nil, showsExplanation: services.preferences.videoDescriptions
+      video: video, subtitle: nil, showsExplanation: services.preferences.videoDescriptions, holdsBack: holds
     )
   }
 
@@ -75,6 +78,7 @@ final class PlayerModel: PlayerContext {
     guard !isStarted, !isClosed else { return }
     isStarted = true
     features = featureTypes.map { $0.init(context: self) }
+    feature(MomentsTab.self)?.closePanel = { [weak self] in self?.surfaceWriter.closePanel() }
     watchPlayer()
     watchCatalog()
     runTicks()
@@ -192,13 +196,21 @@ extension PlayerModel {
   func refresh() {
     let merged = MergedChrome(features.map(\.chrome), isLive: video.isLive)
     surfaceWriter.apply(merged) { [weak self] in self?.refresh() }
+    releaseHeldMetadata()
     let next = PlayerMetadata(
       video: video, subtitle: merged.chrome.subtitle, showsExplanation: services.preferences.videoDescriptions,
-      artwork: artwork
+      artwork: artwork, holdsBack: holdsInfoBack
     )
     if next != metadata { metadata = next }
     showViews(merged.chrome)
     reportCovered(by: merged.chrome)
+  }
+
+  /// A one-way latch: once the player has had either part, AVKit keeps Info for the viewing, so withdrawing them later would
+  /// leave it empty. An open panel changes nothing, so a release waits until it closes.
+  private func releaseHeldMetadata() {
+    guard holdsInfoBack, isStarted, !surfaceWriter.isPanelOpen else { return }
+    if services.preferences.videoDescriptions || feature(MomentsTab.self)?.mayOffer != true { holdsInfoBack = false }
   }
 
   /// An offer or a cover is what Back removes before it leaves the picture.

@@ -41,7 +41,7 @@ final class PlayerModelMetadataTests: XCTestCase {
     let metadata = PlayerMetadata(video: video, subtitle: nil, showsExplanation: true)
     XCTAssertTrue(metadata.title.hasPrefix("Line oneevil"))
     XCTAssertEqual(metadata.title.count, PlayerMetadata.titleLimit)
-    let explanation = metadata.description.split(separator: "\n", maxSplits: 1).last.map(String.init) ?? ""
+    let explanation = metadata.description?.split(separator: "\n", maxSplits: 1).last.map(String.init) ?? ""
     XCTAssertTrue(explanation.hasPrefix("AB C"))
     XCTAssertEqual(explanation.count, PlayerMetadata.explanationLimit)
   }

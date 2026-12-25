@@ -76,6 +76,7 @@ final class FakeSurface: PlayerSurface {
   private(set) var assignments = Assignments()
   private(set) var panelCloses: [Bool] = []
   private(set) var contextualAnimated: [Bool] = []
+  var isInfoPanelOpen = false
 
   var contextualActions: [UIAction] = [] {
     didSet {

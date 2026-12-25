@@ -5,13 +5,16 @@ import UIKit
 final class MomentsTabController: UIHostingController<MomentsView> {
   private let state: MomentsState
   private let choose: (Moment) -> Void
+  private let chooseShortVersion: () -> Void
 
-  init(state: MomentsState, choose: @escaping (Moment) -> Void) {
+  init(state: MomentsState, choose: @escaping (Moment) -> Void, chooseShortVersion: @escaping () -> Void) {
     self.state = state
     self.choose = choose
-    super.init(rootView: MomentsView(state: state, choose: choose))
+    self.chooseShortVersion = chooseShortVersion
+    super.init(rootView: MomentsView(state: state, choose: choose, chooseShortVersion: chooseShortVersion))
     title = "Moments"
     view.backgroundColor = .clear
+    safeAreaRegions = []
     resize(for: AssistiveState.shared.textSize)
   }
 
@@ -23,6 +26,10 @@ final class MomentsTabController: UIHostingController<MomentsView> {
   func resize(for size: DynamicTypeSize) {
     let panel = MomentsLayout.panel(for: size)
     if preferredContentSize != panel { preferredContentSize = panel }
+  }
+
+  func selectShortVersion() {
+    chooseShortVersion()
   }
 
   func select(_ id: String) {

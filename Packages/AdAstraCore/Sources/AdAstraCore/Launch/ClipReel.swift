@@ -26,6 +26,10 @@ public struct ClipReel: Sendable, Equatable {
 
   public var isOffered: Bool { parts.count >= Self.smallestReel }
 
+  public var length: Double { parts.reduce(0) { $0 + $1.length } }
+
+  public var minutes: Int { max(1, Int((length / 60).rounded())) }
+
   private static func makesAPart(_ kind: MomentKind) -> Bool {
     switch kind {
     case .liftoff, .event(.stageSeparation), .event(.deploy), .event(.landCatch): true

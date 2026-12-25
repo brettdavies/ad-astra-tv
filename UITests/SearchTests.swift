@@ -154,13 +154,12 @@ final class SearchTests: XCTestCase, Polling {
   private func chooseTheVideoUnderFocusInTheVideosTab() -> String {
     let position = app.otherElements["playerPosition"]
     let bar = app.otherElements["Media Controls"]
-    let panel = app.otherElements["AVInfoPanelDescriptionView"]
     let tab = screens.any("videosTab")
     XCTAssertTrue(wait(upTo: 20) { (Double(position.value as? String ?? "") ?? 0) >= 3 && !bar.exists }, "the bar did not hide")
-    for _ in 0 ..< 3 where !panel.exists && !tab.exists {
+    for _ in 0 ..< 3 where !app.openPanel.exists {
       app.waitForFocus()
       XCUIRemote.shared.press(.down)
-      _ = wait(upTo: 4) { panel.exists || tab.exists }
+      _ = wait(upTo: 4) { app.openPanel.exists }
     }
     app.waitForFocusInPanel()
     for _ in 0 ..< 3 where !tab.exists {

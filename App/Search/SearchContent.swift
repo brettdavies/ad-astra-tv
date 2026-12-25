@@ -2,6 +2,8 @@ import AdAstraCore
 import SwiftUI
 
 struct SearchContent: View {
+  /// A card in focus grows past its frame, and a scroll view clips what leaves it.
+  static let focusRoom: CGFloat = 30
   static let noMatch = TroubleNotice(title: "No Videos Found", message: "Check the spelling, or try fewer words.", button: nil)
 
   let results: [Video]?
@@ -34,9 +36,11 @@ struct SearchContent: View {
     ScrollView {
       content
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, Self.focusRoom)
         .padding(.bottom, 60)
     }
     .scrollPosition($position)
+    .padding(.leading, -Self.focusRoom)
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
   }
 

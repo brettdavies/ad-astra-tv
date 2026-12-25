@@ -19,7 +19,7 @@ final class ShortVersion: PlayerFeature {
       chrome.overlay = overlay
       chrome.ownsSkips = true
       chrome.subtitle = subtitle(of: reel)
-      chrome.infoActions[.stopShortVersion] = { [weak self] in self?.reel?.stop() }
+      chrome.infoActions[.stopShortVersion] = { [weak self] in self?.stop() }
     } else if offer.isOffered {
       chrome.overlay = overlay
       chrome.infoActions[action] = { [weak self] in self?.begin() }
@@ -52,6 +52,14 @@ final class ShortVersion: PlayerFeature {
 
   var isOffered: Bool { reel == nil && offer.isOffered }
   var isRunning: Bool { reel != nil }
+
+  var card: ShortVersionCard? {
+    (reel?.reel ?? offer.reel).map { ShortVersionCard(reel: $0, isLive: context.video.isLive, isRunning: reel != nil) }
+  }
+
+  func stop() {
+    reel?.stop()
+  }
 
   func close() {
     reel?.close()

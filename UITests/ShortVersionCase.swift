@@ -109,6 +109,14 @@ extension XCUIApplication {
   }
 
   private var infoPanel: XCUIElement { otherElements["AVInfoPanelDescriptionView"] }
+  private var shortVersionCard: XCUIElement { buttons["shortVersionCard"] }
+
+  /// Whichever tab the info panel shows: Info, a Moments card or the Videos tab. Only Info names itself.
+  var openPanel: XCUIElement {
+    let names = ["AVInfoPanelDescriptionView", "shortVersionCard", "videosTab"]
+    let format = names.map { "identifier == '\($0)'" }.joined(separator: " OR ") + " OR identifier BEGINSWITH 'moment-'"
+    return descendants(matching: .any).matching(NSPredicate(format: format)).firstMatch
+  }
 
   /// "Watch Live" is also an item of the transport bar and "Catch Up" part of "Stop Catch Up", so labels match exactly.
   func actionButtons(labeled title: String) -> XCUIElementQuery {
@@ -119,6 +127,10 @@ extension XCUIApplication {
     buttons.matching(NSPredicate(format: "hasFocus == true")).allElementsBoundByIndex.map(\.label)
   }
 
+  func focusedLabels() -> [String] {
+    descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).allElementsBoundByIndex.map(\.label)
+  }
+
   /// Where focus is and what the player and the shell report, for a failure message.
   private var readout: String {
     let focused = descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).firstMatch
@@ -127,28 +139,46 @@ extension XCUIApplication {
     return "focus \(focus), controlsState \(state("controlsState")), shellState \(state("shellState"))"
   }
 
-  /// Opens the panel with this action's button in it. The panel keeps the actions it opened with, so a missing button means close it and open it again.
-  private func openPanel(offering title: String) -> String? {
-    for attempt in 0 ..< 3 {
-      for _ in 0 ..< 3 where !infoPanel.exists {
-        XCUIRemote.shared.press(.down)
-        _ = infoPanel.appears(within: 4)
-      }
-      guard infoPanel.exists else { return "the panel did not open; \(readout)" }
-      waitForFocusInPanel()
+  /// Opens the panel on whichever tab it opens on, with focus past the tab strip. Returns what went wrong.
+  private func openThePanel() -> String? {
+    for _ in 0 ..< 3 where !openPanel.exists {
       XCUIRemote.shared.press(.down)
+      _ = openPanel.appears(within: 4)
+    }
+    guard openPanel.exists else { return "the panel did not open; \(readout)" }
+    waitForFocusInPanel()
+    XCUIRemote.shared.press(.down)
+    return nil
+  }
+
+  private func closeThePanel() {
+    XCUIRemote.shared.press(.menu)
+    _ = openPanel.vanishes(within: 5)
+    waitForFocus()
+  }
+
+  /// Opens the panel with this action's button in it. The panel keeps the actions it opened with, so a missing button means close it and open it again.
+  private func openInfoPanel(offering title: String) -> String? {
+    for attempt in 0 ..< 3 {
+      if let problem = openThePanel() { return problem }
       if Poll.until(upTo: 3, { actionButtons(labeled: title).count > 0 }) { return nil }
       guard attempt < 2 else { break }
-      XCUIRemote.shared.press(.menu)
-      _ = infoPanel.vanishes(within: 5)
-      waitForFocus()
+      closeThePanel()
     }
     return "the panel has no \(title) button"
   }
 
-  /// Opens the panel, presses the action button with this label, and waits for the panel to close. Returns what went wrong.
+  /// Where Info is first, the action is a button there. Where Moments are first, Short Version and Catch Up are the first card
+  /// and Watch Live is an item of the transport bar. Waits for the panel to close. Returns what went wrong.
   func chooseInPanel(_ title: String) -> String? {
-    if let problem = openPanel(offering: title) { return problem }
+    if let problem = openThePanel() { return problem }
+    guard infoPanel.exists else {
+      return title == "Watch Live" ? chooseInTheBar(title) : chooseTheCard(title)
+    }
+    if !Poll.until(upTo: 3, { actionButtons(labeled: title).count > 0 }) {
+      closeThePanel()
+      if let problem = openInfoPanel(offering: title) { return problem }
+    }
     _ = Poll.until(upTo: 3) { !focusedButtonLabels().isEmpty }
     for direction in [XCUIRemote.Button.right, .down, .right, .down] where !focusedButtonLabels().contains(title) {
       let before = focusedButtonLabels()
@@ -160,5 +190,38 @@ extension XCUIApplication {
     }
     XCUIRemote.shared.press(.select)
     return infoPanel.vanishes(within: 5) ? nil : "\(title) left the panel open"
+  }
+
+  private func chooseTheCard(_ title: String) -> String? {
+    guard Poll.until(upTo: 3, { shortVersionCard.exists }) else { return "the panel has no \(title) card; \(readout)" }
+    for _ in 0 ..< 12 where !shortVersionCard.hasFocus {
+      XCUIRemote.shared.press(.left)
+      _ = Poll.until(upTo: 1) { shortVersionCard.hasFocus }
+    }
+    guard shortVersionCard.hasFocus, shortVersionCard.label.hasPrefix(title) else {
+      return "focus never reached the \(title) card; \(readout)"
+    }
+    XCUIRemote.shared.press(.select)
+    return openPanel.vanishes(within: 5) ? nil : "\(title) left the panel open"
+  }
+
+  /// The bar's own controls are cells of the row above the progress bar, so Up from the bar's first control reaches them. An Up
+  /// pressed while the closing panel is still settling is lost, and the bar the closing panel brings back does not take focus,
+  /// so the bar is shown again by Select once it has hidden.
+  private func chooseInTheBar(_ title: String) -> String? {
+    closeThePanel()
+    _ = Poll.until(upTo: 12) { !otherElements["Media Controls"].exists }
+    for _ in 0 ..< 3 where !focusedLabels().contains(title) {
+      for _ in 0 ..< 3 where !otherElements["Media Controls"].exists {
+        XCUIRemote.shared.press(.select)
+        _ = otherElements["Media Controls"].appears(within: 3)
+      }
+      _ = Poll.until(upTo: 3) { !focusedLabels().isEmpty }
+      XCUIRemote.shared.press(.up)
+      _ = Poll.until(upTo: 2.5) { focusedLabels().contains(title) }
+    }
+    guard focusedLabels().contains(title) else { return "focus never reached \(title) in the bar; \(readout)" }
+    XCUIRemote.shared.press(.select)
+    return nil
   }
 }

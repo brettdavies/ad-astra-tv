@@ -36,6 +36,7 @@ struct VideosTabView: View {
       }
     }
     .frame(width: Self.width, alignment: .leading)
+    .padding(.bottom, MomentsLayout.settledBottomInset)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("videosTab")
     .onAppear { reload += 1 }
