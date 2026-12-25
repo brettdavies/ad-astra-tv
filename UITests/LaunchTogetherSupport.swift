@@ -47,8 +47,8 @@ class LaunchTogetherUITestCase: MultiviewUITestCase {
     XCTAssertTrue(wait(until: { self.stills.first?.hasFocus ?? false }, upTo: 10), "the first still has no focus")
   }
 
-  func focusStart(from presses: Int = 6) {
-    for _ in 0 ..< presses where !start.hasFocus {
+  func focusStart() {
+    for _ in 0 ..< 6 where !start.hasFocus {
       XCUIRemote.shared.press(.right)
       _ = wait(until: { self.start.hasFocus }, upTo: 1.5)
     }

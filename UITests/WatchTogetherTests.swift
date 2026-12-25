@@ -48,6 +48,8 @@ final class WatchTogetherTests: LaunchTogetherUITestCase {
     XCTAssertTrue(wait { tiles.map(\.id) == ["sample-1"] }, "it did not open with this video: \(tiles.map(\.id))")
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(position.appears(within: 15), "Back did not return to the player")
+    XCTAssertTrue(wait(upTo: 8) { seconds >= left }, "the video came back at \(seconds) from Multiview, before \(left)")
+    let leftForThePage = seconds
 
     openTheMenuEntry(1)
     XCTAssertTrue(page.appears(within: 10), "Launch Together did not open its page")
@@ -56,13 +58,13 @@ final class WatchTogetherTests: LaunchTogetherUITestCase {
     XCTAssertEqual(chosenCount, 1, "more than this launch is chosen")
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(position.waitForExistence(timeout: 15), "Back did not return to the video")
-    XCTAssertTrue(wait(upTo: 8) { seconds >= left }, "the video came back at \(seconds), before \(left)")
+    XCTAssertTrue(wait(upTo: 8) { seconds >= leftForThePage }, "the video came back at \(seconds), before \(leftForThePage)")
 
     openTheMenuEntry(2)
     XCTAssertTrue(page.appears(within: 10), "Land Together did not open its page")
     XCTAssertTrue(wait { element("chosen-sample-1").exists }, "this launch is not in the list")
-    XCTAssertEqual(element("menu-kind").value as? String, "Booster Landings")
-    XCTAssertEqual(element("launchCount").label, "4 landings")
+    XCTAssertEqual(element("menu-kind").value as? String, "Booster Landings", "the page is not set to landings")
+    XCTAssertEqual(element("launchCount").label, "4 landings", "the page counts another number of landings")
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(position.waitForExistence(timeout: 15), "Back did not return to the video")
     pressBackUntilTheGallery(in: app)

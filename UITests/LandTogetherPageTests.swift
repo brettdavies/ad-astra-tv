@@ -47,13 +47,13 @@ final class LandTogetherPageTests: LaunchTogetherUITestCase {
     try await openTogetherPage(scenario: "landings", card: "landTogether")
     chooseFirst(3)
     XCTAssertTrue(wait(until: { self.chosenRows.count == 3 }, upTo: 5), "\(chosenRows)")
-    XCTAssertEqual(chosenRows, ["chosen-sample-1", "chosen-sample-3", "chosen-sample-5"])
+    XCTAssertEqual(chosenRows, ["chosen-sample-1", "chosen-sample-3", "chosen-sample-5"], "the list does not hold the three chosen")
 
     chooseKind("Ship Landings")
 
     XCTAssertGreaterThan(element("launchCount").frame.minY, 0, "the page did not stay at the top")
     XCTAssertTrue(wait(until: { self.chosenRows.count == 2 }, upTo: 5), "the Falcon 9 stayed: \(chosenRows)")
-    XCTAssertEqual(chosenRows, ["chosen-sample-1", "chosen-sample-3"])
+    XCTAssertEqual(chosenRows, ["chosen-sample-1", "chosen-sample-3"], "the list does not hold the two chosen")
     XCTAssertTrue(still("sample-1").label.hasSuffix("chosen, 1 of 4"), still("sample-1").label)
     XCTAssertTrue(still("sample-3").label.hasSuffix("chosen, 2 of 4"), still("sample-3").label)
     backToTheStills()
@@ -62,7 +62,7 @@ final class LandTogetherPageTests: LaunchTogetherUITestCase {
 
     waitForTheClocks(pictures: 2)
     XCTAssertTrue(wait(until: { self.sharedClockSays.hasPrefix("Landing in") }, upTo: 30), "the clock says \(sharedClockSays)")
-    XCTAssertEqual(sharedClock.label, "Landing clock")
+    XCTAssertEqual(sharedClock.label, "Landing clock", "the shared clock has another name")
     waitForTheClocksToMeet(pictures: 2)
     XCTAssertTrue(clocks.values.allSatisfy { $0 < 0 }, "the pictures are not before their landings: \(clocks)")
 
@@ -90,7 +90,7 @@ final class LandTogetherPageTests: LaunchTogetherUITestCase {
     let second = still(ids[1]), third = still(ids[2]), fourth = still(ids[3])
     XCTAssertEqual(fourth.frame.minX - third.frame.minX, 450, accuracy: 2, "the stills are not two across")
     XCTAssertGreaterThan(third.frame.minY, second.frame.minY + 100, "a third still is on the first row")
-    XCTAssertGreaterThanOrEqual(start.frame.minY, 0)
+    XCTAssertGreaterThanOrEqual(start.frame.minY, 0, "Start is above the top of the screen")
     XCTAssertLessThanOrEqual(start.frame.maxY, 1080, "Start is off the screen")
 
     let height = start.frame.minY

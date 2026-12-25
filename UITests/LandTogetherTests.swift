@@ -8,7 +8,7 @@ final class LandTogetherTests: LaunchTogetherUITestCase {
     XCUIRemote.shared.press(.playPause)
     waitForTheClocks(pictures: 2)
     XCTAssertTrue(wait { everyClock(isBetween: -61, and: -45) }, "they did not start a minute before: \(clocks)")
-    XCTAssertEqual(sharedClock.label, "Landing clock")
+    XCTAssertEqual(sharedClock.label, "Landing clock", "the shared clock has another name")
     XCTAssertTrue(sharedClockSays.hasPrefix("Landing in"), "the clock says \(sharedClockSays)")
     try await theControlsReadInOrder()
     try await fourPicturesStayTogether()
@@ -23,7 +23,7 @@ final class LandTogetherTests: LaunchTogetherUITestCase {
     ]
     for (id, label) in labels {
       XCTAssertTrue(wait { element(id).exists }, "\(id) is missing")
-      XCTAssertEqual(element(id).label, label)
+      XCTAssertEqual(element(id).label, label, "\(id) has another label")
     }
     XCTAssertFalse(element("control-liftoff").exists, "Liftoff stayed while landing is on")
     XCTAssertTrue(element("control-landTogether").isSelected, "Land Together does not read as selected while it is on")
@@ -46,6 +46,9 @@ final class LandTogetherTests: LaunchTogetherUITestCase {
   }
 
   private func nextMomentAndOff() async throws {
+    press("control-landing")
+    XCTAssertTrue(wait { !controlsAreOpen }, "Landing left the controls open")
+    XCTAssertTrue(wait(upTo: 30) { everyClock(isBetween: -61, and: -45) }, "Landing did not restart every picture a minute before: \(clocks)")
     nextMoment(reaching: -10)
     press("control-landTogether")
     XCTAssertTrue(wait { !controlsAreOpen }, "Select left the controls open")

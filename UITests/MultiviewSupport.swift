@@ -20,11 +20,6 @@ class MultiviewUITestCase: XCTestCase, Polling {
 
   var barIsUp: Bool { (app.otherElements["controlsState"].value as? String ?? "").contains("bar=1") }
 
-  var offerIsUp: Bool {
-    let state = app.otherElements["controlsState"].value as? String ?? ""
-    return state.contains("actions=") && !state.hasSuffix("actions=0")
-  }
-
   var barItem: XCUIElement {
     app.descendants(matching: .any).matching(
       NSPredicate(format: "label == 'Multiview' OR identifier == 'Multiview'")
@@ -94,7 +89,7 @@ class MultiviewUITestCase: XCTestCase, Polling {
   func openOneVideo() async throws {
     try await DevServer.control(["scenario": "nothing-live"])
     app.launch()
-    XCTAssertTrue(gallery.appears(within: 15))
+    XCTAssertTrue(gallery.appears(within: 15), "the Gallery did not appear")
     let button = app.buttons["galleryMultiview"]
     XCTAssertTrue(button.appears(within: 10), "the list has no button for it")
     XCUIRemote.shared.press(.up)

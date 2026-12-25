@@ -39,6 +39,12 @@ final class MultiviewSelectTests: XCTestCase {
     XCTAssertFalse(rig.model.pressed("v1"))
   }
 
+  func testTwoPicturesWithTheControlsOpenStillDoNotGoFullScreen() async throws {
+    let rig = try await started(2)
+    rig.model.downPressed(on: "v2")
+    XCTAssertFalse(rig.model.pressed("v2"))
+  }
+
   func testASelectJustAfterTheControlsClosedByThemselvesDoesNothing() async throws {
     let rig = try await started(2)
     rig.model.downPressed(on: "v2")

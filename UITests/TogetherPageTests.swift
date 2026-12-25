@@ -20,9 +20,9 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
 
   private func chooseTwoAndStart() async throws {
     let first = still(0), second = still(1), third = still(2)
-    XCTAssertEqual(second.frame.width, 410, accuracy: 2)
+    XCTAssertEqual(second.frame.width, 410, accuracy: 2, "a still is not 410 wide")
     XCTAssertEqual(third.frame.minX - second.frame.minX, 450, accuracy: 2, "the stills are not three across")
-    XCTAssertEqual(third.frame.minY, second.frame.minY, accuracy: 2)
+    XCTAssertEqual(third.frame.minY, second.frame.minY, accuracy: 2, "the stills are not in one row")
     XCTAssertEqual(start.frame.minX, 1450 + 24, accuracy: 12, "the list is not at 1450")
     XCTAssertTrue(start.isEnabled, "Start is off with the ready-made pair")
 
@@ -47,7 +47,7 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
   }
 
   private func theControlsDriveTheClocks() async throws {
-    XCTAssertEqual(sharedClock.label, "Launch clock")
+    XCTAssertEqual(sharedClock.label, "Launch clock", "the shared clock has another name")
     XCTAssertFalse(sharedClockSays.isEmpty, "the clock has nothing to say")
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(wait { controlsAreOpen }, "Down did not open the controls")
@@ -60,33 +60,39 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
     ]
     for (id, label) in labels {
       XCTAssertTrue(wait { element(id).exists }, "\(id) is missing while it is on")
-      XCTAssertEqual(element(id).label, label)
+      XCTAssertEqual(element(id).label, label, "\(id) has another label")
     }
     XCTAssertTrue(element("control-launchTogether").isSelected, "the button does not read as selected while it is on")
-    XCTAssertFalse(element("control-liftoff").isSelected)
+    XCTAssertFalse(element("control-liftoff").isSelected, "Liftoff reads as selected")
     let order = ["control-launchTogether", "control-liftoff", "control-nextMoment", "control-remove"]
     let positions = order.map { element($0).frame.minX }
     XCTAssertEqual(positions, positions.sorted(), "the buttons are not in order from the left: \(positions)")
     XCTAssertFalse(sharedClock.exists, "the clock stayed over the open controls")
 
+    liftoff()
     focus("control-nextMoment")
     let before = try XCTUnwrap(clocks.values.min())
+    let read = Date()
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait { !controlsAreOpen }, "Next Moment left the controls open")
     XCTAssertTrue(
-      wait(upTo: 30) { clocks.count == 2 && clocks.values.allSatisfy { $0 > before + 8 } },
-      "Next Moment did not jump ahead of \(before): \(clocks)"
+      wait(upTo: 30) { clocks.count == 2 && clocks.values.allSatisfy { $0 - before > Date().timeIntervalSince(read) + 3 } },
+      "Next Moment did not jump ahead of \(before) by more than the \(Date().timeIntervalSince(read)) s that passed: \(clocks)"
     )
 
+    liftoff()
+    let after = largestSpread(over: 4, pictures: 2)
+    XCTAssertGreaterThan(after.reads, 3, "the clocks were not read after Liftoff")
+    XCTAssertLessThan(after.gap, 0.5, "the two clocks drifted apart after Liftoff")
+  }
+
+  private func liftoff() {
     press("control-liftoff")
     XCTAssertTrue(wait { !controlsAreOpen }, "Liftoff left the controls open")
     XCTAssertTrue(
       wait(upTo: 30) { clocks.count == 2 && clocks.values.allSatisfy { $0 < -20 && $0 > -31 } },
       "Liftoff did not go back to thirty seconds before: \(clocks)"
     )
-    let after = largestSpread(over: 4, pictures: 2)
-    XCTAssertGreaterThan(after.reads, 3, "the clocks were not read after Liftoff")
-    XCTAssertLessThan(after.gap, 0.5, "the two clocks drifted apart after Liftoff")
   }
 
   private func turnItOffAndOnAgain() async throws {

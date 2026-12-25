@@ -97,7 +97,7 @@ final class MultiviewTests: MultiviewUITestCase {
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait { shellState.contains(">player") }, "Select did not open the picture full screen")
     try await DevServer.control(["golive": "sample-2"])
-    XCTAssertTrue(wait(upTo: 40) { offerIsUp }, "the offer did not appear")
+    XCTAssertTrue(wait(upTo: 40) { app.offerIsUp }, "the offer did not appear")
     app.waitForFocus()
     // The offer's buttons report no focus, so nothing shows when Left will land; a press in its first second is dropped.
     _ = Poll.until(upTo: 1) { false }
@@ -131,7 +131,7 @@ final class MultiviewTests: MultiviewUITestCase {
     try await DevServer.control(["golive": "sample-2"])
     let line = app.staticTexts["liveLine"]
     XCTAssertTrue(line.appears(within: 30), "no line for the broadcast that went live")
-    XCTAssertEqual(line.label, "Sample Flight 2 is live.")
+    XCTAssertEqual(line.label, "Sample Flight 2 is live.", "the line names another broadcast")
     XCTAssertEqual(tiles.map(\.id), ids, "the line changed the pictures")
     for _ in 0 ..< 2 where !controlsAreOpen {
       XCUIRemote.shared.press(.down)
