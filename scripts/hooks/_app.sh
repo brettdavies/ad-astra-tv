@@ -184,6 +184,7 @@ app_second_products() {
 # Prints the tests of the build, one `target/class/method()` per line. A class
 # without tests lists as `target/class` and is left out.
 app_all_tests() {
+  rm -f .build/enumerated.json
   run_captured xcodebuild test-without-building -enumerate-tests -test-enumeration-style flat \
     -test-enumeration-format json -test-enumeration-output-path .build/enumerated.json \
     -xctestrun "$1" -destination "$2" -derivedDataPath .build/dd >&2 || return 1
