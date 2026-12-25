@@ -2,7 +2,7 @@ import AdAstraCore
 
 extension MultiviewModel: PlayerLender {
   func enterFullScreen(_ id: String) -> TileModel? {
-    guard !isFullScreen, let tile = tile(id), tile.phase == .opening || tile.phase == .playing else { return nil }
+    guard !isFullScreen, let tile = tile(id), tile.phase.canGoFullScreen else { return nil }
     session.hear(id)
     fullScreenID = id
     for hidden in tiles { hidden.setAttached(false) }

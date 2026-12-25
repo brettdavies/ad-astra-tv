@@ -18,8 +18,7 @@ public enum TogetherRules {
   public static let clockWidth: Double = 200
   public static let clockHeight: Double = 46
   static let clockGap: Double = 80
-  public static let hintGap: Double = 100
-  public static let hintGapWithClock: Double = 170
+  public static let hintGap: Double = 200
 
   public static let leadSeconds: Double = 30
   public static let nameSeconds: Double = 20
@@ -155,7 +154,7 @@ public enum TogetherRules {
   }
 
   /// Space a title leaves free on the side facing the middle of a four-picture split. The upper row's clock sits
-  /// between its titles; the lower row leaves room for the hint, and for the clock's width when one is on.
+  /// between its titles; the lower row leaves room for the hint, clock or not.
   /// A nil `mode` means no clock is on.
   public static func titleInsets(forPicture index: Int, ofPictures count: Int, mode: TogetherMode?) -> TitleInsets {
     guard count >= TileLayout.maxPictures else { return TitleInsets(leading: 0, trailing: 0) }
@@ -164,8 +163,8 @@ public enum TogetherRules {
   }
 
   private static func innerGap(isLower: Bool, mode: TogetherMode?) -> Double {
-    guard let mode else { return isLower ? hintGap : 0 }
-    if isLower { return hintGapWithClock }
+    if isLower { return hintGap }
+    guard let mode else { return 0 }
     return mode == .launch ? clockGap : LandingRules.clockGap
   }
 }

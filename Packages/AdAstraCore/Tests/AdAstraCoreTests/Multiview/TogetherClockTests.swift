@@ -36,9 +36,9 @@ final class TogetherClockTests: XCTestCase {
     XCTAssertEqual(box(1), box(2))
   }
 
-  func testOnlyFourNarrowsItsTitlesTheUpperRowBesideTheClockAndTheLowerRowForTheHintAndTheClock() {
+  func testOnlyFourNarrowsItsTitlesTheUpperRowBesideTheClockAndTheLowerRowForTheHint() {
     let upper = [TitleInsets(leading: 0, trailing: 80), TitleInsets(leading: 80, trailing: 0)]
-    let lower = [TitleInsets(leading: 0, trailing: 170), TitleInsets(leading: 170, trailing: 0)]
+    let lower = [TitleInsets(leading: 0, trailing: 200), TitleInsets(leading: 200, trailing: 0)]
     XCTAssertEqual((0 ... 3).map { TogetherRules.titleInsets(forPicture: $0, ofPictures: 4, mode: .launch) }, upper + lower)
     for count in 1 ... 3 {
       for index in 0 ..< count {
@@ -47,9 +47,9 @@ final class TogetherClockTests: XCTestCase {
     }
   }
 
-  func testWithNoClockFourLeavesNothingAboveAnd100BelowOnTheInnerSide() {
+  func testWithNoClockFourLeavesNothingAboveAnd200BelowOnTheInnerSide() {
     let none = TitleInsets(leading: 0, trailing: 0)
-    let expected = [none, none, TitleInsets(leading: 0, trailing: 100), TitleInsets(leading: 100, trailing: 0)]
+    let expected = [none, none, TitleInsets(leading: 0, trailing: 200), TitleInsets(leading: 200, trailing: 0)]
     XCTAssertEqual((0 ... 3).map { TogetherRules.titleInsets(forPicture: $0, ofPictures: 4, mode: nil) }, expected)
     for count in 1 ... 3 {
       for index in 0 ..< count {

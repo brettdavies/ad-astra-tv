@@ -11,6 +11,8 @@ final class MultiviewModel {
   var fullScreenID: String?
   private(set) var isIdle = false
   var controls = ControlsState()
+  var backHintTarget: MultiviewFocus?
+  var isLiningUp = false
   var liveLine: LiveLine?
   var focusRequest: FocusRequest?
 

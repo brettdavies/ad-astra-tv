@@ -5,6 +5,7 @@ import UIKit
 enum PlayerSignal: Sendable {
   case playback(PlaybackEvent), catalog(CatalogEvent), tick
   case transportBar(visible: Bool), userMoved(to: Double), skip(forward: Bool)
+  case covered(Bool)
   case actionsDismissed, selectPressed
   case background, foreground
 }
