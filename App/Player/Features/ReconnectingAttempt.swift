@@ -27,6 +27,22 @@ struct ResumeSpot {
   }
 }
 
+@MainActor
+func waitUntilReady(_ events: AsyncStream<PlaybackEvent>, onFailure: (_ closedByRedirect: Bool) -> Void) async -> Bool {
+  for await event in events {
+    switch event {
+    case .ready:
+      return true
+    case let .failed(message):
+      onFailure(message == StreamPlayer.redirectFailure)
+      return false
+    default:
+      continue
+    }
+  }
+  return false
+}
+
 extension Reconnecting {
   func startAttempt() {
     if attempt != nil, attemptAge < Self.attemptLimit { return }
@@ -66,7 +82,10 @@ extension Reconnecting {
     let events = player.events()
     player.isMuted = true
     player.load(url, isLive: context.video.isLive)
-    guard await isReady(events, on: video), isCurrent(id) else { return discard(player) }
+    let ready = await waitUntilReady(events) { closedByRedirect in
+      address.failed(on: video, beforeStart: false, closedByRedirect: closedByRedirect)
+    }
+    guard ready, isCurrent(id) else { return discard(player) }
     await spot.restore(on: player, isLive: context.video.isLive)
     guard isCurrent(id) else { return discard(player) }
     swapIn(player, opened: video)
@@ -74,21 +93,6 @@ extension Reconnecting {
 
   private func newestVideo() -> Video {
     context.services.catalog.state.catalog?.videos.first { $0.id == context.video.id } ?? context.video
-  }
-
-  private func isReady(_ events: AsyncStream<PlaybackEvent>, on video: Video) async -> Bool {
-    for await event in events {
-      switch event {
-      case .ready:
-        return true
-      case let .failed(message):
-        address.failed(on: video, beforeStart: false, closedByRedirect: message == StreamPlayer.redirectFailure)
-        return false
-      default:
-        continue
-      }
-    }
-    return false
   }
 
   private func swapIn(_ player: any PlayerControlling, opened video: Video) {
