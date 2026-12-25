@@ -28,11 +28,7 @@ struct FrameReadouts: View {
   var body: some View {
     VStack(spacing: 0) {
       ForEach(frames.keys.sorted(), id: \.self) { id in
-        Color.clear
-          .frame(width: 1, height: 1)
-          .accessibilityElement()
-          .accessibilityIdentifier("frame.\(id)")
-          .accessibilityValue(value(of: frames[id] ?? .zero))
+        DebugReadout(identifier: "frame.\(id)", value: value(of: frames[id] ?? .zero))
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

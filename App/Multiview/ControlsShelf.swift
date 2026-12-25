@@ -28,11 +28,7 @@ struct ControlsShelf: View {
       }
       #if DEBUG
       .overlay(alignment: .topLeading) {
-        Color.clear
-          .frame(width: 1, height: 1)
-          .accessibilityElement()
-          .accessibilityIdentifier("controlsRemoteLabel")
-          .accessibilityValue(remoteLabel?.words ?? "none")
+        DebugReadout(identifier: "controlsRemoteLabel", value: remoteLabel?.words ?? "none")
       }
       #endif
       .padding(.horizontal, Self.margin)

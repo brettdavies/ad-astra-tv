@@ -86,11 +86,7 @@ private struct ShellReadout: View {
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-      Color.clear
-        .frame(width: 1, height: 1)
-        .accessibilityElement()
-        .accessibilityIdentifier("shellState")
-        .accessibilityValue("screens=\(model.history.joined(separator: ">")) players=\(StreamPlayer.openCount)")
+      DebugReadout(identifier: "shellState", value: "screens=\(model.history.joined(separator: ">")) players=\(StreamPlayer.openCount)")
     }
   }
 }

@@ -103,11 +103,7 @@ private struct ReturnLabelView: View {
     .assistiveSettings()
     #if DEBUG
     .overlay(alignment: .topLeading) {
-      Color.clear
-        .frame(width: 1, height: 1)
-        .accessibilityElement()
-        .accessibilityIdentifier("multiviewLabel")
-        .accessibilityValue(state.isVisible ? "shown" : "hidden")
+      DebugReadout(identifier: "multiviewLabel", value: state.isVisible ? "shown" : "hidden")
     }
     #endif
   }

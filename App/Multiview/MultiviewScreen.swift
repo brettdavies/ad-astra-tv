@@ -147,11 +147,7 @@ private struct MultiviewReadout: View {
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-      Color.clear
-        .frame(width: 1, height: 1)
-        .accessibilityElement()
-        .accessibilityIdentifier("multiviewState")
-        .accessibilityValue(readout)
+      DebugReadout(identifier: "multiviewState", value: readout)
     }
   }
 
