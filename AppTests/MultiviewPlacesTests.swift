@@ -40,7 +40,8 @@ final class MultiviewPlacesTests: XCTestCase {
 
   func testALiveVideoKeepsNoPlace() async throws {
     let rig = try await started()
-    rig.fake("v1").position = 50
+    rig.fake("v1").position = 90
+    rig.fake("v1").duration = 3600
     await rig.tick(12)
     XCTAssertNil(rig.places.place(for: "v1"))
   }

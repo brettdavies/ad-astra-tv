@@ -130,7 +130,7 @@ final class PolicyTextView: UITextView, UITextViewDelegate {
     let from = pageTarget ?? contentOffset.y
     let target = PolicyPage.target(from: from, forward: forward, viewport: bounds.height, content: contentSize.height)
     guard target != from else { return }
-    let animated = !UIAccessibility.isReduceMotionEnabled
+    let animated = !AssistiveState.shared.reduceMotion
     pageTarget = animated ? target : nil
     setContentOffset(CGPoint(x: 0, y: target), animated: animated)
   }
