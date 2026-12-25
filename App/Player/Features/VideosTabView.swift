@@ -2,7 +2,7 @@ import AdAstraCore
 import SwiftUI
 
 struct VideosTabView: View {
-  static let width: CGFloat = 1760
+  static let width: CGFloat = 1920
   private static let regularHeight: CGFloat = 268
   private static let largeTextHeight: CGFloat = 300
 
@@ -17,18 +17,17 @@ struct VideosTabView: View {
   var body: some View {
     let services = state.services
     let row = services.galleryRow(at: state.now)
-    HStack(alignment: .top, spacing: 26) {
-      VStack(alignment: .leading, spacing: 14) {
-        FilterButtons(filters: filters)
-      }
-      .fixedSize()
-      .padding(.top, StillRowLayout.panel.verticalInset)
-      .focusSection()
+    Group {
       if row.isEmpty {
-        Text(TroubleRules.tabLine(filters: services.preferences.filters))
-          .typeStyle(.callout)
-          .foregroundStyle(Palette.coolWhite)
-          .frame(maxWidth: .infinity, minHeight: 146, alignment: .leading)
+        Text(
+          TroubleRules.tabLine(
+            catalog: services.catalog.state.catalog, filters: services.preferences.filters, now: state.now
+          )
+        )
+        .typeStyle(.callout)
+        .foregroundStyle(Palette.coolWhite)
+        .padding(.horizontal, StillRowLayout.panel.margin)
+        .frame(maxWidth: .infinity, minHeight: 146, alignment: .leading)
       } else {
         StillRow(
           items: items(for: row),
@@ -52,12 +51,5 @@ struct VideosTabView: View {
         isPlaying: video.id == state.playingID
       )
     }
-  }
-
-  private var filters: Binding<VideoFilters> {
-    Binding(
-      get: { state.services.preferences.filters },
-      set: { state.services.preferences.filters = $0 }
-    )
   }
 }

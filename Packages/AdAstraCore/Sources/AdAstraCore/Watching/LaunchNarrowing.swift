@@ -8,7 +8,7 @@ public enum LaunchNarrowing {
       of: Source(
         plain: VideoList.videos(in: catalog, filters: VideoFilters(), now: now),
         atRest: VideoList.videos(in: catalog, filters: filters, now: now), launches: catalog.launches,
-        countsEveryLaunch: false
+        countsEveryLaunch: false, filters: filters
       ),
       choice: choice, now: now, calendar: calendar
     )
@@ -38,6 +38,8 @@ public enum LaunchNarrowing {
     let countsEveryLaunch: Bool
     var kinds: [LandingKind] = []
     var kind: LandingKind?
+    /// Set for All Videos, whose count line names what the choice shows.
+    var filters: VideoFilters?
 
     /// Every ship is a Starship and the landing sites are the boosters', so Ship Landings has no rocket or site menu
     /// and, like a narrowed page, shows every year at rest.
@@ -80,13 +82,16 @@ public enum LaunchNarrowing {
     let launches = Set(videos.compactMap { countsLaunches && fits($0) ? $0.launchID : nil })
     let count = countsLaunches ? launches.count : videos.count
     let catalogYears = Set(plain.filter { !$0.isLive }.map(year))
+    let videoLine = countsLaunches ? nil : source.filters.map {
+      VideoCountLine.make(videos: videos, filters: $0, hasPostedVideos: plain.contains { $0.kind == .postedVideo })
+    }
     return LaunchPage(
       videos: videos, count: count, countsLaunches: countsLaunches,
       rockets: Rocket.allCases.filter(rockets.contains), sites: LandingSite.allCases.filter(sites.contains),
       years: years, offersRecent: offersRecent, showsYearMenu: catalogYears.count > 1,
       choice: LaunchChoice(rocket: rocket, site: site, year: chosen), window: window,
       groupsByYear: narrows && window == .allYears && launches.count <= groupByYearLimit, kinds: source.kinds,
-      kind: source.kind
+      kind: source.kind, videoLine: videoLine
     )
   }
 

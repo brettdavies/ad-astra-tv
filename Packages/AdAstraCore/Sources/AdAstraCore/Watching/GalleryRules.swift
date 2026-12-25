@@ -7,6 +7,18 @@ public enum GalleryRules {
     Array(VideoList.videos(in: catalog, filters: filters, now: now).prefix(rowLimit))
   }
 
+  public static func topLine(
+    live: [Video], nextLaunch: (launchID: String, text: String)?, hasMultiview: Bool
+  ) -> TopLineContent {
+    let first: TopLineContent.First? =
+      if let newest = live.first {
+        .watchLive(name: live.count == 1 ? newest.shortTitle ?? newest.title : "\(live.count) broadcasts")
+      } else {
+        nextLaunch.map { .nextLaunch(launchID: $0.launchID, text: $0.text) }
+      }
+    return TopLineContent(first: first, hasMultiview: hasMultiview)
+  }
+
   public static func progress(of video: Video, placeSeconds: Double?) -> Double? {
     guard let place = watchedPlace(of: video, placeSeconds), let duration = video.durationSeconds else { return nil }
     return min(place / Double(duration), 1)
@@ -27,12 +39,19 @@ public enum GalleryRules {
   }
 
   public static func caption(for video: Video, now: Date, calendar: Calendar) -> String {
-    video.isLive ? started(video.date, now: now, calendar: calendar) : kind(of: video)
+    if video.isLive { return started(video.date, now: now, calendar: calendar) }
+    let day = day(of: video, now: now, calendar: calendar)
+    return video.kind == .postedVideo ? "Posted video, \(day)" : day
   }
 
-  public static func label(for video: Video, placeSeconds: Double?) -> String {
+  /// `when` replaces the day, for a still that names more than its day.
+  public static func label(
+    for video: Video, placeSeconds: Double?, now: Date, calendar: Calendar, when: String? = nil
+  ) -> String {
     if video.isLive { return "\(video.title), live broadcast" }
-    let parts = [video.title, kind(of: video), spokenTimeLeft(of: video, placeSeconds: placeSeconds)]
+    let day = day(of: video, now: now, calendar: calendar)
+    let spokenDay = video.kind == .postedVideo ? "posted video, \(day)" : day
+    let parts = [video.title, when ?? spokenDay, spokenTimeLeft(of: video, placeSeconds: placeSeconds)]
     return parts.compactMap(\.self).joined(separator: ", ")
   }
 
@@ -43,8 +62,9 @@ public enum GalleryRules {
     return [day, length, timeLeft(of: video, placeSeconds: placeSeconds)].compactMap(\.self)
   }
 
-  private static func kind(of video: Video) -> String {
-    video.kind == .broadcast ? "Broadcast" : "Video"
+  private static func day(of video: Video, now: Date, calendar: Calendar) -> String {
+    let isThisYear = calendar.isDate(video.date, equalTo: now, toGranularity: .year)
+    return format(video.date, calendar: calendar) { isThisYear ? $0.month(.wide).day() : $0.month(.wide).day().year() }
   }
 
   private static func watchedPlace(of video: Video, _ placeSeconds: Double?) -> Double? {
@@ -70,6 +90,36 @@ public enum GalleryRules {
         )
       )
     )
+  }
+}
+
+/// What the Gallery's top line shows: the first button, if any, and whether Multiview sits beside it. The gear is always
+/// there.
+public struct TopLineContent: Sendable, Equatable {
+  public enum First: Sendable, Equatable {
+    case nextLaunch(launchID: String, text: String)
+    /// `name` is the broadcast's name, or "2 broadcasts" for two or more.
+    case watchLive(name: String)
+
+    public var label: String {
+      switch self {
+      case let .nextLaunch(_, text): text
+      case let .watchLive(name): "Watch Live, \(name)"
+      }
+    }
+  }
+
+  public var first: First?
+  public var hasMultiview: Bool
+
+  public init(first: First?, hasMultiview: Bool) {
+    self.first = first
+    self.hasMultiview = hasMultiview
+  }
+
+  /// While any button of the line has focus the line stays as it is, the countdown's text included.
+  public static func next(current: TopLineContent, wanted: TopLineContent, hasFocus: Bool) -> TopLineContent {
+    hasFocus ? current : wanted
   }
 }
 

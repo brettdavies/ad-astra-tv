@@ -36,6 +36,7 @@ public struct LaunchPage: Sendable, Equatable {
   public let kinds: [LandingKind]
   /// The kind in use, or nil when the page is not Land Together's.
   public let kind: LandingKind?
+  let videoLine: String?
 
   public var restWindow: YearOption { offersRecent ? .recent : .allYears }
 
@@ -44,6 +45,9 @@ public struct LaunchPage: Sendable, Equatable {
 
   /// Shown only while both kinds have a launch.
   public var showsKindMenu: Bool { kinds.count > 1 }
+
+  /// All Videos' line beside the title: `countLabel`, or the broadcasts and posted videos the choice shows or hides.
+  public var countLine: String { videoLine ?? countLabel }
 
   public var countLabel: String {
     if kind != nil { return "\(count) landing\(count == 1 ? "" : "s")" }

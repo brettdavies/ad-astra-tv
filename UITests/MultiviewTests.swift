@@ -49,17 +49,11 @@ final class MultiviewTests: MultiviewUITestCase {
     XCTAssertTrue(wait { shellState.contains("players=0") }, shellState)
   }
 
-  func testWithVideosOffOnTheListTheAddVideoRowShowsNoPostedVideo() async throws {
+  func testWithPostedVideosOffTheAddVideoRowShowsNoPostedVideo() async throws {
     try await DevServer.control(["scenario": "nothing-live"])
-    app.launchArguments += ["-AATShowsVideos", "YES"]
     app.launch()
     XCTAssertTrue(gallery.appears(within: 15))
     XCUIRemote.shared.press(.up)
-    XCTAssertTrue(wait { element("filterBroadcasts").hasFocus }, "Up did not reach the filters")
-    XCUIRemote.shared.press(.right)
-    XCTAssertTrue(wait { element("filterVideos").hasFocus }, "Right did not reach the Videos filter")
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait { element("filterVideos").value as? String == "off" }, "the Videos filter did not turn off")
     moveFocus(to: "galleryMultiview", pressing: .right, upTo: 4)
     XCTAssertTrue(element("galleryMultiview").hasFocus, "focus did not reach the button")
     XCUIRemote.shared.press(.select)

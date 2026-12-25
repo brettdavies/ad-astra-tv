@@ -10,7 +10,6 @@ struct AllVideosGrid: View {
   let now: Date
   let calendar: Calendar
   let places: SavedPlaces?
-  let showsDates: Bool
   let returnTarget: String?
   let focus: FocusState<String?>.Binding
   let onAppearing: (String) -> Void
@@ -54,7 +53,7 @@ struct AllVideosGrid: View {
     let position = chosenPosition(video.id)
     return StillRowButton(
       item: StillRowItem(
-        video: video, placeSeconds: places?.place(for: video.id), now: now, calendar: calendar, showsDate: showsDates,
+        video: video, placeSeconds: places?.place(for: video.id), now: now, calendar: calendar,
         chosenPosition: position, landing: landing(video)
       ),
       width: Self.cellWidth, isDimmed: isDimmed, looksDimmed: fadesUnchosen && position == nil

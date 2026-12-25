@@ -14,7 +14,7 @@ final class PlayerModelMetadataTests: XCTestCase {
     fixture.startAndAttach()
     let facts = PlayerMetadata.facts(for: .recorded)
     XCTAssertEqual(fixture.model.metadata.description, facts)
-    XCTAssertTrue(facts.hasPrefix("Video, "))
+    XCTAssertTrue(facts.hasPrefix("Posted video, "))
     XCTAssertFalse(facts.contains("ago"))
     XCTAssertEqual(fixture.model.metadata.date, Video.recorded.date)
     XCTAssertEqual(fixture.model.metadata.title, "A recording")

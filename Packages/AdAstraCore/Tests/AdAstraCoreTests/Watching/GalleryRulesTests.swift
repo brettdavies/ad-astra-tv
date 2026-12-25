@@ -155,22 +155,59 @@ final class GalleryRulesTests: XCTestCase {
 
   // MARK: - Words under and around a still
 
-  func testTheCaptionNamesTheKindOrWhenALiveOneStarted() {
+  func testTheCaptionIsTheDayAndAPostedVideoSaysSoAndALiveOneSaysWhenItStarted() {
     let live = video("now", state: .live, at: "2026-12-23T19:52:00Z")
 
     XCTAssertEqual(GalleryRules.caption(for: live, now: now, calendar: calendar), "Started 1:52 PM")
-    XCTAssertEqual(GalleryRules.caption(for: video("cast"), now: now, calendar: calendar), "Broadcast")
-    XCTAssertEqual(GalleryRules.caption(for: video("clip", .postedVideo), now: now, calendar: calendar), "Video")
+    XCTAssertEqual(GalleryRules.caption(for: video("cast", at: "2026-12-21T20:27:00Z"), now: now, calendar: calendar), "December 21")
+    XCTAssertEqual(
+      GalleryRules.caption(for: video("clip", .postedVideo, at: "2026-12-23T20:00:00Z"), now: now, calendar: calendar),
+      "Posted video, December 23"
+    )
   }
 
-  func testTheSpokenLabelReadsTitleThenKindThenTimeLeft() {
-    let live = video("now", state: .live)
-    let cast = video("cast", duration: 84280)
+  func testTheCaptionAddsTheYearOnlyWhenItIsNotThisYear() {
+    let lastYear = "2025-12-21T20:27:00Z"
 
-    XCTAssertEqual(GalleryRules.label(for: live, placeSeconds: nil), "now, live broadcast")
-    XCTAssertEqual(GalleryRules.label(for: cast, placeSeconds: 60000), "cast, Broadcast, 6 hours 45 minutes left")
-    XCTAssertEqual(GalleryRules.label(for: cast, placeSeconds: nil), "cast, Broadcast")
-    XCTAssertEqual(GalleryRules.label(for: video("clip", .postedVideo, duration: 124), placeSeconds: nil), "clip, Video")
+    XCTAssertEqual(GalleryRules.caption(for: video("cast", at: lastYear), now: now, calendar: calendar), "December 21, 2025")
+    XCTAssertEqual(
+      GalleryRules.caption(for: video("clip", .postedVideo, at: lastYear), now: now, calendar: calendar),
+      "Posted video, December 21, 2025"
+    )
+    let newYearsEve = video("cast", at: "2026-01-01T03:00:00Z")
+    XCTAssertEqual(
+      GalleryRules.caption(for: newYearsEve, now: now, calendar: calendar), "December 31, 2025",
+      "the day is read in the viewer's zone, where the video was still last year"
+    )
+  }
+
+  func testTheSpokenLabelReadsTitleThenDayThenTimeLeft() {
+    let live = video("now", state: .live)
+    let cast = video("cast", at: "2026-12-19T20:27:00Z", duration: 84280)
+    func label(_ video: Video, _ place: Double? = nil, when: String? = nil) -> String {
+      GalleryRules.label(for: video, placeSeconds: place, now: now, calendar: calendar, when: when)
+    }
+
+    XCTAssertEqual(label(live), "now, live broadcast")
+    XCTAssertEqual(label(cast, 60000), "cast, December 19, 6 hours 45 minutes left")
+    XCTAssertEqual(label(cast), "cast, December 19")
+    XCTAssertEqual(
+      label(video("clip", .postedVideo, at: "2026-12-23T20:00:00Z", duration: 124)), "clip, posted video, December 23"
+    )
+    XCTAssertEqual(
+      label(video("clip", .postedVideo, at: "2025-12-23T20:00:00Z")), "clip, posted video, December 23, 2025"
+    )
+  }
+
+  func testAGivenPhraseTakesTheDaysPlaceInTheLabelAndTheTimeLeftStaysAtTheEnd() {
+    let cast = video("cast", at: "2026-12-19T20:27:00Z", duration: 84280)
+
+    XCTAssertEqual(
+      GalleryRules.label(
+        for: cast, placeSeconds: 60000, now: now, calendar: calendar, when: "Booster Catch, December 19"
+      ),
+      "cast, Booster Catch, December 19, 6 hours 45 minutes left"
+    )
   }
 
   func testFactsAreDateLengthAndTimeLeft() {

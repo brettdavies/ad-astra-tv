@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SettingsScreen: View {
   private enum Field {
-    case descriptions, terms, shelf, policy
+    case videos, descriptions, terms, shelf, policy
   }
 
   let model: AppModel
@@ -24,7 +24,7 @@ struct SettingsScreen: View {
       }
       SettingsNotice(model: model)
     }
-    .defaultFocus($focus, .descriptions)
+    .defaultFocus($focus, .videos)
     .onExitCommand(perform: back)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("settings")
@@ -43,6 +43,7 @@ struct SettingsScreen: View {
           .typeStyle(.display)
           .foregroundStyle(Palette.coolWhite)
           .accessibilityAddTraits(.isHeader)
+        videosRow
         switchRow(
           SettingsText.descriptions, help: SettingsText.descriptionsHelp, setting: \.videoDescriptions,
           field: .descriptions, identifier: "videoDescriptions"
@@ -71,7 +72,7 @@ struct SettingsScreen: View {
       }
       .frame(maxWidth: SettingsRowStyle.width, alignment: .leading)
       .padding(.leading, StillRow.margin)
-      .padding(.vertical, 120)
+      .padding(.bottom, 60)
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .scrollBounceBehavior(.basedOnSize)
@@ -89,13 +90,30 @@ struct SettingsScreen: View {
       )
       .accessibilityValue(isOn ? "on" : "off")
       .accessibilityAddTraits(.isToggle)
-      Text(help)
-        .typeStyle(.small)
-        .foregroundStyle(supporting)
-        .padding(.horizontal, 36)
-        .padding(.top, 14)
+      helpLine(help)
     }
     .padding(.top, 40)
+  }
+
+  private var videosRow: some View {
+    let choice = preferences.filters.title
+    return VStack(alignment: .leading, spacing: 0) {
+      valueRow(
+        SettingsText.videosToShow, value: choice, field: .videos, identifier: "videosToShow",
+        action: { preferences.filters = preferences.filters.next }
+      )
+      .accessibilityValue(choice)
+      helpLine(SettingsText.videosToShowHelp)
+    }
+    .padding(.top, 40)
+  }
+
+  private func helpLine(_ help: String) -> some View {
+    Text(help)
+      .typeStyle(.small)
+      .foregroundStyle(supporting)
+      .padding(.horizontal, 36)
+      .padding(.top, 14)
   }
 
   private var shelfRow: some View {

@@ -9,28 +9,13 @@ struct GalleryScreen: View {
   @FocusState private var focused: GalleryFocus?
   @State private var shownID: String?
   @State private var clock = 0
-  @State private var words: NoticeWords
-
-  init(model: AppModel, focus: GalleryFocus?) {
-    self.model = model
-    self.focus = focus
-    _words = State(
-      initialValue: NoticeWords(time: model.services.time, holdsTimers: { AssistiveState.shared.holdsTimers })
-    )
-  }
-
-  private static let bandGap: CGFloat = 16
-  private static let bandRowSpacing: CGFloat = 24
+  private let assistive = AssistiveState.shared
 
   private var services: AppServices { model.services }
 
   private var now: Date {
     _ = clock
     return services.time.now
-  }
-
-  private var filters: Binding<VideoFilters> {
-    Binding(get: { services.preferences.filters }, set: { services.preferences.filters = $0 })
   }
 
   var body: some View {
@@ -48,10 +33,16 @@ struct GalleryScreen: View {
     let startID = start.flatMap(Self.videoID)
     let hero = row.first { $0.id == (shownID ?? startID) } ?? row.first
     let notice = TroubleRules.notice(for: state, filters: services.preferences.filters, now: now)
+    let onCard = textSize.isAccessibilitySize && cards.contains { $0.focus == focused }
     ZStack(alignment: .topLeading) {
       GalleryBackdrop(video: hero)
         .grayscale(isDimmed ? 1 : 0)
         .colorMultiply(isDimmed ? Color(white: 0.45) : .white)
+      Palette.nearBlack
+        .opacity(onCard ? GalleryCardLayout.cardsShade : 0)
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
       if let notice, notice.button == nil {
         TroubleNoticeView(notice: notice, isCentered: true)
           .padding(.horizontal, StillRow.margin)
@@ -59,8 +50,9 @@ struct GalleryScreen: View {
       }
       GalleryCardPage(cards: cards, focus: $focused, start: start, onOpen: { model.handle($0.action) }, upper: {
         VStack(alignment: .leading, spacing: 0) {
-          topBand(live: live, hero: hero, isDimmed: isDimmed)
+          topLine(live: live, hero: hero, isDimmed: isDimmed)
           heroSlot(hero, notice: notice, isDimmed: isDimmed, now: now, calendar: calendar)
+            .opacity(onCard ? 0 : 1)
             .padding(.top, GalleryCardLayout.gapBelowBand(textSize))
             .padding(.bottom, GalleryCardLayout.gapAboveRow(textSize))
           StillRow(
@@ -79,6 +71,7 @@ struct GalleryScreen: View {
       })
     }
     .ignoresSafeArea()
+    .animation(assistive.reduceMotion ? nil : .easeInOut(duration: 0.3), value: onCard)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("gallery")
     .onChange(of: focused) { _, new in
@@ -87,60 +80,34 @@ struct GalleryScreen: View {
     .onChange(of: isDimmed) { _, dimmed in
       if !dimmed { focused = Self.refocus(on: shownID, in: row, fallback: start) }
     }
-    .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty, arrivedFromTrouble: model.arrivedFromTrouble)
+    .announcesGoingLive(services: services)
     .movesWithTime(services: services, clock: $clock)
     .task { await focusRequestedButton() }
   }
 
-  private func topBand(live: [Video], hero: Video?, isDimmed: Bool) -> some View {
+  private func topLine(live: [Video], hero: Video?, isDimmed: Bool) -> some View {
     Group {
-      if !isDimmed { band(live: live, hero: hero) }
+      if !isDimmed {
+        GalleryTopLine(
+          wanted: GalleryRules.topLine(live: live, nextLaunch: nextLaunch, hasMultiview: hero != nil),
+          focus: $focused,
+          onNextLaunch: { model.handle(.countdown(launchID: $0)) },
+          onWatchLive: { if let request = AppRequest.watchLive(liveNow) { model.handle(request) } },
+          onMultiview: { if let hero { model.handle(.multiview(.with(hero))) } },
+          onSettings: { model.handle(.settings) }
+        )
+      }
     }
     .frame(minHeight: GlassMetrics.buttonHeight, alignment: .top)
     .padding(.horizontal, StillRow.margin)
-    .focusSection()
   }
 
-  @ViewBuilder
-  private func band(live: [Video], hero: Video?) -> some View {
-    if let newest = live.first {
-      row(hero) {
-        LiveNotice(name: newest.shortTitle ?? newest.title, showsWords: words.isShowing) {
-          if let request = AppRequest.watchLive(live) { model.handle(request) }
-        }
-      }
-    } else if let text = model.nextLaunchText, let id = model.nextLaunch.launchID {
-      ViewThatFits(in: .horizontal) {
-        row(hero) { nextLaunch(text, id: id, isCapped: true) }
-        VStack(alignment: .leading, spacing: GalleryScreen.bandRowSpacing) {
-          filterBar(hero)
-          nextLaunch(text, id: id, isCapped: false).frame(maxWidth: .infinity, alignment: .trailing)
-        }
-      }
-    } else {
-      filterBar(hero)
-    }
+  private var nextLaunch: (launchID: String, text: String)? {
+    guard let text = model.nextLaunchText, let id = model.nextLaunch.launchID else { return nil }
+    return (id, text)
   }
 
-  private func row(_ hero: Video?, @ViewBuilder trailing: () -> some View) -> some View {
-    HStack(alignment: .top, spacing: 0) {
-      filterBar(hero)
-      Spacer(minLength: GalleryScreen.bandGap)
-      trailing()
-    }
-  }
-
-  private func filterBar(_ hero: Video?) -> some View {
-    FilterBar(
-      filters: filters, onMultiview: hero.map { video in { model.handle(.multiview(.with(video))) } },
-      onSettings: { model.handle(.settings) }, focus: $focused
-    )
-  }
-
-  private func nextLaunch(_ text: String, id: String, isCapped: Bool) -> some View {
-    NextLaunchButton(text: text, isCapped: isCapped) { model.handle(.countdown(launchID: id)) }
-      .focused($focused, equals: .nextLaunch)
-  }
+  private var liveNow: [Video] { services.galleryRow(at: services.time.now).filter(\.isLive) }
 
   private func heroSlot(
     _ hero: Video?, notice: TroubleNotice?, isDimmed: Bool, now: Date, calendar: Calendar

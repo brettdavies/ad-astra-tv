@@ -108,9 +108,9 @@ final class TogetherPageTests: XCTestCase {
       id: "a", kind: .broadcast, title: "Starship Flight 16", description: "", date: ManifestFeed.now, state: .ended,
       streamURL: nil, durationSeconds: 3600, launchID: "l"
     )
-    let plain = StillRowItem(video: video, placeSeconds: nil, now: ManifestFeed.now, calendar: .current, showsDate: true)
+    let plain = StillRowItem(video: video, placeSeconds: nil, now: ManifestFeed.now, calendar: .current)
     let chosen = StillRowItem(
-      video: video, placeSeconds: nil, now: ManifestFeed.now, calendar: .current, showsDate: true, chosenPosition: 1
+      video: video, placeSeconds: nil, now: ManifestFeed.now, calendar: .current, chosenPosition: 1
     )
 
     XCTAssertEqual(chosen.label, plain.label + ", chosen, 1 of 4")

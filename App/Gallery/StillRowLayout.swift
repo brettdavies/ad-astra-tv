@@ -16,7 +16,7 @@ enum StillRowLayout {
     self == .panel && largeText ? Self.largeTextTitleLines : 2
   }
 
-  var margin: CGFloat { self == .gallery ? 80 : 20 }
+  var margin: CGFloat { 80 }
   var verticalInset: CGFloat { self == .gallery ? 0 : 22 }
   var showsKind: Bool { self == .gallery }
   var handlesBack: Bool { self == .gallery }

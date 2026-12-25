@@ -5,7 +5,6 @@ struct AllVideosHeader: View {
   let page: LaunchPage
   let isDimmed: Bool
   let notice: TroubleNotice?
-  @Binding var filters: VideoFilters
   let focus: FocusState<String?>.Binding
   let choose: (LaunchChoice) -> Void
   let onNoticeButton: (TroubleButton) -> Void
@@ -13,55 +12,48 @@ struct AllVideosHeader: View {
   @Environment(\.dynamicTypeSize) private var textSize
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      HStack(spacing: GlassMetrics.buttonSpacing) {
-        if !isDimmed, !page.choice.isNarrowing { FilterButtons(filters: $filters) }
-      }
-      .frame(maxWidth: .infinity, minHeight: GlassMetrics.buttonHeight, alignment: .leading)
-      .padding(.top, 60)
-      .focusSection()
+    VStack(alignment: .leading, spacing: TogetherLayout.menusGap) {
       titleLine
-        .padding(.top, 32)
-        .padding(.bottom, 34)
+      if !isDimmed {
+        LaunchMenus(page: page, focus: focus, choose: choose)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .focusSection()
+      }
       if let notice {
         TroubleNoticeView(notice: notice, wantsFocus: notice.button == .tryAgain, onButton: onNoticeButton)
-          .padding(.bottom, 40)
       }
     }
+    .padding(.top, TogetherLayout.titleTop)
+    .padding(.bottom, 40)
   }
 
   @ViewBuilder private var titleLine: some View {
     if textSize.isAccessibilitySize {
-      VStack(alignment: .leading, spacing: 28) {
+      VStack(alignment: .leading, spacing: 8) {
         title
-        menus(alignment: .leading).focusSection()
+        count
       }
     } else {
-      HStack(spacing: 40) {
+      HStack(alignment: .firstTextBaseline, spacing: 22) {
         title
-        menus(alignment: .trailing)
+        count
       }
-      .focusSection()
     }
   }
 
   private var title: some View {
-    HStack(alignment: .firstTextBaseline, spacing: 22) {
-      Text("All Videos")
-        .typeStyle(.title1)
-        .foregroundStyle(Palette.coolWhite)
-        .accessibilityAddTraits(.isHeader)
-      Text(page.countLabel)
-        .typeStyle(.body)
-        .foregroundStyle(Palette.coolWhite.opacity(TextTone.supporting.opacity))
-        .accessibilityIdentifier("launchCount")
-    }
+    Text("All Videos")
+      .typeStyle(.title1)
+      .foregroundStyle(Palette.coolWhite)
+      .accessibilityAddTraits(.isHeader)
+      .accessibilityIdentifier("allVideosTitle")
   }
 
-  @ViewBuilder private func menus(alignment: Alignment) -> some View {
-    if !isDimmed {
-      LaunchMenus(page: page, focus: focus, choose: choose)
-        .frame(maxWidth: .infinity, alignment: alignment)
-    }
+  private var count: some View {
+    Text(page.countLine)
+      .typeStyle(.body)
+      .foregroundStyle(Palette.coolWhite.opacity(TextTone.supporting.opacity))
+      .fixedSize(horizontal: false, vertical: true)
+      .accessibilityIdentifier("launchCount")
   }
 }
