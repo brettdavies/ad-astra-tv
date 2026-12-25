@@ -1,3 +1,4 @@
+import AdAstraCore
 import SwiftUI
 
 struct LiveNotice: View {
@@ -50,5 +51,19 @@ struct LiveNotice: View {
     .padding(.leading, 22)
     .accessibilityElement(children: .combine)
     .transition(.opacity)
+  }
+}
+
+struct WatchLiveNotice: View {
+  let live: [Video]
+  let showsWords: Bool
+  let model: AppModel
+
+  var body: some View {
+    if let newest = live.first {
+      LiveNotice(name: newest.shortName, showsWords: showsWords) {
+        if let request = AppRequest.watchLive(live) { model.handle(request) }
+      }
+    }
   }
 }

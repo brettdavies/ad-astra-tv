@@ -7,9 +7,7 @@ struct SettingsNotice: View {
 
   init(model: AppModel) {
     self.model = model
-    _words = State(
-      initialValue: NoticeWords(time: model.services.time, holdsTimers: { AssistiveState.shared.holdsTimers })
-    )
+    _words = State(initialValue: NoticeWords(time: model.services.time))
   }
 
   private var live: [Video] {
@@ -19,10 +17,8 @@ struct SettingsNotice: View {
   var body: some View {
     let live = live
     Group {
-      if let newest = live.first {
-        LiveNotice(name: newest.shortName, showsWords: words.isShowing) {
-          if let request = AppRequest.watchLive(live) { model.handle(request) }
-        }
+      if !live.isEmpty {
+        WatchLiveNotice(live: live, showsWords: words.isShowing, model: model)
       }
     }
     .padding(.top, 60)
@@ -34,12 +30,6 @@ struct SettingsNotice: View {
     .onChange(of: live.isEmpty) { _, none in
       if none { words.hide() }
     }
-    .task {
-      for await event in model.services.catalog.events() {
-        guard case let .wentLive(videos) = event, let newest = videos.first else { continue }
-        words.show()
-        Announcer.post("\(newest.shortName) is live.")
-      }
-    }
+    .task { await GoingLive.announce(services: model.services, whenLive: words.show) }
   }
 }

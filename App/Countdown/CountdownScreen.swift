@@ -62,10 +62,8 @@ private struct CountdownContent: View {
   private var notice: some View {
     HStack {
       Spacer(minLength: 0)
-      if let newest = countdown.liveElsewhere.first {
-        LiveNotice(name: newest.shortName, showsWords: countdown.notice.isShowing) {
-          if let request = AppRequest.watchLive(countdown.liveElsewhere) { model.handle(request) }
-        }
+      if !countdown.liveElsewhere.isEmpty {
+        WatchLiveNotice(live: countdown.liveElsewhere, showsWords: countdown.notice.isShowing, model: model)
       }
     }
     .padding(.horizontal, StillRow.margin)
