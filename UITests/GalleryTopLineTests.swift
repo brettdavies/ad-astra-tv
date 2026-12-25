@@ -29,12 +29,13 @@ final class GalleryTopLineTests: XCTestCase, Polling {
     }
   }
 
-  func testABroadcastThatGoesLiveOrEndsWhileTheLineHasFocusLeavesTheLineAloneUntilFocusLeaves() async throws {
+  func testABroadcastThatGoesLiveOrEndsLeavesWhatHasFocusAloneAndTheLineChangesOnlyOnceFocusLeaves() async throws {
     try await openTheGallery(app, scenario: "nothing-live")
     XCTAssertFalse(app.buttons["sample-6"].exists, "a posted video is in a new install's row")
     XCTAssertTrue(app.buttons["sample-7"].exists, "the broadcast after the posted video is missing")
     try await assertGoingLiveWhileMultiviewHasFocusLeavesTheLine()
     try await assertEndingWhileTheFirstButtonHasFocusLeavesTheLine()
+    try await assertGoingLiveWhileAStillHasFocusKeepsFocusOnIt()
   }
 
   private func assertGoingLiveWhileMultiviewHasFocusLeavesTheLine() async throws {
@@ -83,5 +84,17 @@ final class GalleryTopLineTests: XCTestCase, Polling {
     settle()
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(wait(until: { !self.watchLive.exists }, upTo: 5), "the first button did not change once focus left")
+  }
+
+  private func assertGoingLiveWhileAStillHasFocusKeepsFocusOnIt() async throws {
+    let still = app.buttons["sample-1"]
+    XCTAssertTrue(wait(until: { still.hasFocus }, upTo: 5), "Down did not return to the first still")
+    settle()
+    let minX = still.frame.minX
+
+    try await DevServer.control(["golive": "sample-2"])
+    XCTAssertTrue(watchLive.appears(within: 30), "the first button did not change when a broadcast went live")
+    XCTAssertTrue(still.hasFocus, "focus left the still when a broadcast went live")
+    XCTAssertEqual(still.frame.minX, minX, accuracy: 1, "the focused still moved when a broadcast went live")
   }
 }

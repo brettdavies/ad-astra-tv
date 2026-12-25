@@ -32,6 +32,7 @@ final class SettingsTests: XCTestCase {
   }
 
   private func openSettingsAgain() {
+    _ = screens.eventually(upTo: 1) { false }
     press(.select)
     XCTAssertTrue(screens.settings.appears(within: 10), "Settings did not open again")
     assertFocus(videos, "Settings did not start on Videos to Show")
@@ -47,13 +48,16 @@ final class SettingsTests: XCTestCase {
   }
 
   private func assertTheRowsStartAsTheyShould() {
-    XCTAssertEqual(videos.value as? String, "Broadcasts")
-    XCTAssertEqual(descriptions.value as? String, "off")
-    XCTAssertEqual(terms.value as? String, "off")
-    XCTAssertEqual(shelf.value as? String, "Cards")
-    let maker = app.staticTexts["settingsMaker"]
-    XCTAssertGreaterThanOrEqual(maker.frame.minX, 79.5, "the maker's line is left of the safe area")
-    XCTAssertLessThanOrEqual(maker.frame.maxY, 1030, "the maker's line runs off the screen")
+    XCTAssertEqual(videos.value as? String, "Broadcasts", "Videos to Show does not start on Broadcasts")
+    XCTAssertEqual(descriptions.value as? String, "off", "Video Descriptions does not start off")
+    XCTAssertEqual(terms.value as? String, "off", "Spaceflight Terms does not start off")
+    XCTAssertEqual(shelf.value as? String, "Cards", "the Top Shelf row does not start on Cards")
+    for name in ["settingsStatement", "settingsMaker"] {
+      let line = app.staticTexts[name]
+      XCTAssertGreaterThanOrEqual(line.frame.minX, 79.5, "\(name) is left of the safe area")
+      XCTAssertLessThanOrEqual(line.frame.maxY, 1030, "\(name) runs off the screen")
+      XCTAssertFalse(line.hasFocus, "\(name) took focus")
+    }
   }
 
   private func walkTheRowsAndSwitchTwo() {
@@ -64,17 +68,18 @@ final class SettingsTests: XCTestCase {
     press(.down)
     assertFocus(terms, "Down did not reach Spaceflight Terms")
     press(.select)
-    XCTAssertEqual(terms.value as? String, "on")
+    XCTAssertEqual(terms.value as? String, "on", "Select did not turn Spaceflight Terms on")
     XCTAssertEqual(descriptions.value as? String, "off", "Spaceflight Terms changed Video Descriptions")
     press(.down)
     assertFocus(shelf, "Down did not reach the Top Shelf row")
     press(.select)
-    XCTAssertEqual(shelf.value as? String, "Full Screen")
+    XCTAssertEqual(shelf.value as? String, "Full Screen", "Select did not step the Top Shelf row")
     XCTAssertEqual(terms.value as? String, "on", "the Top Shelf row changed Spaceflight Terms")
     press(.down)
     assertFocus(policyRow, "Down did not reach the Privacy Policy row")
     press(.down)
     XCTAssertTrue(policyRow.hasFocus, "focus left the last row for something else")
+    _ = screens.eventually(upTo: 1) { false }
     for (name, element) in [("Top Shelf", shelf), ("Spaceflight Terms", terms), ("Video Descriptions", descriptions), ("Videos to Show", videos)] {
       press(.up)
       assertFocus(element, "Up did not return to \(name)")
@@ -92,7 +97,7 @@ final class SettingsTests: XCTestCase {
     press(.down)
     assertFocus(descriptions, "Down did not reach Video Descriptions")
     press(.select)
-    XCTAssertEqual(descriptions.value as? String, "on")
+    XCTAssertEqual(descriptions.value as? String, "on", "Select did not turn Video Descriptions on")
     backToTheGallery()
     XCTAssertGreaterThan(hero.label.count, without.count, "the line did not appear in the Gallery")
 
@@ -117,5 +122,16 @@ final class SettingsTests: XCTestCase {
     XCTAssertEqual(descriptions.value as? String, "on", "Video Descriptions was not kept")
     XCTAssertEqual(terms.value as? String, "on", "Spaceflight Terms was not kept")
     XCTAssertEqual(shelf.value as? String, "Full Screen", "the Top Shelf row was not kept")
+    _ = screens.eventually(upTo: 1) { false }
+    press(.down)
+    assertFocus(descriptions, "Down did not reach Video Descriptions")
+    press(.select)
+    XCTAssertEqual(descriptions.value as? String, "off", "Select did not turn Video Descriptions off again")
+    press(.down)
+    assertFocus(terms, "Down did not reach Spaceflight Terms")
+    press(.down)
+    assertFocus(shelf, "Down did not reach the Top Shelf row")
+    press(.select)
+    XCTAssertEqual(shelf.value as? String, "Cards", "Select did not step the Top Shelf row back to Cards")
   }
 }

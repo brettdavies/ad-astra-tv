@@ -57,6 +57,7 @@ final class GalleryTests: XCTestCase, Polling {
     XCTAssertEqual(hero.label, title, "the title changed on the card")
     XCTAssertEqual(hero.frame, heroFrame, "the title moved on the card")
     XCTAssertEqual(still(3).frame, stillFrame, "the stills moved on the card")
+    settle()
     press(.up)
     assertFocus(still(5), "Up did not return to the fourth still")
 
@@ -81,6 +82,7 @@ final class GalleryTests: XCTestCase, Polling {
     press(.menu)
     assertFocus(still(1), "Back did not return to the first still")
     XCTAssertEqual(app.state, .runningForeground, "Back left the app from deep in the row")
+    settle()
     press(.menu)
     XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Back from the first still did not leave the app")
   }
