@@ -14,7 +14,7 @@ final class ReelPlayerTests: XCTestCase {
     XCTAssertEqual(rig.player.position, ReelRig.liftoffPosition - 10, accuracy: 0.001)
   }
 
-  func testTheFirstFrameStaysWhileTheVideoSeeksAndTheFadeTakesPointSixSecondsInAll() async {
+  func testTheFirstFrameStaysUntilThePictureIsBlackAndTheReelIsReadyOnceThePartStarts() async {
     let rig = ReelRig()
     rig.reel.start()
     _ = await waitUntil { rig.time.pendingSleepers == 1 }
@@ -25,10 +25,21 @@ final class ReelPlayerTests: XCTestCase {
     await rig.time.advance(by: 0.02)
     _ = await waitUntil { rig.covers == [true, false] }
     XCTAssertEqual(rig.player.dateTargets.count, 1)
-    XCTAssertTrue(rig.reel.isMoving, "the fade back in had not finished")
     await rig.finish()
     XCTAssertFalse(rig.reel.isMoving)
     XCTAssertEqual(rig.holds, [true, false])
+  }
+
+  func testAPressWhileThePictureFadesBackInGoesToTheNextPart() async {
+    let rig = ReelRig()
+    rig.reel.start()
+    _ = await waitUntil { rig.time.pendingSleepers == 1 }
+    await rig.time.advance(by: 0.31)
+    _ = await waitUntil { rig.covers == [true, false] }
+    await settle()
+    rig.reel.skip(forward: true)
+    await rig.finish()
+    XCTAssertEqual(rig.started, [0, 1])
   }
 
   func testThreePartsPlayForTheirOwnLengthsInOrderThenTheFinishIsReported() async {
