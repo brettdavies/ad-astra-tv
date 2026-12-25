@@ -80,7 +80,7 @@ stage_app() {
   banner "app"
   # Set here, after any step_bg of an earlier stage replaced the EXIT trap. The
   # server ignores the INT of a Ctrl-C, so a signal exits, and the exit stops it.
-  trap 'app_stop_sides; devserver_stop' EXIT
+  trap 'trap "" INT TERM; app_stop_sides; devserver_stop' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
   [ -z "${DESTINATION_2:-}" ] || tests=check_app_tests_split

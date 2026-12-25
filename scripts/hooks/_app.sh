@@ -164,16 +164,18 @@ check_app_tests() {
 # a copy of the built products with that value changed in each Info.plist that holds
 # it, signed ad hoc again from the inside out. A copy by APFS clone costs no disk.
 app_second_products() {
-  local from=$1 to=$2 url=$3 file
+  local from=$1 to=$2 url=$3 file patched=0
   rm -rf "$to"
   /bin/cp -cR "$from" "$to" || return 1
   while IFS= read -r file; do
     /usr/libexec/PlistBuddy -c "Set :CATALOG_URL $url" "$file" || return 1
+    patched=$((patched + 1))
   done < <(grep -rl --include=Info.plist CATALOG_URL "$to")
+  [ "$patched" -gt 0 ] || { printf 'app tests: no Info.plist of the build holds CATALOG_URL\n' >&2 && return 1; }
   while IFS= read -r file; do
     run_captured codesign --force --sign - --preserve-metadata=identifier,entitlements,flags "$file" || return 1
   done < <(find "$to" \( -name '*.appex' -o -name '*.xctest' -o -name '*.app' \) | awk '{print length, $0}' | sort -rn | cut -d' ' -f2-)
-  if grep -rlaF "$(devserver_url)" "$to"; then
+  if grep -rlaF --include=Info.plist "$(devserver_url)" "$to"; then
     printf 'app tests: the copy for the second simulator still names the first server, %s\n' "$(devserver_url)" >&2
     return 1
   fi
@@ -184,7 +186,7 @@ app_second_products() {
 app_all_tests() {
   run_captured xcodebuild test-without-building -enumerate-tests -test-enumeration-style flat \
     -test-enumeration-format json -test-enumeration-output-path .build/enumerated.json \
-    -xctestrun "$1" -destination "$2" -derivedDataPath .build/dd || return 1
+    -xctestrun "$1" -destination "$2" -derivedDataPath .build/dd >&2 || return 1
   python3 -B -I -c 'import json, sys
 for test in json.load(open(sys.argv[1]))["values"][0]["enabledTests"]:
     if test["identifier"].count("/") == 2:
@@ -228,16 +230,18 @@ walk(json.load(sys.stdin)["testNodes"])' | sort
 }
 
 # app_check_coverage <all> <ran 1> <ran 2>: files of test names. Every test of the
-# build ran once, and each side ran some.
+# build ran once, no other test ran, and each side ran some.
 app_check_coverage() {
   local rc=0 side out
   for side in "$2" "$3"; do
     [ -s "$side" ] || { printf 'app tests: %s lists no test, so that side ran none\n' "$side" >&2 && rc=1; }
   done
   out=$(sort "$2" "$3" | uniq -d)
-  [ -z "$out" ] || { printf 'app tests: ran twice:\n%s\n' "$out" | head -12 >&2 && rc=1; }
+  [ -z "$out" ] || { rc=1 && printf 'app tests: ran twice:\n%s\n' "$out" | head -12 >&2; }
   out=$(comm -23 <(sort -u "$1") <(sort -u "$2" "$3"))
-  [ -z "$out" ] || { printf 'app tests: ran on neither side:\n%s\n' "$out" | head -12 >&2 && rc=1; }
+  [ -z "$out" ] || { rc=1 && printf 'app tests: ran on neither side:\n%s\n' "$out" | head -12 >&2; }
+  out=$(comm -13 <(sort -u "$1") <(sort -u "$2" "$3"))
+  [ -z "$out" ] || { rc=1 && printf 'app tests: ran, but not in the list of the build:\n%s\n' "$out" | head -12 >&2; }
   return "$rc"
 }
 
@@ -278,6 +282,7 @@ check_app_tests_split() {
   run_captured xcodebuild build-for-testing -quiet -project AdAstraTV.xcodeproj -scheme AdAstraTV \
     -destination "$DESTINATION" -derivedDataPath .build/dd "CATALOG_URL=$(devserver_catalog_url)" || return 1
   runs=("$products"/*.xctestrun)
+  [ "${#runs[@]}" -eq 1 ] && [ -f "${runs[0]}" ] || { printf 'app tests: the build wrote %s test run files, not one\n' "${#runs[@]}" >&2 && return 1; }
   app_second_products "$products" "$products-2" "$(with_second_server devserver_catalog_url)" || return 1
   app_all_tests "${runs[0]}" "$DESTINATION" >.build/app-tests-all.txt || return 1
   app_first_side <.build/app-tests-all.txt >.build/app-tests-first.txt || return 1
@@ -300,6 +305,6 @@ check_app_tests_split() {
   xcrun xcresulttool merge .build/app-tests-1.xcresult .build/app-tests-2.xcresult --output-path .build/app-tests.xcresult >/dev/null || return 1
   app_test_results .build/app-tests.xcresult || rc=1
   app_check_coverage .build/app-tests-all.txt .build/app-tests-ran-1.txt .build/app-tests-ran-2.txt || rc=1
-  [ "$rc1" -eq 0 ] && [ "$rc2" -eq 0 ] || rc=1
+  [ "$rc1" -eq 0 ] && [ "$rc2" -eq 0 ] || { printf 'app tests: the sides exited with status %s and %s (output in .build/app-tests-N.log)\n' "$rc1" "$rc2" >&2 && rc=1; }
   return "$rc"
 }
