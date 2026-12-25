@@ -85,8 +85,12 @@ final class TileModel: Identifiable {
   func play(startsOver: Bool = false) {
     player.play()
     guard !startsOver, !video.isLive, let place = services.savedPlaces.place(for: video.id), place > 0 else { return }
-    spot.position = place
-    Task { _ = await player.seek(to: place, tolerance: 0) }
+    continueAt(place)
+  }
+
+  func continueAt(_ seconds: Double) {
+    spot.position = seconds
+    Task { _ = await player.seek(to: seconds, tolerance: 0) }
   }
 
   func close() {
