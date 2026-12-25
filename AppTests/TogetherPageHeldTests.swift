@@ -1,6 +1,7 @@
 import AdAstraCore
 import AdAstraTestSupport
 @testable import AdAstraTV
+import SwiftUI
 import XCTest
 
 @MainActor
@@ -88,6 +89,20 @@ final class TogetherPageHeldTests: XCTestCase {
 
     XCTAssertEqual(multiview.tile("c")?.phase, .reconnecting)
     XCTAssertTrue(multiview.tile("c")?.isCovered ?? false, "the still left a picture that is being handed over")
+  }
+
+  func testNothingStartsWhileTheAppIsInTheBackgroundAndThePicturesLineUpOnceItIsBack() async throws {
+    let rig = try makeRig()
+    let multiview = try await rig.opened(choosing: ["a", "b"])
+    multiview.scenePhaseChanged(.background)
+    rig.giveDates(to: ["a", "b"])
+    await rig.walk(1)
+    XCTAssertFalse(multiview.together.isOn, "it started behind the Home Screen")
+    XCTAssertTrue(["a", "b"].allSatisfy { rig.fake($0).starts.isEmpty && !rig.fake($0).wantsToPlay })
+    multiview.resume()
+    await rig.walkUntilStarted(multiview)
+    XCTAssertTrue(multiview.together.isOn, "it did not start once the app was back")
+    rig.assertLinedUp(["a", "b"])
   }
 
   func testBackLeavesAtAnyMomentOfTheHold() async throws {

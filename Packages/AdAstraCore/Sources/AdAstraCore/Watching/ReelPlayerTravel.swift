@@ -28,13 +28,12 @@ extension ReelPlayer {
         didLand(on: candidate, with: current)
         setHold(false)
         setCover(false)
-        _ = await pause()
         return
       case .failed:
         candidate += step
       }
     }
-    if step > 0 { await complete(startedFrom: origin) } else { await stayPut() }
+    if step > 0 { await complete(startedFrom: origin) } else { stayPut() }
   }
 
   private func movedDuringFade() -> Bool {
@@ -60,11 +59,10 @@ extension ReelPlayer {
     end(.failed)
   }
 
-  private func stayPut() async {
+  private func stayPut() {
     baseline = player().position
     setHold(false)
     setCover(false)
-    _ = await pause()
   }
 
   private func jump(to part: ClipPart) async -> Jump {
