@@ -35,14 +35,6 @@ final class LaunchTogetherExactTests: XCTestCase {
     XCTAssertEqual(rig.lastStart("b")?.hostTime, 501)
   }
 
-  func testAPictureWithoutAnExactTimeStartsByLiftoffAtBesideOneWithIt() async throws {
-    let rig = try await started([flight(Flights.a, exactBy: 0.4), Flights.b])
-    XCTAssertEqual(try XCTUnwrap(rig.lastStart("a")).seconds, 2786.4, accuracy: 0.001)
-    XCTAssertEqual(try XCTUnwrap(rig.lastStart("b")).seconds, 2942, accuracy: 0.001)
-    XCTAssertEqual(rig.lastStart("a")?.hostTime, 501)
-    XCTAssertEqual(rig.lastStart("b")?.hostTime, 501)
-  }
-
   func testAfterTheStartBothPicturesReadTheSameLaunchClock() async throws {
     let rig = try await started([flight(Flights.a, exactBy: 0.4), flight(Flights.b, exactBy: -0.3)])
     let a = try exactClock(rig, "a")

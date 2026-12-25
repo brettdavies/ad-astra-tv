@@ -2,35 +2,10 @@ import XCTest
 
 @MainActor
 extension LaunchTogetherUITestCase {
-  func openTwoLandingLaunches() async throws {
-    try await openTwoPastLaunches(scenario: "landings")
-  }
-
   var sharedClockSays: String { sharedClock.value as? String ?? "" }
 
   var focusIsInTheRow: Bool {
     app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-' AND hasFocus == true")).count > 0
-  }
-
-  /// Presses `id` in the controls and waits for the clocks to show `count` pictures with the controls closed.
-  func turnOnOrSwitch(_ id: String, pictures count: Int = 2) {
-    openTheControls()
-    press(id)
-    XCTAssertTrue(wait { !controlsAreOpen }, "Select left the controls open")
-    XCTAssertTrue(wait(upTo: 30) { clocks.count == count && sharedClock.exists }, "\(id) did not start them: \(clocks)")
-  }
-
-  /// Keeps the screen once the pictures have stopped moving, so a layout still animating is never the capture.
-  func capture(_ title: String) {
-    var last = CGRect.null
-    var steady = 0
-    _ = wait(upTo: 5) {
-      let now = element("tile-sample-1").frame
-      steady = now == last ? steady + 1 : 0
-      last = now
-      return steady >= 6
-    }
-    keepScreen(title)
   }
 
   /// With four pictures a Down from the top row moves to the row below, so Down is pressed until the controls open.
@@ -94,6 +69,22 @@ extension LaunchTogetherUITestCase {
 
   func everyClock(isBetween low: Double, and high: Double) -> Bool {
     !clocks.isEmpty && clocks.values.allSatisfy { $0 > low && $0 < high }
+  }
+
+  /// The pictures' clocks within half a second of each other, read for up to 2 s. A run that fails names the gap at the
+  /// first read, the gap at the last, and how long the clocks were watched.
+  func waitForTheClocksToMeet(pictures count: Int) {
+    let began = Date()
+    var first: Double?
+    var last = Double.infinity
+    let met = wait(upTo: 2) {
+      last = currentSpread(pictures: count)
+      first = first ?? last
+      return last < 0.5
+    }
+    let elapsed = Date().timeIntervalSince(began)
+    XCTContext.runActivity(named: "clocks met: \(met), first read \(first ?? .infinity) s apart, after \(elapsed) s") { _ in }
+    XCTAssertTrue(met, "the clocks stayed apart for \(elapsed) s: first \(first ?? .infinity) s apart, last \(last) s: \(clocks)")
   }
 
   func currentSpread(pictures count: Int) -> Double {

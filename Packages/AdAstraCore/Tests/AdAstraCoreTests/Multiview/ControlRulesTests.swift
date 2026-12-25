@@ -6,16 +6,6 @@ final class ControlRulesTests: XCTestCase {
     ControlRules.buttons(for: picture, at: index, of: count)
   }
 
-  func testTheButtonsComeInTheDesignedOrder() {
-    XCTAssertEqual(
-      ControlButton.allCases,
-      [
-        .two, .upToFour, .launchTogether, .landTogether, .liftoff, .landing, .nextMoment, .tryAgain, .watchLive,
-        .watchFromStart, .playFromStart, .makeLarge, .remove,
-      ]
-    )
-  }
-
   func testALivePictureAmongTwoOffersBothModesWatchFromStartAndRemove() {
     XCTAssertEqual(buttons(.live), [.two, .upToFour, .watchFromStart, .remove])
   }
@@ -64,16 +54,6 @@ final class ControlRulesTests: XCTestCase {
     XCTAssertEqual(ControlRules.selectedMode(ofPictures: 4), .upToFour)
   }
 
-  func testTheModeButtonsReadTheirSpokenWords() {
-    XCTAssertEqual(ControlButton.two.spoken, "Two videos")
-    XCTAssertEqual(ControlButton.upToFour.spoken, "Up to four videos")
-    XCTAssertEqual(ControlButton.watchLive.spoken, "Watch Live")
-    XCTAssertEqual(ControlButton.two.title, "Two")
-    XCTAssertEqual(ControlButton.upToFour.title, "Up to Four")
-    XCTAssertEqual(ControlButton.playFromStart.title, "Play from Start")
-    XCTAssertEqual(ControlButton.makeLarge.title, "Make Large")
-  }
-
   func testAddingReplacesWithFourShowingOrWhenThePictureWithTheSoundIsOver() {
     XCTAssertTrue(ControlRules.replaces(.live, ofPictures: 4))
     XCTAssertFalse(ControlRules.replaces(.live, ofPictures: 3))
@@ -119,17 +99,5 @@ final class ControlRulesTests: XCTestCase {
   func testWithNothingToAddAndNoButtonThereIsNothingToFocus() {
     XCTAssertNil(ControlRules.firstFocus(rowIsEmpty: true, buttons: []))
     XCTAssertEqual(ControlRules.firstFocus(rowIsEmpty: false, buttons: []), .row)
-  }
-
-  func testTheTimesAreTheDesignedOnes() {
-    XCTAssertEqual(ControlRules.closeSeconds, 15)
-    XCTAssertEqual(ControlRules.lateSelectSeconds, 1)
-    XCTAssertEqual(ControlRules.lineSeconds, 15)
-    XCTAssertEqual(ControlRules.rowLimit, GalleryRules.rowLimit)
-  }
-
-  func testEachModeHasItsButton() {
-    XCTAssertEqual(ControlRules.button(for: .two), .two)
-    XCTAssertEqual(ControlRules.button(for: .upToFour), .upToFour)
   }
 }

@@ -40,17 +40,6 @@ enum TogetherBuilder {
     return NarrowingBuilder.catalog(videos, launches)
   }
 
-  static func falconFleet(_ count: Int) -> Catalog {
-    let base = ManifestBuilder.date("2026-12-20T18:00:00Z")
-    let launches = (0 ..< count).map { launch("l\($0)", .falcon9) }
-    let videos = (0 ..< count).map { index in
-      var made = video("v\(index)", launch: "l\(index)")
-      made.date = base.addingTimeInterval(-86400 * Double(index))
-      return made
-    }
-    return NarrowingBuilder.catalog(videos, launches)
-  }
-
   static func page(
     _ catalog: Catalog, _ choice: LaunchChoice = LaunchChoice(), at time: Date = NarrowingBuilder.now
   ) -> LaunchPage {

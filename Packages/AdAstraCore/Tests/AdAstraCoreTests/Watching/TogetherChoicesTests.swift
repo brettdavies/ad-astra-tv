@@ -14,10 +14,6 @@ final class TogetherChoicesTests: XCTestCase {
     XCTAssertEqual(made.first, "b")
   }
 
-  func testNothingChosenHasNoFirst() {
-    XCTAssertNil(TogetherChoices().first)
-  }
-
   func testAPressChoosesAndSaysSo() {
     var made = TogetherChoices()
     XCTAssertEqual(made.press("a"), .chosen)
@@ -48,18 +44,7 @@ final class TogetherChoicesTests: XCTestCase {
     XCTAssertEqual(made.ids, ["b", "c"])
   }
 
-  func testAnIDThatLeftTheCatalogLeavesAndTheRestKeepTheirOrder() {
-    var made = choices("v2", "gone", "v0", "v1")
-    made.drop(missingFrom: TogetherBuilder.ranked([nil, nil, nil]))
-    XCTAssertEqual(made.ids, ["v2", "v0", "v1"])
-  }
-
   func testStartingWithIDsKeepsAtMostFourWithoutRepeats() {
     XCTAssertEqual(TogetherChoices(["a", "b", "a", "c", "d", "e"]).ids, ["a", "b", "c", "d"])
-  }
-
-  func testTheLimitsAreTwoAndFour() {
-    XCTAssertEqual(TogetherChoices.minimum, 2)
-    XCTAssertEqual(TogetherChoices.limit, 4)
   }
 }

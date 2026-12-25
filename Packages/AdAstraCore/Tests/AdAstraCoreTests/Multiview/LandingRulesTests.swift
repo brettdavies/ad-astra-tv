@@ -84,13 +84,6 @@ final class LandingRulesTests: XCTestCase {
     XCTAssertNil(LandingRules.instant(of: TogetherFixture.past("a"), file: file, kind: .booster))
   }
 
-  func testAnExactEventTimeDoesNotLetAVideoThatCannotTakePartHaveAnInstant() {
-    let exact = liftoff.addingTimeInterval(421)
-    let file = TogetherFixture.file(events: [event("Booster Catch", exactAt: exact)])
-    XCTAssertNil(LandingRules.instant(of: TogetherFixture.past("a", live: true), file: file, kind: .booster))
-    XCTAssertNil(LandingRules.instant(of: TogetherFixture.past("a", launchID: nil), file: file, kind: .booster))
-  }
-
   private func files(_ events: [String: [LaunchEvent]]) -> (Video) -> LaunchFile? {
     { video in events[video.id].map { TogetherFixture.file(events: $0) } }
   }

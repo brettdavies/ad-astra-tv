@@ -4,6 +4,9 @@ import XCTest
 class LaunchTogetherUITestCase: MultiviewUITestCase {
   var readoutOfClocks: XCUIElement { app.otherElements["togetherState"] }
   var sharedClock: XCUIElement { element("sharedClock") }
+  var page: XCUIElement { element("togetherScreen") }
+  var start: XCUIElement { app.buttons["start"] }
+  var playersOpen: Int? { field("players=").flatMap(Int.init) }
 
   var clocks: [String: Double] {
     let value = (readoutOfClocks.value as? String) ?? ""
@@ -17,50 +20,66 @@ class LaunchTogetherUITestCase: MultiviewUITestCase {
     return result
   }
 
-  /// Opens one recording's player, goes to the split from the player's bar, and adds a second recording from the row.
-  func openTwoPastLaunches(scenario: String = "past-launch") async throws {
-    try await DevServer.control(["scenario": scenario])
-    app.launch()
-    XCTAssertTrue(gallery.waitForExistence(timeout: 15), "no list")
-    try app.open(XCTUnwrap(URL(string: "adastratv://play/sample-1")))
-    let position = app.otherElements["playerPosition"]
-    XCTAssertTrue(position.waitForExistence(timeout: 15), "the player did not open")
-    XCTAssertTrue(wait { (Double(position.value as? String ?? "") ?? 0) > 1 }, "the video did not play")
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait { barIsUp }, "the player's bar did not show")
-    XCTAssertTrue(wait { anythingHasFocus }, "nothing in the bar has focus")
-    XCTAssertTrue(wait { barItem.exists }, "the bar has no button for the split")
-    XCUIRemote.shared.press(.up)
-    _ = wait(upTo: 2) { barItemFocused }
-    for _ in 0 ..< 4 where !barItemFocused {
-      XCUIRemote.shared.press(.left)
-      _ = wait(upTo: 1) { barItemFocused }
-    }
-    XCTAssertTrue(barItemFocused, "focus did not reach the button")
-    pressTheBarButton()
-    chooseInTheMenu()
-    XCTAssertTrue(readout.waitForExistence(timeout: 20), "the split did not open")
-    XCTAssertTrue(wait { tiles.map(\.id) == ["sample-1"] }, "it did not open with the one video: \(tiles.map(\.id))")
-    XCTAssertTrue(wait { focusIsInTheControls }, "focus did not settle in the controls")
-    moveFocus(to: "add-sample-3", pressing: .right, upTo: 8)
-    XCTAssertTrue(element("add-sample-3").hasFocus, "focus did not reach the second recording")
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait { Set(tiles.map(\.id)) == ["sample-1", "sample-3"] }, "the second video was not added: \(tiles.map(\.id))")
+  var stills: [XCUIElement] {
+    app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'sample-'")).allElementsBoundByIndex
+      .filter { $0.frame.minX >= 0 && $0.frame.width > 100 }
   }
 
-  /// The largest gap between the two clocks seen over `seconds`, and how many times both were read.
-  func largestGap(over seconds: Double) -> (gap: Double, reads: Int) {
-    var largest = 0.0
-    var reads = 0
-    _ = wait(upTo: seconds) {
-      let values = Array(clocks.values)
-      if values.count == 2, let low = values.min(), let high = values.max() {
-        largest = max(largest, high - low)
-        reads += 1
-      }
-      return false
+  var chosenRows: [String] {
+    app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chosen-'")).allElementsBoundByIndex.map(\.identifier)
+  }
+
+  var chosenCount: Int { stills.filter { $0.label.contains("chosen, ") }.count }
+
+  /// Opens the Gallery's card `id` on the development server's `scenario` and waits until the first still has focus.
+  func openTogetherPage(scenario: String, card id: String) async throws {
+    try await DevServer.control(["scenario": scenario])
+    app.launch()
+    XCTAssertTrue(gallery.appears(within: 20), "the Gallery did not appear")
+    let card = app.buttons[id]
+    XCTAssertTrue(card.appears(within: 10), "the \(id) card is missing")
+    app.waitForFocus()
+    XCUIRemote.shared.press(.down)
+    for _ in 0 ..< 3 where !wait(until: { card.hasFocus }, upTo: 2) { XCUIRemote.shared.press(.right) }
+    XCTAssertTrue(card.hasFocus, "focus did not reach the \(id) card")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(page.appears(within: 10), "the page did not open")
+    XCTAssertTrue(wait(until: { self.stills.first?.hasFocus ?? false }, upTo: 10), "the first still has no focus")
+  }
+
+  func focusStart() {
+    for _ in 0 ..< 6 where !start.hasFocus {
+      XCUIRemote.shared.press(.right)
+      _ = wait(until: { self.start.hasFocus }, upTo: 1.5)
     }
-    return (largest, reads)
+    XCTAssertTrue(start.hasFocus, "Right did not reach Start")
+  }
+
+  /// Waits for the pictures a Start opened to have clocks, with the controls closed and the shared clock over them.
+  func waitForTheClocks(pictures count: Int) {
+    XCTAssertTrue(readout.appears(within: 20), "the pictures did not open")
+    XCTAssertTrue(wait(upTo: 40) { clocks.count == count }, "the clocks did not show: \(clocks)")
+    if controlsAreOpen { XCUIRemote.shared.press(.menu) }
+    XCTAssertTrue(wait { !controlsAreOpen }, "the controls did not close")
+    XCTAssertTrue(sharedClock.appears(within: 20), "the shared clock did not show")
+  }
+
+  /// Home, then back into the app: the same pictures play again with the sound and the shared clock where they were.
+  func goHomeAndBack() {
+    let pictures = Set(tiles.map(\.id))
+    let soundBefore = sound
+    XCUIDevice.shared.press(.home)
+    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 20), "the app stayed in front")
+    app.activate()
+    XCTAssertTrue(
+      wait(upTo: 30) { readout.exists && tiles.count == pictures.count && tiles.allSatisfy { $0.state == "playing" } },
+      "the pictures did not play again"
+    )
+    XCTAssertEqual(Set(tiles.map(\.id)), pictures, "the pictures changed")
+    XCTAssertEqual(sound, soundBefore, "the sound moved")
+    XCTAssertTrue(sharedClock.waitForExistence(timeout: 10), "the mode went off")
+    XCTAssertEqual(playersOpen, pictures.count, "another player was opened")
+    XCTAssertTrue(wait(upTo: 10) { currentSpread(pictures: pictures.count) < 0.5 }, "the clocks are apart: \(clocks)")
   }
 
   func keepScreen(_ title: String) {

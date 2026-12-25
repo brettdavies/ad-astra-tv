@@ -39,13 +39,6 @@ final class LaunchTogetherControlsTests: XCTestCase {
     XCTAssertEqual(rig.model.controls.selectedButton, .launchTogether)
   }
 
-  func testWithTwoPicturesThereIsNoMakeLarge() async throws {
-    let rig = try await started()
-    await rig.turnOn()
-    rig.model.openControls(.first)
-    XCTAssertEqual(rig.model.controls.buttons, [.launchTogether, .liftoff, .nextMoment, .remove])
-  }
-
   func testPressingLaunchTogetherLiftoffOrNextMomentClosesTheControls() async throws {
     let rig = try await started()
     for button in [ControlButton.launchTogether, .liftoff, .nextMoment, .launchTogether] {
@@ -55,6 +48,9 @@ final class LaunchTogetherControlsTests: XCTestCase {
       XCTAssertFalse(rig.model.controls.isOpen, "\(button.title) left the controls open")
     }
     XCTAssertFalse(rig.together.isOn)
+    rig.model.openControls(.first)
+    let buttons = rig.model.controls.buttons
+    XCTAssertTrue(buttons.contains(.two) && buttons.contains(.upToFour), "Two and Up to Four did not come back when it turned off")
   }
 
   func testRemoveKeepsTheControlsOpenForTheNextAction() async throws {

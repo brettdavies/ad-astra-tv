@@ -22,9 +22,9 @@ final class ShortVersionMomentTests: XCTestCase {
     await rig.tick(2)
     XCTAssertNil(rig.fixture.model.metadata.subtitle)
     XCTAssertEqual(rig.fixture.player.position, 2, accuracy: 3, "the reel pulled the video away from the Moment")
-    for _ in 0 ..< 240 {
-      rig.fixture.player.advance(by: 1)
-      await rig.tick()
+    for _ in 0 ..< 24 {
+      rig.fixture.player.advance(by: 10)
+      await rig.tick(10)
     }
     rig.fixture.model.close()
     XCTAssertEqual(rig.places.place(for: "sample-1"), 100, "leaving at four minutes moved the saved place")

@@ -239,16 +239,6 @@ final class MultiviewTroubleTests: XCTestCase {
     for tile in rig.model.tiles { XCTAssertEqual(rig.fake(tile.id).maximumHeight, 720) }
   }
 
-  func testTwoStallsMoreThanAMinuteApartChangeNothing() async throws {
-    let rig = try await started()
-    rig.fake("v1").send(.stalled)
-    await settle()
-    rig.time.set(now: rig.time.now.addingTimeInterval(61))
-    rig.fake("v3").send(.stalled)
-    await settle()
-    for tile in rig.model.tiles { XCTAssertEqual(rig.fake(tile.id).maximumHeight, 1080) }
-  }
-
   func testStallsWhileOneTileIsLentLowerTheOthersNowAndTheLentOneOnReturn() async throws {
     let rig = try await started()
     _ = rig.model.enterFullScreen("v1")

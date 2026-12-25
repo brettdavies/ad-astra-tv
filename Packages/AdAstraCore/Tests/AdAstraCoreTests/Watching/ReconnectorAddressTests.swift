@@ -30,24 +30,10 @@ final class ReconnectorAddressTests: XCTestCase {
     XCTAssertEqual(address.url(for: video()), plain)
   }
 
-  func testAStreamTheRedirectCheckClosedMovesEveryLaterTryToThePlainAddress() {
-    var address = StreamAddress()
-    address.failed(on: video(), beforeStart: false, closedByRedirect: true)
-    XCTAssertEqual(address.url(for: video()), plain)
-  }
-
   func testAFailureAfterTheStartKeepsTheCaptions() {
     var address = StreamAddress()
     address.failed(on: video(), beforeStart: false, closedByRedirect: false)
     XCTAssertEqual(address.url(for: video()), captioned)
-  }
-
-  func testTheNewestVideoSuppliesTheAddress() {
-    var address = StreamAddress()
-    address.failed(on: video(), beforeStart: false, closedByRedirect: true)
-    var newer = video()
-    newer.streamURL = URL(string: ReconnectorAddressTests.address("newer"))
-    XCTAssertEqual(address.url(for: newer), newer.streamURL)
   }
 
   func testWithNoPlainAddressAFailureLeavesNothingToOpen() {

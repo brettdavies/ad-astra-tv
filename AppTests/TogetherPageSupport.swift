@@ -122,6 +122,13 @@ final class TogetherPageRig {
     await settle()
   }
 
+  /// Steps on in halves of a second until the start has come on, then until its pictures have been started.
+  func walkUntilStarted(_ multiview: MultiviewModel, atMost seconds: Double = 3) async {
+    for _ in 0 ..< Int(seconds / 0.5) where !multiview.together.isOn { await walk(0.5) }
+    let started = await waitUntil { multiview.together.isOn && multiview.together.run == nil }
+    XCTAssertTrue(started, "the pictures were not started")
+  }
+
   func start() async throws -> MultiviewModel {
     model.startTogether()
     let opened = await waitUntil { self.model.multiview?.tiles.isEmpty == false }

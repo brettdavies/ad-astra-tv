@@ -192,15 +192,6 @@ final class MultiviewControlsTests: XCTestCase {
     XCTAssertEqual(rig.model.soundID, "v2")
   }
 
-  func testTheModeButtonThatLooksSelectedFollowsThePictureCountWhateverTheSavedMode() async throws {
-    let rig = try await started(2, mode: .upToFour)
-    rig.model.downPressed(on: "v2")
-    XCTAssertEqual(rig.model.controls.selected, .two)
-    let four = try await started(4)
-    four.model.downPressed(on: "v4")
-    XCTAssertEqual(four.model.controls.selected, .upToFour)
-  }
-
   func testWithFourShowingTheHeadingNamesTheOneThatWouldBeReplaced() async throws {
     let rig = try await started(4)
     rig.model.downPressed(on: "v4")

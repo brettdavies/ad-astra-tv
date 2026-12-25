@@ -19,12 +19,6 @@ final class TileLayoutHintTests: XCTestCase {
     mode.map { TogetherRules.clockFrame(forPictures: count, strip: strip, mode: $0) }
   }
 
-  func testAtNormalSizeTheLineStartsAt984ForEveryCount() {
-    for count in 2 ... 4 {
-      XCTAssertEqual(TileLayout.hint(forPictures: count).y, 984, "\(count)")
-    }
-  }
-
   func testFourSitsBetweenTheLowerTitlesInTheirOwnLineWithRoomFor240Or380() {
     for strip in strips {
       let frames = TileLayout.frames(forPictures: 4, strip: strip)

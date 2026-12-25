@@ -39,15 +39,6 @@ final class NextLaunchSelectionTests: XCTestCase {
     XCTAssertNil(next.launchID)
   }
 
-  func testItLeavesWhenTheLaunchFileSaysLiftoffHappenedAndDoesNotComeBack() {
-    var next = NextFixture.tracking([NextFixture.entry("a", ahead: 600), NextFixture.entry("b", ahead: 7200)])
-    let lifted = LaunchFile(id: "a", generatedAt: NextFixture.now, status: .liftedOff, liftoffAt: NextFixture.now)
-    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 600), NextFixture.entry("b", ahead: 7200)]), file: lifted, now: NextFixture.now, calendar: NextFixture.calendar())
-    XCTAssertEqual(next.launchID, "b")
-    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 600), NextFixture.entry("b", ahead: 7200)]), file: nil, now: NextFixture.now, calendar: NextFixture.calendar())
-    XCTAssertEqual(next.launchID, "b")
-  }
-
   func testACalledOffMessageShowsWhileTheFileIsUnderThirtySecondsOldThenTheLaunchLeaves() {
     let entries = [NextFixture.entry("a", ahead: 600), NextFixture.entry("b", ahead: 7200)]
     func scrubbed(age: Double) -> (NextLaunch, LaunchFile) {

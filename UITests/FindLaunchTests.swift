@@ -34,10 +34,15 @@ final class FindLaunchTests: XCTestCase {
   }
 
   private func focusMenu(_ id: String) {
+    _ = eventually(1) { false }
     press(.up)
     XCTAssertTrue(eventually(5) { self.isFocused("menu-rocket") }, "Up did not reach All Rockets")
     press(.right, times: ["menu-rocket", "menu-site", "menu-year"].firstIndex(of: id) ?? 0)
     XCTAssertTrue(eventually(5) { self.isFocused(id) }, "\(id) did not get focus")
+  }
+
+  private var focusedLabel: String {
+    app.descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).firstMatch.label
   }
 
   private func isOnScreen(_ element: XCUIElement) -> Bool {
@@ -52,9 +57,10 @@ final class FindLaunchTests: XCTestCase {
     XCTAssertTrue(isFocused(menu), "\(menu) has no focus")
     press(.select)
     XCTAssertTrue(choice(words).appears(within: 5), "\(words) is not on offer in \(menu)")
+    _ = eventually(1) { false }
     for _ in 0 ..< 24 where !choice(words).hasFocus { press(.down) }
     for _ in 0 ..< 24 where !choice(words).hasFocus { press(.up) }
-    XCTAssertTrue(choice(words).hasFocus, "\(words) did not get focus")
+    XCTAssertTrue(choice(words).hasFocus, "\(words) did not get focus; focus is on \(focusedLabel)")
     press(.select)
     XCTAssertTrue(choice(words).vanishes(within: 5), "the menu did not close")
     XCTAssertTrue(eventually(5) { self.isFocused(menu) }, "focus left \(menu)")
@@ -88,143 +94,114 @@ final class FindLaunchTests: XCTestCase {
     app.staticTexts.allElementsBoundByIndex.map(\.label)
   }
 
-  func testThePageOpensOnRecentWithItsNumberFromTheDatesAndTheFirstStillInFocus() async throws {
+  private var yearTwoBack: Int { calendar.component(.year, from: Date()) - 2 }
+
+  private func newest(in year: Int, of items: [Item]) -> [Item] {
+    items.filter { calendar.component(.year, from: $0.date) == year }.sorted { $0.date > $1.date }
+  }
+
+  func testTheWholePageFromOpeningItThroughItsMenusAndBackToTheGallery() async throws {
     let items = try await listing()
     let now = Date()
     let yearStart = try XCTUnwrap(calendar.dateInterval(of: .year, for: now)).start
     let ninety = try XCTUnwrap(calendar.date(byAdding: .day, value: -90, to: now))
-    let start = min(yearStart, calendar.startOfDay(for: ninety))
-    let expected = items.filter { $0.date >= start }.count
+    let recent = items.filter { $0.date >= min(yearStart, calendar.startOfDay(for: ninety)) }.count
+    let year = yearTwoBack
+    let inYear = newest(in: year, of: items)
     try await openAllVideos()
-    XCTAssertEqual(word("menu-year"), "Recent")
-    XCTAssertEqual(word("menu-rocket"), "All Rockets")
-    XCTAssertEqual(word("menu-site"), "All Landing Sites")
-    XCTAssertEqual(count, "\(expected) videos")
-    XCTAssertTrue(still("sample-1").hasFocus)
+
+    assertThePageAsItOpens(recent: recent)
+    assertUpReachesTheMenusAndDownReturns()
+    assertBackFromFarDownReachesTheYearMenuAtTheTop()
+    try assertAYearNarrowsThePageAndAllYearsBringsEverythingBack(year: year, inYear: inYear, total: items.count)
+    assertStarshipNarrowsItsLaunchesAndBackClosesTheSiteMenu(launches: items.filter { $0.rocket == "starship" && $0.kind == "broadcast" }.count)
+    assertBackReachesTheGalleryAndTheNextVisitStartsWide()
   }
 
-  func testAYearTwoYearsBackNarrowsThePageAndAllYearsBringsEverythingBack() async throws {
-    let items = try await listing()
-    let year = calendar.component(.year, from: Date()) - 2
-    let inYear = items.filter { calendar.component(.year, from: $0.date) == year }.sorted { $0.date > $1.date }
-    try await openAllVideos()
-    focusMenu("menu-year")
-    choose(String(year), in: "menu-year")
-    XCTAssertEqual(count, "\(inYear.count) videos")
-    XCTAssertEqual(word("menu-year"), String(year))
-    XCTAssertTrue(headings().contains { $0.hasSuffix(String(year)) && $0.count > 4 }, "no month heading of \(year)")
-
-    press(.down)
-    let first = try XCTUnwrap(inYear.first).id
-    XCTAssertTrue(eventually(5) { self.still(first).hasFocus }, "Down did not reach the first still of \(year)")
-    let frame = still(first).frame
-    XCTAssertTrue(frame.minY >= 0 && frame.maxY <= 1080, "the first still is off the screen: \(frame)")
-
-    focusMenu("menu-year")
-    choose("All Years", in: "menu-year")
-    XCTAssertEqual(count, "\(items.count) videos")
+  private func assertThePageAsItOpens(recent: Int) {
+    XCTAssertEqual(word("menu-year"), "Recent", "the year menu is not on Recent")
+    XCTAssertEqual(word("menu-rocket"), "All Rockets", "the rocket menu is not on All Rockets")
+    XCTAssertEqual(word("menu-site"), "All Landing Sites", "the site menu is not on All Landing Sites")
+    XCTAssertEqual(count, "\(recent) videos", "the count is not the recent videos")
+    XCTAssertTrue(still("sample-1").hasFocus, "the first still has no focus")
+    XCTAssertEqual(item("allVideosTitle").frame.minX, 80, accuracy: 2, "the title is not at the left margin")
+    XCTAssertEqual(item("menu-rocket").frame.minX, 80, accuracy: 2, "the menus do not start at the left margin")
+    XCTAssertFalse(item("filterBroadcasts").exists, "a filter button is on the page")
+    XCTAssertTrue(headings().contains { $0.count > 4 && $0.range(of: "[0-9]{4}$", options: .regularExpression) != nil }, "no month heading")
   }
 
-  func testUpFromTheFirstStillReachesAllRocketsAndDownReturnsToTheStill() async throws {
-    try await openAllVideos()
+  private func assertUpReachesTheMenusAndDownReturns() {
     press(.up)
     XCTAssertTrue(eventually(5) { self.isFocused("menu-rocket") }, "Up did not reach All Rockets")
+    _ = eventually(1) { false }
     press(.down)
     XCTAssertTrue(eventually(5) { self.still("sample-1").hasFocus }, "Down did not return to the first still")
   }
 
-  func testTheTitleSitsAtTheTopAndTheMenusStartAtTheLeftWhereTheTogetherPagesPutThem() async throws {
-    try await openAllVideos()
-
-    let title = item("allVideosTitle").frame
-    let rocket = item("menu-rocket").frame
-    XCTAssertEqual(title.minX, 80, accuracy: 2, "the title is not at the left margin")
-    XCTAssertEqual(title.minY, 60, accuracy: 6, "the title is not 60 from the top")
-    XCTAssertEqual(rocket.minX, 80, accuracy: 2, "the menus do not start at the left margin")
-    XCTAssertEqual(rocket.minY, 172, accuracy: 8, "the menus are not at 172")
-    XCTAssertFalse(item("filterBroadcasts").exists, "a filter button is on the page")
-  }
-
-  func testChoosingStarshipShowsItsLaunchesByYearAndTheSiteMenuHoldsOnlyTheTower() async throws {
-    let items = try await listing()
-    let ships = items.filter { $0.rocket == "starship" && $0.kind == "broadcast" }
-    try await openAllVideos()
-    focusMenu("menu-rocket")
-    choose("Starship", in: "menu-rocket")
-    XCTAssertEqual(count, "\(ships.count) launches")
-    XCTAssertEqual(word("menu-rocket"), "Starship")
-    XCTAssertTrue(headings().contains { $0.range(of: "^[0-9]{4}$", options: .regularExpression) != nil }, "no year heading")
-
-    press(.right)
-    XCTAssertTrue(isFocused("menu-site"), "Right did not reach the site menu")
-    press(.select)
-    XCTAssertTrue(choice("Launch Tower").appears(within: 5), "Launch Tower is missing")
-    XCTAssertTrue(choice("All Landing Sites").exists)
-    XCTAssertFalse(choice("Drone Ship").exists)
-    XCTAssertFalse(choice("On Land").exists)
-    press(.menu)
-    XCTAssertTrue(choice("Launch Tower").vanishes(within: 5))
-  }
-
-  func testPlayingAStillThenBackReturnsToItAndTheNarrowingStaysUntilTheGallery() async throws {
-    let items = try await listing()
-    let first = try XCTUnwrap(items.filter { $0.rocket == "starship" && $0.kind == "broadcast" }.max { $0.date < $1.date }).id
-    try await openAllVideos()
-    focusMenu("menu-rocket")
-    choose("Starship", in: "menu-rocket")
-    press(.down)
-    XCTAssertTrue(eventually(5) { self.still(first).hasFocus }, "Down did not reach the first launch")
-    press(.select)
-    XCTAssertTrue(app.otherElements["playerPosition"].appears(within: 20), "the video did not play")
-    XCTAssertTrue(app.otherElements["Media Controls"].vanishes(within: 20), "the transport bar stayed up")
-    app.dismissTheOffer()
-    press(.menu)
-    XCTAssertTrue(allVideos.appears(within: 10), "Back did not return to All Videos")
-    XCTAssertTrue(eventually(10) { self.still(first).hasFocus }, "focus is not on \(first)")
-    XCTAssertEqual(word("menu-rocket"), "Starship")
-
-    press(.menu)
-    XCTAssertTrue(gallery.appears(within: 10), "Back did not reach the Gallery")
-    XCTAssertTrue(eventually(5) { self.app.buttons["allVideos"].hasFocus }, "focus is not on the All Videos card")
-    press(.select)
-    XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open again")
-    XCTAssertEqual(word("menu-rocket"), "All Rockets")
-    XCTAssertEqual(word("menu-year"), "Recent")
-  }
-
-  func testBackFromFarDownGoesToTheYearMenuAtTheTopThenToTheGallery() async throws {
-    try await openAllVideos()
+  private func assertBackFromFarDownReachesTheYearMenuAtTheTop() {
     press(.down, times: 8)
     XCTAssertFalse(isOnScreen(still("sample-1")), "the page did not scroll")
     press(.menu)
     XCTAssertTrue(eventually(10) { self.isFocused("menu-year") }, "Back did not reach the Year menu")
     XCTAssertTrue(isOnScreen(still("sample-1")), "the page is not at the top")
+  }
+
+  private func assertAYearNarrowsThePageAndAllYearsBringsEverythingBack(year: Int, inYear: [Item], total: Int) throws {
+    choose(String(year), in: "menu-year")
+    XCTAssertEqual(count, "\(inYear.count) videos", "the count does not follow the year")
+    XCTAssertEqual(word("menu-year"), String(year), "the year menu does not name \(year)")
+    XCTAssertTrue(headings().contains { $0.hasSuffix(String(year)) && $0.count > 4 }, "no month heading of \(year)")
+    var grid: [CGRect] = []
+    let laidOut = eventually(5) {
+      grid = inYear.prefix(5).map { self.still($0.id).frame }
+      return grid[1].minX > grid[0].minX && abs(grid[3].minY - grid[0].minY) <= 2 && grid[4].minY > grid[0].maxY
+    }
+    XCTAssertTrue(laidOut, "the stills of \(year) are not four to a row: \(grid)")
+    press(.down)
+    let first = try XCTUnwrap(inYear.first).id
+    XCTAssertTrue(eventually(5) { self.still(first).hasFocus }, "Down did not reach the first still of \(year)")
+    XCTAssertTrue(isOnScreen(still(first)), "the first still is off the screen: \(still(first).frame)")
+    focusMenu("menu-year")
+    choose("All Years", in: "menu-year")
+    XCTAssertEqual(count, "\(total) videos", "All Years did not bring every video back")
+  }
+
+  private func assertStarshipNarrowsItsLaunchesAndBackClosesTheSiteMenu(launches: Int) {
+    _ = eventually(1) { false }
+    press(.left)
+    XCTAssertTrue(eventually(5) { self.isFocused("menu-site") }, "Left did not reach the site menu")
+    press(.left)
+    XCTAssertTrue(eventually(5) { self.isFocused("menu-rocket") }, "Left did not reach All Rockets")
+    choose("Starship", in: "menu-rocket")
+    XCTAssertEqual(count, "\(launches) launches", "the count does not follow the rocket")
+    XCTAssertEqual(word("menu-rocket"), "Starship", "the rocket menu does not name Starship")
+    XCTAssertTrue(headings().contains { $0.range(of: "^[0-9]{4}$", options: .regularExpression) != nil }, "no year heading")
+    press(.right)
+    XCTAssertTrue(isFocused("menu-site"), "Right did not reach the site menu")
+    press(.select)
+    XCTAssertTrue(choice("Launch Tower").appears(within: 5), "Launch Tower is missing")
+    XCTAssertTrue(choice("All Landing Sites").exists, "All Landing Sites is not on offer")
+    XCTAssertFalse(choice("Drone Ship").exists, "Drone Ship is on offer with no launch there")
+    XCTAssertFalse(choice("On Land").exists, "On Land is on offer with no launch there")
+    press(.menu)
+    XCTAssertTrue(choice("Launch Tower").vanishes(within: 5), "Back did not close the menu")
+    XCTAssertTrue(allVideos.exists, "Back left the page")
+    XCTAssertTrue(eventually(5) { self.isFocused("menu-site") }, "focus left the menu button")
+    XCTAssertEqual(count, "\(launches) launches", "Back changed the choice")
+  }
+
+  private func assertBackReachesTheGalleryAndTheNextVisitStartsWide() {
     press(.menu)
     XCTAssertTrue(gallery.appears(within: 10), "Back did not reach the Gallery")
     XCTAssertTrue(eventually(5) { self.app.buttons["allVideos"].hasFocus }, "focus is not on the All Videos card")
-  }
-
-  func testBackWithAMenuOpenClosesItAndChangesNothing() async throws {
-    try await openAllVideos()
-    let before = count
-    focusMenu("menu-year")
     press(.select)
-    XCTAssertTrue(choice("All Years").appears(within: 5), "the menu did not open")
-    press(.menu)
-    XCTAssertTrue(choice("All Years").vanishes(within: 5), "Back did not close the menu")
-    XCTAssertTrue(allVideos.exists, "Back left the page")
-    XCTAssertTrue(eventually(5) { self.isFocused("menu-year") }, "focus left the menu button")
-    XCTAssertEqual(count, before)
-    XCTAssertEqual(word("menu-year"), "Recent")
-  }
-
-  func testAnOlderManifestWithNeitherFieldHasNoRocketOrSiteMenu() async throws {
-    try await openAllVideos(scenario: "large")
-    XCTAssertFalse(item("menu-rocket").exists, "the rocket menu is there")
-    XCTAssertFalse(item("menu-site").exists, "the site menu is there")
+    XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open again")
+    XCTAssertEqual(word("menu-rocket"), "All Rockets", "the rocket menu is not on All Rockets")
+    XCTAssertEqual(word("menu-year"), "Recent", "the year menu is not on Recent")
   }
 
   func testAtTheLargestTextEveryButtonAndChoiceLiesInsideTheSafeArea() async throws {
+    let items = try await listing()
     try await openAllVideos(extra: ["-AATTextSize", "largest"])
     let inside = { (frame: CGRect, what: String) in
       XCTAssertGreaterThanOrEqual(frame.minX, 79.5, "\(what) \(frame)")
@@ -247,9 +224,18 @@ final class FindLaunchTests: XCTestCase {
       XCTAssertTrue(first.appears(within: 5), "\(id) did not open")
       for menuItem in app.cells.allElementsBoundByIndex { inside(menuItem.frame, "a choice of \(id)") }
       press(.menu)
-      XCTAssertTrue(first.vanishes(within: 5))
+      XCTAssertTrue(first.vanishes(within: 5), "\(id) did not close")
       XCTAssertTrue(eventually(5) { self.isFocused(id) }, "focus did not return to \(id)")
     }
+    choose(String(yearTwoBack), in: "menu-year")
+    let ids = newest(in: yearTwoBack, of: items).prefix(4).map(\.id)
+    XCTAssertEqual(ids.count, 4, "fewer than four videos in the year")
+    var grid: [CGRect] = []
+    let threeAcross = eventually(5) {
+      grid = ids.map { self.still($0).frame }
+      return abs(grid[2].minY - grid[0].minY) <= 2 && grid[3].minY > grid[0].maxY && grid[2].maxX <= 1840.5
+    }
+    XCTAssertTrue(threeAcross, "the stills are not three to a row inside the safe area: \(grid)")
   }
 
   func testTheListGrowingWhileAStillIsInFocusKeepsFocusOnItAndChangesTheNumberAndTheMenus() async throws {
@@ -261,10 +247,10 @@ final class FindLaunchTests: XCTestCase {
     XCTAssertFalse(focused.isEmpty, "no still has focus")
     try await DevServer.control(["scenario": "two-lists"])
     XCTAssertTrue(eventually(40) { self.item("menu-year").exists }, "the page did not grow")
-    XCTAssertNotEqual(count, before)
+    XCTAssertNotEqual(count, before, "the count did not change")
     XCTAssertTrue(item("menu-rocket").exists, "the Rocket menu did not come")
     XCTAssertTrue(still(focused).hasFocus, "focus left \(focused)")
     XCTAssertTrue(isOnScreen(still(focused)), "\(focused) left the screen")
-    XCTAssertEqual(word("menu-rocket"), "All Rockets")
+    XCTAssertEqual(word("menu-rocket"), "All Rockets", "the rocket menu is not on All Rockets")
   }
 }

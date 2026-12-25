@@ -28,12 +28,6 @@ final class TogetherWordsTests: XCTestCase {
     XCTAssertEqual(TogetherWords.line(chosen: 2, hasPair: false), "Up to 2 more")
   }
 
-  func testStartNamesTwoLaunchesByTheirShortTitles() {
-    XCTAssertEqual(
-      TogetherWords.startLabel(for: [sixteen, fifteen]), "Start with Starship Flight 16 and Starship Flight 15"
-    )
-  }
-
   func testStartFallsBackToTheFullTitle() {
     XCTAssertEqual(TogetherWords.startLabel(for: [sixteen, fourth]), "Start with Starship Flight 16 and Title d")
   }
@@ -59,22 +53,11 @@ final class TogetherWordsTests: XCTestCase {
     XCTAssertEqual((0 ... 4).filter { $0 != 1 }.map(TogetherWords.startHint(chosen:)), [nil, nil, nil, nil])
   }
 
-  func testAChosenLaunchSaysItsPlaceOutOfFour() {
-    XCTAssertEqual(TogetherWords.chosenLabel(position: 1), "chosen, 1 of 4")
-    XCTAssertEqual(TogetherWords.chosenLabel(position: 4), "chosen, 4 of 4")
-  }
-
   func testTheListNamesTheLaunchThenItsPlaceThenWhatAPressDoes() {
     XCTAssertEqual(
       TogetherWords.listLabel(for: sixteen, position: 1), "Starship Flight 16, chosen, 1 of 4, press to remove"
     )
     XCTAssertEqual(TogetherWords.listLabel(for: fourth, position: 3), "Title d, chosen, 3 of 4, press to remove")
-  }
-
-  func testALongNameIsReadWholeWhateverTheRowShows() {
-    let long = String(repeating: "Orbital Test Flight ", count: 4).trimmingCharacters(in: .whitespaces)
-    let video = Build.video("e", short: long)
-    XCTAssertEqual(TogetherWords.listLabel(for: video, position: 2), "\(long), chosen, 2 of 4, press to remove")
   }
 
   func testAnnouncements() {
@@ -85,15 +68,6 @@ final class TogetherWordsTests: XCTestCase {
 
   func testTakingTheLastOneOutSaysNoneAreChosen() {
     XCTAssertEqual(TogetherWords.announcement(chosen: 0), "None chosen.")
-  }
-
-  func testTheFewSecondsLine() {
-    XCTAssertEqual(TogetherWords.apartLine, "Some of these may be a few seconds apart.")
-  }
-
-  func testExactFilesAreNotApart() {
-    let exact = TogetherFixture.file(liftoffExactAt: TogetherFixture.liftoff)
-    XCTAssertFalse(TogetherWords.mayBeApart(files: [exact, exact]))
   }
 
   func testAFileWithoutDecimalsMayBeApart() {

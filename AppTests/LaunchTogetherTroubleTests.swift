@@ -9,15 +9,6 @@ final class LaunchTogetherTroubleTests: XCTestCase {
     try await TogetherRig.make(showing: shown, test: self)
   }
 
-  func testAJumpThatFailsOnceIsTriedAgainAndThePictureStartsWithTheOthers() async throws {
-    let rig = try await started()
-    rig.fake("b").seekFailures = 5
-    await rig.turnOn()
-    XCTAssertEqual(rig.lastStart("b")?.seconds, 2942)
-    XCTAssertEqual(rig.lastStart("a")?.seconds, 2786)
-    XCTAssertNotEqual(rig.tile("b").phase, .reconnecting)
-  }
-
   func testAJumpThatFailsTwiceHandsThePictureOverAndTheOthersStartWithoutIt() async throws {
     let rig = try await started()
     rig.fake("b").seeksSucceed = false

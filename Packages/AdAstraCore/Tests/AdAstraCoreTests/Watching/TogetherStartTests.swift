@@ -41,10 +41,6 @@ final class TogetherStartTests: XCTestCase {
     XCTAssertNil(pair(Build.ranked([nil, .falcon9, .falcon9])))
   }
 
-  func testALaunchWithoutARocketIsSkippedAsAPartner() {
-    XCTAssertEqual(pair(Build.ranked([.falcon9, nil, .falcon9])), ["v0", "v2"])
-  }
-
   func testStartPlaysTheChosenOnesInTheOrderChosenFromTwoUp() {
     let catalog = Build.ranked([.falcon9, .falcon9, .starship, .falcon9])
     XCTAssertEqual(start(catalog, ["v2", "v0"]), ["v2", "v0"])

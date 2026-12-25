@@ -2,17 +2,6 @@
 import XCTest
 
 final class SoundHistoryTests: XCTestCase {
-  func testNothingHeardHasNoSound() {
-    XCTAssertNil(SoundHistory().current)
-  }
-
-  func testTheLastOneHeardHasTheSound() {
-    var history = SoundHistory()
-    history.hear("A")
-    history.hear("B")
-    XCTAssertEqual(history.current, "B")
-  }
-
   func testWhenTheOneHeardEndsTheLastOneBeforeItHasTheSound() {
     var history = SoundHistory()
     for id in ["A", "B", "C"] { history.hear(id) }

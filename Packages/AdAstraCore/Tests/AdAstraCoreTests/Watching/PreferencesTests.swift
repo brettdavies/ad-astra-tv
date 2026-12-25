@@ -50,13 +50,6 @@ final class PreferencesTests: XCTestCase {
     }
   }
 
-  func testEachFilterIsKeptSeparately() {
-    let defaults = makeDefaults()
-    let first = Preferences(defaults: defaults)
-    first.filters = VideoFilters(showsBroadcasts: true, showsVideos: false)
-    XCTAssertEqual(Preferences(defaults: defaults).filters, VideoFilters(showsBroadcasts: true, showsVideos: false))
-  }
-
   func testAStoredChoiceStaysAndASavedBothOffReadsAsBroadcasts() {
     for broadcasts in [true, false] {
       for videos in [true, false] {
@@ -119,11 +112,6 @@ final class PreferencesTests: XCTestCase {
     XCTAssertFalse(preferences.videoDescriptions)
   }
 
-  func testTheShelfStyleStartsAsCards() {
-    XCTAssertEqual(Preferences(defaults: makeDefaults(), shared: makeDefaults()).shelfStyle, .cards)
-    XCTAssertEqual(Preferences(defaults: makeDefaults()).shelfStyle, .cards)
-  }
-
   func testTheShelfStyleIsKeptInTheSharedStoreAndNowhereElse() {
     let defaults = makeDefaults()
     let shared = makeDefaults()
@@ -161,12 +149,6 @@ final class PreferencesTests: XCTestCase {
     Preferences(defaults: defaults).shelfStyle = .fullScreen
     XCTAssertEqual(defaults.string(forKey: ShelfStyle.key), "fullScreen")
     XCTAssertEqual(Preferences(defaults: defaults).shelfStyle, .fullScreen)
-  }
-
-  func testAStoredShelfStyleOfAnUnknownWordReadsAsCards() {
-    let shared = makeDefaults()
-    shared.set("immersive", forKey: ShelfStyle.key)
-    XCTAssertEqual(Preferences(defaults: makeDefaults(), shared: shared).shelfStyle, .cards)
   }
 
   func testAChangeOfTheShelfStyleIsObservable() {

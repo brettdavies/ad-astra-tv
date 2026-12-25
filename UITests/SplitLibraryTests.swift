@@ -39,14 +39,7 @@ final class SplitLibraryTests: XCTestCase {
     return try XCTUnwrap(videoCount)
   }
 
-  func testAllVideosReachesTheSameNumberWhenTheOlderOnesAreInASecondFile() async throws {
-    let years = try await countOnTheAllVideosPage("years")
-    app.terminate()
-    let split = try await countOnTheAllVideosPage("two-lists")
-    XCTAssertEqual(split, years)
-  }
-
-  func testAfterOneOpenAnOfflineRelaunchShowsTheNoConnectionNoticeOverTheSavedStills() async throws {
+  func testTheOlderVideosInASecondFileReachAllVideosAndTheSavedFilesStandInOfflineAndWithTheServerDown() async throws {
     _ = try await countOnTheAllVideosPage("two-lists")
     app.terminate()
     app.launchArguments = ["-AATOffline", "YES"]
@@ -57,13 +50,9 @@ final class SplitLibraryTests: XCTestCase {
       app.staticTexts["Videos will be ready to play when this Apple TV is back online."].exists, "no saved copy"
     )
     XCTAssertFalse(allVideosCard.exists, "a saved copy is reachable while offline")
-  }
 
-  func testAfterOneOpenARelaunchWithTheServerDownShowsTheSameNumberFromTheSavedFiles() async throws {
-    _ = try await countOnTheAllVideosPage("two-lists")
     app.terminate()
     try await DevServer.control(["down": "on"])
-
     XCTAssertTrue(launchAndOpenAllVideos([]), "the saved stills did not open with the server down")
     XCTAssertTrue(
       eventually(30) { self.videoCount == Self.allTheVideos }, "saved files: \(String(describing: videoCount))"

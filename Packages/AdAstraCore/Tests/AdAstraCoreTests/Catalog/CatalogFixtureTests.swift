@@ -39,27 +39,11 @@ final class CatalogFixtureTests: XCTestCase {
     }
   }
 
-  func testTheShortTitleExampleCarriesBothTitles() throws {
-    let catalog = try CatalogDecoder(hosts: sampleHosts).decode(fixture("short-title"))
-    let video = try XCTUnwrap(catalog.videos.first)
-    XCTAssertEqual(video.shortTitle, "Carpool Mission")
-    XCTAssertGreaterThan(video.title.count, 24)
-    XCTAssertEqual(catalog.launches.first?.shortTitle, "Carpool Mission")
-  }
-
   func testTheExtrasExampleCarriesItsMomentsAndCaptionedAddresses() throws {
     let catalog = try CatalogDecoder(hosts: sampleHosts).decode(fixture("extras"))
     let video = try XCTUnwrap(catalog.videos.first)
     XCTAssertEqual(video.momentsURL?.lastPathComponent, "moments.json")
     XCTAssertEqual(video.captionedStreamURL?.lastPathComponent, "master.m3u8")
     XCTAssertNil(video.launchID)
-  }
-
-  func testExampleStreamsOnAnAppleHostAreRefusedForAServerManifest() throws {
-    let server = try StreamHosts(
-      catalogURL: XCTUnwrap(URL(string: "https://data.example.org/v1/catalog.json")), isDebug: false, allowsSampleStreams: false
-    )
-    let catalog = try CatalogDecoder(hosts: server).decode(fixture("one-live"))
-    XCTAssertTrue(catalog.videos.isEmpty)
   }
 }

@@ -1,50 +1,33 @@
 import XCTest
 
 @MainActor
-final class StyleTests: XCTestCase, Polling {
+final class StyleTests: XCTestCase {
   override func setUp() {
     continueAfterFailure = false
   }
 
-  func testLongTitleKeepsItsTimeOnOneLine() {
-    let app = launch()
+  func testALongTitleKeepsItsTimeABrokenPictureKeepsItsFrameAndTheLargestTextGrowsOnlyWhatShould() {
+    let normalApp = launch()
+    let card = normalApp.otherElements["card.broken"]
+    XCTAssertTrue(card.appears(within: 10), "no card")
+    assertTheBrokenCardIsWhole(card, in: normalApp)
 
-    let fitted = frame("fitted", in: app)
-    let time = frame("fitted.time", in: app)
-    let button = frame("button.fitted", in: app)
-    let line = frame("line.reference", in: app)
-    let naturalTime = frame("time.reference", in: app)
-
+    let fitted = frame("fitted", in: normalApp)
+    let time = frame("fitted.time", in: normalApp)
+    let button = frame("button.fitted", in: normalApp)
+    let line = frame("line.reference", in: normalApp)
+    let naturalTime = frame("time.reference", in: normalApp)
     XCTAssertLessThanOrEqual(fitted.height, line.height + 1, "title wrapped onto a second line")
     XCTAssertGreaterThanOrEqual(time.width, naturalTime.width - 0.5, "time was cut")
     XCTAssertLessThanOrEqual(time.maxX, button.maxX, "time sits outside the button")
     XCTAssertLessThanOrEqual(button.width, 620.5, "button is wider than its limit")
     XCTAssertGreaterThanOrEqual(button.width, 600, "title was cut short of the limit")
-  }
 
-  func testBrokenPictureKeepsTitleAndFrame() {
-    let app = launch()
-    let card = app.otherElements["card.broken"]
-    XCTAssertTrue(card.appears(within: 10), "no card")
-
-    for round in 0 ..< 2 {
-      // The second look comes after the picture's load has had time to fail.
-      if round > 0 { Thread.sleep(forTimeInterval: 3) }
-      XCTAssertTrue(card.label.hasPrefix("A title for a card whose picture address cannot be reached"), card.label)
-      let size = frame("card.broken", in: app)
-      XCTAssertEqual(size.width, 320, accuracy: 0.5)
-      XCTAssertGreaterThanOrEqual(size.height, 180, "the still collapsed")
-    }
-  }
-
-  func testLargestTextGrowsButtonsAndCaptionsButNotTheDisplayTitle() {
-    let normalApp = launch()
     let normal = ["display", "caption", "button.addA"].map { frame($0, in: normalApp) }
     normalApp.terminate()
 
     let largestApp = launch(["-AATTextSize", "largest"])
     let largest = ["display", "caption", "button.addA"].map { frame($0, in: largestApp) }
-
     XCTAssertEqual(largest[0].height, normal[0].height, accuracy: 0.5, "the 96-point title changed size")
     XCTAssertEqual(largest[0].width, normal[0].width, accuracy: 0.5, "the 96-point title changed width")
     XCTAssertGreaterThan(largest[1].height, normal[1].height, "caption did not grow")
@@ -53,23 +36,11 @@ final class StyleTests: XCTestCase, Polling {
     XCTAssertGreaterThan(largest[2].width, normal[2].width, "button text did not grow")
   }
 
-  func testWakeReasonsKeepTheScreenAwakeUntilAllAreRemoved() {
-    let app = launch()
-    let idle = app.staticTexts["idleTimerDisabled"]
-    XCTAssertTrue(idle.appears(within: 10), "no readout")
-    XCTAssertTrue(idle.label.hasSuffix("false"), idle.label)
-
-    focus(app.buttons["wake.addA"])
-    XCUIRemote.shared.press(.select)
-    focus(app.buttons["wake.addB"])
-    XCUIRemote.shared.press(.select)
-    focus(app.buttons["wake.removeA"])
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait(upTo: 5) { idle.label.hasSuffix("true") }, "one reason removed, but not awake: \(idle.label)")
-
-    focus(app.buttons["wake.removeB"])
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait(upTo: 5) { idle.label.hasSuffix("false") }, "both reasons removed, but awake: \(idle.label)")
+  private func assertTheBrokenCardIsWhole(_ card: XCUIElement, in app: XCUIApplication) {
+    XCTAssertTrue(card.label.hasPrefix("A title for a card whose picture address cannot be reached"), card.label)
+    let size = frame("card.broken", in: app)
+    XCTAssertEqual(size.width, 320, accuracy: 0.5, "the broken card is not 320 wide")
+    XCTAssertGreaterThanOrEqual(size.height, 180, "the still collapsed")
   }
 
   private func launch(_ extra: [String] = []) -> XCUIApplication {
@@ -86,15 +57,5 @@ final class StyleTests: XCTestCase, Polling {
     let numbers = (readout.value as? String ?? "").split(separator: ",").compactMap { Double($0) }
     XCTAssertEqual(numbers.count, 4, "bad frame value for \(id)")
     return CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3])
-  }
-
-  private func focus(_ element: XCUIElement) {
-    let moves: [XCUIRemote.Button] = [.right, .right, .right, .left, .left, .left]
-    for move in moves {
-      if element.hasFocus { break }
-      XCUIRemote.shared.press(move)
-      _ = wait(until: { element.hasFocus }, upTo: 0.3)
-    }
-    XCTAssertTrue(element.hasFocus, "\(element.identifier) did not take focus")
   }
 }

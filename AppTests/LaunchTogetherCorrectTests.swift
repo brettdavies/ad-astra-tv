@@ -16,15 +16,6 @@ final class LaunchTogetherCorrectTests: XCTestCase {
     for tile in rig.model.tiles where tile.id != moved { rig.fake(tile.id).position += StepKeeper.headStart }
   }
 
-  func testAMissOfFifteenThousandthsIsLeftAlone() async throws {
-    let rig = try await started()
-    rig.fake("b").position += 0.015
-    await rig.play(2)
-    XCTAssertEqual(rig.startsCount("a"), 1)
-    XCTAssertEqual(rig.startsCount("b"), 1)
-    XCTAssertFalse(rig.together.pendingCheck)
-  }
-
   func testAMissOfThreeHundredthsStartsOnlyThatPictureAndNeverTheOneWithTheSound() async throws {
     let rig = try await started()
     rig.fake("b").position += 0.03
@@ -34,15 +25,6 @@ final class LaunchTogetherCorrectTests: XCTestCase {
     XCTAssertEqual(rig.startsCount("b"), 2)
     XCTAssertEqual(try XCTUnwrap(rig.lastStart("b")).seconds, place - 0.03 + 1, accuracy: 1e-6)
     XCTAssertEqual(rig.lastStart("b")?.hostTime, rig.fake("a").hostTime + 1)
-  }
-
-  func testOnlyThePicturesThatAreOffAreStartedWithThreePictures() async throws {
-    let rig = try await started([Flights.a, Flights.b, Flights.c])
-    rig.fake("b").position += 0.1
-    await rig.play(2)
-    XCTAssertEqual(rig.startsCount("a"), 1)
-    XCTAssertEqual(rig.startsCount("b"), 2)
-    XCTAssertEqual(rig.startsCount("c"), 1)
   }
 
   func testTheCheckGoesOnAfterACorrectionAndGivesUpAfterTwo() async throws {

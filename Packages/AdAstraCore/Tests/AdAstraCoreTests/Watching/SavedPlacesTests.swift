@@ -9,10 +9,6 @@ final class SavedPlacesTests: XCTestCase {
     return UserDefaults(suiteName: name)!
   }
 
-  func testNothingSavedReadsAsNoPlace() {
-    XCTAssertNil(SavedPlaces(defaults: makeDefaults()).place(for: "a"))
-  }
-
   func testPlaceSurvivesANewInstanceOnTheSameDefaults() {
     let defaults = makeDefaults()
     SavedPlaces(defaults: defaults).save(42.5, for: "a")

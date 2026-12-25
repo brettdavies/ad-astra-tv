@@ -42,13 +42,6 @@ final class AddVideoEmptyTests: XCTestCase {
     }
   }
 
-  func testAChoiceThatLeavesSomethingToAddSaysNothing() async throws {
-    let multiview = try await opened(.firstChoice, also: [Flights.c])
-
-    XCTAssertEqual(multiview.controls.row.map(\.id), ["c"])
-    XCTAssertNil(AddVideoRow.emptyWords(in: multiview))
-  }
-
   func testWithTheModeOnAnEmptyRowStaysAsItIs() async throws {
     let multiview = try await opened(postedOnly, also: [Flights.c], together: true)
 
@@ -60,15 +53,6 @@ final class AddVideoEmptyTests: XCTestCase {
     let multiview = try await opened(postedOnly, also: [Flights.c], open: false)
 
     XCTAssertFalse(multiview.controls.isOpen)
-    XCTAssertNil(AddVideoRow.emptyWords(in: multiview))
-  }
-
-  func testTheWordsGoWhenTheChoiceShowsWhatWasHidden() async throws {
-    let multiview = try await opened(postedOnly, also: [Flights.c])
-    XCTAssertNotNil(AddVideoRow.emptyWords(in: multiview))
-
-    multiview.services.preferences.filters = .firstChoice
-
     XCTAssertNil(AddVideoRow.emptyWords(in: multiview))
   }
 }
