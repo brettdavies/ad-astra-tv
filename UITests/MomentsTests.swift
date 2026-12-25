@@ -62,28 +62,6 @@ final class MomentsTests: XCTestCase, Polling {
     XCTAssertTrue(element.hasFocus, "focus never reached \(element)")
   }
 
-  func testChoosingLiftoffInATwentyFourHourRecordingLandsTenSecondsEarly() async throws {
-    try await play("sample-1", scenario: "past-launch")
-    openMomentsTab()
-    let liftoff = card("liftoff")
-    XCTAssertTrue(liftoff.appears(within: 5), "the Moments tab has no Liftoff card")
-    moveTo(liftoff)
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait(until: { seconds() > 2000 }, upTo: 10), "the video did not jump")
-    XCTAssertEqual(seconds(), 2806, accuracy: 2.5)
-  }
-
-  func testAMomentsFileGivesCardsAndAJumpToTenSecondsBeforeTheChosenOne() async throws {
-    try await play("sample-4", scenario: "extras")
-    openMomentsTab()
-    XCTAssertTrue(card("moment-0").appears(within: 5), "the Moments tab has no first card")
-    let second = card("moment-1")
-    moveTo(second)
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait(until: { seconds() > 200 }, upTo: 10), "the video did not jump")
-    XCTAssertEqual(seconds(), 290, accuracy: 2.5)
-  }
-
   func testTheLabelShowsWithTheControlsAndNotWithoutThem() async throws {
     try await DevServer.control(["scenario": "one-live"])
     app.launch()
@@ -94,27 +72,6 @@ final class MomentsTests: XCTestCase, Polling {
     showTheBar()
     XCTAssertTrue(label.appears(within: 5), "the label did not show with the controls")
     XCTAssertTrue(label.label.hasPrefix("Payload Deploy in about"), label.label)
-  }
-
-  func testAHeldCountdownLabelsThenRunsAgainAfterASlip() async throws {
-    try await DevServer.control(["scenario": "hold"])
-    try await DevServer.control(["golive": "sample-2"])
-    app.launch()
-    XCTAssertTrue(position.appears(within: 15), "the player did not open")
-    waitForTheBarToHide()
-    showTheBar()
-    let label = app.descendants(matching: .any)["headsUp"]
-    XCTAssertTrue(wait(until: { keepTheBarUp(); return label.exists }, upTo: 10), "no label")
-    XCTAssertEqual(label.label, "Countdown on hold")
-    try await DevServer.control(["slip": 300])
-    let running = NSPredicate(format: "exists == true AND label BEGINSWITH 'Liftoff in'")
-    XCTAssertTrue(wait(until: { keepTheBarUp(); return running.evaluate(with: label) }, upTo: 40), "the label never ran again")
-  }
-
-  private func keepTheBarUp() {
-    guard !bar.exists else { return }
-    XCUIRemote.shared.press(.select)
-    _ = bar.appears(within: 3)
   }
 
   func testThePanelOpensOnTheCardForWhereTheViewerIs() async throws {

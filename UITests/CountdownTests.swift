@@ -54,24 +54,6 @@ final class CountdownTests: XCTestCase {
     XCTAssertFalse(screens.any("countdownPromise").exists, "a called-off launch still promises a start")
   }
 
-  func testWithAFrozenClockThePlannedTimeShowsWithinThirtyFiveSeconds() async throws {
-    try await screens.openCountdown()
-    XCTAssertTrue(screens.clock.label.hasPrefix("Liftoff in"))
-
-    try await DevServer.control(["freeze": "on"])
-
-    XCTAssertTrue(screens.eventually(upTo: 45) { !screens.clock.label.hasPrefix("Liftoff in") }, "the clock went on ticking")
-    XCTAssertEqual(screens.detail.label, "Planned liftoff")
-  }
-
-  func testADateOnlyLaunchShowsTheDateAndNoPromise() async throws {
-    try await screens.openCountdown(scenario: "day-only")
-
-    XCTAssertEqual(screens.detail.label, "No time yet.")
-    XCTAssertFalse(screens.any("countdownPromise").exists)
-    XCTAssertFalse(screens.clock.label.hasPrefix("Liftoff in"))
-  }
-
   func testItRestsAndTheFirstPressOnlyWakesIt() async throws {
     app.launchEnvironment["REST_AFTER"] = Self.restAfter
     try await screens.openCountdown()

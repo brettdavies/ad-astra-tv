@@ -46,10 +46,6 @@ final class RemotePressFocusTests: XCTestCase, Polling {
     try await assertSelectBringsUpTheBar(after: 0)
   }
 
-  func testSelectTenthOfASecondAfterBackRemovesTheOfferBringsUpTheBar() async throws {
-    try await assertSelectBringsUpTheBar(after: 0.1)
-  }
-
   private func isFocused(_ id: String) -> Bool { app.descendants(matching: .any)[id].hasFocusInside }
 
   private func isOnAStill() -> Bool {

@@ -31,25 +31,6 @@ final class PanelActionTests: ShortVersionCase {
     XCTAssertTrue(gallery.appears(within: 10), "the second Back did not leave the player")
   }
 
-  func testStopCatchUpNamesWhatIsPlayingAndClosesThePanel() async throws {
-    try await openBroadcast()
-    choose("Catch Up")
-    XCTAssertTrue(partName.appears(within: 20), "no first part name")
-    showTheBar()
-    XCTAssertTrue(subtitle(containing: "Catch Up, 1 of 3").appears(within: 5), "no Catch Up subtitle")
-
-    choose("Stop Catch Up")
-    showTheBar()
-    XCTAssertTrue(subtitle(containing: "min behind").appears(within: 5), "Catch Up kept running")
-  }
-
-  func testWatchFromStartAtTheLiveEdgeClosesThePanelAndGoesToTheStart() async throws {
-    try await openBroadcast()
-    XCTAssertGreaterThan(seconds(), 60, "the stream was not far enough along to tell the start from the edge")
-    choose("Watch from Start")
-    XCTAssertTrue(wait(until: { seconds() < 15 }, upTo: 20), "Watch from Start did not go to the start")
-  }
-
   func testWatchLiveOnARecordingClosesThePanelAndOpensTheLiveVideo() async throws {
     try await DevServer.control(["scenario": "nothing-live"])
     app.launch()

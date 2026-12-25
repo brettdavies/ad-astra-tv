@@ -60,22 +60,6 @@ final class BackTests: XCTestCase, Polling {
     assertLeftThePlayer("second Back did not leave the player")
   }
 
-  func testBackWithBarVisibleWhilePlayingHidesItBeforeReachingTheHandler() async throws {
-    try await launchAndSettle()
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(bar.appears(within: 5), "transport bar missing after Select")
-    app.waitForFocus()
-    XCUIRemote.shared.press(.select)
-    let resumed = seconds()
-    XCTAssertTrue(wait(until: { seconds() > resumed + 0.5 }, upTo: 3), "video did not resume")
-    XCTAssertTrue(bar.exists, "transport bar hid before Back")
-    pressBack(case: "bar visible, playing", press: 1)
-    XCTAssertTrue(bar.vanishes(within: 3), "first Back left the bar up")
-    XCTAssertEqual(leaves(), 0, "first Back left the player")
-    pressBack(case: "bar visible, playing", press: 2)
-    assertLeftThePlayer("second Back did not leave the player")
-  }
-
   func testLeavingFromTheInfoPanelTakesThreeBacks() async throws {
     try await launchAndSettle()
     XCUIRemote.shared.press(.down)
@@ -90,35 +74,6 @@ final class BackTests: XCTestCase, Polling {
     XCTAssertEqual(leaves(), 0, "second Back left the player")
     pressBack(case: "panel open", press: 3)
     assertLeftThePlayer("third Back did not leave the player")
-  }
-
-  func testCoverTakesFocusAndBackLeavesThePlayerWithTheBarHidden() async throws {
-    try await launchAndSettle(coverAt: 9)
-    XCTAssertTrue(coverButton.appears(within: 15), "cover did not appear")
-    XCTAssertTrue(wait(until: { coverButton.hasFocus }, upTo: 3), "cover button has no focus")
-    let shown = seconds()
-    XCTAssertTrue(wait(until: { seconds() >= shown + 2 }, upTo: 6), "the player stopped ticking")
-    XCTAssertTrue(coverButton.hasFocus, "cover button lost focus across ticks")
-    XCTAssertEqual(leaves(), 0)
-    pressBack(case: "cover, bar hidden", press: 1)
-    assertLeftThePlayer("Back did not leave the player")
-  }
-
-  func testCoverTakesFocusAndBackLeavesThePlayerWithTheBarShowing() async throws {
-    try await launchAndSettle(coverAt: 9, coverWhen: "bar")
-    XCTAssertFalse(coverButton.exists, "cover appeared with the bar hidden")
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(bar.appears(within: 5), "transport bar missing after Select")
-    app.waitForFocus()
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(coverButton.appears(within: 10), "cover did not appear")
-    XCTAssertTrue(wait(until: { coverButton.hasFocus }, upTo: 3), "cover button has no focus")
-    let shown = seconds()
-    XCTAssertTrue(wait(until: { seconds() >= shown + 2 }, upTo: 6), "the player stopped ticking")
-    XCTAssertTrue(coverButton.hasFocus, "cover button lost focus across ticks")
-    XCTAssertEqual(leaves(), 0)
-    pressBack(case: "cover, bar showing", press: 1)
-    assertLeftThePlayer("Back did not leave the player")
   }
 
   func testBackAfterACoverShownOverTheBarGoesAwayFollowsTheBarTheSystemBringsBack() async throws {

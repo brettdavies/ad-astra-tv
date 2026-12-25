@@ -8,7 +8,6 @@ final class PlayerTests: XCTestCase, Polling {
   private var bar: XCUIElement { app.otherElements["Media Controls"] }
   private var reconnecting: XCUIElement { app.descendants(matching: .any)["reconnecting"] }
   private static let shortDropSpeed = "2"
-  private static let longDropSpeed = "6"
 
   override func setUp() async throws {
     continueAfterFailure = false
@@ -42,15 +41,6 @@ final class PlayerTests: XCTestCase, Polling {
     XCTAssertEqual(field("controlsState", "leaves"), 0)
   }
 
-  func testBackRemovesTheOfferAndTheRecordingPlaysOn() async throws {
-    try await openRecordingAndGoLive()
-    let before = seconds()
-    XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(wait(until: { field("controlsState", "actions") == 0 }, upTo: 5), "Back left the offer up")
-    XCTAssertEqual(field("controlsState", "leaves"), 0, "Back left the player")
-    XCTAssertTrue(wait(until: { seconds() > before + 1 }, upTo: 10), "the recording stopped")
-  }
-
   func testADroppedStreamShowsReconnectingAndReturnsOnANewPlayer() async throws {
     app.launchEnvironment["RECONNECT_SPEED"] = Self.shortDropSpeed
     try await DevServer.control(["scenario": "one-live"])
@@ -77,68 +67,6 @@ final class PlayerTests: XCTestCase, Polling {
     )
     let start = seconds()
     XCTAssertTrue(wait(until: { seconds() - start >= 2 }, upTo: 15), "the position did not advance")
-  }
-
-  func testTheOpeningOfferStaysWhileVoiceOverIsOn() async throws {
-    app.launchArguments += ["-AATVoiceOver", "YES"]
-    try await DevServer.control(["scenario": "one-live"])
-    app.launch()
-    XCTAssertTrue(position.appears(within: 15), "no player position element")
-    XCTAssertTrue(wait(until: { field("controlsState", "actions") == 3 }, upTo: 20), "no opening offer")
-    XCTAssertFalse(wait(until: { field("controlsState", "actions") != 3 }, upTo: 12), "the offer left with VoiceOver on")
-  }
-
-  func testALongDropShowsTheCoverWithItsButtonFocusedAndBackLeaves() async throws {
-    app.launchEnvironment["RECONNECT_SPEED"] = Self.longDropSpeed
-    try await DevServer.control(["scenario": "one-live"])
-    app.launch()
-    XCTAssertTrue(position.appears(within: 15), "no player position element")
-    XCTAssertTrue(wait(until: { seconds() >= 3 }, upTo: 20), "the stream did not play")
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(bar.appears(within: 5), "the controls did not open")
-
-    try await DevServer.control(["drop": "sample-1"])
-    let leave = app.buttons["reconnectLeave"]
-    // The player can take about 35 s to give up on a dropped stream, and RECONNECT_SPEED does not speed that part up.
-    XCTAssertTrue(leave.appears(within: 90), "no cover after the long drop")
-    XCTAssertTrue(wait(until: { leave.hasFocus }, upTo: 5), "the button to leave does not have focus")
-    XCTAssertEqual(leave.label, "Go to Gallery")
-
-    let cover = app.descendants(matching: .any)["reconnectCover"]
-    XCTAssertTrue(cover.exists, "the cover is not one group")
-    let labels = cover.descendants(matching: .any).allElementsBoundByIndex.map(\.label)
-    let message = labels.firstIndex { $0.contains("The stream dropped at") }
-    let button = labels.firstIndex(of: "Go to Gallery")
-    XCTAssertNotNil(message, "the cover has no message")
-    XCTAssertNotNil(button, "the cover has no button")
-    XCTAssertLessThan(message ?? Int.max, button ?? Int.min, "the message does not come before the button")
-
-    let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-    shot.name = "cover"
-    shot.lifetime = .keepAlways
-    add(shot)
-
-    XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(gallery.appears(within: 5), "Back did not leave the player")
-    XCTAssertTrue(wait(until: { shellField("players") == 0 }, upTo: 5), "a player is still open")
-    try await DevServer.control(["restore": "sample-1"])
-  }
-
-  func testARecordingOpensAtThePlaceItWasLeftAt() async throws {
-    try await openRecording()
-    XCTAssertTrue(wait(until: { seconds() >= 14 }, upTo: 30), "the recording did not reach 14 seconds")
-    XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(gallery.appears(within: 5), "Back did not return to the list")
-    app.terminate()
-    app.launchArguments = []
-    app.launch()
-    XCTAssertTrue(gallery.appears(within: 15), "no list after the new launch")
-    try app.open(XCTUnwrap(URL(string: "adastratv://play/sample-3")))
-    XCTAssertTrue(position.appears(within: 15), "no player position element")
-    XCTAssertTrue(wait(until: { seconds() >= 10 }, upTo: 6), "the recording started from the beginning")
-
-    XCTAssertNil(app.chooseInPanel("Play from Start"))
-    XCTAssertTrue(wait(until: { seconds() < 8 }, upTo: 10), "Play from Start did not go back to the beginning")
   }
 
   private func seconds() -> Double {

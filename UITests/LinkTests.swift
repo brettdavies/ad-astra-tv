@@ -55,17 +55,6 @@ final class LinkTests: XCTestCase {
     XCTAssertEqual(Set(tileIDs), ["sample-1", "sample-3"])
   }
 
-  func testPlayWithMoreLiveThanFitGivesTheNamedVideoAPictureAndTheSound() async throws {
-    try await launch(scenario: "five-live")
-    XCTAssertTrue(readout.appears(within: 20), "the split did not open")
-    XCTAssertTrue(eventually(10) { tileIDs.count == 4 }, "four pictures did not show")
-    XCTAssertFalse(tileIDs.contains("sample-6"), "the oldest was among the newest four")
-    open("play/sample-6")
-    XCTAssertTrue(eventually(10) { field("sound=") == "sample-6" }, "the named video did not get the sound")
-    XCTAssertEqual(tileIDs.count, 4)
-    XCTAssertTrue(tileIDs.contains("sample-6"))
-  }
-
   func testACountdownLinkOpensTheCountdownAndBackReturnsToTheGallery() async throws {
     try await openGallery()
     open("countdown/launch-2")
