@@ -84,7 +84,7 @@ extension TileModel {
     second.forwardBuffer = player.forwardBuffer
     second.load(url, isLive: video.isLive)
     guard await isReady(events, on: newest), isCurrent(id) else { return discard(second) }
-    await jump(second)
+    await spot.restore(on: second, isLive: video.isLive)
     guard isCurrent(id) else { return discard(second) }
     swapIn(second)
   }
@@ -106,15 +106,6 @@ extension TileModel {
       }
     }
     return false
-  }
-
-  private func jump(_ second: any PlayerControlling) async {
-    if video.isLive {
-      guard spot.wasBehind, let date = spot.date else { return }
-      _ = await DateSeeker(player: second).jump(to: date)
-    } else if spot.position > 0 {
-      _ = await second.seek(to: spot.position, tolerance: 0)
-    }
   }
 
   private func swapIn(_ second: any PlayerControlling) {

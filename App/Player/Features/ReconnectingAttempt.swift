@@ -15,6 +15,16 @@ struct ResumeSpot {
     wasBehind = isLive && LiveEdge.label(secondsBehind: behind) != nil
     wantsToPlay = player.wantsToPlay
   }
+
+  @MainActor
+  func restore(on player: any PlayerControlling, isLive: Bool) async {
+    if isLive {
+      guard wasBehind, let date else { return }
+      _ = await DateSeeker(player: player).jump(to: date)
+    } else if position > 0 {
+      _ = await player.seek(to: position, tolerance: 0)
+    }
+  }
 }
 
 extension Reconnecting {
@@ -57,7 +67,7 @@ extension Reconnecting {
     player.isMuted = true
     player.load(url, isLive: context.video.isLive)
     guard await isReady(events, on: video), isCurrent(id) else { return discard(player) }
-    await jump(player)
+    await spot.restore(on: player, isLive: context.video.isLive)
     guard isCurrent(id) else { return discard(player) }
     swapIn(player, opened: video)
   }
@@ -79,15 +89,6 @@ extension Reconnecting {
       }
     }
     return false
-  }
-
-  private func jump(_ player: any PlayerControlling) async {
-    if context.video.isLive {
-      guard spot.wasBehind, let date = spot.date else { return }
-      _ = await DateSeeker(player: player).jump(to: date)
-    } else if spot.position > 0 {
-      _ = await player.seek(to: spot.position, tolerance: 0)
-    }
   }
 
   private func swapIn(_ player: any PlayerControlling, opened video: Video) {
