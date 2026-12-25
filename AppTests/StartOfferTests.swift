@@ -35,6 +35,15 @@ final class StartOfferTests: XCTestCase {
     XCTAssertEqual(placed.contextual, [])
   }
 
+  func testAVideoLeftUnderAMinuteInStillOffersAndOneLeftAMinuteInDoesNot() async throws {
+    let brief = try await StartOfferRig.make(place: 59, test: self)
+    await brief.tick()
+    XCTAssertEqual(brief.contextual, Self.past)
+    let longer = try await StartOfferRig.make(place: 61, test: self)
+    await longer.tick(3)
+    XCTAssertEqual(longer.contextual, [])
+  }
+
   func testNoOfferForAPostedVideoOrWhenTheScreenAsksForNone() async throws {
     let posted = try await StartOfferRig.make(video: .postedFlight(), test: self)
     await posted.tick(3)

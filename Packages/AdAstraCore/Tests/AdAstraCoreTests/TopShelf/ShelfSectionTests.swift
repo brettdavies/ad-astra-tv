@@ -83,7 +83,7 @@ final class ShelfSectionTests: XCTestCase {
     func item(_ id: String, _ section: String) -> ShelfItem {
       ShelfItem(
         identifier: id, section: section, contextTitle: "", title: id, imageURL: nil, expiration: nil, playLink: nil,
-        moreInfoLink: Shelf.link("adastratv://video/\(id)")
+        moreInfoLink: Shelf.link("adastratv://video/\(id)"), summary: nil, creationDate: nil, duration: nil
       )
     }
     let items = [item("a", "One"), item("b", "One"), item("c", "Two"), item("d", "One")]
