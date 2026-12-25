@@ -29,8 +29,9 @@ final class AllVideosTests: XCTestCase {
     let plain = StillRowItem(video: video, placeSeconds: nil, now: .now, calendar: .current)
     let playing = StillRowItem(video: video, placeSeconds: nil, now: .now, calendar: .current, isPlaying: true)
 
-    XCTAssertEqual(plain.label, "Flight, Broadcast")
-    XCTAssertEqual(playing.label, "Flight, Broadcast, playing")
+    let day = LaunchDateText.day(video.date, calendar: .current)
+    XCTAssertEqual(plain.label, "Flight, \(day)")
+    XCTAssertEqual(playing.label, "Flight, \(day), playing")
   }
 
   private func groups(_ count: Int, live: Int = 0) -> [MonthGroup] {
@@ -53,7 +54,7 @@ final class AllVideosTests: XCTestCase {
 
   func testBackFromAStillInTheFirstRowAnyButtonOrNoFocusLeaves() {
     let list = groups(12)
-    for focused in ["v0", "v3", nil, "#year", "#rocket", "filterBroadcasts"] {
+    for focused in ["v0", "v3", nil, "#year", "#rocket"] {
       XCTAssertEqual(
         AllVideosBack.destination(focused: focused, groups: list, columns: 4, hasYearMenu: true), .gallery, "\(focused ?? "none")"
       )
@@ -73,21 +74,36 @@ final class AllVideosTests: XCTestCase {
     XCTAssertEqual(AllVideosBack.destination(focused: "v2", groups: list, columns: 4, hasYearMenu: true), .top)
   }
 
-  func testAStillShowsAndSpeaksTheDayOnlyWhenAskedAndALiveOneKeepsItsStartedLine() {
+  func testAStillShowsAndSpeaksItsDayAndALiveOneKeepsItsStartedLine() {
     let calendar = Calendar(identifier: .gregorian)
     let date = Date(timeIntervalSince1970: 1_798_000_000)
     let ended = Video(id: "a", kind: .broadcast, title: "Flight", description: "", date: date, state: .ended)
+    let posted = Video(id: "p", kind: .postedVideo, title: "Clip", description: "", date: date)
     let live = Video(id: "b", kind: .broadcast, title: "Flight", description: "", date: date, state: .live)
-    let plain = StillRowItem(video: ended, placeSeconds: nil, now: date, calendar: calendar)
-    let dated = StillRowItem(video: ended, placeSeconds: nil, now: date, calendar: calendar, showsDate: true)
-    let liveDated = StillRowItem(video: live, placeSeconds: nil, now: date, calendar: calendar, showsDate: true)
-    XCTAssertEqual(plain.caption, "Broadcast")
-    XCTAssertEqual(dated.caption, LaunchDateText.day(date, calendar: calendar))
-    XCTAssertEqual(dated.label, "\(plain.label), \(LaunchDateText.day(date, calendar: calendar))")
-    let playing = StillRowItem(video: ended, placeSeconds: nil, now: date, calendar: calendar, isPlaying: true, showsDate: true)
-    XCTAssertEqual(playing.label, "\(dated.label), playing")
-    XCTAssertEqual(liveDated.label, StillRowItem(video: live, placeSeconds: nil, now: date, calendar: calendar).label)
-    XCTAssertEqual(liveDated.caption, StillRowItem(video: live, placeSeconds: nil, now: date, calendar: calendar).caption)
+    let day = LaunchDateText.day(date, calendar: calendar)
+    func item(_ video: Video, isPlaying: Bool = false) -> StillRowItem {
+      StillRowItem(video: video, placeSeconds: nil, now: date, calendar: calendar, isPlaying: isPlaying)
+    }
+
+    XCTAssertEqual(item(ended).caption, day)
+    XCTAssertEqual(item(ended).label, "Flight, \(day)")
+    XCTAssertEqual(item(posted).caption, "Posted video, \(day)")
+    XCTAssertEqual(item(posted).label, "Clip, posted video, \(day)")
+    XCTAssertEqual(item(ended, isPlaying: true).label, "Flight, \(day), playing")
+    XCTAssertEqual(item(live).label, "Flight, live broadcast")
+    XCTAssertTrue(item(live).caption.hasPrefix("Started "), item(live).caption)
+  }
+
+  func testALandingLineTakesTheDaysPlaceOnceInTheLabel() {
+    let calendar = Calendar(identifier: .gregorian)
+    let date = Date(timeIntervalSince1970: 1_798_000_000)
+    let ended = Video(id: "a", kind: .broadcast, title: "Flight", description: "", date: date, state: .ended)
+    let landing = StillRowItem.Landing(title: "Booster Catch", words: LaunchWords())
+    let item = StillRowItem(video: ended, placeSeconds: nil, now: date, calendar: calendar, landing: landing)
+    let day = LaunchDateText.day(date, calendar: calendar)
+
+    XCTAssertEqual(item.caption, "Booster Catch, \(day)")
+    XCTAssertEqual(item.label, "Flight, Booster Catch, \(day)")
   }
 
   func testWithNoFocusTheMenuThatJustClosedIsTheDefaultWhileItIsOnThePage() {

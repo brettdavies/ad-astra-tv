@@ -29,10 +29,6 @@ struct GalleryScreen: View {
     return services.time.now
   }
 
-  private var filters: Binding<VideoFilters> {
-    Binding(get: { services.preferences.filters }, set: { services.preferences.filters = $0 })
-  }
-
   var body: some View {
     let now = now
     let calendar = Calendar.autoupdatingCurrent
@@ -132,7 +128,7 @@ struct GalleryScreen: View {
 
   private func filterBar(_ hero: Video?) -> some View {
     FilterBar(
-      filters: filters, onMultiview: hero.map { video in { model.handle(.multiview(.with(video))) } },
+      onMultiview: hero.map { video in { model.handle(.multiview(.with(video))) } },
       onSettings: { model.handle(.settings) }, focus: $focused
     )
   }

@@ -51,13 +51,12 @@ struct AllVideosScreen: View {
       VStack(alignment: .leading, spacing: 0) {
         AllVideosHeader(
           page: page, isDimmed: isDimmed, notice: TroubleRules.notice(for: state, filters: filters, now: now),
-          filters: filtersBinding, focus: $focused, choose: { choose($0, now: now, calendar: calendar) },
+          focus: $focused, choose: { choose($0, now: now, calendar: calendar) },
           onNoticeButton: { services.perform($0) }
         )
         AllVideosGrid(
           groups: groups, isDimmed: isDimmed, now: now, calendar: calendar, places: services.savedPlaces,
-          showsDates: page.groupsByYear, returnTarget: target, focus: $focused, onAppearing: focusIfReturning,
-          onSelect: { play($0) }
+          returnTarget: target, focus: $focused, onAppearing: focusIfReturning, onSelect: { play($0) }
         )
       }
       .padding(.horizontal, StillRow.margin)
@@ -101,10 +100,6 @@ struct AllVideosScreen: View {
     .movesWithTime(services: services, clock: $clock)
   }
 
-  private var filtersBinding: Binding<VideoFilters> {
-    Binding(get: { services.preferences.filters }, set: { services.preferences.filters = $0 })
-  }
-
   private func stillToReturnTo(in list: [Video]) -> String? {
     lastStill.flatMap { id in list.contains { $0.id == id } ? id : nil } ?? list.first?.id
   }
@@ -113,7 +108,7 @@ struct AllVideosScreen: View {
     let next = services.launchPage(choice, at: now, calendar: calendar)
     model.launchChoice = next.choice
     lastStill = nil
-    Announcer.post("\(next.countLabel).")
+    Announcer.post(next.countLine)
   }
 
   private func back(groups: [MonthGroup], hasYearMenu: Bool) {

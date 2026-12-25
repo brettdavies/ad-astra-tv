@@ -7,7 +7,6 @@ final class VideosTabTests: XCTestCase {
   private var bar: XCUIElement { app.otherElements["Media Controls"] }
   private var tab: XCUIElement { app.descendants(matching: .any)["videosTab"] }
   private var gallery: XCUIElement { app.descendants(matching: .any)["gallery"] }
-  private func filter(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
   override func setUp() async throws {
     continueAfterFailure = false
@@ -51,7 +50,11 @@ final class VideosTabTests: XCTestCase {
     let before = seconds()
     XCTAssertTrue(eventually(8) { self.seconds() > before + 2 }, "the position stopped while the tab was open")
     XCTAssertEqual(app.buttons["sample-3"].frame.width, 260, accuracy: 2, "the still is not 260 wide")
-    XCTAssertEqual(app.buttons["sample-1"].label, "Sample Flight 1, Broadcast", "the still reads differently here")
+    let label = app.buttons["sample-1"].label
+    XCTAssertTrue(label.hasPrefix("Sample Flight 1, "), label)
+    XCTAssertFalse(label.contains("Broadcast"), "the still names its kind: \(label)")
+    XCTAssertEqual(app.buttons["sample-3"].frame.minX, 380, accuracy: 2, "the row does not start at 80")
+    XCTAssertEqual(app.buttons["sample-7"].frame.maxX, 1840, accuracy: 2, "the sixth picture does not end at 1840")
     XCTAssertFalse(app.buttons["allVideos"].exists, "the panel has an All Videos still")
 
     XCUIRemote.shared.press(.menu)
@@ -78,20 +81,13 @@ final class VideosTabTests: XCTestCase {
     XCTAssertEqual(leaves(), 0)
   }
 
-  func testAFilterOffThenAnotherVideoPlaysAndTheFirstOnesPlaceIsSaved() async throws {
+  func testAnotherVideoPlaysAndTheFirstOnesPlaceIsSaved() async throws {
     executionTimeAllowance = 170
     try await watchRecording()
     XCTAssertTrue(eventually(25) { self.seconds() >= 12 }, "the video did not play for 12 seconds")
 
     openTheVideosTab()
-    XCUIRemote.shared.press(.left)
-    XCTAssertTrue(eventually(5) { self.filter("filterBroadcasts").hasFocus }, "Left did not reach the filters")
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(eventually(5) { self.filter("filterVideos").hasFocus }, "Down did not reach the Videos filter")
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(eventually(5) { self.app.buttons["sample-6"].exists == false }, "the filter did not hide the videos")
-    XCUIRemote.shared.press(.right)
-    XCTAssertTrue(eventually(5) { self.app.buttons["sample-1"].hasFocus }, "Right did not reach the first still")
+    XCTAssertTrue(eventually(5) { self.app.buttons["sample-1"].hasFocus }, "focus did not start on the first still")
     XCUIRemote.shared.press(.select)
 
     XCTAssertTrue(eventually(15) { !self.tab.exists && self.seconds() < 10 }, "the other video did not start")

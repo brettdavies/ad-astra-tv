@@ -98,7 +98,7 @@ struct TogetherScreen: View {
         )
         AllVideosGrid(
           groups: MonthGroups.groups(from: page.videos, calendar: calendar, byYear: page.groupsByYear),
-          isDimmed: isDimmed, now: now, calendar: calendar, places: nil, showsDates: true, returnTarget: still,
+          isDimmed: isDimmed, now: now, calendar: calendar, places: nil, returnTarget: still,
           focus: $focused, onAppearing: { _ in }, onSelect: { press($0, together) },
           columnCount: TogetherLayout.columns(for: textSize),
           chosenPosition: { id in together.choices.ids.firstIndex(of: id).map { $0 + 1 } },

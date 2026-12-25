@@ -39,8 +39,10 @@ final class LibraryTests: XCTestCase {
     XCTAssertEqual(fourth.minX, 1430, accuracy: 2, "the fourth still is not in the fourth column")
     XCTAssertGreaterThan(fifth.minY, second.maxY, "the fifth still is not on the next row")
     XCTAssertTrue(app.buttons["sample-1"].hasFocus, "the first still does not have focus")
-    XCTAssertEqual(app.buttons["sample-1"].label, "Sample Flight 1, Broadcast")
-    XCTAssertEqual(app.buttons["sample-6"].label, "Sample Film 6, Video")
+    let (broadcast, posted) = (app.buttons["sample-1"].label, app.buttons["sample-6"].label)
+    XCTAssertTrue(broadcast.hasPrefix("Sample Flight 1, "), broadcast)
+    XCTAssertFalse(broadcast.contains("Broadcast") || broadcast.contains("posted video"), broadcast)
+    XCTAssertTrue(posted.hasPrefix("Sample Film 6, posted video, "), posted)
   }
 
   func testTheLargestTextDropsTheGridToThreeAcross() async throws {

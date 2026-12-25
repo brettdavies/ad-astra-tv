@@ -60,15 +60,14 @@ final class PreferencesTests: XCTestCase {
     XCTAssertEqual(Preferences(defaults: defaults).filters, VideoFilters(showsBroadcasts: true, showsVideos: false))
   }
 
-  func testAStoredChoiceWinsOverTheFirstChoiceEitherWay() {
+  func testAStoredChoiceStaysAndASavedBothOffReadsAsBroadcasts() {
     for broadcasts in [true, false] {
       for videos in [true, false] {
         let defaults = makeDefaults()
         defaults.set(broadcasts, forKey: Preferences.showsBroadcastsKey)
         defaults.set(videos, forKey: Preferences.showsVideosKey)
-        XCTAssertEqual(
-          Preferences(defaults: defaults).filters, VideoFilters(showsBroadcasts: broadcasts, showsVideos: videos)
-        )
+        let expected = broadcasts || videos ? VideoFilters(showsBroadcasts: broadcasts, showsVideos: videos) : .firstChoice
+        XCTAssertEqual(Preferences(defaults: defaults).filters, expected, "broadcasts \(broadcasts), videos \(videos)")
       }
     }
   }
@@ -79,9 +78,7 @@ final class PreferencesTests: XCTestCase {
     XCTAssertEqual(Preferences(defaults: onlyVideos).filters, VideoFilters(showsBroadcasts: true, showsVideos: true))
     let onlyBroadcasts = makeDefaults()
     onlyBroadcasts.set(false, forKey: Preferences.showsBroadcastsKey)
-    XCTAssertEqual(
-      Preferences(defaults: onlyBroadcasts).filters, VideoFilters(showsBroadcasts: false, showsVideos: false)
-    )
+    XCTAssertEqual(Preferences(defaults: onlyBroadcasts).filters, .firstChoice, "both off reads as Broadcasts")
   }
 
   func testAStoredFilterOfTheWrongKindReadsAsTheFirstChoice() {

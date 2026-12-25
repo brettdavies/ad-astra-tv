@@ -27,12 +27,19 @@ public enum GalleryRules {
   }
 
   public static func caption(for video: Video, now: Date, calendar: Calendar) -> String {
-    video.isLive ? started(video.date, now: now, calendar: calendar) : kind(of: video)
+    if video.isLive { return started(video.date, now: now, calendar: calendar) }
+    let day = day(of: video, now: now, calendar: calendar)
+    return video.kind == .postedVideo ? "Posted video, \(day)" : day
   }
 
-  public static func label(for video: Video, placeSeconds: Double?) -> String {
+  /// `when` replaces the day, for a still that names more than its day.
+  public static func label(
+    for video: Video, placeSeconds: Double?, now: Date, calendar: Calendar, when: String? = nil
+  ) -> String {
     if video.isLive { return "\(video.title), live broadcast" }
-    let parts = [video.title, kind(of: video), spokenTimeLeft(of: video, placeSeconds: placeSeconds)]
+    let day = day(of: video, now: now, calendar: calendar)
+    let spokenDay = video.kind == .postedVideo ? "posted video, \(day)" : day
+    let parts = [video.title, when ?? spokenDay, spokenTimeLeft(of: video, placeSeconds: placeSeconds)]
     return parts.compactMap(\.self).joined(separator: ", ")
   }
 
@@ -43,8 +50,9 @@ public enum GalleryRules {
     return [day, length, timeLeft(of: video, placeSeconds: placeSeconds)].compactMap(\.self)
   }
 
-  private static func kind(of video: Video) -> String {
-    video.kind == .broadcast ? "Broadcast" : "Video"
+  private static func day(of video: Video, now: Date, calendar: Calendar) -> String {
+    let isThisYear = calendar.isDate(video.date, equalTo: now, toGranularity: .year)
+    return format(video.date, calendar: calendar) { isThisYear ? $0.month(.wide).day() : $0.month(.wide).day().year() }
   }
 
   private static func watchedPlace(of video: Video, _ placeSeconds: Double?) -> Double? {

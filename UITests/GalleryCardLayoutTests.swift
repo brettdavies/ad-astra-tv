@@ -46,7 +46,7 @@ final class GalleryCardLayoutTests: XCTestCase, Polling {
     XCTAssertTrue(gallery.exists, "Back did not reach the Gallery")
     XCTAssertTrue(card.appears(within: 10), "the card is missing")
 
-    let parts = ["filterBroadcasts", "filterVideos", "galleryHero", "sample-3", "allVideos"]
+    let parts = ["galleryMultiview", "galleryHero", "sample-3", "allVideos"]
     let frames = parts.map { ($0, part($0).frame) }
     for (name, frame) in frames {
       XCTAssertFalse(frame.isEmpty, "\(name) has no frame")
@@ -58,8 +58,8 @@ final class GalleryCardLayoutTests: XCTestCase, Polling {
         XCTAssertFalse(first.1.intersects(second.1), "\(first.0) \(first.1) overlaps \(second.0) \(second.1)")
       }
     }
-    XCTAssertGreaterThan(frames[2].1.height, 330, "the title is cut to two lines")
-    return frames[2].1
+    XCTAssertGreaterThan(frames[1].1.height, 330, "the title is cut to two lines")
+    return frames[1].1
   }
 
   func testNormalTextDoesNotScrollOnDown() async throws {
