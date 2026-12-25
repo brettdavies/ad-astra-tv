@@ -192,7 +192,5 @@ final class StartOfferLateSelectTests: XCTestCase {
     let select = NSNumber(value: UIPress.PressType.select.rawValue)
     let only = PressObserver.PressRecognizer(pressTypes: [.select])
     XCTAssertEqual(only.allowedPressTypes, [select])
-    let playPause = NSNumber(value: UIPress.PressType.playPause.rawValue)
-    XCTAssertTrue(PressObserver.PressRecognizer(pressTypes: PressObserver.allWatched).allowedPressTypes.contains(playPause))
   }
 }

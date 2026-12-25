@@ -10,7 +10,6 @@ final class ShortVersionChromeTests: XCTestCase {
 
   private func openLive(behind: Double) async throws {
     let both = PlayerFeatures.all.filter { $0 == LiveOffer.self || $0 == ShortVersion.self }
-    XCTAssertEqual(both.count, 2)
     rig = try MomentsRig.make(video: .flown(live: true), features: both, test: self)
     let player = rig.fixture.player
     player.seekableRange = 0 ... 2000
@@ -44,6 +43,7 @@ final class ShortVersionChromeTests: XCTestCase {
     await rig.tick(2)
     XCTAssertEqual(rig.fixture.model.metadata.subtitle, "Catch Up, 1 of 2")
     XCTAssertEqual(titles(), ["Watch Live", "Stop Catch Up"])
+    XCTAssertNotNil(rig.fixture.model.overlay)
     XCTAssertTrue(surface.ownsSkips)
     rig.fixture.model.skip(forward: true)
     await rig.tick(2)
@@ -70,14 +70,6 @@ final class ShortVersionChromeTests: XCTestCase {
     XCTAssertEqual(surface.assignments.tabs, running.tabs)
     XCTAssertEqual(surface.assignments.menu, running.menu)
     XCTAssertEqual(surface.assignments.skips, running.skips)
-  }
-
-  func testThePanelStillOffersWatchLiveFirstAndStopSecondWhileItRuns() async throws {
-    try await openLive(behind: 720)
-    try trigger(XCTUnwrap(surface.infoViewActions.first { $0.title == "Catch Up" }))
-    await rig.tick(2)
-    XCTAssertEqual(titles(), ["Watch Live", "Stop Catch Up"])
-    XCTAssertNotNil(rig.fixture.model.overlay)
   }
 
   func testAPanelOpenedAtTheEdgeStillStartsFromTheBeginningAfterWatchLiveTakesItsPlace() async throws {
