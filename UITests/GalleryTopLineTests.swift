@@ -98,7 +98,7 @@ final class GalleryTopLineTests: XCTestCase, Polling {
     XCTAssertFalse(nextLaunch.exists, "Next Launch stayed")
   }
 
-  func testABroadcastThatEndsWhileMultiviewHasFocusLeavesTheLineAloneUntilFocusLeaves() async throws {
+  private func openGalleryWithOneLive() async throws -> String {
     try await DevServer.control(["scenario": "one-live"])
     app.launch()
     XCTAssertTrue(app.otherElements["playerPosition"].appears(within: 20), "the live video did not open")
@@ -107,16 +107,24 @@ final class GalleryTopLineTests: XCTestCase, Polling {
     XCTAssertTrue(watchLive.appears(within: 10), "the live button did not show")
     XCUIRemote.shared.press(.up)
     XCTAssertTrue(wait(until: { self.watchLive.hasFocus }, upTo: 5), "Up did not reach Watch Live")
-    XCUIRemote.shared.press(.right)
-    XCTAssertTrue(wait(until: { self.multiview.hasFocus }, upTo: 5), "Right did not reach Multiview")
-    let before = line([watchLive, multiview, settings])
     let live = app.buttons.matching(NSPredicate(format: "label CONTAINS 'live broadcast'")).firstMatch
     XCTAssertTrue(live.exists, "no still reads as live")
-    let name = live.identifier
+    return live.identifier
+  }
 
+  private func endBroadcast(_ name: String) async throws {
     try await DevServer.control(["end": name])
     XCTAssertTrue(wait(until: { !self.app.buttons[name].exists }, upTo: 30), "the ended broadcast stayed in the row")
     settle()
+  }
+
+  func testABroadcastThatEndsWhileMultiviewHasFocusLeavesTheLineAloneUntilFocusLeaves() async throws {
+    let name = try await openGalleryWithOneLive()
+    XCUIRemote.shared.press(.right)
+    XCTAssertTrue(wait(until: { self.multiview.hasFocus }, upTo: 5), "Right did not reach Multiview")
+    let before = line([watchLive, multiview, settings])
+
+    try await endBroadcast(name)
 
     XCTAssertTrue(multiview.hasFocus, "focus moved when the broadcast ended")
     XCTAssertTrue(watchLive.exists, "Watch Live left under focus")
@@ -124,5 +132,19 @@ final class GalleryTopLineTests: XCTestCase, Polling {
 
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(wait(until: { !self.watchLive.exists }, upTo: 5), "the first button did not change once focus left")
+  }
+
+  func testWatchLivePressedAfterItsBroadcastEndedOpensNothing() async throws {
+    let name = try await openGalleryWithOneLive()
+
+    try await endBroadcast(name)
+    XCTAssertTrue(watchLive.hasFocus, "focus moved when the broadcast ended")
+    XCUIRemote.shared.press(.select)
+    settle()
+
+    XCTAssertTrue(gallery.exists, "the press left the Gallery")
+    XCTAssertFalse(app.otherElements["playerPosition"].exists, "a video opened")
+    XCTAssertFalse(app.otherElements["multiviewState"].exists, "Multiview opened")
+    XCTAssertTrue(watchLive.hasFocus, "focus moved with the press")
   }
 }

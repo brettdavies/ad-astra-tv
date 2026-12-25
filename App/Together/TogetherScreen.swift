@@ -80,7 +80,7 @@ struct TogetherScreen: View {
       await Task.yield()
       focused = together.hasStarted ? listTarget ?? still : still
     }
-    .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty, arrivedFromTrouble: false)
+    .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty)
     .movesWithTime(services: services, clock: $clock)
   }
 

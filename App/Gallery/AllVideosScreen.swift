@@ -96,7 +96,7 @@ struct AllVideosScreen: View {
         lastMenu = nil
       }
     }
-    .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty, arrivedFromTrouble: false)
+    .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty)
     .movesWithTime(services: services, clock: $clock)
   }
 

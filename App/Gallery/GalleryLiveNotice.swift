@@ -2,10 +2,8 @@ import AdAstraCore
 import SwiftUI
 
 extension View {
-  func feedsLiveNotice(
-    _ words: NoticeWords, services: AppServices, hasLive: Bool, arrivedFromTrouble: Bool
-  ) -> some View {
-    modifier(LiveNoticeFeed(words: words, services: services, hasLive: hasLive, arrivedFromTrouble: arrivedFromTrouble))
+  func feedsLiveNotice(_ words: NoticeWords, services: AppServices, hasLive: Bool) -> some View {
+    modifier(LiveNoticeFeed(words: words, services: services, hasLive: hasLive))
   }
 
   func announcesGoingLive(services: AppServices) -> some View {
@@ -17,7 +15,6 @@ private struct LiveNoticeFeed: ViewModifier {
   let words: NoticeWords
   let services: AppServices
   let hasLive: Bool
-  let arrivedFromTrouble: Bool
 
   private var isFresh: Bool {
     if case .ready(_, .fresh) = services.catalog.state { true } else { false }
@@ -32,7 +29,6 @@ private struct LiveNoticeFeed: ViewModifier {
         if now, !was, hasLive { words.show() }
       }
       .task {
-        if arrivedFromTrouble, hasLive { words.show() }
         await announceGoingLive()
       }
   }
