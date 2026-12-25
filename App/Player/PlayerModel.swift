@@ -23,7 +23,7 @@ final class PlayerModel: PlayerContext {
   var playerHandlesBack: Bool { transportBarVisible && cover == nil }
   var handlesPlayPause: Bool { video.isLive && cover == nil }
   #if DEBUG
-  var contextualActionCount: Int { applied.contextual.count }
+  var contextualActionCount: Int { surfaceWriter.applied.contextual.count }
   #endif
 
   @ObservationIgnored private let lender: (any PlayerLender)?
@@ -34,9 +34,7 @@ final class PlayerModel: PlayerContext {
   @ObservationIgnored private let loadArtwork: @MainActor (URL) async -> Data?
   @ObservationIgnored private var artwork: Data?
   @ObservationIgnored private var features: [any PlayerFeature] = []
-  @ObservationIgnored private weak var surface: (any PlayerSurface)?
-  @ObservationIgnored private var applied = AppliedChrome()
-  @ObservationIgnored private var infoHandlers: [InfoAction: @MainActor () -> Void] = [:]
+  @ObservationIgnored private let surfaceWriter: PlayerSurfaceWriter
   @ObservationIgnored private var tasks = Tasks()
   @ObservationIgnored private var isStarted = false
   @ObservationIgnored private var isClosed = false
@@ -64,6 +62,7 @@ final class PlayerModel: PlayerContext {
     self.featureTypes = featureTypes
     self.loadArtwork = loadArtwork
     onRequest = request
+    surfaceWriter = PlayerSurfaceWriter(isLive: video.isLive)
     let placeKeeper = PlaceKeeper(places: services.savedPlaces, videoID: video.id)
     if !options.savesPlace { placeKeeper.setPolicy(.never) }
     keeper = placeKeeper
@@ -86,8 +85,7 @@ final class PlayerModel: PlayerContext {
   }
 
   func attach(_ surface: any PlayerSurface) {
-    self.surface = surface
-    applied = AppliedChrome()
+    surfaceWriter.attach(surface)
     refresh()
   }
 
@@ -100,7 +98,7 @@ final class PlayerModel: PlayerContext {
     tasks.cancelAll()
     session?.stop()
     if lender == nil { player.close() }
-    surface = nil
+    surfaceWriter.detach()
     DebugLog.write("player model closed \(video.id)")
   }
 
@@ -132,9 +130,8 @@ final class PlayerModel: PlayerContext {
   }
 
   func backPressed() {
-    guard cover != nil || applied.contextual.isEmpty else {
-      applied.contextual = []
-      UIView.performWithoutAnimation { surface?.contextualActions = [] }
+    guard cover != nil || surfaceWriter.applied.contextual.isEmpty else {
+      surfaceWriter.clearContextualActions()
       send(.actionsDismissed)
       return
     }
@@ -292,18 +289,9 @@ final class PlayerModel: PlayerContext {
 }
 
 extension PlayerModel {
-  struct AppliedChrome {
-    var contextual: [MergedChrome.ActionKey] = []
-    var info: [InfoAction] = []
-    var tabs: [ObjectIdentifier] = []
-    var menu: [ObjectIdentifier] = []
-    var ownsSkips = false
-  }
-
   private func refresh() {
     let merged = MergedChrome(features.map(\.chrome), isLive: video.isLive)
-    infoHandlers.merge(merged.chrome.infoActions) { _, new in new }
-    applyToSurface(merged)
+    surfaceWriter.apply(merged) { [weak self] in self?.refresh() }
     let next = PlayerMetadata(
       video: video, subtitle: merged.chrome.subtitle, showsExplanation: services.preferences.videoDescriptions,
       artwork: artwork
@@ -330,49 +318,6 @@ extension PlayerModel {
     overlay = chrome.overlay
     cover = chrome.cover
     updateBar()
-  }
-
-  private func applyToSurface(_ merged: MergedChrome) {
-    guard let surface else { return }
-    if merged.contextualKey != applied.contextual {
-      applied.contextual = merged.contextualKey
-      surface.contextualActions = merged.chrome.contextualActions.map(contextualAction)
-    }
-    if merged.infoOrder != applied.info {
-      applied.info = merged.infoOrder
-      surface.infoViewActions = merged.infoOrder.isEmpty ? nil : merged.infoOrder.map(infoAction)
-    }
-    if merged.tabsKey != applied.tabs {
-      applied.tabs = merged.tabsKey
-      surface.customInfoViewControllers = merged.chrome.infoTabs
-    }
-    if merged.menuKey != applied.menu {
-      applied.menu = merged.menuKey
-      surface.transportBarCustomMenuItems = merged.chrome.menuItems
-    }
-    if merged.chrome.ownsSkips != applied.ownsSkips {
-      applied.ownsSkips = merged.chrome.ownsSkips
-      surface.ownsSkips = merged.chrome.ownsSkips
-    }
-  }
-
-  private func contextualAction(_ action: UIAction) -> UIAction {
-    UIAction(title: action.title, image: action.image, identifier: action.identifier) { [weak self] _ in
-      action.performWithSender(nil, target: nil)
-      self?.refresh()
-    }
-  }
-
-  private func infoAction(_ action: InfoAction) -> UIAction {
-    UIAction(
-      title: InfoActions.title(for: action, isLive: video.isLive),
-      identifier: UIAction.Identifier("info.\(action)")
-    ) { [weak self] _ in
-      guard let self else { return }
-      let replacesPlayer = action == .watchLive && !video.isLive
-      surface?.closeInfoPanel(animated: !replacesPlayer)
-      infoHandlers[action]?()
-    }
   }
 
   func playPausePressed() {
