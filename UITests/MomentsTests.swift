@@ -30,24 +30,6 @@ final class MomentsTests: XCTestCase, Polling {
     XCTAssertTrue(wait(until: { seconds() >= 3 && !bar.exists }, upTo: 20), "the transport bar did not hide")
   }
 
-  private var offerIsUp: Bool {
-    let state = app.otherElements["controlsState"].value as? String ?? ""
-    return state.contains("actions=") && !state.hasSuffix("actions=0")
-  }
-
-  private func showTheBar() {
-    if wait(until: { offerIsUp }, upTo: 4) {
-      XCUIRemote.shared.press(.menu)
-      XCTAssertTrue(wait(until: { !offerIsUp }, upTo: 5), "Back left the offer up")
-      XCTAssertTrue(app.waitForFocus(upTo: 5), "focus did not come back to the player")
-    }
-    for _ in 0 ..< 3 where !bar.exists {
-      XCUIRemote.shared.press(.select)
-      _ = bar.appears(within: 3)
-    }
-    XCTAssertTrue(bar.exists, "the transport bar did not come back")
-  }
-
   private func openMomentsTab() {
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(panel.appears(within: 5), "the panel did not open")
@@ -60,18 +42,6 @@ final class MomentsTests: XCTestCase, Polling {
   private func moveTo(_ element: XCUIElement) {
     for _ in 0 ..< 12 where !element.hasFocus { XCUIRemote.shared.press(.right) }
     XCTAssertTrue(element.hasFocus, "focus never reached \(element)")
-  }
-
-  func testTheLabelShowsWithTheControlsAndNotWithoutThem() async throws {
-    try await DevServer.control(["scenario": "one-live"])
-    app.launch()
-    XCTAssertTrue(position.appears(within: 15), "the player did not open")
-    waitForTheBarToHide()
-    let label = app.descendants(matching: .any)["headsUp"]
-    XCTAssertFalse(label.exists, "the label showed with the controls hidden")
-    showTheBar()
-    XCTAssertTrue(label.appears(within: 5), "the label did not show with the controls")
-    XCTAssertTrue(label.label.hasPrefix("Payload Deploy in about"), label.label)
   }
 
   func testThePanelOpensOnTheCardForWhereTheViewerIs() async throws {

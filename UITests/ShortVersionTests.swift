@@ -2,10 +2,17 @@ import XCTest
 
 @MainActor
 final class ShortVersionTests: ShortVersionCase {
-  func testRightMovesFromTheFirstPartToTheSecondAndTheSubtitleSaysSo() async throws {
-    try await openRecording()
-    choose("Short Version")
-    XCTAssertTrue(wait(until: { abs(seconds() - 2806) < 4 }, upTo: 15), "the first part did not start at liftoff")
+  private var gallery: XCUIElement { app.descendants(matching: .any)["gallery"] }
+
+  func testAPastLaunchOffersShortVersionAndRightMovesFromTheFirstPartToTheSecond() async throws {
+    try await openRecordingWithItsOffer()
+    XCTAssertTrue(wait(until: { offerIsUp }, upTo: 15), "no offer")
+    app.waitForFocus()
+    let before = app.focusedButtonLabels()
+    XCUIRemote.shared.press(.left)
+    _ = wait(until: { app.focusedButtonLabels() != before }, upTo: 1.5)
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(wait(until: { abs(seconds() - 2806) < 4 }, upTo: 15), "Short Version did not start at liftoff")
     XCTAssertTrue(partName.appears(within: 5), "no part name")
     XCTAssertEqual(partName.label, "Liftoff")
     showTheBar()
@@ -14,35 +21,43 @@ final class ShortVersionTests: ShortVersionCase {
     app.waitForFocus()
     XCUIRemote.shared.press(.right)
     XCTAssertTrue(wait(until: { abs(seconds() - 3175) < 4 }, upTo: 15), "Right did not reach the second part")
-    XCTAssertTrue(partName.appears(within: 5), "no second part name")
-    XCTAssertEqual(partName.label, "Booster Landing 1")
+    XCTAssertTrue(wait(until: { partName.exists && partName.label == "Booster Landing 1" }, upTo: 5), "no second part name")
     showTheBar()
     XCTAssertTrue(subtitle(containing: "Short Version, 2 of 2").appears(within: 5), "the subtitle did not change")
   }
 
-  func testCatchUpWalksThePartsAndLandsAtTheLiveEdge() async throws {
-    try await walkToTheLiveEdge()
-  }
-
-  private func walkToTheLiveEdge() async throws {
+  func testCatchUpWalksThePartsToTheLiveEdgeWherePlayPauseHoldsAndBackLeavesToTheList() async throws {
     try await openBroadcast()
     let started = Date()
     let edge = seconds()
     choose("Catch Up")
     XCTAssertTrue(wait(until: { seconds() < edge - 100 }, upTo: 20), "Catch Up did not go back")
     XCTAssertTrue(partName.appears(within: 10), "no first part name")
-    var names = [partName.label]
+    showTheBar()
+    XCTAssertTrue(subtitle(containing: "Catch Up, 1 of 3").appears(within: 5), "no first subtitle")
     waitForTheBarToHide()
+    var name = partName.label
     for number in 2 ... 3 {
       app.waitForFocus()
       XCUIRemote.shared.press(.right)
-      let previous = names[names.count - 1]
+      let previous = name
       XCTAssertTrue(wait(until: { partName.exists && partName.label != previous }, upTo: 25), "Right did not reach part \(number)")
-      names.append(partName.label)
-      settle(0.8)
+      name = partName.label
+      let reached = seconds()
+      XCTAssertTrue(wait(until: { seconds() > reached + 0.5 }, upTo: 5), "part \(number) did not play")
     }
     XCUIRemote.shared.press(.right)
     let expected = { edge + Date().timeIntervalSince(started) }
     XCTAssertTrue(wait(until: { abs(seconds() - expected()) < 15 }, upTo: 30), "Catch Up did not reach the live edge")
+
+    XCUIRemote.shared.press(.playPause)
+    XCTAssertTrue(isHolding(for: 0.6), "Play/Pause did not stop the video")
+    let stopped = seconds()
+    XCUIRemote.shared.press(.playPause)
+    XCTAssertTrue(wait(until: { seconds() > stopped + 1.5 }, upTo: 5), "the second Play/Pause did not run the video")
+
+    pressBackUntilTheGallery(in: app)
+    XCTAssertTrue(gallery.exists, "Back did not reach the list")
+    XCTAssertEqual(app.state, .runningForeground, "Back left the app")
   }
 }

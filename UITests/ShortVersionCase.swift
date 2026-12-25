@@ -68,12 +68,22 @@ class ShortVersionCase: XCTestCase, Polling {
     dismissTheOffer()
   }
 
-  func settle(_ seconds: TimeInterval) {
-    Thread.sleep(forTimeInterval: seconds)
-  }
-
   func seconds() -> Double {
     Double(position.value as? String ?? "") ?? 0
+  }
+
+  /// True once the position has stood still for `span` seconds, looking for at most 8 s.
+  func isHolding(for span: TimeInterval) -> Bool {
+    var last = seconds()
+    var since = Date()
+    return eventually(8) {
+      let now = seconds()
+      if now != last {
+        last = now
+        since = Date()
+      }
+      return Date().timeIntervalSince(since) >= span
+    }
   }
 }
 
@@ -83,6 +93,13 @@ extension XCUIApplication {
   var offerIsUp: Bool {
     let state = otherElements["controlsState"].value as? String ?? ""
     return state.contains("actions=") && !state.hasSuffix("actions=0")
+  }
+
+  /// One number of the player's `controlsState` readout, -1 while it is missing.
+  func controlsField(_ name: String) -> Int {
+    let value = otherElements["controlsState"].value as? String ?? ""
+    let part = value.split(separator: " ").first { $0.hasPrefix("\(name)=") }
+    return Int(part?.dropFirst(name.count + 1) ?? "") ?? -1
   }
 
   /// Back removes an opening offer and changes nothing else, so a test that meets one by chance starts from the same place.

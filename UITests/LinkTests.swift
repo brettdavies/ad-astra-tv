@@ -55,8 +55,30 @@ final class LinkTests: XCTestCase {
     XCTAssertEqual(Set(tileIDs), ["sample-1", "sample-3"])
   }
 
-  func testACountdownLinkOpensTheCountdownAndBackReturnsToTheGallery() async throws {
+  func testLinksMoveFocusToAVideoPlayItAndOpenTheCountdownAndTheHiddenVideoPage() async throws {
     try await openGallery()
+    open("video/sample-4")
+    XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "focus did not reach the video")
+    XCTAssertFalse(position.exists, "the link started the video")
+
+    XCUIRemote.shared.press(.right)
+    XCTAssertTrue(eventually(5) { app.buttons["sample-5"].hasFocus }, "Right did not move focus")
+    open("video/sample-4")
+    XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "the same link did not move focus again while shown")
+
+    XCUIRemote.shared.press(.right)
+    XCTAssertTrue(eventually(5) { app.buttons["sample-5"].hasFocus }, "Right did not move focus")
+    XCUIRemote.shared.press(.home)
+    open("video/sample-4")
+    XCTAssertTrue(gallery.appears(within: 15), "the Gallery did not come back")
+    XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "the same link did not move focus after leaving")
+
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(position.appears(within: 15), "Select did not play the video")
+    pressBackUntilTheGallery(in: app)
+    XCTAssertTrue(gallery.exists, "Back did not return to the Gallery")
+    XCTAssertTrue(eventually(5) { app.buttons["sample-4"].hasFocus }, "focus did not return to the video")
+
     open("countdown/launch-2")
     XCTAssertTrue(countdown.appears(within: 10), "the countdown did not open")
     XCTAssertTrue(app.buttons["goToGallery"].appears(within: 5))
@@ -64,44 +86,15 @@ final class LinkTests: XCTestCase {
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(gallery.appears(within: 10), "Back did not return to the Gallery")
     XCTAssertTrue(eventually(5) { app.buttons["nextLaunchButton"].hasFocus }, "focus is not on the button")
-  }
 
-  func testAVideoLinkMovesFocusToThatVideoSelectPlaysItAndBackReturns() async throws {
-    try await openGallery()
-    open("video/sample-4")
-    XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "focus did not reach the video")
-    XCTAssertFalse(position.exists, "the link started the video")
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(position.appears(within: 15), "Select did not play the video")
-    app.waitForFocus()
-    for _ in 0 ..< 3 where !gallery.exists {
-      XCUIRemote.shared.press(.menu)
-      _ = gallery.appears(within: 4)
-    }
-    XCTAssertTrue(gallery.exists, "Back did not return to the Gallery")
-    XCTAssertTrue(eventually(5) { app.buttons["sample-4"].hasFocus }, "focus did not return to the video")
-  }
-
-  func testTheSameLinkAskedAgainAfterLeavingAndMovingBringsFocusBack() async throws {
-    try await openGallery()
-    open("video/sample-4")
-    XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "focus did not reach the video")
-    XCUIRemote.shared.press(.right)
-    XCTAssertTrue(eventually(5) { app.buttons["sample-5"].hasFocus }, "Right did not move focus")
-    XCUIRemote.shared.press(.home)
-    open("video/sample-4")
-    XCTAssertTrue(gallery.appears(within: 15), "the Gallery did not come back")
-    XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "the same link did not move focus again")
-  }
-
-  func testTheSameLinkAskedAgainWhileShownBringsFocusBack() async throws {
-    try await openGallery()
-    open("video/sample-4")
-    XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "focus did not reach the video")
-    XCUIRemote.shared.press(.right)
-    XCTAssertTrue(eventually(5) { app.buttons["sample-5"].hasFocus }, "Right did not move focus")
-    open("video/sample-4")
-    XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "the same link did not move focus again")
+    XCTAssertFalse(app.buttons["sample-6"].exists, "the posted video is in the row")
+    open("video/sample-6")
+    XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open")
+    XCTAssertTrue(eventually(10) { app.buttons["sample-1"].hasFocus }, "focus is not on the first picture")
+    XCTAssertFalse(app.buttons["sample-6"].exists, "the page shows the hidden video")
+    let count = app.descendants(matching: .any)["launchCount"]
+    XCTAssertTrue(count.exists, "the page has no count line")
+    XCTAssertTrue(count.label.hasSuffix("Posted videos are off in Settings."), count.label)
   }
 
   func testAVideoBeyondTheRowOpensAllVideosOnItAndBackReachesTheYearMenuThenTheGallery() async throws {
@@ -116,18 +109,6 @@ final class LinkTests: XCTestCase {
     )
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(gallery.appears(within: 10), "Back did not return to the Gallery")
-  }
-
-  func testALinkToAVideoTheChoiceHidesOpensAllVideosOnItsFirstPictureAndSaysWhy() async throws {
-    try await openGallery()
-    XCTAssertFalse(app.buttons["sample-6"].exists, "the posted video is in the row")
-    open("video/sample-6")
-    XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open")
-    XCTAssertTrue(eventually(10) { app.buttons["sample-1"].hasFocus }, "focus is not on the first picture")
-    XCTAssertFalse(app.buttons["sample-6"].exists, "the page shows the hidden video")
-    let count = app.descendants(matching: .any)["launchCount"]
-    XCTAssertTrue(count.exists, "the page has no count line")
-    XCTAssertTrue(count.label.hasSuffix("Posted videos are off in Settings."), count.label)
   }
 
   func testTheTogetherLinkOpensTheTwoVideosLinedUpAndBackReturnsToThePageThenTheGallery() async throws {
