@@ -8,20 +8,23 @@ devserver_url() { printf 'http://127.0.0.1:%s' "$(devserver_port)"; }
 devserver_catalog_url() { printf '%s/v1/catalog.json' "$(devserver_url)"; }
 
 # The server's own output stays after the stage, so a failed run can be read.
-devserver_log() { printf '.build/devserver.log'; }
+devserver_log() { printf '.build/devserver-%s.log' "$(devserver_port)"; }
 
-_DEVSERVER_PID=''
+# The second simulator's server (DESTINATION_2) runs on the next port: `with_second_server <function>`.
+with_second_server() { DEVSERVER_PORT=$(($(devserver_port) + 1)) "$@"; }
+
+_DEVSERVER_PIDS=()
 
 # Starts the development server in the calling shell. Run inside $(...), it
 # would hold the capture's pipe open and the capture would never end.
 # Ready means this process printed its "Serving" line, which comes after the
 # bind: a port that answers may be another builder's server.
 devserver_start() {
-  local port deadline
+  local port deadline pid
   port=$(devserver_port)
   if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
-    printf 'DEVSERVER_PORT=%s is already in use. See what holds it: lsof -nP -iTCP:%s -sTCP:LISTEN\n' "$port" "$port" >&2
-    printf 'Stop it, or pick another port, for example: DEVSERVER_PORT=%s scripts/check.sh app.\n' "$((port + 1))" >&2
+    printf 'Port %s is already in use. See what holds it: lsof -nP -iTCP:%s -sTCP:LISTEN\n' "$port" "$port" >&2
+    printf 'Stop it, or set DEVSERVER_PORT to another free port (DESTINATION_2 uses the next one too), for example: DEVSERVER_PORT=%s scripts/check.sh app.\n' "$((port + 1))" >&2
     return 1
   fi
   mkdir -p .build || return 1
@@ -30,10 +33,11 @@ devserver_start() {
   : >"$(devserver_log)"
   python3 -B Tools/devserver/devserver.py --scenario one-live --port "$port" \
     </dev/null >"$(devserver_log)" 2>&1 &
-  _DEVSERVER_PID=$!
+  pid=$!
+  _DEVSERVER_PIDS+=("$pid")
   deadline=$((SECONDS + 5))
   until grep -q '^Serving ' "$(devserver_log)"; do
-    if ! kill -0 "$_DEVSERVER_PID" 2>/dev/null || ((SECONDS >= deadline)); then
+    if ! kill -0 "$pid" 2>/dev/null || ((SECONDS >= deadline)); then
       printf 'The development server did not start on port %s (DEVSERVER_PORT). Its output, kept in %s:\n' "$port" "$(devserver_log)" >&2
       cat "$(devserver_log)" >&2
       devserver_stop
@@ -48,27 +52,37 @@ devserver_start() {
   }
 }
 
-# Safe to call twice and from a trap. The server takes TERM, never the INT a
-# background job of a script ignores.
-devserver_stop() {
-  local pid=$_DEVSERVER_PID i
-  _DEVSERVER_PID=''
-  if [ -n "$pid" ]; then
-    kill -TERM "$pid" 2>/dev/null
-    for ((i = 0; i < 25; i++)); do
-      kill -0 "$pid" 2>/dev/null || break
-      sleep 0.2
-    done
+# Stops background jobs together: TERM to all, a wait of up to 5 s, then KILL.
+# They take TERM, never the INT a background job of a script ignores.
+stop_jobs() {
+  local pid i alive
+  for pid in "$@"; do kill -TERM "$pid" 2>/dev/null; done
+  for ((i = 0; i < 25; i++)); do
+    alive=0
+    for pid in "$@"; do ! kill -0 "$pid" 2>/dev/null || alive=1; done
+    ((alive)) || break
+    sleep 0.2
+  done
+  for pid in "$@"; do
     ! kill -0 "$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null
     wait "$pid" 2>/dev/null
-  fi
+  done
   return 0
+}
+
+# Safe to call twice and from a trap; stops every server started, so the first
+# one stops when the second does not start.
+devserver_stop() {
+  local pids=("${_DEVSERVER_PIDS[@]}")
+  _DEVSERVER_PIDS=()
+  stop_jobs "${pids[@]}"
 }
 
 # Seconds each app test may run, and the most a test may be given, so that a
 # test that never ends fails the stage instead of holding it for hours.
 APP_TEST_ALLOWANCE=120
 APP_TEST_MAXIMUM=180
+APP_TEST_LIMITS=(-test-timeouts-enabled YES -default-test-execution-time-allowance "$APP_TEST_ALLOWANCE" -maximum-test-execution-time-allowance "$APP_TEST_MAXIMUM")
 
 # Prints on stderr the tests of a result bundle that ended with the given result
 # (Failed or Skipped), each with its failure messages below it. A test past its
@@ -76,14 +90,17 @@ APP_TEST_MAXIMUM=180
 tests_with_result() {
   xcrun xcresulttool get test-results tests --path "$1" | python3 -B -I -c 'import json, sys
 want = sys.argv[1]
+def messages(nodes):
+    for node in nodes:
+        if node.get("nodeType") == "Failure Message":
+            print("    " + node["name"], file=sys.stderr)
+        messages(node.get("children", []))
 def walk(nodes):
     for node in nodes:
         children = node.get("children", [])
         if node.get("nodeType") == "Test Case" and node.get("result") == want:
             print("  " + node.get("nodeIdentifier", node["name"]), file=sys.stderr)
-            for child in children:
-                if child.get("nodeType") == "Failure Message":
-                    print("    " + child["name"], file=sys.stderr)
+            messages(children)
         walk(children)
 walk(json.load(sys.stdin)["testNodes"])' "$2"
 }
@@ -130,9 +147,7 @@ check_app_tests() {
   rm -rf "$bundle"
   run_captured xcodebuild test -quiet -project AdAstraTV.xcodeproj -scheme AdAstraTV \
     -destination "${DESTINATION:-platform=tvOS Simulator,name=Apple TV 4K (4th generation)}" \
-    -derivedDataPath .build/dd -resultBundlePath "$bundle" \
-    -test-timeouts-enabled YES -default-test-execution-time-allowance "$APP_TEST_ALLOWANCE" \
-    -maximum-test-execution-time-allowance "$APP_TEST_MAXIMUM" \
+    -derivedDataPath .build/dd -resultBundlePath "$bundle" "${APP_TEST_LIMITS[@]}" \
     "CATALOG_URL=$(devserver_catalog_url)"
   rc=$?
   if [ -d "$bundle" ]; then
@@ -141,5 +156,150 @@ check_app_tests() {
     printf 'app tests: xcodebuild left no result bundle at %s, so skipped tests cannot be counted\n' "$bundle" >&2
     rc=1
   fi
+  return "$rc"
+}
+
+# DESTINATION_2 runs half the tests on a second simulator, against a second server.
+# The server's address is a plist value of the build, so the second simulator gets
+# a copy of the built products with that value changed in each Info.plist that holds
+# it, signed ad hoc again from the inside out. A copy by APFS clone costs no disk.
+app_second_products() {
+  local from=$1 to=$2 url=$3 file
+  rm -rf "$to"
+  /bin/cp -cR "$from" "$to" || return 1
+  while IFS= read -r file; do
+    /usr/libexec/PlistBuddy -c "Set :CATALOG_URL $url" "$file" || return 1
+  done < <(grep -rl --include=Info.plist CATALOG_URL "$to")
+  while IFS= read -r file; do
+    run_captured codesign --force --sign - --preserve-metadata=identifier,entitlements,flags "$file" || return 1
+  done < <(find "$to" \( -name '*.appex' -o -name '*.xctest' -o -name '*.app' \) | awk '{print length, $0}' | sort -rn | cut -d' ' -f2-)
+  if grep -rlaF "$(devserver_url)" "$to"; then
+    printf 'app tests: the copy for the second simulator still names the first server, %s\n' "$(devserver_url)" >&2
+    return 1
+  fi
+}
+
+# Prints the tests of the build, one `target/class/method()` per line. A class
+# without tests lists as `target/class` and is left out.
+app_all_tests() {
+  run_captured xcodebuild test-without-building -enumerate-tests -test-enumeration-style flat \
+    -test-enumeration-format json -test-enumeration-output-path .build/enumerated.json \
+    -xctestrun "$1" -destination "$2" -derivedDataPath .build/dd || return 1
+  python3 -B -I -c 'import json, sys
+for test in json.load(open(sys.argv[1]))["values"][0]["enabledTests"]:
+    if test["identifier"].count("/") == 2:
+        print(test["identifier"])' .build/enumerated.json | sort
+}
+
+# Reads the test list on stdin and prints the classes the first simulator runs,
+# one `target/class` per line (a unit-test target whole, in one piece): the two
+# sides get the same load, a UI test counting 1 and a unit test 1/75, which is
+# how long they take on this Mac (measured from a result bundle).
+app_first_side() {
+  python3 -B -I -c 'import collections, sys
+cost = collections.Counter()
+for line in sys.stdin:
+    target, name, _ = line.strip().split("/")
+    if target.endswith("UITests"):
+        cost[target + "/" + name] += 1
+    else:
+        cost[target] += 1 / 75
+load, first = [0, 0], []
+for item, weight in sorted(cost.items(), key=lambda pair: (-pair[1], pair[0])):
+    side = 0 if load[0] <= load[1] else 1
+    load[side] += weight
+    if side == 0:
+        first.append(item)
+print("\n".join(sorted(first)))
+print("app tests: planned load %.0f and %.0f" % tuple(load), file=sys.stderr)'
+}
+
+# The tests a result bundle holds, one `target/class/method()` per line.
+app_ran_tests() {
+  xcrun xcresulttool get test-results tests --path "$1" | python3 -B -I -c 'import json, sys
+def walk(nodes, target=""):
+    for node in nodes:
+        if node.get("nodeType", "").endswith("test bundle"):
+            target = node["name"]
+        if node.get("nodeType") == "Test Case":
+            print(target + "/" + node["nodeIdentifier"])
+        walk(node.get("children", []), target)
+walk(json.load(sys.stdin)["testNodes"])' | sort
+}
+
+# app_check_coverage <all> <ran 1> <ran 2>: files of test names. Every test of the
+# build ran once, and each side ran some.
+app_check_coverage() {
+  local rc=0 side out
+  for side in "$2" "$3"; do
+    [ -s "$side" ] || { printf 'app tests: %s lists no test, so that side ran none\n' "$side" >&2 && rc=1; }
+  done
+  out=$(sort "$2" "$3" | uniq -d)
+  [ -z "$out" ] || { printf 'app tests: ran twice:\n%s\n' "$out" | head -12 >&2 && rc=1; }
+  out=$(comm -23 <(sort -u "$1") <(sort -u "$2" "$3"))
+  [ -z "$out" ] || { printf 'app tests: ran on neither side:\n%s\n' "$out" | head -12 >&2 && rc=1; }
+  return "$rc"
+}
+
+_APP_SIDE_PIDS=()
+
+app_stop_sides() {
+  local pids=("${_APP_SIDE_PIDS[@]}")
+  _APP_SIDE_PIDS=()
+  stop_jobs "${pids[@]}"
+}
+
+# app_start_side <n> <destination> <xctestrun> <xcodebuild option>...: the tests
+# of one side, in the background, against the server of that side.
+app_start_side() {
+  local n=$1 destination=$2 xctestrun=$3 server
+  shift 3
+  server=$(devserver_url)
+  [ "$n" -eq 1 ] || server=$(with_second_server devserver_url)
+  rm -rf ".build/app-tests-$n.xcresult"
+  TEST_RUNNER_DEVSERVER=$server xcodebuild test-without-building -quiet -xctestrun "$xctestrun" \
+    -destination "$destination" -derivedDataPath .build/dd -resultBundlePath ".build/app-tests-$n.xcresult" \
+    -parallel-testing-enabled NO "${APP_TEST_LIMITS[@]}" "$@" >".build/app-tests-$n.log" 2>&1 &
+  _APP_SIDE_PIDS+=("$!")
+}
+
+# DESTINATION and DESTINATION_2 name two simulators; both servers are up. One
+# build, then the two halves of the tests side by side.
+check_app_tests_split() {
+  local products=.build/dd/Build/Products runs rc=0 rc1 rc2 n
+  local -x TEST_RUNNER_DEVSERVER TEST_RUNNER_COMMIT_COUNT
+  TEST_RUNNER_DEVSERVER=$(devserver_url)
+  TEST_RUNNER_COMMIT_COUNT=$(git rev-list --count HEAD)
+  if [ -z "${DESTINATION:-}" ] || [ "$DESTINATION" = "${DESTINATION_2:-}" ]; then
+    printf 'app tests: DESTINATION_2 needs DESTINATION set to a different simulator (DESTINATION=%s, DESTINATION_2=%s)\n' "${DESTINATION:-}" "${DESTINATION_2:-}" >&2
+    return 1
+  fi
+  rm -f "$products"/*.xctestrun
+  run_captured xcodebuild build-for-testing -quiet -project AdAstraTV.xcodeproj -scheme AdAstraTV \
+    -destination "$DESTINATION" -derivedDataPath .build/dd "CATALOG_URL=$(devserver_catalog_url)" || return 1
+  runs=("$products"/*.xctestrun)
+  app_second_products "$products" "$products-2" "$(with_second_server devserver_catalog_url)" || return 1
+  app_all_tests "${runs[0]}" "$DESTINATION" >.build/app-tests-all.txt || return 1
+  app_first_side <.build/app-tests-all.txt >.build/app-tests-first.txt || return 1
+  app_start_side 1 "$DESTINATION" "${runs[0]}" -only-testing "@.build/app-tests-first.txt"
+  app_start_side 2 "${DESTINATION_2:-}" "$products-2/${runs[0]##*/}" -skip-testing "@.build/app-tests-first.txt"
+  wait "${_APP_SIDE_PIDS[0]}"
+  rc1=$?
+  wait "${_APP_SIDE_PIDS[1]}"
+  rc2=$?
+  _APP_SIDE_PIDS=()
+  for n in 1 2; do
+    [ -d ".build/app-tests-$n.xcresult" ] || {
+      printf 'app tests: side %s left no result bundle. The end of its output, in .build/app-tests-%s.log:\n' "$n" "$n" >&2
+      tail -n 20 ".build/app-tests-$n.log" >&2
+      return 1
+    }
+    app_ran_tests ".build/app-tests-$n.xcresult" >".build/app-tests-ran-$n.txt"
+  done
+  rm -rf .build/app-tests.xcresult
+  xcrun xcresulttool merge .build/app-tests-1.xcresult .build/app-tests-2.xcresult --output-path .build/app-tests.xcresult >/dev/null || return 1
+  app_test_results .build/app-tests.xcresult || rc=1
+  app_check_coverage .build/app-tests-all.txt .build/app-tests-ran-1.txt .build/app-tests-ran-2.txt || rc=1
+  [ "$rc1" -eq 0 ] && [ "$rc2" -eq 0 ] || rc=1
   return "$rc"
 }

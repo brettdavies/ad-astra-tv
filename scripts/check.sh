@@ -14,7 +14,10 @@
 #         default), then `xcodebuild test` of AdAstraTV against it: builds every
 #         target, runs the app and UI tests on the simulator named by
 #         $DESTINATION. A skipped test fails the stage. The server stops when
-#         the stage ends, however it ends.
+#         the stage ends, however it ends. With $DESTINATION_2 set too, one
+#         build, a second server on the next port, and half the tests (a split by
+#         class) on each simulator at once; the stage fails when a test of the
+#         build did not run exactly once.
 #
 # Every failing check of a stage is reported, then the stage exits 1.
 #
@@ -73,15 +76,17 @@ stage_core() {
 }
 
 stage_app() {
-  local fail=0
+  local fail=0 tests=check_app_tests
   banner "app"
   # Set here, after any step_bg of an earlier stage replaced the EXIT trap. The
   # server ignores the INT of a Ctrl-C, so a signal exits, and the exit stops it.
-  trap 'devserver_stop' EXIT
+  trap 'app_stop_sides; devserver_stop' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
-  if step "development server at $(devserver_catalog_url)" "development server did not start (rerun: scripts/check.sh app; DEVSERVER_PORT names a free port)" devserver_start; then
-    step "app tests" "app tests failed (rerun: scripts/check.sh app; DESTINATION names the simulator, DEVSERVER_PORT the server's port; the server's output is in $(devserver_log))" check_app_tests || fail=1
+  [ -z "${DESTINATION_2:-}" ] || tests=check_app_tests_split
+  if step "development server at $(devserver_catalog_url)" "development server did not start (rerun: scripts/check.sh app; DEVSERVER_PORT names a free port)" devserver_start \
+    && { [ -z "${DESTINATION_2:-}" ] || step "second development server at $(with_second_server devserver_catalog_url)" "second development server did not start (rerun: scripts/check.sh app; DEVSERVER_PORT and the next port must be free)" with_second_server devserver_start; }; then
+    step "app tests" "app tests failed (rerun: scripts/check.sh app; DESTINATION names the simulator, DESTINATION_2 a second one, DEVSERVER_PORT the server's port; the server's output is in $(devserver_log))" "$tests" || fail=1
   else
     fail=1
   fi
@@ -98,7 +103,7 @@ usage() {
 case "${1:-}" in
   -h | --help)
     echo "usage: scripts/check.sh [lint|core|app]   (no argument runs all three, one after another)"
-    echo "environment: DESTINATION names the simulator; DEVSERVER_PORT (8791 by default) is the port of the development server the app stage starts"
+    echo "environment: DESTINATION names the simulator, and DESTINATION_2 a second one to run half the tests on; DEVSERVER_PORT (8791 by default) is the port of the development server the app stage starts, and the next port serves the second simulator"
     exit 0
     ;;
   "") stages=(lint core app) ;;
