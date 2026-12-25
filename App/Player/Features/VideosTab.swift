@@ -32,6 +32,7 @@ final class VideosTab: PlayerFeature {
     controller = UIHostingController(rootView: VideosTabView(state: state))
     controller.title = "Videos"
     controller.view.backgroundColor = .clear
+    controller.safeAreaRegions = []
     state.onChoose = { [weak self] in self?.choose($0) }
     applySize()
   }

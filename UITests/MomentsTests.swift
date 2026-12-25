@@ -6,6 +6,7 @@ final class MomentsTests: XCTestCase, Polling {
   private var position: XCUIElement { app.otherElements["playerPosition"] }
   private var info: XCUIElement { app.otherElements["AVInfoPanelDescriptionView"] }
   private var shortVersionCard: XCUIElement { app.buttons["shortVersionCard"] }
+  private var videosTab: XCUIElement { app.descendants(matching: .any)["videosTab"] }
   private var bar: XCUIElement { app.otherElements["Media Controls"] }
   private func card(_ id: String) -> XCUIElement { app.buttons["moment-\(id)"] }
   private var anyCard: XCUIElement {
@@ -150,7 +151,7 @@ final class MomentsTests: XCTestCase, Polling {
   /// AVKit sizes a tab from the hosting view's fitting size, which includes a bottom inset left over from the last time the panel closed.
   func testASecondOpeningDrawsEachTabAtTheHeightOfTheFirst() async throws {
     try await play("sample-1", scenario: "past-launch")
-    for tab in [shortVersionCard] {
+    for tab in [shortVersionCard, videosTab] {
       let first = try openThePanelAndMeasure(tab)
       closeThePanel()
       let second = try openThePanelAndMeasure(tab)
