@@ -21,11 +21,7 @@ struct PrivacyPolicyView: View {
       .ignoresSafeArea()
       #if DEBUG
       .overlay(alignment: .topLeading) {
-        Color.clear
-          .frame(width: 1, height: 1)
-          .accessibilityElement()
-          .accessibilityIdentifier("privacyPolicyScroll")
-          .accessibilityValue(scroll.probe)
+        DebugReadout(identifier: "privacyPolicyScroll", value: scroll.probe)
       }
       #endif
   }
