@@ -23,17 +23,18 @@ extension MultiviewModel {
     controls.isOpen = true
     refreshControls()
     noteActivity()
-    switch how {
-    case .first: requestFocus(firstControlFocus())
-    case .afterPress:
-      requestFocus(pressFocus())
-      if let title = soundID.flatMap(tile)?.video.title { announce(TileWords.controlsFor(title)) }
-    }
+    let first = how == .first ? firstControlFocus() : pressFocus()
+    backHintTarget = canCloseControls ? first : nil
+    requestFocus(first)
+    if how == .afterPress, let title = soundID.flatMap(tile)?.video.title { announce(TileWords.controlsFor(title)) }
   }
 
+  var canCloseControls: Bool { controls.isOpen && tiles.count > 1 }
+
   func closeControls() {
-    guard controls.isOpen, tiles.count > 1 else { return }
+    guard canCloseControls else { return }
     controls.isOpen = false
+    backHintTarget = nil
     closedByTimerAt = nil
     controlsLead = nil
     asksToAdd = false
@@ -43,7 +44,7 @@ extension MultiviewModel {
   }
 
   func closeControlsByTimer() {
-    guard controls.isOpen, tiles.count > 1 else { return }
+    guard canCloseControls else { return }
     closeControls()
     closedByTimerAt = services.time.now
   }
@@ -53,7 +54,7 @@ extension MultiviewModel {
   }
 
   func closeControlsOnBack() -> Bool {
-    guard controls.isOpen, tiles.count > 1 else { return false }
+    guard canCloseControls else { return false }
     closeControls()
     return true
   }
@@ -68,17 +69,25 @@ extension MultiviewModel {
     viewerActed()
     guard let tile = tile(id), !selectIsLate else { return false }
     if session.hear(id) { applyToAll() }
-    let opensFullScreen = tile.phase == .opening || tile.phase == .playing
+    if selectOpensFullScreen(tile) { return true }
     if controls.isOpen {
-      if tiles.count == 1, opensFullScreen { return true }
       refreshControls()
       announce(TileWords.controlsFor(tile.video.title))
       requestFocus(pressFocus())
       return false
     }
-    if opensFullScreen { return true }
     openControls(.afterPress)
     return false
+  }
+
+  func selectOpensFullScreen(_ tile: TileModel) -> Bool {
+    ControlRules.selectOpensFullScreen(tile.phase, controlsOpen: controls.isOpen, pictures: tiles.count)
+  }
+
+  /// Whether the drawn and spoken "Full Screen" may name Select on this picture. It stays out of sight while a Together
+  /// start lines up, because going full screen gives that up.
+  func promisesFullScreen(_ tile: TileModel) -> Bool {
+    selectOpensFullScreen(tile) && !isLiningUp
   }
 
   func showControls(for id: String) {

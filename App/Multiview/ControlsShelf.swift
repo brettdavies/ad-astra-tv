@@ -24,18 +24,19 @@ struct ControlsShelf: View {
           .layoutPriority(1)
           .accessibilityAddTraits(.isHeader)
           .accessibilityIdentifier("addVideoHeading")
+        if let label = remoteLabel { RemoteLabelView(label: label).layoutPriority(2) }
       }
       .padding(.horizontal, Self.margin)
       ScrollView(.vertical) {
         VStack(alignment: .leading, spacing: 16) {
           AddVideoRow(
             videos: controls.row, emptyWords: AddVideoRow.emptyWords(in: multiview), services: multiview.services,
-            focus: focus, pending: $pending,
+            focus: focus, pending: $pending, backHint: multiview.backHintTarget,
             isReplacing: controls.replaces, onChoose: { multiview.add($0) }
           )
           ButtonsRow(
             buttons: controls.buttons, selected: controls.selectedButton, focus: focus, pending: $pending,
-            onPress: { multiview.perform($0) }
+            backHint: multiview.backHintTarget, onPress: { multiview.perform($0) }
           )
         }
         .padding(.horizontal, Self.margin)
@@ -47,6 +48,15 @@ struct ControlsShelf: View {
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("controlsShelf")
   }
+
+  /// With one picture Back leaves Multiview, so Done would lie; Select on that picture is what the remote offers.
+  private var remoteLabel: RemoteLabel? {
+    if multiview.canCloseControls { return .done }
+    guard case .tile = focus.wrappedValue, let tile = multiview.soundID.flatMap(multiview.tile),
+          multiview.promisesFullScreen(tile)
+    else { return nil }
+    return .fullScreen
+  }
 }
 
 private struct ButtonsRow: View {
@@ -54,6 +64,7 @@ private struct ButtonsRow: View {
   let selected: ControlButton?
   var focus: FocusState<MultiviewFocus?>.Binding
   @Binding var pending: MultiviewFocus?
+  let backHint: MultiviewFocus?
   let onPress: (ControlButton) -> Void
 
   var body: some View {
@@ -67,6 +78,7 @@ private struct ButtonsRow: View {
           }
           .buttonStyle(.capsuleGlass)
           .accessibilityLabel(button.spoken)
+          .accessibilityHint(backHint == .button(button) ? ControlRules.pressBackWhenDone : "")
           .accessibilityAddTraits(isSelected(button) ? .isSelected : [])
           .accessibilityIdentifier("control-\(button.rawValue)")
           .multiviewFocus(.button(button), focus, pending: $pending)

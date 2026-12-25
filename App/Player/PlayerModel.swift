@@ -42,6 +42,7 @@ final class PlayerModel: PlayerContext {
   @ObservationIgnored private var isClosed = false
   @ObservationIgnored private var wasInBackground = false
   @ObservationIgnored private var reportedBar = false
+  @ObservationIgnored private var reportedCovered = false
 
   init(
     video: Video,
@@ -309,6 +310,15 @@ extension PlayerModel {
     )
     if next != metadata { metadata = next }
     showViews(merged.chrome)
+    reportCovered(by: merged.chrome)
+  }
+
+  /// An offer or a cover is what Back removes before it leaves the picture.
+  private func reportCovered(by chrome: PlayerChrome) {
+    let covered = !chrome.contextualActions.isEmpty || chrome.cover != nil
+    guard covered != reportedCovered else { return }
+    reportedCovered = covered
+    send(.covered(covered))
   }
 
   private func showViews(_ chrome: PlayerChrome) {

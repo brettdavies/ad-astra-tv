@@ -74,10 +74,27 @@ public enum TileLayout {
   private static let lineWidth = 900.0
   private static let lowestLineTop = 944.0
   private static let hintTop = 984.0
-  private static let hintWidth = 240.0
   private static let hintClearance = 6.0
+  public static let hintWidth = 440.0
+  public static let largeHintWidth = 680.0
+  public static let largeHintStrip = 37.0
 
   public static func isNarrow(_ width: Double) -> Bool { width < narrowTitleWidth }
+
+  /// With four pictures at large text the pair is too wide for the lower titles' line: Controls stays there and Full
+  /// Screen moves between the rows.
+  public static func splitsHint(forPictures count: Int, strip: Double) -> Bool {
+    count >= maxPictures && strip > largeHintStrip
+  }
+
+  /// The place of Full Screen when `splitsHint`, otherwise nil. It is centered on the more line's row, and starts at
+  /// the left picture's edge when that line is in use.
+  public static func fullScreenHint(forPictures count: Int, strip: Double, moreLineInUse: Bool) -> TileRect? {
+    guard splitsHint(forPictures: count, strip: strip) else { return nil }
+    let line = moreLine(forPictures: count, strip: strip)
+    let left = frames(forPictures: count, strip: strip)[2].picture.x
+    return TileRect(x: moreLineInUse ? left : (1920 - hintWidth) / 2, y: line.y, width: hintWidth, height: line.height)
+  }
 
   public static func isBottom(_ index: Int, ofPictures count: Int) -> Bool {
     let pictures = frames(forPictures: count).map(\.picture)
@@ -127,17 +144,16 @@ public enum TileLayout {
 
   /// With four pictures the hint takes the lower titles' own line between them; otherwise it is centered at the
   /// bottom and steps below any line in `avoiding` that it would touch.
-  public static func hint(
-    forPictures count: Int, strip: Double = titleHeight, clockOn: Bool = false, avoiding lines: [TileRect] = []
-  ) -> TileRect {
+  public static func hint(forPictures count: Int, strip: Double = titleHeight, avoiding lines: [TileRect] = []) -> TileRect {
     let strip = min(max(strip, titleHeight), maxStrip)
     let all = frames(forPictures: max(2, count), strip: strip)
     if count >= maxPictures, all.count >= maxPictures {
-      let gap = clockOn ? TogetherRules.hintGapWithClock : TogetherRules.hintGap
+      let gap = TogetherRules.hintGap
       let left = all[2].picture.maxX - gap
       return TileRect(x: left, y: all[2].title.y, width: all[3].picture.x + gap - left, height: strip)
     }
-    var place = TileRect(x: (1920 - hintWidth) / 2, y: hintTop, width: hintWidth, height: strip)
+    let width = strip > largeHintStrip ? largeHintWidth : hintWidth
+    var place = TileRect(x: (1920 - width) / 2, y: hintTop, width: width, height: strip)
     for line in lines.sorted(by: { $0.minY < $1.minY }) where place.intersects(line.outset(by: hintClearance)) {
       place.y = line.maxY + hintClearance
     }

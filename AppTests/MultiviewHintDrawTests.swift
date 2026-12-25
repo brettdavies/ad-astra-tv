@@ -38,7 +38,7 @@ final class MultiviewHintDrawTests: XCTestCase {
 
   private func place(pictures: Int, mode: TogetherMode?) -> CGRect {
     let avoiding = mode.map { [TogetherRules.clockFrame(forPictures: pictures, strip: strip, mode: $0)] } ?? []
-    let rect = TileLayout.hint(forPictures: pictures, strip: strip, clockOn: mode != nil, avoiding: avoiding)
+    let rect = TileLayout.hint(forPictures: pictures, strip: strip, avoiding: avoiding)
     return CGRect(x: rect.x, y: rect.y, width: rect.width, height: rect.height)
   }
 

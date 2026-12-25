@@ -131,12 +131,12 @@ final class TogetherLandingTests: XCTestCase {
     XCTAssertEqual(box(4, mode: .land(.ship)).x, 770, accuracy: 0.5)
   }
 
-  func testInFourTheTitlesGive170OnTheInnerSideBesideTheLandingClockAndNothingInFewer() {
+  func testInFourTheUpperTitlesGive170BesideTheLandingClockAndTheLowerOnesGive200ForTheHint() {
     let mode = TogetherMode.land(.booster)
     XCTAssertEqual(TogetherRules.titleInsets(forPicture: 0, ofPictures: 4, mode: mode), TitleInsets(leading: 0, trailing: 170))
     XCTAssertEqual(TogetherRules.titleInsets(forPicture: 1, ofPictures: 4, mode: mode), TitleInsets(leading: 170, trailing: 0))
-    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 2, ofPictures: 4, mode: mode), TitleInsets(leading: 0, trailing: 170))
-    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 3, ofPictures: 4, mode: mode), TitleInsets(leading: 170, trailing: 0))
+    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 2, ofPictures: 4, mode: mode), TitleInsets(leading: 0, trailing: 200))
+    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 3, ofPictures: 4, mode: mode), TitleInsets(leading: 200, trailing: 0))
     for count in 2 ... 3 {
       for index in 0 ..< count {
         XCTAssertEqual(TogetherRules.titleInsets(forPicture: index, ofPictures: count, mode: mode), TitleInsets(leading: 0, trailing: 0))

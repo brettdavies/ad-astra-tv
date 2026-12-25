@@ -21,7 +21,11 @@ struct TileView: View {
       .overlay(alignment: .topLeading) { title }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(multiview.spoken(tile))
-      .accessibilityHint(multiview.opensControlsOnDown(tile.id) ? ControlRules.pressDownForControls : "")
+      .accessibilityHint(
+        ControlRules.tileHint(
+          opensFullScreen: multiview.promisesFullScreen(tile), opensControlsOnDown: multiview.opensControlsOnDown(tile.id)
+        )
+      )
       .accessibilityIdentifier("tile-\(tile.id)")
       .accessibilityAddTraits(.isButton)
   }
