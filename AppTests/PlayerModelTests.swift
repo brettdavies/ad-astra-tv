@@ -153,14 +153,14 @@ final class PlayerModelTests: XCTestCase {
 
   func testAFeatureCanStopThePlaceFromChanging() async throws {
     let fixture = try PlayerFixture.make(test: self)
-    fixture.places.save(50, for: "recorded")
+    fixture.places.save(90, for: "recorded")
     fixture.startAndAttach()
     fixture.feature.context.setPlacePolicy(.never)
     fixture.player.duration = 600
     fixture.player.position = 300
     await fixture.tick(12)
     fixture.model.close()
-    XCTAssertEqual(fixture.places.place(for: "recorded"), 50)
+    XCTAssertEqual(fixture.places.place(for: "recorded"), 90)
   }
 
   func testLeavingBeforeTheJumpToASavedPlaceKeepsIt() async throws {

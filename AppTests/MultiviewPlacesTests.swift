@@ -30,9 +30,9 @@ final class MultiviewPlacesTests: XCTestCase {
 
   func testAFinishedVideoKeepsItsPlaceAfterTenSecondsAndWhenMultiviewCloses() async throws {
     let rig = try await started()
-    rig.fake("rec").position = 50
+    rig.fake("rec").position = 90
     await rig.tick(10)
-    XCTAssertEqual(rig.places.place(for: "rec"), 50)
+    XCTAssertEqual(rig.places.place(for: "rec"), 90)
     rig.fake("rec").position = 70
     rig.model.close()
     XCTAssertEqual(rig.places.place(for: "rec"), 70)
@@ -47,16 +47,16 @@ final class MultiviewPlacesTests: XCTestCase {
 
   func testNothingIsSavedWhileTheTileIsLentAndFiveMinutesPassBeforeItSavesAgainOnReturn() async throws {
     let rig = try await started()
-    rig.fake("rec").position = 50
+    rig.fake("rec").position = 90
     await rig.tick(10)
     _ = rig.model.enterFullScreen("rec")
     rig.fake("rec").position = 900
     await rig.tick(30)
-    XCTAssertEqual(rig.places.place(for: "rec"), 50)
+    XCTAssertEqual(rig.places.place(for: "rec"), 90)
     rig.model.exitFullScreen()
     rig.fake("rec").position = 1000
     await rig.tick(120)
-    XCTAssertEqual(rig.places.place(for: "rec"), 50)
+    XCTAssertEqual(rig.places.place(for: "rec"), 90)
     await rig.tick(190)
     XCTAssertEqual(rig.places.place(for: "rec"), 1000)
   }
@@ -64,8 +64,8 @@ final class MultiviewPlacesTests: XCTestCase {
   func testGoingToTheBackgroundKeepsTheFinishedVideosPlace() async throws {
     let rig = try await started()
     await rig.tick(10)
-    rig.fake("rec").position = 33
+    rig.fake("rec").position = 93
     rig.model.scenePhaseChanged(.background)
-    XCTAssertEqual(rig.places.place(for: "rec"), 33)
+    XCTAssertEqual(rig.places.place(for: "rec"), 93)
   }
 }
