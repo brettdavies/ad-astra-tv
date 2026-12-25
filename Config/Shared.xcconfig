@@ -15,3 +15,6 @@ APP_GROUP_ID = group.$(APP_BUNDLE_ID)
 // An empty value selects the bundled sample files, and `xcodebuild CATALOG_URL=` gives that.
 // An xcconfig reads // as a comment, so the address is written as https:/$()/host/path.
 CATALOG_URL = https:/$()/adastratv-data.davies.fyi/v1/catalog.json
+
+// Merged into each Info.plist. Only Debug may use plain HTTP on the local network, for the development server.
+INFOPLIST_FILE_CONTENTS[config=Debug] = <plist version="1.0"><dict><key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict></dict></plist>

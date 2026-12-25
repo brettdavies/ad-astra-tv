@@ -98,4 +98,46 @@ final class ReconnectorTests: XCTestCase {
     XCTAssertEqual(waitOut(&reconnector, seconds: 4), .none)
     XCTAssertEqual(reconnector.tick(isWaiting: true), .attempt)
   }
+
+  private func failedAfterPlaying(_ seconds: Int) -> (step: Reconnector.Step, secondsDown: Double) {
+    var reconnector = dropped()
+    _ = waitOut(&reconnector, seconds: 5)
+    reconnector.returned()
+    for _ in 0 ..< seconds { _ = reconnector.tick(isWaiting: false) }
+    return (reconnector.itemFailed(), reconnector.secondsDown)
+  }
+
+  func testAFailureBeforeTheStreamHeldGoesOnWithTheSameGaps() {
+    var reconnector = dropped()
+    _ = waitOut(&reconnector, seconds: 5)
+    reconnector.returned()
+    XCTAssertEqual(reconnector.tick(isWaiting: false), .none)
+    XCTAssertEqual(reconnector.itemFailed(), .none)
+    XCTAssertEqual(reconnector.phase, .trying)
+    XCTAssertEqual(waitOut(&reconnector, seconds: 4), .none)
+    XCTAssertEqual(reconnector.tick(isWaiting: true), .attempt)
+    XCTAssertEqual(reconnector.secondsDown, 10)
+  }
+
+  func testAStreamHoldsAfterThirtyPlayingSecondsAndNotBefore() {
+    XCTAssertEqual(failedAfterPlaying(29).step, .none)
+    XCTAssertEqual(failedAfterPlaying(29).secondsDown, 5)
+    let held = failedAfterPlaying(30)
+    XCTAssertEqual(held.step, .attempt)
+    XCTAssertEqual(held.secondsDown, 0)
+  }
+
+  func testAStreamThatReturnsAtEveryTryAndFailsAgainStillGivesUpAfterAnHour() {
+    var reconnector = dropped()
+    var last = Reconnector.Step.none
+    for _ in 0 ..< 10000 where last != .giveUp {
+      last = reconnector.tick(isWaiting: true)
+      guard last == .attempt else { continue }
+      reconnector.returned()
+      _ = reconnector.tick(isWaiting: false)
+      _ = reconnector.itemFailed()
+    }
+    XCTAssertEqual(last, .giveUp)
+    XCTAssertEqual(reconnector.secondsDown, 3600)
+  }
 }

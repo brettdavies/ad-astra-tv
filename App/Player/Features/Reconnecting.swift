@@ -14,7 +14,7 @@ final class Reconnecting: PlayerFeature {
   let context: any PlayerContext
   let display = ReconnectingDisplay()
   var reconnector = Reconnector()
-  var address = StreamAddress()
+  var address: StreamAddress
   var opened: Video
   var spot: ResumeSpot
   var attempt: Task<Void, Never>?
@@ -29,6 +29,7 @@ final class Reconnecting: PlayerFeature {
   private var isHeld = false
   private var isDropping = false
   private var catalogEnded = false
+  private var isRemoved = false
 
   private lazy var overlayView: AnyView = .init(ReconnectingOverlay(display: display))
   private lazy var coverView: AnyView = .init(ReconnectingCover(display: display) { [weak self] in self?.leave(nil) })
@@ -54,6 +55,7 @@ final class Reconnecting: PlayerFeature {
     self.context = context
     hasStarted = context.player.state == .playing
     opened = context.video
+    address = context.options.address
     spot = ResumeSpot(sampling: context.player, isLive: context.video.isLive)
     spot.wantsToPlay = true
     display.title = context.video.title
@@ -91,7 +93,7 @@ final class Reconnecting: PlayerFeature {
 
   func recovered() {
     guard reconnector.isDown else { return }
-    reconnector.recovered()
+    reconnector.returned()
     cancelAttempt()
     isFirstTry = true
     WakeLock.shared.remove(wakeReason)
@@ -144,6 +146,10 @@ final class Reconnecting: PlayerFeature {
   }
 
   private func handleCatalog(_ event: CatalogEvent) {
+    if case let .removed(videos) = event, videos.contains(where: { $0.id == context.video.id }) {
+      isRemoved = true
+      return act(on: .none)
+    }
     guard isLive, case let .ended(videos) = event, videos.contains(where: { $0.id == context.video.id }) else { return }
     catalogEnded = true
     if isStopped { leave(nil) }
@@ -178,12 +184,13 @@ final class Reconnecting: PlayerFeature {
 
   private func act(on step: Reconnector.Step) {
     guard !isFinished else { return }
+    if isRemoved, reconnector.isDown { return leave(.couldNotReconnect(context.video)) }
     defer { syncDisplay() }
+    if reconnector.isDown { beginDrop() }
     switch step {
     case .none:
       break
     case .attempt:
-      beginDrop()
       startAttempt()
     case .giveUp:
       leave(.couldNotReconnect(context.video))
@@ -193,17 +200,10 @@ final class Reconnecting: PlayerFeature {
   private func beginDrop() {
     guard !isDropping else { return }
     isDropping = true
-    display.secondsDown = 0
+    display.secondsDown = reconnector.secondsDown
     display.lostAt = context.services.time.now
     WakeLock.shared.add(wakeReason)
     Announcer.post("\(context.video.title) stopped. Reconnecting.")
-  }
-
-  private var isBehind: Bool {
-    let player = context.player
-    return LiveEdge.label(
-      secondsBehind: LiveEdge.secondsBehind(position: player.position, seekable: player.seekableRange)
-    ) != nil
   }
 
   private var isStopped: Bool {

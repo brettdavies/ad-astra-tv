@@ -139,6 +139,19 @@ final class MultiviewTroubleTests: XCTestCase {
     XCTAssertTrue(rig.tile("v1").player === repaired)
   }
 
+  func testAVideoTheCatalogRemovedStopsItsTriesWhileTheOtherKeepsPlaying() async throws {
+    let rig = try await started(2)
+    await rig.publish([rig.live("v1"), rig.live("v2")])
+    rig.fake("v1").fail("down")
+    let second = await rig.candidate(3)
+    await rig.publish([rig.live("v2")])
+    XCTAssertEqual(rig.tile("v1").phase, .cannotPlay)
+    XCTAssertTrue(second.isClosed)
+    await rig.tick(6)
+    XCTAssertEqual(rig.made.all.count, 3)
+    XCTAssertEqual(rig.tile("v2").phase, .playing)
+  }
+
   private func captioned(place: Double? = nil) throws -> MultiviewRig {
     var recording = MultiviewVideos.video("rec", minutesAgo: 600, live: false)
     recording.captionedStreamURL = URL(string: PlaybackManifest.address("rec-captioned"))

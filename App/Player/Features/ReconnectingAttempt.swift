@@ -44,6 +44,13 @@ func waitUntilReady(_ events: AsyncStream<PlaybackEvent>, onFailure: (_ closedBy
 }
 
 extension Reconnecting {
+  var isBehind: Bool {
+    let player = context.player
+    return LiveEdge.label(
+      secondsBehind: LiveEdge.secondsBehind(position: player.position, seekable: player.seekableRange)
+    ) != nil
+  }
+
   func startAttempt() {
     if attempt != nil, attemptAge < Self.attemptLimit { return }
     cancelAttempt()

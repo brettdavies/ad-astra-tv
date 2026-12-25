@@ -68,8 +68,9 @@ extension AppModel {
     noteViewerActed()
     guard case .multiview = screen, let multiview, let tile = multiview.enterFullScreen(id) else { return }
     let model = makePlayerModel(
-      tile.video, player: tile.player, options: WatchOptions(showsOffer: false, savesPlace: !multiview.together.isOn), lender: multiview,
-      session: nil
+      tile.video, player: tile.player,
+      options: WatchOptions(showsOffer: false, savesPlace: !multiview.together.isOn, address: tile.playback.address),
+      lender: multiview, session: nil
     )
     setScreen(.player(model, origin: .multiview))
   }
