@@ -122,6 +122,14 @@ extension XCUIApplication {
     buttons.matching(NSPredicate(format: "hasFocus == true")).allElementsBoundByIndex.map(\.label)
   }
 
+  /// Where focus is and what the player and the shell report, for a failure message.
+  private var readout: String {
+    let focused = descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).firstMatch
+    let focus = focused.exists ? "\(focused.elementType.rawValue):\(focused.identifier)|\(focused.label)" : "none"
+    let state = { (id: String) in self.otherElements[id].exists ? self.otherElements[id].value as? String ?? "-" : "-" }
+    return "focus \(focus), controlsState \(state("controlsState")), shellState \(state("shellState"))"
+  }
+
   /// Opens the panel with this action's button in it. The panel keeps the actions it opened with, so a missing button means close it and open it again.
   private func openPanel(offering title: String) -> String? {
     for attempt in 0 ..< 3 {
@@ -129,7 +137,7 @@ extension XCUIApplication {
         XCUIRemote.shared.press(.down)
         _ = infoPanel.appears(within: 4)
       }
-      guard infoPanel.exists else { return "the panel did not open" }
+      guard infoPanel.exists else { return "the panel did not open; \(readout)" }
       waitForFocusInPanel()
       XCUIRemote.shared.press(.down)
       if Poll.until(upTo: 3, { actionButtons(labeled: title).count > 0 }) { return nil }

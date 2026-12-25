@@ -95,9 +95,12 @@ use, for example `DESTINATION='platform=tvOS Simulator,id=<simulator-id>' script
 The `app` stage starts `Tools/devserver/devserver.py` on port `DEVSERVER_PORT` (8791 by default), passes the app its
 `CATALOG_URL` and the tests their `TEST_RUNNER_DEVSERVER`, and stops the server when the stage ends, whether it passes,
 fails, or is interrupted. It fails when the port is already in use, so a second run on the same Mac sets another one:
-`DEVSERVER_PORT=8792 scripts/check.sh app`. It also fails when any test is skipped, because tests that need the server
-skip without its address and `xcodebuild` still reports success. The output gives the counts of passed, failed, and
-skipped tests, then names the failed and skipped ones. A test that runs past 120 s fails, and one that asks for a longer
+`DEVSERVER_PORT=8792 scripts/check.sh app`. `DESTINATION_2` names a second simulator (not the first): the stage builds
+once and runs half the test classes on each simulator at the same time, each against its own server, the second on the
+port after `DEVSERVER_PORT` (first plus one, so 8792 by default), which must be free too. The stage fails when a test of
+the build did not run exactly once. It also fails when any test is skipped, because tests that need the server skip
+without its address and `xcodebuild` still reports success. The output gives the counts of passed, failed, and skipped
+tests, then names the failed and skipped ones. A test that runs past 120 s fails, and one that asks for a longer
 allowance gets at most 180 s, so a test that never ends cannot hold the stage.
 
 - Commit: `lint` on the staged content.
@@ -111,8 +114,8 @@ Only the Xcode in `.xcode-version` and the simulator `DESTINATION` names are tes
 `scripts/tools.sh run swiftformat .` applies the Swift format; the hooks only check.
 
 Times on an Apple silicon Mac with warm build folders: a commit takes about 2 s, a push about 14 s, and
-`scripts/check.sh app` about 5 minutes (the UI tests take most of it). A first push with empty build folders takes
-longer.
+`scripts/check.sh app` about 45 to 50 minutes on one simulator and about 29 with `DESTINATION_2` (the UI tests take almost
+all of it). A first push with empty build folders takes longer.
 
 ## Releases
 
