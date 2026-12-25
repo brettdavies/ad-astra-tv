@@ -25,6 +25,18 @@ final class VideosTabTests: XCTestCase {
     XCTAssertTrue(eventually(20) { self.seconds() >= 3 && !self.bar.exists }, "the transport bar did not hide")
   }
 
+  /// A place under a minute counts as none, so the video is skipped ahead ten seconds at a time to a place that is kept.
+  private func skipPastAMinute() {
+    for _ in 0 ..< 10 where seconds() < 62 {
+      let before = seconds()
+      app.waitForFocus()
+      XCUIRemote.shared.press(.right)
+      _ = eventually(3) { self.seconds() >= before + 8 }
+    }
+    XCTAssertGreaterThanOrEqual(seconds(), 62, "skipping ahead did not get past a minute")
+    XCTAssertTrue(eventually(10) { !self.bar.exists }, "the transport bar did not hide after the skips")
+  }
+
   private func focusTheFirstStill() {
     let first = app.buttons["sample-1"]
     _ = eventually(5) { !self.app.focusedButtonLabels().isEmpty }
@@ -53,6 +65,8 @@ final class VideosTabTests: XCTestCase {
 
   func testTheVideoKeepsPlayingThroughTheTabAndChoosingAnotherOneStartsItAndSavesThePlace() async throws {
     try await watchRecording()
+    let playingSince = Date()
+    skipPastAMinute()
 
     openTheVideosTab()
     XCTAssertTrue(eventually(5) { self.app.buttons["sample-1"].hasFocus }, "focus did not start on the first still")
@@ -71,7 +85,10 @@ final class VideosTabTests: XCTestCase {
     XCTAssertTrue(position.exists, "the player left")
     XCTAssertEqual(app.controlsField("leaves"), 0, "choosing the playing video left the player")
 
-    XCTAssertTrue(eventually(25) { self.seconds() >= 12 }, "the video did not play for 12 seconds")
+    XCTAssertTrue(
+      eventually(25) { Date().timeIntervalSince(playingSince) >= 9 && self.seconds() >= 62 },
+      "the video did not play on past a minute"
+    )
     openTheVideosTab()
     focusTheFirstStill()
     XCUIRemote.shared.press(.select)

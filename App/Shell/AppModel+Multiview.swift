@@ -41,6 +41,7 @@ extension AppModel {
   private func present(_ session: MultiviewSession, as start: MultiviewStart, linked: Bool = false) {
     let origin = linked ? Origin.launchTogether : currentOrigin
     let fromPlayer = !linked && playerOrigin != nil
+    let reached = positionReached(by: start, linked: linked)
     retirePlayer()
     closeMultiview()
     guard !session.videos.isEmpty else { return goBack(to: origin, on: nil) }
@@ -52,6 +53,15 @@ extension AppModel {
     multiview = model
     setScreen(.multiview(start))
     model.start()
+    if let reached, case let .with(video) = start { model.tile(video.id)?.continueAt(reached) }
+  }
+
+  /// Where the player of the opening video has reached, which a saved place may not hold: it keeps none under a minute.
+  private func positionReached(by start: MultiviewStart, linked: Bool) -> Double? {
+    guard !linked, case let .with(video) = start, !video.isLive, case let .player(model, origin) = screen,
+          origin != .multiview, model.video.id == video.id, model.player.position > 0
+    else { return nil }
+    return model.player.position
   }
 
   func openTile(_ id: String) {

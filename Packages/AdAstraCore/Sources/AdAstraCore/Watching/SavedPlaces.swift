@@ -4,6 +4,8 @@ import Foundation
 @MainActor
 public final class SavedPlaces {
   static let storageKey = "savedPlaces"
+  /// A place before this counts as no place, so a video opened only briefly starts over; places already saved count too.
+  public static let minimumSeconds: Double = 60
 
   private let defaults: UserDefaults
 
@@ -12,7 +14,7 @@ public final class SavedPlaces {
   }
 
   public func place(for videoID: String) -> Double? {
-    guard let seconds = stored()[videoID], Self.isValid(seconds) else { return nil }
+    guard let seconds = stored()[videoID], Self.isValid(seconds), seconds >= Self.minimumSeconds else { return nil }
     return seconds
   }
 

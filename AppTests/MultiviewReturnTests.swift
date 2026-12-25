@@ -51,6 +51,17 @@ final class MultiviewReturnTests: XCTestCase {
     XCTAssertEqual(openPlayers(fixture), 1)
   }
 
+  func testTheSplitOpenedFromARecordingUnderAMinuteInCarriesOnAtTheSpotThePlayerReached() async throws {
+    let fixture = try await AppFixture.inTheList(test: self)
+    fixture.model.handle(.watch(.recorded, WatchOptions()))
+    let playing = try XCTUnwrap(fixture.bin.players.last)
+    playing.position = 40
+    fixture.model.handle(.multiview(.with(.recorded)))
+    let tile = try XCTUnwrap(fixture.model.multiview?.tile(Video.recorded.id))
+    let carried = await waitUntil { (tile.player as? FakePlayer)?.seekTargets == [40] }
+    XCTAssertTrue(carried, "the picture did not carry on at the spot the player reached")
+  }
+
   func testBackWithOneVideoThatWasNeverInAPlayerGoesToTheList() async throws {
     let fixture = try await AppFixture.inTheList(test: self)
     fixture.model.handle(.multiview(.with(.recorded)))
