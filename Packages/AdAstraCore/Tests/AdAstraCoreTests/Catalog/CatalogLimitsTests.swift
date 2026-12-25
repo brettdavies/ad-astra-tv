@@ -38,4 +38,20 @@ final class CatalogLimitsTests: XCTestCase {
     let catalog = try decode(Build.manifest(videos: [long, edge, over]))
     XCTAssertEqual(catalog.videos.map(\.durationSeconds), [nil, 2_592_000, nil])
   }
+
+  func testATitleOverTwoHundredScalarsIsCutAndOneAtTheLimitKeepsAll() throws {
+    let over = String(repeating: "a", count: 201)
+    let edge = String(repeating: "b", count: 200)
+    let videos = [
+      Build.video("a", ["title": over, "shortTitle": over]),
+      Build.video("b", ["title": edge, "shortTitle": edge]),
+    ]
+    let launches: [[String: Any]] = [["id": "l1", "title": over, "shortTitle": over]]
+    let catalog = try decode(Build.manifest(videos: videos, launches: launches))
+    XCTAssertEqual(CatalogDecoder.maxTitleScalars, 200)
+    XCTAssertEqual(catalog.videos.map(\.title.unicodeScalars.count), [200, 200])
+    XCTAssertEqual(catalog.videos.map { $0.shortTitle?.unicodeScalars.count }, [200, 200])
+    XCTAssertEqual(catalog.launches.map(\.title.unicodeScalars.count), [200])
+    XCTAssertEqual(catalog.launches.map { $0.shortTitle?.unicodeScalars.count }, [200])
+  }
 }
