@@ -16,13 +16,11 @@ final class BackTests: XCTestCase, Polling {
     app.launchArguments = ["-AATReset", "YES"]
   }
 
-  private func launchAndSettle(
-    coverAt: Int? = nil, coverWhen: String = "hidden", actionsAt: Int? = nil
-  ) async throws {
+  private func launchAndSettle(coverAt: Int? = nil, actionsAt: Int? = nil) async throws {
     try await DevServer.control(["scenario": "nothing-live"])
     if let coverAt {
       app.launchEnvironment["COVER_AT"] = String(coverAt)
-      app.launchEnvironment["COVER_WHEN"] = coverWhen
+      app.launchEnvironment["COVER_WHEN"] = "bar"
     }
     if let actionsAt { app.launchEnvironment["ACTIONS_AT"] = String(actionsAt) }
     app.launch()
@@ -31,7 +29,7 @@ final class BackTests: XCTestCase, Polling {
     XCTAssertTrue(position.appears(within: 15), "no player position element")
     XCTAssertTrue(wait(until: { seconds() >= 3 && !bar.exists }, upTo: 20), "transport bar did not hide")
     // Back would also dismiss the test's own actions, which this test needs to see.
-    if actionsAt == nil, app.offerIsUp { app.dismissTheOffer() }
+    if actionsAt == nil { app.dismissTheOffer() }
   }
 
   private func assertLeftThePlayer(_ message: String) {
@@ -73,19 +71,20 @@ final class BackTests: XCTestCase, Polling {
   }
 
   func testBackAfterACoverShownOverTheBarGoesAwayFollowsTheBarTheSystemBringsBack() async throws {
-    try await launchAndSettle(coverAt: 9, coverWhen: "bar")
+    try await launchAndSettle(coverAt: 9)
     XCTAssertFalse(coverButton.exists, "cover appeared with the bar hidden")
     app.waitForFocus()
-    for _ in 0 ..< 3 where !bar.exists && !coverButton.exists {
-      XCUIRemote.shared.press(.select)
-      _ = wait(until: { bar.exists || coverButton.exists }, upTo: 3)
-    }
-    XCTAssertTrue(bar.exists || coverButton.exists, "transport bar missing after Select")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(bar.appears(within: 5), "transport bar missing after Select")
     app.waitForFocus()
     // The first Select pauses the video as it brings the bar up; the second resumes it so the position can reach COVER_AT.
     if !coverButton.exists { XCUIRemote.shared.press(.select) }
     XCTAssertTrue(coverButton.appears(within: 10), "cover did not appear")
     XCTAssertTrue(wait(until: { coverButton.hasFocus }, upTo: 3), "cover button has no focus")
+    let shown = seconds()
+    XCUIRemote.shared.press(.playPause)
+    XCTAssertTrue(wait(until: { seconds() >= shown + 2 }, upTo: 6), "Play/Pause under the cover stopped the video")
+    XCTAssertTrue(coverButton.hasFocus, "Play/Pause under the cover moved focus off its button")
 
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(coverButton.vanishes(within: 5), "cover did not go away")

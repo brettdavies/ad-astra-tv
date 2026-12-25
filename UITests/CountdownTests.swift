@@ -9,12 +9,13 @@ final class CountdownTests: XCTestCase {
     continueAfterFailure = false
   }
 
-  private func moveFocus(_ button: XCUIRemote.Button, to target: XCUIElement) -> Bool {
-    for _ in 0 ..< 3 where !target.hasFocus {
-      XCUIRemote.shared.press(button)
-      _ = screens.eventually(upTo: 1.5) { target.hasFocus }
+  /// A Down sent within a second of arriving on Watch Live is dropped, and focus reports no sign that it is ready.
+  private func pressDownToGoToGallery() -> Bool {
+    for _ in 0 ..< 3 where !screens.goToGallery.hasFocus {
+      XCUIRemote.shared.press(.down)
+      _ = screens.eventually(upTo: 1.5) { screens.goToGallery.hasFocus }
     }
-    return target.hasFocus
+    return screens.goToGallery.hasFocus
   }
 
   func testTheCountdownShowsTheClockThePlannedTimeAndThePromiseThenAHoldASlipAndACallOffChangeTheWords() async throws {
@@ -60,9 +61,11 @@ final class CountdownTests: XCTestCase {
     XCTAssertTrue(screens.watchLive.appears(within: 30), "the notice did not show")
     XCTAssertTrue(screens.countdown.exists, "the countdown closed")
     XCTAssertTrue(screens.goToGallery.hasFocus, "focus moved when something went live")
-    XCTAssertTrue(moveFocus(.up, to: screens.watchLive), "Up did not reach Watch Live")
-    XCTAssertTrue(moveFocus(.down, to: screens.goToGallery), "Down did not return; focused \(focusedButtonID(in: app))")
-    XCTAssertTrue(moveFocus(.up, to: screens.watchLive), "Up did not reach Watch Live again")
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(screens.eventually(upTo: 5) { screens.watchLive.hasFocus }, "Up did not reach Watch Live")
+    XCTAssertTrue(pressDownToGoToGallery(), "Down did not return; focused \(focusedButtonID(in: app))")
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(screens.eventually(upTo: 5) { screens.watchLive.hasFocus }, "Up did not reach Watch Live again")
 
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(screens.gallery.appears(within: 10), "Back from the notice did not return to the Gallery")

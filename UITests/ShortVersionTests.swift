@@ -50,6 +50,9 @@ final class ShortVersionTests: ShortVersionCase {
     let expected = { edge + Date().timeIntervalSince(started) }
     XCTAssertTrue(wait(until: { abs(seconds() - expected()) < 15 }, upTo: 30), "Catch Up did not reach the live edge")
 
+    let atEdge = seconds()
+    XCTAssertTrue(wait(until: { seconds() > atEdge + 0.5 }, upTo: 5), "the live edge did not play")
+    app.waitForFocus()
     XCUIRemote.shared.press(.playPause)
     XCTAssertTrue(isHolding(for: 0.6), "Play/Pause did not stop the video")
     let stopped = seconds()

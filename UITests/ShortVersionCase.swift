@@ -54,12 +54,6 @@ class ShortVersionCase: XCTestCase, Polling {
     XCTAssertTrue(position.appears(within: 15), "the player did not open")
   }
 
-  func openRecording() async throws {
-    try await openRecordingWithItsOffer()
-    waitForTheBarToHide()
-    dismissTheOffer()
-  }
-
   func openBroadcast() async throws {
     try await DevServer.control(["scenario": "one-live"])
     app.launch()

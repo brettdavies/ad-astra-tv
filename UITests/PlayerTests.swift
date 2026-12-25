@@ -27,8 +27,12 @@ final class PlayerTests: XCTestCase, Polling {
 
   private func openRecordingAndGoLive() async throws {
     try await openRecording()
+    app.dismissTheOffer()
     try await DevServer.control(["golive": "sample-2"])
-    XCTAssertTrue(wait(until: { field("controlsState", "actions") == 2 }, upTo: 40), "the offer did not appear")
+    XCTAssertTrue(
+      wait(until: { app.actionButtons(labeled: "Watch Live").count > 0 && field("controlsState", "actions") == 2 }, upTo: 40),
+      "the go-live offer did not appear"
+    )
   }
 
   func testAnOfferOverARecordingTakesSelectAndWatchLiveFromThePanelOpensTheBroadcast() async throws {
