@@ -15,6 +15,32 @@ struct ResumeSpot {
     wasBehind = isLive && LiveEdge.label(secondsBehind: behind) != nil
     wantsToPlay = player.wantsToPlay
   }
+
+  @MainActor
+  func restore(on player: any PlayerControlling, isLive: Bool) async {
+    if isLive {
+      guard wasBehind, let date else { return }
+      _ = await DateSeeker(player: player).jump(to: date)
+    } else if position > 0 {
+      _ = await player.seek(to: position, tolerance: 0)
+    }
+  }
+}
+
+@MainActor
+func waitUntilReady(_ events: AsyncStream<PlaybackEvent>, onFailure: (_ closedByRedirect: Bool) -> Void) async -> Bool {
+  for await event in events {
+    switch event {
+    case .ready:
+      return true
+    case let .failed(message):
+      onFailure(message == StreamPlayer.redirectFailure)
+      return false
+    default:
+      continue
+    }
+  }
+  return false
 }
 
 extension Reconnecting {
@@ -56,38 +82,17 @@ extension Reconnecting {
     let events = player.events()
     player.isMuted = true
     player.load(url, isLive: context.video.isLive)
-    guard await isReady(events, on: video), isCurrent(id) else { return discard(player) }
-    await jump(player)
+    let ready = await waitUntilReady(events) { closedByRedirect in
+      address.failed(on: video, beforeStart: false, closedByRedirect: closedByRedirect)
+    }
+    guard ready, isCurrent(id) else { return discard(player) }
+    await spot.restore(on: player, isLive: context.video.isLive)
     guard isCurrent(id) else { return discard(player) }
     swapIn(player, opened: video)
   }
 
   private func newestVideo() -> Video {
     context.services.catalog.state.catalog?.videos.first { $0.id == context.video.id } ?? context.video
-  }
-
-  private func isReady(_ events: AsyncStream<PlaybackEvent>, on video: Video) async -> Bool {
-    for await event in events {
-      switch event {
-      case .ready:
-        return true
-      case let .failed(message):
-        address.failed(on: video, beforeStart: false, closedByRedirect: message == StreamPlayer.redirectFailure)
-        return false
-      default:
-        continue
-      }
-    }
-    return false
-  }
-
-  private func jump(_ player: any PlayerControlling) async {
-    if context.video.isLive {
-      guard spot.wasBehind, let date = spot.date else { return }
-      _ = await DateSeeker(player: player).jump(to: date)
-    } else if spot.position > 0 {
-      _ = await player.seek(to: spot.position, tolerance: 0)
-    }
   }
 
   private func swapIn(_ player: any PlayerControlling, opened video: Video) {

@@ -37,10 +37,7 @@ extension XCTestCase {
   func pressBackUntil(_ target: XCUIElement, in app: XCUIApplication) {
     let readout = app.otherElements["controlsState"]
     func text() -> String { readout.exists ? readout.value as? String ?? "" : "" }
-    func leaves() -> Int {
-      let field = text().split(separator: " ").first { $0.hasPrefix("leaves=") }
-      return Int(field?.dropFirst("leaves=".count) ?? "") ?? -1
-    }
+    func leaves() -> Int { app.controlsField("leaves") }
     for _ in 0 ..< 3 where !target.exists {
       app.waitForFocus()
       guard !target.exists else { return }

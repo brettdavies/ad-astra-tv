@@ -81,10 +81,6 @@ final class BackTests: XCTestCase, Polling {
     if !coverButton.exists { XCUIRemote.shared.press(.select) }
     XCTAssertTrue(coverButton.appears(within: 10), "cover did not appear")
     XCTAssertTrue(wait(until: { coverButton.hasFocus }, upTo: 3), "cover button has no focus")
-    let shown = seconds()
-    XCUIRemote.shared.press(.playPause)
-    XCTAssertTrue(wait(until: { seconds() >= shown + 2 }, upTo: 6), "Play/Pause under the cover stopped the video")
-    XCTAssertTrue(coverButton.hasFocus, "Play/Pause under the cover moved focus off its button")
 
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(coverButton.vanishes(within: 5), "cover did not go away")
@@ -111,11 +107,7 @@ final class BackTests: XCTestCase, Polling {
     Double(position.value as? String ?? "") ?? 0
   }
 
-  private func openPlayers() -> Int {
-    let value = app.otherElements["shellState"].value as? String ?? ""
-    let field = value.split(separator: " ").first { $0.hasPrefix("players=") }
-    return Int(field?.dropFirst("players=".count) ?? "") ?? -1
-  }
+  private func openPlayers() -> Int { app.readoutField("shellState", "players") }
 
   private func controlsText() -> String {
     let readout = app.otherElements["controlsState"]

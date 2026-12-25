@@ -30,8 +30,8 @@ final class PlayerTests: XCTestCase, Polling {
     app.dismissTheOffer()
     try await DevServer.control(["golive": "sample-2"])
     XCTAssertTrue(
-      wait(until: { field("controlsState", "actions") == 2 }, upTo: 40),
-      "the go-live offer did not appear; actions \(field("controlsState", "actions"))"
+      wait(until: { app.controlsField("actions") == 2 }, upTo: 40),
+      "the go-live offer did not appear; actions \(app.controlsField("actions"))"
     )
   }
 
@@ -40,10 +40,10 @@ final class PlayerTests: XCTestCase, Polling {
     let screens = shellScreens()
     let before = seconds()
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait(until: { field("controlsState", "actions") == 0 }, upTo: 5), "Select left the offer up")
+    XCTAssertTrue(wait(until: { app.controlsField("actions") == 0 }, upTo: 5), "Select left the offer up")
     XCTAssertTrue(wait(until: { seconds() > before + 1 }, upTo: 10), "the recording stopped")
     XCTAssertEqual(shellScreens(), screens, "Select opened something")
-    XCTAssertEqual(field("controlsState", "leaves"), 0)
+    XCTAssertEqual(app.controlsField("leaves"), 0)
 
     XCTAssertTrue(wait(until: { !bar.exists }, upTo: 15), "the bar stayed up after Select")
     XCTAssertNil(app.chooseInPanel("Watch Live"))
@@ -105,13 +105,6 @@ final class PlayerTests: XCTestCase, Polling {
     return value.split(separator: " ").first { $0.hasPrefix("mode=") }.map { String($0.dropFirst("mode=".count)) } ?? ""
   }
 
-  private func shellField(_ name: String) -> Int { field("shellState", name) }
-  private func reconnectField(_ name: String) -> Int { field("reconnectState", name) }
-
-  private func field(_ element: String, _ name: String) -> Int {
-    guard app.otherElements[element].exists else { return -1 }
-    let value = app.otherElements[element].value as? String ?? ""
-    let part = value.split(separator: " ").first { $0.hasPrefix("\(name)=") }
-    return Int(part?.dropFirst(name.count + 1) ?? "") ?? -1
-  }
+  private func shellField(_ name: String) -> Int { app.readoutField("shellState", name) }
+  private func reconnectField(_ name: String) -> Int { app.readoutField("reconnectState", name) }
 }

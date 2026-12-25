@@ -17,10 +17,6 @@ final class AppModelMultiviewTests: XCTestCase {
     return fixture
   }
 
-  private func openPlayers(_ fixture: AppFixture) -> Int {
-    fixture.bin.players.filter { !$0.isClosed }.count
-  }
-
   private func fake(_ fixture: AppFixture, _ id: String) throws -> FakePlayer {
     try XCTUnwrap(fixture.model.multiview?.tile(id)?.player as? FakePlayer)
   }
@@ -37,7 +33,7 @@ final class AppModelMultiviewTests: XCTestCase {
     XCTAssertEqual(fixture.model.screen.name, "multiview")
     XCTAssertNil(fixture.model.multiview?.fullScreenID)
     XCTAssertNil(fixture.model.alert)
-    XCTAssertEqual(openPlayers(fixture), 3, "a player closed on the way back")
+    XCTAssertEqual(fixture.openPlayers, 3, "a player closed on the way back")
   }
 
   func testChoosingARecordingFromAFullScreenTileKeepsTheSplitPausedUnderTheNewPlayer() async throws {
@@ -46,28 +42,28 @@ final class AppModelMultiviewTests: XCTestCase {
     fixture.model.openTile("v1")
     fixture.model.handle(.watch(.recorded, WatchOptions()))
     XCTAssertNotNil(fixture.model.multiview)
-    XCTAssertEqual(openPlayers(fixture), 4, "the three pictures and the new player")
+    XCTAssertEqual(fixture.openPlayers, 4, "the three pictures and the new player")
     XCTAssertTrue(pictures.allSatisfy { !$0.wantsToPlay }, "a picture kept playing under the new player")
     guard case let .player(model, origin) = fixture.model.screen else { return XCTFail("not playing") }
     XCTAssertEqual(model.video.id, Video.recorded.id)
     XCTAssertEqual(origin, .multiview, "leaving the new player returns to the split")
     fixture.model.handle(.leavePlayer(alert: nil))
     XCTAssertEqual(fixture.model.screen.name, "multiview")
-    XCTAssertEqual(openPlayers(fixture), 3)
+    XCTAssertEqual(fixture.openPlayers, 3)
     XCTAssertTrue(pictures.allSatisfy(\.wantsToPlay), "a picture stayed paused after Back")
   }
 
   func testTenRoundsOfOpeningFullScreenAndBackNeverHoldMoreThanFourPlayersAndLeaveNone() async throws {
     let fixture = try await inTheSplit(5)
-    var most = openPlayers(fixture)
+    var most = fixture.openPlayers
     for round in 1 ... 10 {
       fixture.model.handle(.multiview(.live(soundOn: nil)))
       fixture.model.openTile("v\(round % 4 + 1)")
-      most = max(most, openPlayers(fixture))
+      most = max(most, fixture.openPlayers)
       fixture.model.handle(.leavePlayer(alert: nil))
-      most = max(most, openPlayers(fixture))
+      most = max(most, fixture.openPlayers)
       fixture.model.handle(.gallery(focus: nil))
-      XCTAssertEqual(openPlayers(fixture), 0, "round \(round) left a player open in the list")
+      XCTAssertEqual(fixture.openPlayers, 0, "round \(round) left a player open in the list")
     }
     XCTAssertEqual(most, 4)
   }
@@ -78,10 +74,10 @@ final class AppModelMultiviewTests: XCTestCase {
     fixture.model.exitPressedOnSplit()
     XCTAssertEqual(fixture.model.screen.name, "multiview", "Back from full screen left the split")
     XCTAssertEqual(fixture.model.multiview?.soundID, "v2")
-    XCTAssertEqual(openPlayers(fixture), 3)
+    XCTAssertEqual(fixture.openPlayers, 3)
     fixture.model.exitPressedOnSplit()
     XCTAssertEqual(fixture.model.screen.name, "gallery", "Back from the split did not show the list")
-    XCTAssertEqual(openPlayers(fixture), 0)
+    XCTAssertEqual(fixture.openPlayers, 0)
   }
 
   func testAPressOnATileCountsAsTheViewerActing() async throws {
@@ -98,7 +94,7 @@ final class AppModelMultiviewTests: XCTestCase {
     XCTAssertEqual(fixture.model.screen.name, "multiview")
     XCTAssertEqual(fixture.model.multiview?.tiles.first?.id, Video.recorded.id)
     XCTAssertEqual(fixture.model.multiview?.soundID, Video.recorded.id)
-    XCTAssertEqual(openPlayers(fixture), fixture.model.multiview?.tiles.count)
+    XCTAssertEqual(fixture.openPlayers, fixture.model.multiview?.tiles.count)
   }
 
   func testNothingLiveAndNoVideoGoesToTheList() async throws {
@@ -131,7 +127,7 @@ final class AppModelMultiviewTests: XCTestCase {
     XCTAssertTrue(ok)
     await settle()
     XCTAssertEqual(fixture.model.screen.name, "multiview")
-    XCTAssertEqual(openPlayers(fixture), 2)
+    XCTAssertEqual(fixture.openPlayers, 2)
     let tiles = try XCTUnwrap(fixture.model.multiview?.tiles)
     XCTAssertTrue(tiles.allSatisfy { [.opening, .playing].contains($0.phase) }, "\(tiles.map(\.phase))")
     XCTAssertTrue(tiles.allSatisfy { !$0.playback.isOver }, "a picture reports the broadcast as over")
@@ -162,7 +158,7 @@ final class AppModelMultiviewTests: XCTestCase {
     await settle()
     XCTAssertEqual(fixture.model.screen.name, "multiview")
     XCTAssertEqual(players.map(\.seekTargets.count), [1, 1], "a picture was resumed more than once")
-    XCTAssertEqual(openPlayers(fixture), 2)
+    XCTAssertEqual(fixture.openPlayers, 2)
   }
 
   func testBackFromFullScreenWhileTheReturnWaitsStillStartsEveryPicture() async throws {
@@ -193,7 +189,7 @@ final class AppModelMultiviewTests: XCTestCase {
     await settle()
     XCTAssertEqual(fixture.model.screen.name, "gallery")
     XCTAssertNil(fixture.model.multiview)
-    XCTAssertEqual(openPlayers(fixture), 0)
+    XCTAssertEqual(fixture.openPlayers, 0)
   }
 
   func testAFullScreenLiveVideoPlaysAtTheLiveEdgeAgainAfterTheBackground() async throws {
