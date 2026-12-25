@@ -114,8 +114,8 @@ Only the Xcode in `.xcode-version` and the simulator `DESTINATION` names are tes
 `scripts/tools.sh run swiftformat .` applies the Swift format; the hooks only check.
 
 Times on an Apple silicon Mac with warm build folders: a commit takes about 2 s, a push about 14 s, and
-`scripts/check.sh app` about 5 minutes (the UI tests take most of it). A first push with empty build folders takes
-longer.
+`scripts/check.sh app` about 45 to 50 minutes on one simulator and about 29 with `DESTINATION_2` (the UI tests take almost
+all of it). A first push with empty build folders takes longer.
 
 ## Releases
 

@@ -193,8 +193,8 @@ for test in json.load(open(sys.argv[1]))["values"][0]["enabledTests"]:
 
 # Reads the test list on stdin and prints the classes the first simulator runs,
 # one `target/class` per line (a unit-test target whole, in one piece): the two
-# sides get the same load, a UI test counting 1 and a unit test 1/75, which is
-# how long they take on this Mac (measured from a result bundle).
+# sides get the same load, a UI test counting 1 and a unit test 1/75, about the
+# ratio of the time they take (0.23 s against 13.6 s per test).
 app_first_side() {
   python3 -B -I -c 'import collections, sys
 cost = collections.Counter()
