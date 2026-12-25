@@ -70,6 +70,10 @@ final class PrivacyPolicyTests: XCTestCase {
     }
     XCTAssertTrue(scroll()?.isAtEnd == true, "the end was not reached in \(presses) presses: \(String(describing: scroll()))")
     XCTAssertLessThan(presses, 12)
+    XCTAssertTrue(
+      screens.eventually(upTo: 5) { scroll().map { $0.offset >= $0.content - $0.viewport } ?? false },
+      "the last step did not finish: \(String(describing: scroll()))"
+    )
 
     let end = offset()
     XCUIRemote.shared.press(.down)
