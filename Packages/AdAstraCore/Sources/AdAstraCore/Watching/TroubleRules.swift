@@ -46,27 +46,30 @@ public enum TroubleRules {
     if case .noConnection(.some) = state { true } else { false }
   }
 
-  public static func tabLine(filters: VideoFilters) -> String {
-    filters.showsBroadcasts || filters.showsVideos ? nothingYet : "Broadcasts and Videos are both turned off."
+  public static func tabLine(catalog: Catalog?, filters: VideoFilters, now: Date) -> String {
+    catalog.flatMap { hiddenWords(in: $0, filters: filters, now: now) } ?? nothingYet
+  }
+
+  /// One sentence for a choice that hides every video there is. Nil when something shows or nothing exists.
+  public static func hiddenWords(shown: [Video], all: [Video], filters: VideoFilters) -> String? {
+    guard shown.isEmpty, !all.isEmpty else { return nil }
+    return filters.showsBroadcasts ? "Posted videos are off in Settings." : "Broadcasts are off in Settings."
+  }
+
+  public static func hiddenWords(in catalog: Catalog, filters: VideoFilters, now: Date) -> String? {
+    hiddenWords(
+      shown: VideoList.videos(in: catalog, filters: filters, now: now),
+      all: VideoList.videos(in: catalog, filters: VideoFilters(), now: now), filters: filters
+    )
   }
 
   private static let nothingYet = "Nothing to show yet."
 
   private static func emptyNotice(in catalog: Catalog, filters: VideoFilters, now: Date) -> TroubleNotice? {
     guard VideoList.videos(in: catalog, filters: filters, now: now).isEmpty else { return nil }
-    let hasFilterOff = !filters.showsBroadcasts || !filters.showsVideos
-    let wouldShowSomething = !VideoList.videos(in: catalog, filters: VideoFilters(), now: now).isEmpty
-    guard hasFilterOff, wouldShowSomething else {
+    guard let words = hiddenWords(in: catalog, filters: filters, now: now) else {
       return TroubleNotice(title: nothingYet, message: nil, button: nil)
     }
-    return TroubleNotice(title: "Nothing to Show", message: filterWords(filters), button: .showAll)
-  }
-
-  private static func filterWords(_ filters: VideoFilters) -> String {
-    switch (filters.showsBroadcasts, filters.showsVideos) {
-    case (false, false): "Broadcasts and Videos are both turned off."
-    case (false, true): "Broadcasts are turned off."
-    default: "Videos are turned off."
-    }
+    return TroubleNotice(title: "Nothing to Show", message: words, button: .showAll)
   }
 }

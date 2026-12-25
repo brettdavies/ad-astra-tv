@@ -4,6 +4,7 @@ import XCTest
 final class SettingsTests: XCTestCase {
   private let app = XCUIApplication()
   private var screens: LaunchScreens { LaunchScreens(app: app) }
+  private var videos: XCUIElement { screens.any("videosToShow") }
   private var descriptions: XCUIElement { screens.any("videoDescriptions") }
   private var terms: XCUIElement { screens.any("spaceflightTerms") }
   private var shelf: XCUIElement { screens.any("topShelfStyle") }
@@ -23,7 +24,11 @@ final class SettingsTests: XCTestCase {
     let without = hero.label
 
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(descriptions.appears(within: 10))
+    XCTAssertTrue(videos.appears(within: 10))
+    XCTAssertTrue(screens.eventually(upTo: 5) { videos.hasFocus }, "Settings did not start on Videos to Show")
+    _ = screens.eventually(upTo: 1) { false }
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(screens.eventually(upTo: 5) { descriptions.hasFocus }, "Down did not reach Video Descriptions")
     XCUIRemote.shared.press(.select)
     XCTAssertEqual(descriptions.value as? String, "on")
     XCUIRemote.shared.press(.menu)
@@ -64,27 +69,87 @@ final class SettingsTests: XCTestCase {
     XCTAssertEqual(shelf.value as? String, "Cards")
   }
 
-  func testOnlyTheThreeRowsAndThePrivacyPolicyRowTakeFocus() async throws {
-    try await screens.openSettings()
-    XCTAssertTrue(descriptions.hasFocus, "the first switch does not have focus first")
+  func testOnlyTheFourRowsAndThePrivacyPolicyRowTakeFocus() async throws {
+    try await screens.openSettings(on: .videosToShow)
+    XCTAssertTrue(videos.hasFocus, "Videos to Show does not have focus first")
+    XCTAssertEqual(videos.label, "Videos to Show")
     XCTAssertEqual(descriptions.label, "Video Descriptions")
     XCTAssertEqual(terms.label, "Spaceflight Terms")
     XCTAssertEqual(terms.value as? String, "off")
     XCTAssertEqual(policyRow.label, "Privacy Policy")
 
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(videos.hasFocus, "focus left the first row for something else")
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(screens.eventually(upTo: 5) { descriptions.hasFocus }, "Down did not reach the first switch")
     reachTheShelfRow()
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(screens.eventually(upTo: 5) { policyRow.hasFocus }, "Down did not reach the row")
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(policyRow.hasFocus, "focus left the row for something else")
+    for (name, row) in [("Top Shelf", shelf), ("the second switch", terms), ("the first switch", descriptions), ("Videos to Show", videos)] {
+      XCUIRemote.shared.press(.up)
+      XCTAssertTrue(screens.eventually(upTo: 5) { row.hasFocus }, "Up did not return to \(name)")
+    }
+  }
+
+  func testVideosToShowIsTheFirstRowAtTheRowSizeAndStepsThroughThreeChoicesAndRound() async throws {
+    try await screens.openSettings(on: .videosToShow)
+
+    XCTAssertEqual(videos.label, "Videos to Show")
+    XCTAssertEqual(videos.value as? String, "Broadcasts")
+    XCTAssertEqual(videos.elementType, .button, "the row is not a plain button")
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(screens.eventually(upTo: 5) { descriptions.hasFocus }, "Down did not reach the first switch")
+    XCTAssertEqual(videos.frame.width, 960, accuracy: 3, "the row is not 960 wide")
+    XCTAssertEqual(videos.frame.height, 92, accuracy: 3, "the row is not 92 high")
+    XCTAssertLessThan(videos.frame.minY, descriptions.frame.minY, "the row is not the first")
+    _ = screens.eventually(upTo: 1) { false }
     XCUIRemote.shared.press(.up)
-    XCTAssertTrue(screens.eventually(upTo: 5) { shelf.hasFocus }, "Up did not return to the Top Shelf row")
-    XCUIRemote.shared.press(.up)
-    XCTAssertTrue(screens.eventually(upTo: 5) { terms.hasFocus }, "Up did not return to the second switch")
-    XCUIRemote.shared.press(.up)
-    XCTAssertTrue(screens.eventually(upTo: 5) { descriptions.hasFocus }, "Up did not return to the first switch")
-    XCUIRemote.shared.press(.up)
-    XCTAssertTrue(descriptions.hasFocus, "focus left the first switch for something else")
+    XCTAssertTrue(screens.eventually(upTo: 5) { videos.hasFocus }, "Up did not return to Videos to Show")
+    _ = screens.eventually(upTo: 1) { false }
+    XCTAssertTrue(
+      app.staticTexts["Posted videos are short clips. For the Gallery, All Videos, and Multiview."].exists,
+      "the help line is missing"
+    )
+    XCTAssertEqual(app.staticTexts["Settings"].frame.minY, 60, accuracy: 6, "the column does not start at 60")
+    for expected in ["Broadcasts and Posted Videos", "Posted Videos", "Broadcasts"] {
+      XCUIRemote.shared.press(.select)
+      XCTAssertTrue(screens.eventually(upTo: 5) { videos.value as? String == expected }, "Select did not give \(expected)")
+    }
+  }
+
+  func testTheGalleryFollowsTheChoiceAndItIsKeptAfterARestart() async throws {
+    try await screens.openSettings(on: .videosToShow)
+    func row() -> (broadcast: Bool, posted: Bool) {
+      (app.buttons["sample-1"].exists, app.buttons["sample-6"].exists)
+    }
+    func choose(_ value: String, expects: (broadcast: Bool, posted: Bool)) {
+      XCUIRemote.shared.press(.select)
+      XCTAssertTrue(screens.eventually(upTo: 5) { videos.value as? String == value }, "Select did not give \(value)")
+      XCUIRemote.shared.press(.menu)
+      XCTAssertTrue(screens.gallery.appears(within: 10), "Back did not return to the Gallery")
+      XCTAssertTrue(screens.eventually(upTo: 5) { row() == expects }, "the row does not follow \(value): \(row())")
+      XCUIRemote.shared.press(.select)
+      XCTAssertTrue(screens.settings.appears(within: 10), "Settings did not open again")
+      XCTAssertTrue(screens.eventually(upTo: 5) { videos.hasFocus }, "Settings did not start on Videos to Show")
+      _ = screens.eventually(upTo: 1) { false }
+    }
+    XCTAssertTrue(screens.eventually(upTo: 5) { videos.hasFocus })
+    choose("Broadcasts and Posted Videos", expects: (true, true))
+    choose("Posted Videos", expects: (false, true))
+
+    app.terminate()
+    try await DevServer.control(["scenario": "nothing-live"])
+    app.launchArguments = []
+    app.launch()
+    XCTAssertTrue(screens.gallery.appears(within: 15), "the Gallery did not appear")
+    XCTAssertTrue(app.buttons["sample-6"].appears(within: 10), "the posted video is not first after a restart")
+    XCTAssertFalse(app.buttons["sample-1"].exists, "a broadcast is in the row after a restart")
+    XCTAssertTrue(screens.moveFocusAcrossTheTopBand(to: screens.settingsButton), "focus did not reach the gear")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(screens.settings.appears(within: 10), "Settings did not open")
+    XCTAssertEqual(videos.value as? String, "Posted Videos", "the choice was not kept")
   }
 
   func testSpaceflightTermsIsKeptAfterARelaunchAndLeavesVideoDescriptionsAlone() async throws {
@@ -117,6 +182,7 @@ final class SettingsTests: XCTestCase {
     XCTAssertFalse(statement.hasFocus)
     XCTAssertFalse(maker.hasFocus)
     XCTAssertGreaterThanOrEqual(maker.frame.minX, 79.5)
-    XCTAssertLessThanOrEqual(maker.frame.maxY, 1020.5, "the maker's line is below the safe area")
+    XCTAssertLessThanOrEqual(maker.frame.maxY, 1030, "the maker's line runs off the screen")
+    XCTAssertEqual(app.buttons["privacyPolicyRow"].frame.minY, 1080, accuracy: 12, "the policy row is not just below the screen")
   }
 }

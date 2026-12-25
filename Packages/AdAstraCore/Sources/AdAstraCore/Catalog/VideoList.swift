@@ -11,6 +11,27 @@ public struct VideoFilters: Sendable, Equatable {
 
   /// What a new install shows. `Preferences` falls back to this when the viewer has stored no choice.
   public static let firstChoice = VideoFilters(showsBroadcasts: true, showsVideos: false)
+
+  /// What Settings steps through, in this order.
+  public static let choices = [
+    firstChoice, VideoFilters(), VideoFilters(showsBroadcasts: false, showsVideos: true),
+  ]
+
+  /// No choice turns everything off, so a pair with both off reads as Broadcasts.
+  public var normalized: VideoFilters { showsBroadcasts || showsVideos ? self : .firstChoice }
+
+  public var next: VideoFilters {
+    let index = Self.choices.firstIndex(of: normalized) ?? 0
+    return Self.choices[(index + 1) % Self.choices.count]
+  }
+
+  public var title: String {
+    switch (normalized.showsBroadcasts, normalized.showsVideos) {
+    case (true, true): "Broadcasts and Posted Videos"
+    case (false, true): "Posted Videos"
+    default: "Broadcasts"
+    }
+  }
 }
 
 public enum VideoList {

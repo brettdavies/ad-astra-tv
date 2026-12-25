@@ -54,7 +54,7 @@ public final class Preferences {
     filters = VideoFilters(
       showsBroadcasts: Self.bool(defaults, Self.showsBroadcastsKey, fallback: VideoFilters.firstChoice.showsBroadcasts),
       showsVideos: Self.bool(defaults, Self.showsVideosKey, fallback: VideoFilters.firstChoice.showsVideos)
-    )
+    ).normalized
     multiviewMode = defaults.string(forKey: Self.multiviewModeKey).flatMap(MultiviewMode.init(rawValue:))
     multiviewControlsShown = Self.bool(defaults, Self.multiviewControlsShownKey, fallback: false)
     videoDescriptions = Self.bool(defaults, Self.videoDescriptionsKey, fallback: false)

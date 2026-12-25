@@ -7,7 +7,7 @@ final class TroubleTests: XCTestCase {
   private var position: XCUIElement { app.otherElements["playerPosition"] }
   private var tryAgain: XCUIElement { app.buttons["tryAgain"] }
   private var showAll: XCUIElement { app.buttons["showAll"] }
-  private func filter(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+  private var settingsButton: XCUIElement { app.buttons["settingsButton"] }
 
   override func setUp() async throws {
     continueAfterFailure = false
@@ -59,7 +59,7 @@ final class TroubleTests: XCTestCase {
     )
     XCTAssertEqual(tryAgain.label, "Try Again")
     XCTAssertFalse(app.buttons["sample-1"].exists, "a dimmed still is reachable")
-    XCTAssertFalse(filter("filterBroadcasts").exists, "a filter shows while offline")
+    XCTAssertFalse(settingsButton.exists, "a top button shows while offline")
     for press in [XCUIRemote.Button.down, .right, .left, .up] {
       XCUIRemote.shared.press(press)
       XCTAssertTrue(tryAgain.hasFocus, "focus left Try Again on \(press)")
@@ -80,41 +80,35 @@ final class TroubleTests: XCTestCase {
     assertCentered(noConnectionBlock(), "No Connection")
   }
 
-  func testAnEmptyLibraryWithBothFiltersOnSaysNothingYetAndFocusGoesToTheFilters() async throws {
+  func testAnEmptyLibrarySaysNothingYetAndFocusGoesToTheGear() async throws {
     try await DevServer.control(["scenario": "empty"])
     app.launch()
 
     XCTAssertTrue(app.staticTexts["Nothing to show yet."].appears(within: 15), "no message")
     XCTAssertFalse(tryAgain.exists)
     XCTAssertFalse(showAll.exists)
-    XCTAssertTrue(eventually(5) { self.filter("filterBroadcasts").hasFocus }, "focus is not on the filters")
+    XCTAssertTrue(eventually(5) { self.settingsButton.hasFocus }, "focus is not on the gear")
     assertCentered([app.staticTexts["Nothing to show yet."]], "Nothing to show yet.")
   }
 
-  func testBothFiltersOffNamesThemAndShowAllBringsTheStillsBack() async throws {
-    try await DevServer.control(["scenario": "nothing-live"])
-    app.launchArguments += ["-AATShowsVideos", "YES"]
-    app.launch()
-    XCTAssertTrue(app.buttons["sample-1"].appears(within: 20))
+  func testAChoiceThatHidesEverythingSaysSoInOneSentenceAndShowAllBringsTheStillsBack() async throws {
+    let screens = LaunchScreens(app: app)
+    try await screens.openSettings(scenario: "past-launch", on: .videosToShow)
+    for _ in 0 ..< 2 { XCUIRemote.shared.press(.select) }
+    XCTAssertTrue(eventually(5) { screens.any("videosToShow").value as? String == "Posted Videos" }, "the choice did not step")
+    XCUIRemote.shared.press(.menu)
 
-    XCUIRemote.shared.press(.up)
-    XCTAssertTrue(eventually(5) { self.filter("filterBroadcasts").hasFocus })
-    XCUIRemote.shared.press(.select)
-    XCUIRemote.shared.press(.right)
-    XCTAssertTrue(eventually(5) { self.filter("filterVideos").hasFocus })
-    XCUIRemote.shared.press(.select)
-
-    XCTAssertTrue(app.staticTexts["Nothing to Show"].appears(within: 5), "no title")
+    XCTAssertTrue(app.staticTexts["Nothing to Show"].appears(within: 10), "no title")
     XCTAssertEqual(app.staticTexts["Nothing to Show"].frame.minX, 80, accuracy: 1, "the title is not at the left")
-    XCTAssertTrue(app.staticTexts["Broadcasts and Videos are both turned off."].exists, "no filter words")
-    XCTAssertTrue(filter("filterVideos").hasFocus, "the notice took focus from the filter")
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(eventually(5) { self.showAll.hasFocus }, "Down did not reach Show All")
+    XCTAssertTrue(app.staticTexts["Broadcasts are off in Settings."].exists, "no sentence")
+    XCTAssertFalse(app.staticTexts["Nothing to show yet."].exists)
+    XCTAssertTrue(eventually(5) { self.showAll.exists })
+    if !showAll.hasFocus { XCUIRemote.shared.press(.down) }
+    XCTAssertTrue(eventually(5) { self.showAll.hasFocus }, "focus did not reach Show All")
     XCUIRemote.shared.press(.select)
 
     XCTAssertTrue(app.buttons["sample-1"].appears(within: 5), "the stills did not return")
-    XCTAssertEqual(filter("filterBroadcasts").value as? String, "on")
-    XCTAssertEqual(filter("filterVideos").value as? String, "on")
+    XCTAssertFalse(app.staticTexts["Nothing to Show"].exists)
   }
 
   func testServerTroubleShowsTheMessageAndTheListComesBackOnItsOwnWhenTheServerReturns() async throws {
@@ -143,11 +137,8 @@ final class TroubleTests: XCTestCase {
     try await DevServer.control(["down": "off"])
 
     XCTAssertTrue(gallery.appears(within: 60), "the list did not come back")
-    XCTAssertTrue(app.buttons["watchLive"].appears(within: 10), "no notice")
-    XCTAssertTrue(
-      app.descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH 'Live now'")).firstMatch.exists,
-      "the notice has no words"
-    )
+    XCTAssertTrue(app.buttons["watchLive"].appears(within: 10), "no live button")
+    XCTAssertTrue(app.buttons["watchLive"].label.hasPrefix("Watch Live, "), app.buttons["watchLive"].label)
     XCTAssertFalse(position.exists, "a video started")
   }
 

@@ -1,5 +1,7 @@
 enum SettingsText {
   static let title = "Settings"
+  static let videosToShow = "Videos to Show"
+  static let videosToShowHelp = "Posted videos are short clips. For the Gallery, All Videos, and Multiview."
   static let descriptions = "Video Descriptions"
   static let descriptionsHelp = "Adds a plain line about each video, for anyone new to launches."
   static let spaceflightTerms = "Spaceflight Terms"

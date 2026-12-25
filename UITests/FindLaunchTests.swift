@@ -112,7 +112,6 @@ final class FindLaunchTests: XCTestCase {
     choose(String(year), in: "menu-year")
     XCTAssertEqual(count, "\(inYear.count) videos")
     XCTAssertEqual(word("menu-year"), String(year))
-    XCTAssertTrue(item("filterBroadcasts").exists, "the filters left with a year alone")
     XCTAssertTrue(headings().contains { $0.hasSuffix(String(year)) && $0.count > 4 }, "no month heading of \(year)")
 
     press(.down)
@@ -126,14 +125,24 @@ final class FindLaunchTests: XCTestCase {
     XCTAssertEqual(count, "\(items.count) videos")
   }
 
-  func testUpFromTheFirstStillReachesAllRocketsThenAFilterAndDownTwiceReturnsToTheStill() async throws {
+  func testUpFromTheFirstStillReachesAllRocketsAndDownReturnsToTheStill() async throws {
     try await openAllVideos()
     press(.up)
     XCTAssertTrue(eventually(5) { self.isFocused("menu-rocket") }, "Up did not reach All Rockets")
-    press(.up)
-    XCTAssertTrue(eventually(5) { self.isFocused("filterBroadcasts") || self.isFocused("filterVideos") }, "Up did not reach a filter")
-    press(.down, times: 2)
-    XCTAssertTrue(eventually(5) { self.still("sample-1").hasFocus }, "Down twice did not return to the first still")
+    press(.down)
+    XCTAssertTrue(eventually(5) { self.still("sample-1").hasFocus }, "Down did not return to the first still")
+  }
+
+  func testTheTitleSitsAtTheTopAndTheMenusStartAtTheLeftWhereTheTogetherPagesPutThem() async throws {
+    try await openAllVideos()
+
+    let title = item("allVideosTitle").frame
+    let rocket = item("menu-rocket").frame
+    XCTAssertEqual(title.minX, 80, accuracy: 2, "the title is not at the left margin")
+    XCTAssertEqual(title.minY, 60, accuracy: 6, "the title is not 60 from the top")
+    XCTAssertEqual(rocket.minX, 80, accuracy: 2, "the menus do not start at the left margin")
+    XCTAssertEqual(rocket.minY, 172, accuracy: 8, "the menus are not at 172")
+    XCTAssertFalse(item("filterBroadcasts").exists, "a filter button is on the page")
   }
 
   func testChoosingStarshipShowsItsLaunchesByYearAndTheSiteMenuHoldsOnlyTheTower() async throws {
@@ -144,8 +153,6 @@ final class FindLaunchTests: XCTestCase {
     choose("Starship", in: "menu-rocket")
     XCTAssertEqual(count, "\(ships.count) launches")
     XCTAssertEqual(word("menu-rocket"), "Starship")
-    XCTAssertFalse(item("filterBroadcasts").exists, "a filter button stayed")
-    XCTAssertFalse(item("filterVideos").exists, "a filter button stayed")
     XCTAssertTrue(headings().contains { $0.range(of: "^[0-9]{4}$", options: .regularExpression) != nil }, "no year heading")
 
     press(.right)

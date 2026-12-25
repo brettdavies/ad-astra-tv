@@ -2,14 +2,18 @@ import AdAstraCore
 import SwiftUI
 
 struct AddVideoRow: View {
-  static let nothingToAdd = "Nothing to add. Broadcasts and Videos are off."
-
+  /// One sentence when the saved choice alone leaves nothing to add.
   static func emptyWords(in multiview: MultiviewModel) -> String? {
-    let filters = multiview.services.preferences.filters
-    guard multiview.controls.isOpen, multiview.controls.row.isEmpty, !multiview.together.isOn,
-          !filters.showsBroadcasts, !filters.showsVideos
-    else { return nil }
-    return nothingToAdd
+    let services = multiview.services
+    guard multiview.controls.isOpen, !multiview.together.isOn, let catalog = services.catalog.state.catalog else {
+      return nil
+    }
+    let showing = multiview.tiles.map(\.id)
+    func row(_ filters: VideoFilters) -> [Video] {
+      ControlRules.row(in: catalog, filters: filters, showing: showing, lead: nil, now: services.time.now)
+    }
+    let filters = services.preferences.filters
+    return TroubleRules.hiddenWords(shown: row(filters), all: row(VideoFilters()), filters: filters)
   }
 
   let videos: [Video]

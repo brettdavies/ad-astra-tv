@@ -9,10 +9,10 @@ final class LandTogetherCaptionTests: XCTestCase {
     date: Date(timeIntervalSince1970: 1_766_340_000), state: .ended, durationSeconds: 3600
   )
 
-  private func item(_ landing: StillRowItem.Landing?, showsDate: Bool = true) -> StillRowItem {
+  private func item(_ landing: StillRowItem.Landing?) -> StillRowItem {
     StillRowItem(
       video: video, placeSeconds: nil, now: video.date.addingTimeInterval(86400), calendar: calendar,
-      showsDate: showsDate, chosenPosition: 1, landing: landing
+      chosenPosition: 1, landing: landing
     )
   }
 
@@ -26,10 +26,6 @@ final class LandTogetherCaptionTests: XCTestCase {
 
   func testLaunchTogetherStillsKeepTheDayAlone() {
     XCTAssertEqual(item(nil).caption, day)
-  }
-
-  func testWithoutADateThereIsNoLandingLine() {
-    XCTAssertNotEqual(item(.init(title: "Booster Catch", words: LaunchWords()), showsDate: false).caption, "Booster Catch, \(day)")
   }
 
   func testSpaceflightTermsChangeTheCaptionAndVoiceOverHearsTheLongForm() {

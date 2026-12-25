@@ -5,21 +5,21 @@ import XCTest
 
 @MainActor
 final class AddVideoEmptyTests: XCTestCase {
-  private let bothOff = VideoFilters(showsBroadcasts: false, showsVideos: false)
-  private let words = "Nothing to add. Broadcasts and Videos are off."
+  private let postedOnly = VideoFilters(showsBroadcasts: false, showsVideos: true)
+  private let words = "Broadcasts are off in Settings."
 
   private func opened(
-    _ filters: VideoFilters, live: [Video] = [], together: Bool = false, open: Bool = true
+    _ filters: VideoFilters, also extra: [Flight] = [], live: [Video] = [], together: Bool = false, open: Bool = true
   ) async throws -> MultiviewModel {
-    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], liveInCatalog: live, test: self)
+    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], also: extra, liveInCatalog: live, test: self)
     rig.model.services.preferences.filters = filters
     if together { await rig.turnOn() }
     if open { rig.model.openControls(.first) }
     return rig.model
   }
 
-  func testWithBothKindsOffAndNothingToAddTheRowSaysSo() async throws {
-    let multiview = try await opened(bothOff)
+  func testWhenTheChoiceHidesTheOnlyVideosLeftToAddTheRowSaysSo() async throws {
+    let multiview = try await opened(postedOnly, also: [Flights.c])
 
     XCTAssertTrue(multiview.controls.row.isEmpty)
     XCTAssertEqual(AddVideoRow.emptyWords(in: multiview), words)
@@ -28,47 +28,46 @@ final class AddVideoEmptyTests: XCTestCase {
   func testSomethingLiveKeepsTheRowAndSaysNothing() async throws {
     let live = MultiviewVideos.video("v9", minutesAgo: 1)
 
-    let multiview = try await opened(bothOff, live: [live])
+    let multiview = try await opened(postedOnly, also: [Flights.c], live: [live])
 
     XCTAssertEqual(multiview.controls.row.map(\.id), ["v9"])
     XCTAssertNil(AddVideoRow.emptyWords(in: multiview))
   }
 
-  func testWithOneKindOnAnEmptyRowStaysAsItIs() async throws {
-    for filters in [VideoFilters(showsBroadcasts: true, showsVideos: false), VideoFilters(showsBroadcasts: false, showsVideos: true)] {
+  func testAChoiceThatHidesNothingLeftToAddStaysAsItIs() async throws {
+    for filters in [VideoFilters.firstChoice, VideoFilters()] {
       let multiview = try await opened(filters)
-      XCTAssertTrue(multiview.controls.row.isEmpty)
+      XCTAssertTrue(multiview.controls.row.isEmpty, "everything is already shown")
       XCTAssertNil(AddVideoRow.emptyWords(in: multiview), "\(filters)")
     }
   }
 
-  func testWithBothKindsOnAnEmptyRowStaysAsItIs() async throws {
-    let multiview = try await opened(VideoFilters())
+  func testAChoiceThatLeavesSomethingToAddSaysNothing() async throws {
+    let multiview = try await opened(.firstChoice, also: [Flights.c])
 
-    XCTAssertTrue(multiview.controls.row.isEmpty)
+    XCTAssertEqual(multiview.controls.row.map(\.id), ["c"])
     XCTAssertNil(AddVideoRow.emptyWords(in: multiview))
   }
 
   func testWithTheModeOnAnEmptyRowStaysAsItIs() async throws {
-    let multiview = try await opened(bothOff, together: true)
+    let multiview = try await opened(postedOnly, also: [Flights.c], together: true)
 
     XCTAssertTrue(multiview.together.isOn)
-    XCTAssertTrue(multiview.controls.row.isEmpty)
     XCTAssertNil(AddVideoRow.emptyWords(in: multiview))
   }
 
   func testClosedControlsSayNothing() async throws {
-    let multiview = try await opened(bothOff, open: false)
+    let multiview = try await opened(postedOnly, also: [Flights.c], open: false)
 
     XCTAssertFalse(multiview.controls.isOpen)
     XCTAssertNil(AddVideoRow.emptyWords(in: multiview))
   }
 
-  func testTheWordsGoWhenAKindIsTurnedOn() async throws {
-    let multiview = try await opened(bothOff)
+  func testTheWordsGoWhenTheChoiceShowsWhatWasHidden() async throws {
+    let multiview = try await opened(postedOnly, also: [Flights.c])
     XCTAssertNotNil(AddVideoRow.emptyWords(in: multiview))
 
-    multiview.services.preferences.filters = VideoFilters(showsBroadcasts: true, showsVideos: false)
+    multiview.services.preferences.filters = .firstChoice
 
     XCTAssertNil(AddVideoRow.emptyWords(in: multiview))
   }

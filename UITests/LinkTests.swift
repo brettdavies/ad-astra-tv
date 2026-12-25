@@ -129,6 +129,18 @@ final class LinkTests: XCTestCase {
     XCTAssertTrue(gallery.appears(within: 10), "Back did not return to the Gallery")
   }
 
+  func testALinkToAVideoTheChoiceHidesOpensAllVideosOnItsFirstPictureAndSaysWhy() async throws {
+    try await openGallery()
+    XCTAssertFalse(app.buttons["sample-6"].exists, "the posted video is in the row")
+    open("video/sample-6")
+    XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open")
+    XCTAssertTrue(eventually(10) { app.buttons["sample-1"].hasFocus }, "focus is not on the first picture")
+    XCTAssertFalse(app.buttons["sample-6"].exists, "the page shows the hidden video")
+    let count = app.descendants(matching: .any)["launchCount"]
+    XCTAssertTrue(count.exists, "the page has no count line")
+    XCTAssertTrue(count.label.hasSuffix("Posted videos are off in Settings."), count.label)
+  }
+
   func testTheTogetherLinkOpensTheTwoVideosLinedUpAndBackReturnsToThePageThenTheGallery() async throws {
     try await launch(scenario: "past-launch")
     XCTAssertTrue(gallery.appears(within: 15), "the Gallery did not appear")
