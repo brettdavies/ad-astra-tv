@@ -24,6 +24,7 @@ enum BackGuardRule {
   }
 
   /// Walks the focus environments, not the responder chain: a focus item need not be a responder.
+  @MainActor
   static func focus(of item: (any UIFocusItem)?, root: UIViewController?) -> Focus {
     guard let item else { return .none }
     var environment: (any UIFocusEnvironment)? = item

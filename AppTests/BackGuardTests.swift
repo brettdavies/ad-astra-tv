@@ -60,6 +60,7 @@ final class BackGuardTests: XCTestCase {
     }
   }
 
+  @MainActor
   func testFocusClassFollowsTheControllerThatOwnsTheItem() {
     let root = UIViewController()
     let child = UIViewController()
