@@ -129,12 +129,23 @@ final class SearchTests: XCTestCase {
 
   func testTheTypedTextIsNowhereInTheSavedDefaults() async throws {
     let fixture = try await inTheList()
-    let text = "zqxjv wavelength"
-    fixture.model.handle(.search)
-    fixture.model.searchText = text
-    try fixture.model.handle(.watch(video("recent", in: fixture), WatchOptions()))
-    fixture.model.handle(.leavePlayer(alert: nil))
-    let saved = UserDefaults.standard.dictionaryRepresentation()
-    XCTAssertFalse(saved.contains { "\($0.key) \($0.value)".contains("zqxjv") }, "the text reached UserDefaults")
+    let suite = "SearchTests.\(UUID().uuidString)"
+    let own = try XCTUnwrap(UserDefaults(suiteName: suite))
+    addTeardownBlock { own.removePersistentDomain(forName: suite) }
+    let services = fixture.model.services
+    let model = AppModel(services: AppServices(
+      time: services.time, fetcher: services.fetcher, reachability: services.reachability,
+      makePlayer: services.makePlayer, catalog: services.catalog, savedPlaces: SavedPlaces(defaults: own),
+      preferences: Preferences(defaults: own), launches: services.launches
+    ))
+    addTeardownBlock { @MainActor in model.stop() }
+    model.handle(.search)
+    model.searchText = "zqxjv wavelength"
+    try model.handle(.watch(video("recent", in: fixture), WatchOptions()))
+    model.handle(.leavePlayer(alert: nil))
+    for store in [own, UserDefaults.standard] {
+      let saved = store.dictionaryRepresentation()
+      XCTAssertFalse(saved.contains { "\($0.key) \($0.value)".contains("zqxjv") }, "the text reached the saved settings")
+    }
   }
 }

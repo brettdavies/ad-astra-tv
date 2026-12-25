@@ -57,11 +57,12 @@ struct SearchScreen: View {
     let now = now
     let results = memo.results(for: model.searchText, in: Self.videos(in: services, now: now))
     let columns = SearchContent.columnCount(for: textSize, width: gridWidth)
+    let held = returnTarget.flatMap { id in results?.contains { $0.id == id } == true ? id : nil }
     NavigationStack {
       SearchContent(
         results: results, notice: TroubleRules.notice(for: services.catalog.state, filters: VideoFilters(), now: now),
         columns: columns, now: now, calendar: .autoupdatingCurrent, places: services.savedPlaces,
-        returnTarget: returnTarget ?? results?.first?.id, focus: $focused, position: $position, gridWidth: $gridWidth,
+        returnTarget: held ?? results?.first?.id, focus: $focused, position: $position, gridWidth: $gridWidth,
         onAppearing: focusIfReturning, onSelect: { play($0) }, onNoticeButton: { services.perform($0) }
       )
       .searchable(text: $model.searchText, prompt: "Titles and descriptions")
@@ -70,9 +71,13 @@ struct SearchScreen: View {
     .accessibilityIdentifier("searchScreen")
     .onExitCommand { back(results: results, columns: columns) }
     .onPlayPauseCommand { if let id = focused, let video = results?.first(where: { $0.id == id }) { play(video) } }
-    .task(id: returnTarget.flatMap { id in results?.contains { $0.id == id } == true ? id : nil }) {
-      guard let id = returnTarget, results?.contains(where: { $0.id == id }) == true else { return }
+    .task(id: held) {
+      guard let id = held else { return }
       position.scrollTo(id: id, anchor: .center)
+      returnTarget = nil
+    }
+    .onChange(of: model.searchText) {
+      pendingFocus = nil
       returnTarget = nil
     }
     .onChange(of: focused) { _, new in

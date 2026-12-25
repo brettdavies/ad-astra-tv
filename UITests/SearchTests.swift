@@ -48,13 +48,22 @@ final class SearchTests: XCTestCase, Polling {
     app.typeText(text)
   }
 
-  func testTheGalleryButtonOpensSearchAndAFlightNumberFindsItsCardWhichPlaysAndComesBack() async throws {
+  private func openSearchFromTheGallery() async throws -> XCUIElement {
     try await screens.openGallery(scenario: "years", arguments: app.launchArguments)
     let button = app.buttons["gallerySearch"]
     XCTAssertTrue(screens.moveFocusAcrossTheTopBand(to: button), "focus did not reach Search")
     settleFocus()
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(search.appears(within: 10), "Search did not open")
+    return button
+  }
+
+  private func isInView(_ card: XCUIElement) -> Bool {
+    card.exists && app.windows.firstMatch.frame.contains(CGPoint(x: card.frame.midX, y: card.frame.midY))
+  }
+
+  func testTheGalleryButtonOpensSearchAndAFlightNumberFindsItsCardWhichPlaysAndComesBack() async throws {
+    let button = try await openSearchFromTheGallery()
     XCTAssertTrue(app.staticTexts["Search all videos by title and description."].exists, "the first line is missing")
     XCTAssertTrue(wait(upTo: 5) { keyboard.hasFocus }, "the keyboard has no focus on opening")
 
@@ -86,6 +95,7 @@ final class SearchTests: XCTestCase, Polling {
     app.launch()
     XCTAssertTrue(still(1).appears(within: 20), "the first still did not appear")
     XCTAssertTrue(app.focusAllVideosCard(), "the All Videos card did not get focus")
+    settleFocus()
     XCUIRemote.shared.press(.select)
     let allVideos = screens.any("allVideosScreen")
     XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open")
@@ -113,8 +123,7 @@ final class SearchTests: XCTestCase, Polling {
     XCTAssertTrue(app.otherElements["playerPosition"].appears(within: 15), "Select did not play the card")
     pressBackUntil(search, in: app)
     assertFocus(app.buttons[deep], "Back from the player did not return to the card")
-    let center = CGPoint(x: app.buttons[deep].frame.midX, y: app.buttons[deep].frame.midY)
-    XCTAssertTrue(app.windows.firstMatch.frame.contains(center), "the card is out of view")
+    XCTAssertTrue(wait(upTo: 5) { isInView(app.buttons[deep]) }, "the card is out of view")
     XCTAssertEqual(field.value as? String, "sample", "the typed text was lost")
 
     press(.menu)
@@ -139,5 +148,53 @@ final class SearchTests: XCTestCase, Polling {
     press(.menu)
     XCTAssertTrue(allVideos.appears(within: 10), "Back did not return to All Videos")
     assertFocus(button, "Back did not reach the Search button")
+  }
+
+  /// Opens the panel over the playing video, goes to its Videos tab and chooses the still that has focus there.
+  private func chooseTheVideoUnderFocusInTheVideosTab() -> String {
+    let position = app.otherElements["playerPosition"]
+    let bar = app.otherElements["Media Controls"]
+    let panel = app.otherElements["AVInfoPanelDescriptionView"]
+    let tab = screens.any("videosTab")
+    XCTAssertTrue(wait(upTo: 20) { (Double(position.value as? String ?? "") ?? 0) >= 3 && !bar.exists }, "the bar did not hide")
+    for _ in 0 ..< 3 where !panel.exists && !tab.exists {
+      app.waitForFocus()
+      XCUIRemote.shared.press(.down)
+      _ = wait(upTo: 4) { panel.exists || tab.exists }
+    }
+    app.waitForFocusInPanel()
+    for _ in 0 ..< 3 where !tab.exists {
+      XCUIRemote.shared.press(.right)
+      _ = tab.appears(within: 2)
+    }
+    XCTAssertTrue(tab.exists, "the Videos tab did not show")
+    XCUIRemote.shared.press(.down)
+    settleFocus()
+    let chosen = focusedButtonID(in: app)
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(tab.vanishes(within: 5), "the panel stayed open")
+    return chosen
+  }
+
+  func testAVideoChosenInThePlayersVideosTabLeavesTheKeyboardAloneWhenItsCardAppearsLater() async throws {
+    _ = try await openSearchFromTheGallery()
+    type("12")
+    XCTAssertTrue(still(12).appears(within: 5), "the flight was not found")
+    press(.down)
+    press(.select)
+    XCTAssertTrue(app.otherElements["playerPosition"].appears(within: 15), "Select did not play the result")
+
+    let chosen = chooseTheVideoUnderFocusInTheVideosTab()
+    XCTAssertEqual(chosen, "sample-1", "the tab chose another video")
+    pressBackUntil(search, in: app)
+    XCTAssertEqual((field.value as? String)?.prefix(2), "12", "the typed text was lost")
+    XCTAssertFalse(app.buttons[chosen].exists, "the chosen video is among the results")
+
+    if !keyboard.hasFocus { press(.up) }
+    assertFocus(keyboard, "focus did not rest on the keyboard")
+    app.typeText(XCUIKeyboardKey.delete.rawValue)
+    XCTAssertTrue(app.buttons[chosen].appears(within: 5), "the chosen video was not found")
+    settleFocus()
+    XCTAssertTrue(keyboard.hasFocus, "focus left the keyboard when the chosen video's card appeared")
   }
 }

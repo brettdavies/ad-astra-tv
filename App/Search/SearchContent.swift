@@ -34,10 +34,10 @@ struct SearchContent: View {
     ScrollView {
       content
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
         .padding(.bottom, 60)
     }
     .scrollPosition($position)
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
   }
 
   @ViewBuilder private var content: some View {
