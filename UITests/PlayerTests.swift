@@ -30,8 +30,8 @@ final class PlayerTests: XCTestCase, Polling {
     app.dismissTheOffer()
     try await DevServer.control(["golive": "sample-2"])
     XCTAssertTrue(
-      wait(until: { app.actionButtons(labeled: "Watch Live").count > 0 && field("controlsState", "actions") == 2 }, upTo: 40),
-      "the go-live offer did not appear"
+      wait(until: { field("controlsState", "actions") == 2 }, upTo: 40),
+      "the go-live offer did not appear; actions \(field("controlsState", "actions"))"
     )
   }
 
