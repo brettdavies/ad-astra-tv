@@ -1,4 +1,5 @@
 @testable import AdAstraTV
+import UIKit
 import XCTest
 
 final class BackGuardTests: XCTestCase {
@@ -44,9 +45,18 @@ final class BackGuardTests: XCTestCase {
     }
   }
 
-  func testBackWhileTheOpeningPictureIsUpGoesToTheSystemWhateverTheFocus() {
+  func testBackWhileTheOpeningPictureIsUpLeavesThePlayerAndOnlyAControllerAnswersItself() {
+    for focus in [BackGuardRule.Focus.none, .hosted] {
+      for barShown in [true, false] {
+        XCTAssertEqual(verdict(focus, barShown: barShown, pictureShown: true), .leave, "\(focus) bar \(barShown)")
+      }
+    }
+    XCTAssertEqual(verdict(.controller, pictureShown: true), .pass)
+  }
+
+  func testBackInAPlayerOpenedFromMultiviewStaysUnchangedUnderThePicture() {
     for focus in [BackGuardRule.Focus.none, .hosted, .controller] {
-      XCTAssertEqual(verdict(focus, pictureShown: true), .pass, "\(focus)")
+      XCTAssertEqual(verdict(focus, fromMultiview: true, pictureShown: true), .pass, "\(focus)")
     }
   }
 
@@ -64,5 +74,15 @@ final class BackGuardTests: XCTestCase {
     XCTAssertEqual(BackGuardRule.focus(of: nil, root: root), .none)
     XCTAssertEqual(BackGuardRule.focus(of: underRoot, root: root), .hosted)
     XCTAssertEqual(BackGuardRule.focus(of: underChild, root: root), .controller)
+  }
+
+  @MainActor
+  func testTheRecognizerLeavesThePlayerWhenBackComesWhileTheOpeningPictureIsUp() throws {
+    let fixture = try PlayerFixture.make(test: self)
+    fixture.startAndAttach()
+    let recognizer = BackGuard.Recognizer(player: fixture.model)
+    recognizer.pictureShown = { true }
+    recognizer.pressesBegan([], with: UIPressesEvent())
+    XCTAssertEqual(fixture.model.leaveRequests, 1)
   }
 }

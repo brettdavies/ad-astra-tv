@@ -20,6 +20,7 @@ final class EventResultTests: XCTestCase, Polling {
     try app.open(XCTUnwrap(URL(string: "adastratv://play/\(video)")))
     XCTAssertTrue(position.appears(within: 15), "the player did not open")
     XCTAssertTrue(wait(until: { !bar.exists }, upTo: 20), "the transport bar did not hide")
+    app.dismissTheOffer()
   }
 
   private func openMomentsTab() {
@@ -66,6 +67,7 @@ final class EventResultTests: XCTestCase, Polling {
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(position.appears(within: 15), "the player did not open")
     XCTAssertTrue(wait(until: { !bar.exists }, upTo: 20), "the transport bar did not hide")
+    app.dismissTheOffer()
     openMomentsTab()
     moveTo(catchCard)
     XCTAssertTrue(catchCard.label.hasPrefix("Catch Abort, "), catchCard.label)

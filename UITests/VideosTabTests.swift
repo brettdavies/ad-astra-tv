@@ -28,6 +28,7 @@ final class VideosTabTests: XCTestCase {
     app.open(URL(string: "adastratv://play/sample-3")!)
     XCTAssertTrue(position.appears(within: 15), "no player")
     XCTAssertTrue(eventually(20) { self.seconds() >= 3 && !self.bar.exists }, "the transport bar did not hide")
+    app.dismissTheOffer()
   }
 
   private func openTheVideosTab() {

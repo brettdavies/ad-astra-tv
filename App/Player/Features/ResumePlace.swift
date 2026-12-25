@@ -15,8 +15,12 @@ final class ResumePlace: PlayerFeature {
 
   init(context: any PlayerContext) {
     self.context = context
+    place = Self.place(in: context)
+  }
+
+  static func place(in context: any PlayerContext) -> Double? {
     let wanted = context.options.startAt ?? context.services.savedPlaces.place(for: context.video.id)
-    place = context.video.isLive || (context.fromMultiview && !context.options.isOverSplit) ? nil : wanted.flatMap { $0 > 0 ? $0 : nil }
+    return context.video.isLive || (context.fromMultiview && !context.options.isOverSplit) ? nil : wanted.flatMap { $0 > 0 ? $0 : nil }
   }
 
   func handle(_ signal: PlayerSignal) {

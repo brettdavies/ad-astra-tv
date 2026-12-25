@@ -50,6 +50,9 @@ final class ShortVersion: PlayerFeature {
     }
   }
 
+  var isOffered: Bool { reel == nil && offer.isOffered }
+  var isRunning: Bool { reel != nil }
+
   func close() {
     reel?.close()
     reel = nil
@@ -67,7 +70,7 @@ final class ShortVersion: PlayerFeature {
     offer.refresh(player: context.player, catalog: context.services.catalog.state.catalog)
   }
 
-  private func begin() {
+  func begin() {
     guard reel == nil, let parts = offer.reel else { return }
     context.setPlacePolicy(.never)
     let started = ReelPlayer(

@@ -2,6 +2,7 @@
 enum PlayerFeatures {
   static let all: [any PlayerFeature.Type] = [
     ShortVersion.self,
+    StartOffer.self,
     LiveOffer.self,
     GoLiveOffer.self,
     Reconnecting.self,

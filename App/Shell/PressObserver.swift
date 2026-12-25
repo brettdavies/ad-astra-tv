@@ -2,7 +2,11 @@ import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 
 struct PressObserver: UIViewRepresentable {
+  /// Back is left out because it leaves the app.
+  static let allWatched: [UIPress.PressType] = [.upArrow, .downArrow, .leftArrow, .rightArrow, .select, .playPause]
+
   var countsFocusMoves = false
+  var pressTypes = allWatched
   let onPress: @MainActor () -> Void
 
   /// A move the viewer makes has a heading; the app's own focus changes have none.
@@ -13,7 +17,7 @@ struct PressObserver: UIViewRepresentable {
   }
 
   func makeUIView(context: Context) -> ObserverView {
-    ObserverView(onPress: onPress, countsFocusMoves: countsFocusMoves)
+    ObserverView(onPress: onPress, countsFocusMoves: countsFocusMoves, pressTypes: pressTypes)
   }
 
   func updateUIView(_ view: ObserverView, context: Context) {
@@ -22,15 +26,16 @@ struct PressObserver: UIViewRepresentable {
 
   @MainActor
   final class ObserverView: UIView {
-    let recognizer = PressRecognizer()
+    let recognizer: PressRecognizer
     private let countsFocusMoves: Bool
     private let headingOf: @Sendable (Notification) -> UIFocusHeading
     private var focusObserver: (any NSObjectProtocol)?
 
     init(
-      onPress: @escaping @MainActor () -> Void, countsFocusMoves: Bool,
+      onPress: @escaping @MainActor () -> Void, countsFocusMoves: Bool, pressTypes: [UIPress.PressType] = PressObserver.allWatched,
       headingOf: @escaping @Sendable (Notification) -> UIFocusHeading = PressObserver.heading
     ) {
+      recognizer = PressRecognizer(pressTypes: pressTypes)
       self.countsFocusMoves = countsFocusMoves
       self.headingOf = headingOf
       super.init(frame: .zero)
@@ -66,19 +71,17 @@ struct PressObserver: UIViewRepresentable {
     }
   }
 
-  /// Notes a press and fails at once, so the press goes on to whatever would have taken it. Back is left out
-  /// because it leaves the app.
+  /// Notes a press and fails at once, so the press goes on to whatever would have taken it.
   @MainActor
   final class PressRecognizer: UIGestureRecognizer {
     var onPress: (@MainActor () -> Void)?
 
-    init() {
+    init(pressTypes: [UIPress.PressType]) {
       super.init(target: nil, action: nil)
       cancelsTouchesInView = false
       delaysTouchesBegan = false
       delaysTouchesEnded = false
-      let observed: [UIPress.PressType] = [.upArrow, .downArrow, .leftArrow, .rightArrow, .select, .playPause]
-      allowedPressTypes = observed.map { NSNumber(value: $0.rawValue) }
+      allowedPressTypes = pressTypes.map { NSNumber(value: $0.rawValue) }
     }
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent) {

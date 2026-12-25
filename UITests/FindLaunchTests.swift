@@ -177,6 +177,7 @@ final class FindLaunchTests: XCTestCase {
     press(.select)
     XCTAssertTrue(app.otherElements["playerPosition"].appears(within: 20), "the video did not play")
     XCTAssertTrue(app.otherElements["Media Controls"].vanishes(within: 20), "the transport bar stayed up")
+    app.dismissTheOffer()
     press(.menu)
     XCTAssertTrue(allVideos.appears(within: 10), "Back did not return to All Videos")
     XCTAssertTrue(eventually(10) { self.still(first).hasFocus }, "focus is not on \(first)")

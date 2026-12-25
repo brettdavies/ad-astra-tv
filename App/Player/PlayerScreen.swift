@@ -30,6 +30,7 @@ private struct PlayerContent: View {
       if let cover = model.cover { cover }
     }
     .ignoresSafeArea()
+    .background(PressObserver(pressTypes: [.select]) { model.selectPressed() })
     .onExitCommand(perform: model.playerHandlesBack ? nil : { model.backPressed() })
     .onPlayPauseCommand(perform: model.handlesPlayPause ? { model.playPausePressed() } : nil)
     .onAppear {
