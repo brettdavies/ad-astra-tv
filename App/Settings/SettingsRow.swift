@@ -23,7 +23,7 @@ private struct SettingsRowBody: View {
       .frame(maxWidth: SettingsRowStyle.width, minHeight: height, alignment: .leading)
       .glassSurface(in: RoundedRectangle(cornerRadius: 24), isFocused: isFocused)
       .scaleEffect(isFocused && !assistive.reduceMotion ? 1.03 : 1)
-      .animation(.easeOut(duration: assistive.reduceMotion ? 0.12 : 0.22), value: isFocused)
+      .animation(.easeOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.22), value: isFocused)
   }
 }
 

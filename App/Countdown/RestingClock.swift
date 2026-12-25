@@ -34,7 +34,7 @@ struct RestingClock: View {
     .onPlayPauseCommand(perform: onWake)
     .onExitCommand(perform: onLeave)
     .onAppear { isFocused = true }
-    .animation(.easeInOut(duration: assistive.reduceMotion ? 0.12 : 0.65), value: spot)
+    .animation(.easeInOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.65), value: spot)
     .ignoresSafeArea()
     .accessibilityIdentifier("countdownRest")
   }

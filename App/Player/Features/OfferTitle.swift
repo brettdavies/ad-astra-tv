@@ -28,7 +28,7 @@ struct OfferTitle: View {
         .transition(.opacity)
       }
     }
-    .animation(.easeOut(duration: assistive.reduceMotion ? 0.12 : 0.25), value: state.isVisible)
+    .animation(.easeOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.25), value: state.isVisible)
     .accessibilityHidden(true)
   }
 }

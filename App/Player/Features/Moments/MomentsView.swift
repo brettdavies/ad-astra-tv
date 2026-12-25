@@ -83,6 +83,6 @@ private struct MomentCardBody: View {
       .foregroundStyle(isFocused ? Palette.nearBlack : Palette.text(.primary, increaseContrast: assistive.increaseContrast))
       .glassSurface(in: RoundedRectangle(cornerRadius: 28), isFocused: isFocused)
       .scaleEffect(isFocused && !assistive.reduceMotion ? 1.07 : 1)
-      .animation(.easeOut(duration: assistive.reduceMotion ? 0.12 : 0.22), value: isFocused)
+      .animation(.easeOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.22), value: isFocused)
   }
 }

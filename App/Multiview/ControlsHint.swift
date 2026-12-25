@@ -8,7 +8,7 @@ extension MultiviewModel {
 
 extension Animation {
   static func titleFade(reduceMotion: Bool) -> Animation {
-    .easeOut(duration: reduceMotion ? 0.12 : 0.35)
+    .easeOut(duration: reduceMotion ? ReducedMotion.duration : 0.35)
   }
 }
 

@@ -31,7 +31,7 @@ struct LiveNotice: View {
       if showsWords { Color.clear.glassSurface(in: Capsule()) }
     }
     .frame(maxWidth: textSize.isAccessibilitySize ? Self.largestTextWidth : Self.width, alignment: .trailing)
-    .animation(.easeOut(duration: assistive.reduceMotion ? 0.12 : 0.4), value: showsWords)
+    .animation(.easeOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.4), value: showsWords)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("liveNotice")
   }

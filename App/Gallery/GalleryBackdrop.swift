@@ -62,7 +62,7 @@ struct GalleryBackdrop: View {
   }
 
   private func swap(to picture: Shown?, tint newTint: FootageTint) {
-    withAnimation(.easeInOut(duration: assistive.reduceMotion ? 0.12 : 0.55)) {
+    withAnimation(.easeInOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.55)) {
       shown = picture
       tint = newTint
     }

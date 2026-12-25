@@ -99,7 +99,7 @@ private struct ReturnLabelView: View {
       }
     }
     .ignoresSafeArea()
-    .animation(.easeOut(duration: assistive.reduceMotion ? 0.12 : 0.25), value: state.isVisible)
+    .animation(.easeOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.25), value: state.isVisible)
     .assistiveSettings()
     #if DEBUG
     .overlay(alignment: .topLeading) {

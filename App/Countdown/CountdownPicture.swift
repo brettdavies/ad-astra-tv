@@ -32,7 +32,7 @@ struct CountdownPicture: View {
       veil
     }
     .opacity(isHidden ? 0 : 1)
-    .animation(.easeInOut(duration: assistive.reduceMotion ? 0.12 : 1), value: isHidden)
+    .animation(.easeInOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 1), value: isHidden)
     .ignoresSafeArea()
     .accessibilityHidden(true)
     .task(id: video?.id) { await load() }
