@@ -7,11 +7,13 @@ struct LaunchMenus: View {
   static let rocketID = idPrefix + "rocket"
   static let siteID = idPrefix + "site"
   static let yearID = idPrefix + "year"
+  static let searchID = idPrefix + "search"
 
   let page: LaunchPage
   let focus: FocusState<String?>.Binding
   let choose: (LaunchChoice) -> Void
   var chooseKind: (LandingKind) -> Void = { _ in }
+  var onSearch: (() -> Void)?
 
   static func shownIDs(on page: LaunchPage) -> [String] {
     (page.showsKindMenu ? [kindID] : []) + (page.rockets.isEmpty ? [] : [rocketID]) + (page.sites.isEmpty ? [] : [siteID]) + (page.showsYearMenu ? [yearID] : [])
@@ -30,7 +32,21 @@ struct LaunchMenus: View {
       if shown.contains(Self.rocketID) { rocketMenu }
       if shown.contains(Self.siteID) { siteMenu }
       if shown.contains(Self.yearID) { yearMenu }
+      if let onSearch { searchButton(onSearch) }
     }
+  }
+
+  private func searchButton(_ action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      HStack(spacing: 14) {
+        Image(systemName: "magnifyingglass")
+        Text("Search")
+      }
+    }
+    .buttonStyle(.capsuleGlass)
+    .focused(focus, equals: Self.searchID)
+    .accessibilityLabel("Search")
+    .accessibilityIdentifier("allVideosSearch")
   }
 
   private var kindMenu: some View {

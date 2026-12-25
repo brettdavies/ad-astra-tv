@@ -68,7 +68,7 @@ final class GalleryCardLayoutTests: XCTestCase, Polling {
   }
 
   private func assertLayout(at setting: String, titleTallerThan minimum: CGFloat, including extra: String...) {
-    let parts = ["watchLive", "galleryMultiview", "settingsButton", "galleryHero", "sample-3"] + extra
+    let parts = ["watchLive", "galleryMultiview", "gallerySearch", "settingsButton", "galleryHero", "sample-3"] + extra
     let frames = parts.map { ($0, app.descendants(matching: .any)[$0].frame) }
     for (name, frame) in frames {
       XCTAssertFalse(frame.isEmpty, "\(name) has no frame at \(setting)")

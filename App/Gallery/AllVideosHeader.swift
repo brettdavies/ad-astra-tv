@@ -8,6 +8,7 @@ struct AllVideosHeader: View {
   let focus: FocusState<String?>.Binding
   let choose: (LaunchChoice) -> Void
   let onNoticeButton: (TroubleButton) -> Void
+  let onSearch: () -> Void
 
   @Environment(\.dynamicTypeSize) private var textSize
 
@@ -15,7 +16,7 @@ struct AllVideosHeader: View {
     VStack(alignment: .leading, spacing: TogetherLayout.menusGap) {
       titleLine
       if !isDimmed {
-        LaunchMenus(page: page, focus: focus, choose: choose)
+        LaunchMenus(page: page, focus: focus, choose: choose, onSearch: onSearch)
           .frame(maxWidth: .infinity, alignment: .leading)
           .focusSection()
       }

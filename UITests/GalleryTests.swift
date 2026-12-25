@@ -8,7 +8,7 @@ final class GalleryTests: XCTestCase, Polling {
   private var position: XCUIElement { app.otherElements["playerPosition"] }
   private var anyCardHasFocus: Bool { app.buttons["launchTogether"].hasFocus || app.buttons["allVideos"].hasFocus }
   private var topButtonHasFocus: Bool {
-    ["galleryMultiview", "nextLaunchButton", "watchLive", "settingsButton"].contains {
+    ["galleryMultiview", "nextLaunchButton", "watchLive", "gallerySearch", "settingsButton"].contains {
       app.buttons[$0].exists && app.buttons[$0].hasFocus
     }
   }

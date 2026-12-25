@@ -11,6 +11,7 @@ final class AppModel {
   private(set) var nextLaunchText: String?
   var alert: AppAlert?
   var launchChoice = LaunchChoice()
+  var searchText = ""
 
   let services: AppServices
 
@@ -26,6 +27,7 @@ final class AppModel {
   @ObservationIgnored var launchFiles = LaunchFileRequests()
   @ObservationIgnored var isTickingNextLaunch = false
   @ObservationIgnored var linkedLaunch: String?
+  @ObservationIgnored var searchOrigin = Origin.gallery
   @ObservationIgnored var shelf = ShelfSignal()
   @ObservationIgnored var openedAt = ContinuousClock.now
   var multiview: MultiviewModel?
@@ -79,6 +81,7 @@ final class AppModel {
     case let .multiview(start): showMultiview(start)
     case let .countdown(launchID): show(.countdown(launchID: launchID))
     case .settings: show(.settings)
+    case .search: openSearch()
     case .allVideos: show(.allVideos(focus: nil))
     case .launchTogether, .landTogether, .launchTogetherWith, .landTogetherWith: handleTogether(request)
     }
@@ -125,6 +128,7 @@ final class AppModel {
   func setScreen(_ next: Screen) {
     clearStill()
     if case .gallery = next { launchChoice = LaunchChoice() }
+    if next.endsSearch { searchText = "" }
     keepTogether(for: next)
     screen = next
     history.append(next.name)
