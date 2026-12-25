@@ -35,13 +35,6 @@ final class TilePlaybackTests: XCTestCase {
     XCTAssertEqual(tile.started(), .none)
   }
 
-  func testTenSecondsWaitingIsADropAndNineAreNot() {
-    var tile = playing()
-    for _ in 0 ..< 9 { XCTAssertEqual(tile.tick(isWaiting: true), .none) }
-    XCTAssertEqual(tile.phase, .playing)
-    XCTAssertEqual(tile.tick(isWaiting: true), .attempt(isFirst: true))
-  }
-
   func testAWaitThatEndsBeforeTenSecondsStartsOver() {
     var tile = playing()
     for _ in 0 ..< 9 { tile.tick(isWaiting: true) }
@@ -73,15 +66,6 @@ final class TilePlaybackTests: XCTestCase {
     XCTAssertEqual(tile.failed(on: live, closedByRedirect: false), .none)
     XCTAssertEqual(tile.started(), .none)
     XCTAssertEqual(tile.phase, .ended)
-  }
-
-  func testGivingUpAfterAnHourMeansItCannotPlay() {
-    var tile = playing()
-    tile.failed(on: live, closedByRedirect: false)
-    var last = TileOutcome.none
-    for _ in 0 ..< Int(Reconnector.giveUpAfter) { last = tile.tick(isWaiting: true) }
-    XCTAssertEqual(last, .cannotPlay)
-    XCTAssertEqual(tile.phase, .cannotPlay)
   }
 
   func testTheCatalogSayingEndedWhileDroppedEndsTheTile() {

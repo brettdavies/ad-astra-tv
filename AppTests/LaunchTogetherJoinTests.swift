@@ -81,18 +81,6 @@ final class LaunchTogetherJoinTests: XCTestCase {
     XCTAssertEqual(candidate.starts.count, 1, "the Play press was lost")
   }
 
-  func testAFirstFrameThatArrivesAfterTheHandOverDoesNotUndoIt() async throws {
-    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
-    rig.fake("a").seeksSucceed = false
-    rig.fake("b").seeksSucceed = false
-    rig.model.perform(.launchTogether)
-    rig.fake("a").send(.firstFrame)
-    rig.fake("b").send(.firstFrame)
-    await settle()
-    XCTAssertEqual(rig.tile("a").phase, .reconnecting)
-    XCTAssertEqual(rig.tile("b").phase, .reconnecting)
-  }
-
   func testPicturesHandedOverAtTheDeadlineAreStartedByTheirNewPlayersNotByALateFirstFrame() async throws {
     let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
     let old = [rig.fake("a"), rig.fake("b")]

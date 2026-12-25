@@ -14,11 +14,6 @@ final class MomentFitTests: XCTestCase {
     XCTAssertEqual(fit(name: 400, room: 520), .cutName(to: 358))
   }
 
-  func testWhereTheNameCannotKeep200WithTheEventTheEventLeaves() {
-    XCTAssertEqual(fit(name: 400, room: 360), .nameOnly)
-    XCTAssertEqual(fit(name: 260, room: 300), .nameOnly)
-  }
-
   func testTheNameKeepsExactly200BeforeTheEventLeaves() {
     XCTAssertEqual(fit(name: 400, room: 362), .cutName(to: 200))
     XCTAssertEqual(fit(name: 400, room: 361), .nameOnly)

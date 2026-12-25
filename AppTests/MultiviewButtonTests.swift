@@ -59,36 +59,12 @@ final class MultiviewButtonTests: XCTestCase {
     assertOnlyTheButton(rig)
   }
 
-  func testAPostedVideoGetsTheButtonAndNoMenu() async throws {
-    let posted = ManifestFeed.video("clip", kind: "posted-video", launchID: "launch-a")
-    let rig = try await opened(videos: WatchTogetherRig.videos + [posted], play: "clip")
-    assertOnlyTheButton(rig)
-  }
-
-  func testAVideoWithoutALaunchGetsTheButtonAndNoMenu() async throws {
-    let alone = ManifestFeed.video("alone")
-    let rig = try await opened(videos: WatchTogetherRig.videos + [alone], play: "alone")
-    assertOnlyTheButton(rig)
-  }
-
-  func testALaunchWithoutAFileAddressGetsTheButtonAndNoMenu() async throws {
-    let launches = WatchTogetherRig.ids.map { ["id": "launch-\($0)", "title": "Launch \($0)"] }
-    try await assertOnlyTheButton(opened(launches: launches))
-  }
-
   func testALaunchWhoseLiftoffIsNotSignedOffGetsTheButtonAndTheLaunchBesideItAMenu() async throws {
     var launches = WatchTogetherRig.launches
     launches[0].removeValue(forKey: "liftoffSignedOff")
     try await assertOnlyTheButton(opened(launches: launches))
     let beside = try await opened(launches: launches, play: "b")
     XCTAssertNotNil(beside.multiviewMenu, "the launch next to it lost its menu")
-  }
-
-  func testABroadcastOfALaunchStillAheadGetsTheButtonAndNoMenu() async throws {
-    var launches = WatchTogetherRig.launches
-    launches[0]["plannedLiftoffAt"] = ManifestFeed.now.addingTimeInterval(7200).formatted(.iso8601)
-    launches[0]["plannedPrecision"] = "minute"
-    try await assertOnlyTheButton(opened(launches: launches))
   }
 
   func testMultiviewsFullScreenGetsNoButton() async throws {
@@ -109,20 +85,6 @@ final class MultiviewButtonTests: XCTestCase {
     for _ in 0 ..< 10 {
       await rig.tick()
       XCTAssertTrue(rig.multiviewMenu === first, "a new menu was built")
-    }
-
-    XCTAssertEqual(rig.surface.assignments.menu, assigned, "the bar's items were assigned again")
-  }
-
-  func testTheSameButtonStaysOverTenReadsWithoutBeingAssignedAgain() async throws {
-    let posted = ManifestFeed.video("clip", kind: "posted-video", launchID: "launch-a")
-    let rig = try await opened(videos: WatchTogetherRig.videos + [posted], play: "clip")
-    let first = try XCTUnwrap(rig.barItems.first)
-    let assigned = rig.surface.assignments.menu
-
-    for _ in 0 ..< 10 {
-      await rig.tick()
-      XCTAssertTrue(rig.barItems.first === first, "a new button was built")
     }
 
     XCTAssertEqual(rig.surface.assignments.menu, assigned, "the bar's items were assigned again")

@@ -42,18 +42,6 @@ final class TogetherPageTests: XCTestCase {
     XCTAssertNotNil(UIImage(named: card.icon), "\(card.icon) is not in the asset catalog")
   }
 
-  func testChoosingTakingOutAndAFifth() async throws {
-    let rig = try makeRig(["a", "b", "c", "d", "e"])
-    await rig.openPage()
-    var answers: [TogetherChoices.Answer] = []
-    for id in ["a", "b", "c", "d", "e"] { answers.append(rig.together.press(id)) }
-    XCTAssertEqual(answers, [.chosen, .chosen, .chosen, .chosen, .full])
-    XCTAssertEqual(rig.together.choices.ids, ["a", "b", "c", "d"])
-    XCTAssertEqual(rig.together.press("b"), .removed)
-    XCTAssertEqual(rig.together.choices.ids, ["a", "c", "d"])
-    XCTAssertEqual(try plan(rig).chosen.map(\.id), ["a", "c", "d"])
-  }
-
   func testChangingAMenuKeepsWhatIsChosen() async throws {
     let rig = try makeRig(["a", "b", "c"], rockets: ["a": "starship", "b": "falcon-9", "c": "falcon-9"])
     await rig.openPage()

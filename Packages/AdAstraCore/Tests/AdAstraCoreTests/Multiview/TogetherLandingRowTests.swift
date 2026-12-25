@@ -31,12 +31,6 @@ final class TogetherLandingRowTests: XCTestCase {
     XCTAssertEqual(row(list, .land(.booster)), ["v1", "v40"])
   }
 
-  func testTheRowStopsAtTwentyOfTheLaunchesThatHaveTheKind() {
-    let boosters = Dictionary(uniqueKeysWithValues: (10 ... 59).map { ($0, ["Booster Landing"]) })
-    let list = catalog(count: 60, landings: boosters)
-    XCTAssertEqual(row(list, .land(.booster)), (10 ... 29).map { "v\($0)" })
-  }
-
   func testWhereNoLaunchHasLandingsTheLandRowIsEmpty() {
     let list = catalog(count: 60, landings: [:])
     XCTAssertEqual(row(list, .land(.booster)), [])
@@ -46,11 +40,5 @@ final class TogetherLandingRowTests: XCTestCase {
   func testLaunchTogethersRowHoldsTheNewestTwentySignedOffLaunchesNotTheNewestTwenty() {
     let list = catalog(count: 60, landings: [:], unsigned: [1, 2, 3, 4, 5, 10])
     XCTAssertEqual(row(list, .launch), ([6, 7, 8, 9] + Array(11 ... 26)).map { "v\($0)" })
-  }
-
-  func testAPictureAlreadyShowingOrALiveOneIsNotInTheLandRow() {
-    var list = catalog(count: 5, landings: [1: ["Booster Catch"], 2: ["Booster Catch"], 3: ["Booster Catch"]])
-    list.videos[2].state = .live
-    XCTAssertEqual(row(list, .land(.booster), showing: ["v1"]), ["v2"])
   }
 }

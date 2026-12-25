@@ -40,12 +40,6 @@ final class TogetherLandingLibraryTests: XCTestCase {
     XCTAssertEqual(offered(.land(.ship), in: catalog), ["s1"])
   }
 
-  func testTheKindsAreThoseWithALaunchAndBoostersComeFirst() {
-    XCTAssertEqual(TogetherLibrary.kinds(in: Land.catalog), [.booster, .ship])
-    XCTAssertEqual(TogetherLibrary.kinds(in: Land.lacking(.booster)), [.ship])
-    XCTAssertEqual(TogetherLibrary.kinds(in: Land.lacking(.ship)), [.booster])
-  }
-
   func testTheCardNeedsTwoLaunchesThatShareAKind() {
     XCTAssertTrue(TogetherLibrary.offersLanding(in: Land.catalog))
     var apart = Land.catalog

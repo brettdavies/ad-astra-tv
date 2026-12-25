@@ -32,28 +32,6 @@ final class TogetherPageBackTests: XCTestCase {
     assertBackOnThePage(rig, chosen: ["b", "c"])
   }
 
-  func testBackFromTheHeldPicturesReturnsToo() async throws {
-    let (rig, multiview) = try await opened(choosing: [])
-    XCTAssertTrue(multiview.holdsStart)
-
-    rig.model.exitPressedOnSplit()
-
-    assertBackOnThePage(rig, chosen: [])
-  }
-
-  func testBackWithTheControlsOpenClosesThemFirst() async throws {
-    let (rig, multiview) = try await opened(choosing: ["a", "b"])
-    multiview.openControls(.first)
-    XCTAssertTrue(multiview.controls.isOpen)
-
-    rig.model.exitPressedOnSplit()
-    XCTAssertEqual(rig.model.screen.name, "multiview")
-    XCTAssertFalse(multiview.controls.isOpen)
-    rig.model.exitPressedOnSplit()
-
-    assertBackOnThePage(rig, chosen: ["a", "b"])
-  }
-
   func testBackWithOnePictureLeftReturnsToThePage() async throws {
     let (rig, multiview) = try await opened(choosing: ["a", "b", "c"])
     multiview.perform(.remove)

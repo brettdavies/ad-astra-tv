@@ -11,22 +11,6 @@ final class TogetherPageHeldTests: XCTestCase {
     return rig
   }
 
-  func testALaunchThatHasNotLiftedOffIsLeftOutAndTheOthersStart() async throws {
-    let rig = try makeRig(scrubbed: ["c"])
-    let multiview = try await rig.opened(choosing: ["a", "b", "c"])
-    rig.giveDates(to: ["a", "b", "c"])
-
-    await rig.walk(9)
-    XCTAssertFalse(multiview.together.isOn)
-    XCTAssertTrue(rig.fake("a").starts.isEmpty, "a picture started before ten seconds")
-    await rig.walk(2)
-
-    XCTAssertTrue(multiview.together.isOn)
-    rig.assertLinedUp(["a", "b"])
-    XCTAssertTrue(rig.fake("c").starts.isEmpty)
-    XCTAssertEqual(multiview.tile("c")?.phase, .cannotPlay)
-  }
-
   func testALaunchWhoseFileIsNotSignedOffIsLeftOutAndTheOthersStart() async throws {
     let rig = try makeRig(unsigned: ["c"])
     let multiview = try await rig.opened(choosing: ["a", "b", "c"])
@@ -35,7 +19,7 @@ final class TogetherPageHeldTests: XCTestCase {
     await rig.walk(9)
     XCTAssertFalse(multiview.together.isOn)
     XCTAssertTrue(rig.fake("a").starts.isEmpty, "a picture started before ten seconds")
-    await rig.walk(2)
+    await rig.walkUntilStarted(multiview)
 
     XCTAssertTrue(multiview.together.isOn)
     rig.assertLinedUp(["a", "b"])

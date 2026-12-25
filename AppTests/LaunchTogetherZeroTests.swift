@@ -46,6 +46,7 @@ final class LaunchTogetherZeroTests: XCTestCase {
     XCTAssertNotNil(rig.together.zeros["a"])
     XCTAssertEqual(rig.lastStart("b")?.seconds, 2942)
     XCTAssertEqual(rig.lastStart("a")?.seconds, 2786)
+    XCTAssertNotEqual(rig.tile("b").phase, .reconnecting)
   }
 
   func testAFinerAimThatFindsNothingStillLetsTheDatesWayTryAgainAtTheOldTolerance() async throws {

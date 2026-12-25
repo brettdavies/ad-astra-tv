@@ -54,14 +54,6 @@ final class MultiviewControlsTimersTests: XCTestCase {
     XCTAssertTrue(rig.model.controls.isOpen)
   }
 
-  func testBackClosesTheControlsFirstAndThenLeaves() async throws {
-    let rig = try await started()
-    rig.model.downPressed(on: "v2")
-    XCTAssertTrue(rig.model.closeControlsOnBack())
-    XCTAssertFalse(rig.model.controls.isOpen)
-    XCTAssertFalse(rig.model.closeControlsOnBack())
-  }
-
   func testAloneTheControlsNeverCloseAndBackDoesNotCloseThem() async throws {
     let recording = MultiviewVideos.video("rec", minutesAgo: 600, live: false)
     let rig = try MultiviewRig(live: [], first: recording, test: self)

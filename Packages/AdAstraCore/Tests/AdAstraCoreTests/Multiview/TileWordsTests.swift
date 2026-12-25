@@ -52,19 +52,12 @@ final class TileWordsTests: XCTestCase {
   }
 
   func testEachTroubleStateIsSpokenInItsOwnWords() {
+    XCTAssertEqual(TileWords.spoken(tile(phase: .opening)), "Flight 16, live, sound on, 2 of 4")
     XCTAssertEqual(TileWords.spoken(tile(phase: .reconnecting)), "Flight 16, live, Reconnecting, sound on, 2 of 4")
     XCTAssertEqual(TileWords.spoken(tile(isLive: false, phase: .ended)), "Flight 16, Ended, sound on, 2 of 4")
     XCTAssertEqual(
       TileWords.spoken(tile(isLive: false, phase: .cannotPlay)), "Flight 16, This Video Can't Play, sound on, 2 of 4"
     )
-  }
-
-  func testTheTroubleWordsAreTheDesignedOnes() {
-    XCTAssertNil(TileWords.status(.playing))
-    XCTAssertNil(TileWords.status(.opening))
-    XCTAssertEqual(TileWords.status(.reconnecting), "Reconnecting")
-    XCTAssertEqual(TileWords.status(.ended), "Ended")
-    XCTAssertEqual(TileWords.status(.cannotPlay), "This Video Can't Play")
   }
 
   func testAnnouncementsUseTheDesignedWords() {

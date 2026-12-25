@@ -89,7 +89,7 @@ class MultiviewUITestCase: XCTestCase, Polling {
   func openOneVideo() async throws {
     try await DevServer.control(["scenario": "nothing-live"])
     app.launch()
-    XCTAssertTrue(gallery.appears(within: 15))
+    XCTAssertTrue(gallery.appears(within: 15), "the Gallery did not appear")
     let button = app.buttons["galleryMultiview"]
     XCTAssertTrue(button.appears(within: 10), "the list has no button for it")
     XCUIRemote.shared.press(.up)
@@ -115,5 +115,14 @@ class MultiviewUITestCase: XCTestCase, Polling {
 
   func field(_ name: String) -> String? {
     (readout.value as? String)?.split(separator: " ").first { $0.hasPrefix(name) }.map { String($0.dropFirst(name.count)) }
+  }
+
+  /// Up from the bar's own focus, then a bounded walk along its items until `reached` holds.
+  func walkTheBar(until reached: () -> Bool) {
+    XCUIRemote.shared.press(.up)
+    for press in [XCUIRemote.Button.right, .right, .left, .left, .left, .left] where !reached() {
+      XCUIRemote.shared.press(press)
+      _ = wait(upTo: 1) { reached() }
+    }
   }
 }

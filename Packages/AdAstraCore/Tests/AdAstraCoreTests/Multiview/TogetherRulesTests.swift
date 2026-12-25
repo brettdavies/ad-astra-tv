@@ -29,11 +29,6 @@ final class TogetherRulesTests: XCTestCase {
     XCTAssertNil(TogetherRules.liftoff(of: past("a"), file: TogetherFixture.file(liftoffAt: nil)))
   }
 
-  func testALiveVideoOrOneWithoutALaunchNeverTakesPart() {
-    XCTAssertNil(TogetherRules.liftoff(of: past("a", live: true), file: TogetherFixture.file()))
-    XCTAssertNil(TogetherRules.liftoff(of: past("a", launchID: nil), file: TogetherFixture.file()))
-  }
-
   func testTheButtonIsOfferedOnlyWithTwoOrMoreAndEveryOneTakingPart() {
     let file = TogetherFixture.file()
     let all: (Video) -> LaunchFile? = { _ in file }

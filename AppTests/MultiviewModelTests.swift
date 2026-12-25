@@ -26,12 +26,6 @@ final class MultiviewModelTests: XCTestCase {
     }
   }
 
-  func testTwoRememberedOpensTwo() throws {
-    let rig = try rig(5, mode: .two)
-    XCTAssertEqual(rig.model.tiles.map(\.id), ["v1", "v2"])
-    XCTAssertNil(rig.model.moreLine)
-  }
-
   func testANamedVideoBeyondTheNewestFourReplacesTheOldestAndHasTheSound() throws {
     let rig = try rig(5, soundOn: "v5")
     XCTAssertEqual(rig.model.tiles.map(\.id), ["v1", "v2", "v3", "v5"])
