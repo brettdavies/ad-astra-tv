@@ -135,6 +135,36 @@ final class LaunchTogetherAwayTests: XCTestCase {
     XCTAssertFalse(rig.fake("a").waitsToMinimizeStalling)
   }
 
+  func testAPictureTheViewerPausedInFullScreenKeepsEveryPictureStillAfterTheBackground() async throws {
+    let rig = try await started()
+    _ = try XCTUnwrap(rig.model.enterFullScreen("a"))
+    rig.fake("a").pause()
+    rig.model.scenePhaseChanged(.background)
+    rig.model.exitFullScreen()
+    rig.model.resume()
+    await settle()
+    XCTAssertTrue(rig.together.isOn)
+    XCTAssertFalse(rig.together.viewerWantsPlay)
+    XCTAssertTrue(["a", "b"].allSatisfy { !rig.fake($0).wantsToPlay }, "a picture played")
+    XCTAssertEqual(rig.startsCount("a"), 1)
+    XCTAssertEqual(rig.startsCount("b"), 1)
+  }
+
+  func testAPlayingPictureInFullScreenStartsWithTheOtherOnceAfterTheBackground() async throws {
+    let rig = try await started()
+    _ = try XCTUnwrap(rig.model.enterFullScreen("a"))
+    rig.fake("a").pause()
+    rig.model.scenePhaseChanged(.background)
+    rig.fake("a").play()
+    rig.model.exitFullScreen()
+    rig.model.resume()
+    await settle()
+    XCTAssertTrue(rig.together.isOn)
+    XCTAssertEqual(rig.startsCount("a"), 2, "one start for the return")
+    XCTAssertEqual(rig.startsCount("b"), 2)
+    XCTAssertEqual(rig.lastStart("a")?.hostTime, rig.lastStart("b")?.hostTime)
+  }
+
   func testAPictureOpenedInFullScreenDuringTheStartPlaysWhenTheStartIsDone() async throws {
     let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
     rig.fake("b").prerollHangs = true

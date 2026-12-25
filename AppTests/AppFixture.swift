@@ -113,6 +113,30 @@ final class AppFixture {
     return fixture
   }
 
+  static func inASplit(ofRecordings count: Int, test: XCTestCase) async throws -> AppFixture {
+    let fixture = try AppFixture(test: test)
+    let old = (1 ... count).map { ManifestFeed.video("old\($0)", minutesAgo: Double($0) * 100) }
+    fixture.serve(ManifestFeed.data(old))
+    fixture.model.start()
+    let listed = await waitUntil { fixture.model.screen.name == "gallery" }
+    XCTAssertTrue(listed)
+    let videos = try (1 ... count).map { index in
+      try XCTUnwrap(fixture.catalog.state.catalog?.videos.first { $0.id == "old\(index)" })
+    }
+    fixture.model.handle(.multiview(.with(videos[0])))
+    for video in videos.dropFirst() { fixture.model.multiview?.add(video) }
+    XCTAssertEqual(fixture.bin.players.count, count)
+    return fixture
+  }
+
+  func awayAndBack() async {
+    model.scenePhaseChanged(.background)
+    model.scenePhaseChanged(.active)
+    let done = await waitUntil { !self.model.isReturning }
+    XCTAssertTrue(done, "the return did not finish")
+    await settle()
+  }
+
   var catalogIsFresh: Bool {
     if case .ready(_, .fresh) = catalog.state { true } else { false }
   }

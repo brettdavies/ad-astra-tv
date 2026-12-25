@@ -24,7 +24,7 @@ extension MultiviewModel: PlayerLender {
     fullScreenID = nil
     for shown in tiles { shown.setAttached(true) }
     tile.takeBack()
-    if isInBackground { tile.wasPlayingBeforeBackground = true }
+    if isInBackground { tile.wasPlayingBeforeBackground = tile.wasPlayingBeforeBackground || tile.player.wantsToPlay }
     applyToAll()
     together.returned(tile)
     requestFocus(.tile(id))

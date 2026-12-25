@@ -21,7 +21,11 @@ extension LaunchTogether {
   }
 
   func returned(_ tile: TileModel) {
-    guard isOn, !multiview.isInBackground else { return }
+    guard isOn else { return }
+    if multiview.isInBackground {
+      viewerWantsPlay = tile.wasPlayingBeforeBackground
+      return
+    }
     if tile.playback.isOver || run != nil || joining.contains(tile.id) {
       pendingCheck = true
       return

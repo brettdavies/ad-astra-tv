@@ -46,6 +46,28 @@ final class MultiviewLifecycleTests: XCTestCase {
     XCTAssertTrue(rig.fake("v1").wantsToPlay)
   }
 
+  func testAPictureTheViewerPausedInFullScreenStaysPausedAfterTheBackgroundAndTheOthersPlay() async throws {
+    let rig = try await started(2)
+    _ = try XCTUnwrap(rig.model.enterFullScreen("v1"))
+    rig.fake("v1").pause()
+    rig.model.scenePhaseChanged(.background)
+    rig.model.exitFullScreen()
+    rig.model.resume()
+    XCTAssertFalse(rig.fake("v1").wantsToPlay, "the paused picture played")
+    XCTAssertTrue(rig.fake("v2").wantsToPlay)
+  }
+
+  func testAPictureLentAcrossTheBackgroundDoesNotPlayWhenItIsLentAgainAfterTheViewerPausedIt() async throws {
+    let rig = try await started(2)
+    _ = try XCTUnwrap(rig.model.enterFullScreen("v1"))
+    rig.model.scenePhaseChanged(.background)
+    rig.model.resume()
+    rig.model.exitFullScreen()
+    rig.fake("v1").pause()
+    _ = try XCTUnwrap(rig.model.enterFullScreen("v1"))
+    XCTAssertFalse(rig.fake("v1").wantsToPlay, "a note about the background played the picture")
+  }
+
   func testTheCountDoesNotMoveInTheBackgroundAndTheAttemptStartsAgainOnReturn() async throws {
     let rig = try await started()
     rig.fake("v1").fail("down")

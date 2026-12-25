@@ -20,15 +20,18 @@ extension TileModel {
   }
 
   func pauseForBackground() {
-    guard !playback.isLent else { return }
     wasPlayingBeforeBackground = player.wantsToPlay
+    guard !playback.isLent else { return }
     player.pause()
     saveNow()
     cancelAttempt()
   }
 
   func resumeFromBackground(plays: Bool = true) {
-    guard !playback.isOver, !playback.isLent else { return }
+    guard !playback.isOver, !playback.isLent else {
+      wasPlayingBeforeBackground = false
+      return
+    }
     if playback.phase == .reconnecting { startAttempt() }
     guard wasPlayingBeforeBackground else { return }
     wasPlayingBeforeBackground = false

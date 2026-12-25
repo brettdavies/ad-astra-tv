@@ -120,15 +120,49 @@ final class AppModelMultiviewTests: XCTestCase {
     XCTAssertEqual(fixture.bin.players.count, 2)
   }
 
-  func testReturningWithNothingLiveLeavesTheSplitForTheList() async throws {
+  func testReturningAfterTwoBroadcastsEndedWhileAwayKeepsTheSplitWhileOneCanStillPlay() async throws {
     let fixture = try await inTheSplit(2)
+    let players = fixture.bin.players
+    for player in players { player.seekableRange = 100 ... 300 }
     fixture.model.scenePhaseChanged(.background)
     fixture.serve(Feed.data([Feed.video("v1"), Feed.video("v2")]))
     fixture.model.scenePhaseChanged(.active)
-    let ok = await waitUntil { fixture.model.screen.name == "gallery" }
+    let ok = await waitUntil { !fixture.model.isReturning }
     XCTAssertTrue(ok)
+    await settle()
+    XCTAssertEqual(fixture.model.screen.name, "multiview")
+    XCTAssertEqual(openPlayers(fixture), 2)
+    let tiles = try XCTUnwrap(fixture.model.multiview?.tiles)
+    XCTAssertTrue(tiles.allSatisfy { [.opening, .playing].contains($0.phase) }, "\(tiles.map(\.phase))")
+    XCTAssertTrue(tiles.allSatisfy { !$0.playback.isOver }, "a picture reports the broadcast as over")
+    XCTAssertTrue(players.allSatisfy(\.wantsToPlay))
+    XCTAssertEqual(players.map(\.seekTargets), [[300], [300]], "each picture goes to the end of what it has")
+    try fake(fixture, "v1").send(.ended)
+    await settle()
+    XCTAssertEqual(fixture.model.screen.name, "multiview", "the split closed while one picture could still play")
+    try fake(fixture, "v2").send(.ended)
+    await settle()
+    XCTAssertEqual(fixture.model.screen.name, "gallery")
     XCTAssertNil(fixture.model.multiview)
-    XCTAssertEqual(openPlayers(fixture), 0)
+  }
+
+  func testAwayTwiceAndAwayAgainBeforeTheCatalogAnsweredResumesEachPictureOnce() async throws {
+    let fixture = try await inTheSplit(2)
+    let players = fixture.bin.players
+    for player in players { player.seekableRange = 0 ... 100 }
+    fixture.model.scenePhaseChanged(.background)
+    fixture.model.scenePhaseChanged(.background)
+    fixture.fetcher.reply(.hang)
+    fixture.model.scenePhaseChanged(.active)
+    fixture.model.scenePhaseChanged(.background)
+    fixture.model.scenePhaseChanged(.active)
+    fixture.answer(Feed.data([Feed.video("v1"), Feed.video("v2")]))
+    let ok = await waitUntil { !fixture.model.isReturning }
+    XCTAssertTrue(ok)
+    await settle()
+    XCTAssertEqual(fixture.model.screen.name, "multiview")
+    XCTAssertEqual(players.map(\.seekTargets.count), [1, 1], "a picture was resumed more than once")
+    XCTAssertEqual(openPlayers(fixture), 2)
   }
 
   func testBackFromFullScreenWhileTheReturnWaitsStillStartsEveryPicture() async throws {
