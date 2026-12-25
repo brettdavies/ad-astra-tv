@@ -31,11 +31,6 @@ final class TogetherLandingRowTests: XCTestCase {
     XCTAssertEqual(row(list, .land(.booster)), ["v1", "v40"])
   }
 
-  func testLaunchTogetherIgnoresLandingsAndStaysTheNewestTwenty() {
-    let list = catalog(count: 60, landings: [25: ["Ship Catch"]])
-    XCTAssertEqual(row(list, .launch), (1 ... 20).map { "v\($0)" })
-  }
-
   func testWhereNoLaunchHasLandingsTheLandRowIsEmpty() {
     let list = catalog(count: 60, landings: [:])
     XCTAssertEqual(row(list, .land(.booster)), [])

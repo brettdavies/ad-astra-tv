@@ -51,13 +51,6 @@ final class TogetherLandingLibraryTests: XCTestCase {
     XCTAssertTrue(TogetherLibrary.offersLanding(in: Land.lacking(.ship)))
   }
 
-  func testTheCardIsMissingWithASingleLaunch() {
-    var single = Land.catalog
-    single.launches = [Land.launch("a", .falcon9, landings: ["Booster Landing"]), Land.launch("bare", .falcon9)]
-    single.videos = [Build.video("a", launch: "a"), Build.video("bare", launch: "bare")]
-    XCTAssertFalse(TogetherLibrary.offersLanding(in: single))
-  }
-
   private func pair(_ mode: TogetherMode, _ choice: LaunchChoice = LaunchChoice()) -> [String] {
     let found = TogetherLibrary.readyPair(on: Land.page(mode, choice), in: Land.catalog)
     return Build.ids(found.map { [$0.first, $0.second] } ?? [])

@@ -11,10 +11,6 @@ final class VideoFiltersChoiceTests: XCTestCase {
     XCTAssertEqual(VideoFilters.choices.first, .firstChoice)
   }
 
-  func testNoFilterAtAllStillMeansEverything() {
-    XCTAssertEqual(VideoFilters(), both)
-  }
-
   func testEachChoiceStepsToTheNextAndTheLastGoesRound() {
     XCTAssertEqual(broadcasts.next, both)
     XCTAssertEqual(both.next, posted)

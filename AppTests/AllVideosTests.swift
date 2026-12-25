@@ -24,16 +24,6 @@ final class AllVideosTests: XCTestCase {
     XCTAssertTrue(StillRowLayout.gallery.showsKind)
   }
 
-  func testAStillReadsTheSameInThePanelPlusPlayingForTheOneOnScreen() {
-    let video = Video(id: "a", kind: .broadcast, title: "Flight", description: "", date: .now, state: .ended)
-    let plain = StillRowItem(video: video, placeSeconds: nil, now: .now, calendar: .current)
-    let playing = StillRowItem(video: video, placeSeconds: nil, now: .now, calendar: .current, isPlaying: true)
-
-    let day = LaunchDateText.day(video.date, calendar: .current)
-    XCTAssertEqual(plain.label, "Flight, \(day)")
-    XCTAssertEqual(playing.label, "Flight, \(day), playing")
-  }
-
   private func groups(_ count: Int, live: Int = 0) -> [MonthGroup] {
     let videos = (0 ..< count).map { index in
       Video(

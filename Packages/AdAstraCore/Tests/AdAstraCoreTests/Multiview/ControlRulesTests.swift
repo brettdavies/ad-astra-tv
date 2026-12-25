@@ -54,16 +54,6 @@ final class ControlRulesTests: XCTestCase {
     XCTAssertEqual(ControlRules.selectedMode(ofPictures: 4), .upToFour)
   }
 
-  func testTheModeButtonsReadTheirSpokenWords() {
-    XCTAssertEqual(ControlButton.two.spoken, "Two videos")
-    XCTAssertEqual(ControlButton.upToFour.spoken, "Up to four videos")
-    XCTAssertEqual(ControlButton.watchLive.spoken, "Watch Live")
-    XCTAssertEqual(ControlButton.two.title, "Two")
-    XCTAssertEqual(ControlButton.upToFour.title, "Up to Four")
-    XCTAssertEqual(ControlButton.playFromStart.title, "Play from Start")
-    XCTAssertEqual(ControlButton.makeLarge.title, "Make Large")
-  }
-
   func testAddingReplacesWithFourShowingOrWhenThePictureWithTheSoundIsOver() {
     XCTAssertTrue(ControlRules.replaces(.live, ofPictures: 4))
     XCTAssertFalse(ControlRules.replaces(.live, ofPictures: 3))

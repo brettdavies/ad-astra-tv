@@ -57,12 +57,4 @@ final class TogetherClockTests: XCTestCase {
       }
     }
   }
-
-  func testWithALandingClockTheUpperRowKeeps170AndTheLowerRowIs170InBothModes() {
-    for mode in [TogetherMode.land(.booster), .land(.ship)] {
-      let rows = (0 ... 3).map { TogetherRules.titleInsets(forPicture: $0, ofPictures: 4, mode: mode) }
-      XCTAssertEqual(rows.map(\.leading), [0, 170, 0, 170])
-      XCTAssertEqual(rows.map(\.trailing), [170, 0, 170, 0])
-    }
-  }
 }

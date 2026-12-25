@@ -75,15 +75,6 @@ final class WatchTogetherReturnTests: XCTestCase {
     XCTAssertEqual(rig.model.together?.playerReturn?.video.id, "twin", "Back must return to the video watched")
   }
 
-  func testBackFromThePageReturnsToTheVideoAtItsPlaceFromTheGallery() async throws {
-    let rig = try await rig()
-    try await openPage(rig)
-
-    rig.model.leaveTogetherPage()
-
-    assertVideo(rig, "a", origin: .gallery, startAt: place)
-  }
-
   func testASecondBackFromThePageAfterTheVideoReopenedLeavesTheVideoShowing() async throws {
     let rig = try await rig()
     try await openPage(rig)

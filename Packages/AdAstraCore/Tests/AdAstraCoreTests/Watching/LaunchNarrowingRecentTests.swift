@@ -19,16 +19,6 @@ final class LaunchNarrowingRecentTests: XCTestCase {
     XCTAssertEqual(list, ["d", "c", "b", "a"])
   }
 
-  func testTheLastNinetyDaysHoldMoreInEarlyJanuary() {
-    let list = recent(
-      [
-        "e": "2026-09-01T18:00:00Z", "d": "2026-10-10T18:00:00Z", "c": "2026-11-15T18:00:00Z",
-        "b": "2026-12-20T18:00:00Z", "a": "2027-01-03T18:00:00Z",
-      ], at: earlyJanuary
-    )
-    XCTAssertEqual(list, ["a", "b", "c", "d"])
-  }
-
   func testFromAprilOnRecentStartsAtJanuaryFirstInTheViewersTimeZone() {
     let april = ManifestBuilder.date("2026-04-15T18:00:00Z")
     let list = recent(

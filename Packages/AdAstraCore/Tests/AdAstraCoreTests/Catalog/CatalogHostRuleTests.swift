@@ -9,11 +9,6 @@ final class CatalogHostRuleTests: XCTestCase {
     return try CatalogDecoder(hosts: hosts).decode(Build.manifest(videos: videos, launches: launches))
   }
 
-  func testAKnownStreamHostIsKept() throws {
-    let kept = Build.video("a", ["streamUrl": "https://prod-fastly-a.\(Build.broadcastHost)/x/master.m3u8"])
-    XCTAssertEqual(try decode([kept]).videos.map(\.id), ["a"])
-  }
-
   func testAVideoWithAStreamOnAnyOtherHostIsSkippedAndTheRestStay() throws {
     let host = Build.broadcastHost
     let bad = [

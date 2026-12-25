@@ -36,6 +36,17 @@ final class ControlRulesRowTests: XCTestCase {
     XCTAssertEqual(ids(row), ["show"])
   }
 
+  func testALiveVideoStaysWhateverTheChoiceIs() {
+    let all = catalog([
+      MultiviewFixture.video("a", minutesAgo: 3), recording("show", minutesAgo: 20),
+      recording("video", minutesAgo: 10, kind: .postedVideo),
+    ])
+    let broadcastsOff = VideoFilters(showsBroadcasts: false, showsVideos: true)
+    let bothOff = VideoFilters(showsBroadcasts: false, showsVideos: false)
+    XCTAssertEqual(ids(ControlRules.row(in: all, filters: broadcastsOff, showing: [], lead: nil, now: now)), ["a", "video"])
+    XCTAssertEqual(ids(ControlRules.row(in: all, filters: bothOff, showing: [], lead: nil, now: now)), ["a"])
+  }
+
   func testALeadStaysFirstWithAKindOff() {
     let all = catalog([
       MultiviewFixture.video("a", minutesAgo: 3), MultiviewFixture.video("b", minutesAgo: 1),

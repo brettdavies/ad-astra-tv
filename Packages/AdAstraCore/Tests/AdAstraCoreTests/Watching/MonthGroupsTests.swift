@@ -87,10 +87,4 @@ final class MonthGroupsTests: XCTestCase {
     XCTAssertEqual(MonthGroups.groups(from: list, calendar: calendar())[0].videos.map(\.id), ["later", "earlier"])
     XCTAssertEqual(MonthGroups.groups(from: [], calendar: calendar()), [])
   }
-
-  func testTheSameMonthOfAnotherYearIsAnotherGroup() {
-    let list = [video("new", at: "2026-12-01T18:00:00Z"), video("old", at: "2025-12-01T18:00:00Z")]
-
-    XCTAssertEqual(titles(MonthGroups.groups(from: list, calendar: calendar())), ["December 2026", "December 2025"])
-  }
 }

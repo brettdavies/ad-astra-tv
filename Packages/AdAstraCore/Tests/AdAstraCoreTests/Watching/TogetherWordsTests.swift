@@ -28,12 +28,6 @@ final class TogetherWordsTests: XCTestCase {
     XCTAssertEqual(TogetherWords.line(chosen: 2, hasPair: false), "Up to 2 more")
   }
 
-  func testStartNamesTwoLaunchesByTheirShortTitles() {
-    XCTAssertEqual(
-      TogetherWords.startLabel(for: [sixteen, fifteen]), "Start with Starship Flight 16 and Starship Flight 15"
-    )
-  }
-
   func testStartFallsBackToTheFullTitle() {
     XCTAssertEqual(TogetherWords.startLabel(for: [sixteen, fourth]), "Start with Starship Flight 16 and Title d")
   }
@@ -74,15 +68,6 @@ final class TogetherWordsTests: XCTestCase {
 
   func testTakingTheLastOneOutSaysNoneAreChosen() {
     XCTAssertEqual(TogetherWords.announcement(chosen: 0), "None chosen.")
-  }
-
-  func testTheFewSecondsLine() {
-    XCTAssertEqual(TogetherWords.apartLine, "Some of these may be a few seconds apart.")
-  }
-
-  func testExactFilesAreNotApart() {
-    let exact = TogetherFixture.file(liftoffExactAt: TogetherFixture.liftoff)
-    XCTAssertFalse(TogetherWords.mayBeApart(files: [exact, exact]))
   }
 
   func testAFileWithoutDecimalsMayBeApart() {

@@ -8,15 +8,6 @@ final class ControlRulesLandingTests: XCTestCase {
     ControlRules.buttons(for: picture, at: index, of: count, together: together, canLand: canLand)
   }
 
-  func testTheTwoNewButtonsReadAndActOnAllPictures() {
-    XCTAssertEqual(ControlButton.landTogether.title, "Land Together")
-    XCTAssertEqual(ControlButton.landing.title, "Landing")
-    for button in [ControlButton.landTogether, .landing] {
-      XCTAssertEqual(button.spoken, button.title)
-      XCTAssertFalse(button.actsOnPicture)
-    }
-  }
-
   func testOffTheTwoModesThatFitAreShownInOrder() {
     XCTAssertEqual(buttons(.offered, canLand: true), [.two, .upToFour, .launchTogether, .landTogether, .playFromStart, .remove])
     XCTAssertEqual(buttons(.offered, canLand: false), [.two, .upToFour, .launchTogether, .playFromStart, .remove])

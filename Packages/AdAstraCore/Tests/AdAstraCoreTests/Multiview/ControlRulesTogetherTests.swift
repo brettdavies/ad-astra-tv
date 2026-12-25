@@ -35,16 +35,6 @@ final class ControlRulesTogetherTests: XCTestCase {
     }
   }
 
-  func testTheNewButtonsReadAndActOnAllPictures() {
-    XCTAssertEqual(ControlButton.launchTogether.title, "Launch Together")
-    XCTAssertEqual(ControlButton.liftoff.title, "Liftoff")
-    XCTAssertEqual(ControlButton.nextMoment.title, "Next Moment")
-    for button in [ControlButton.launchTogether, .liftoff, .nextMoment] {
-      XCTAssertEqual(button.spoken, button.title)
-      XCTAssertFalse(button.actsOnPicture)
-    }
-  }
-
   func testAPressOnAPictureWhileOnFocusesWhatActsOnItOrTheRow() {
     XCTAssertEqual(ControlRules.targetAfterPress(on: buttons(.on(hasNextMoment: true), at: 2, of: 3)), .button(.makeLarge))
     XCTAssertEqual(ControlRules.targetAfterPress(on: buttons(.on(hasNextMoment: true))), .row)

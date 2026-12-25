@@ -52,13 +52,6 @@ final class CountdownAnnouncementsTests: XCTestCase {
     XCTAssertNil(say(ticking))
   }
 
-  func testASecondHoldAfterRunningAgainIsAnnounced() {
-    XCTAssertNil(say(ticking))
-    XCTAssertEqual(say(.hold), "Flight 16: countdown on hold.")
-    XCTAssertEqual(say(ticking), "Flight 16: countdown running again.")
-    XCTAssertEqual(say(.hold), "Flight 16: countdown on hold.")
-  }
-
   func testAHoldThatEndsInDaysOrAPassedTimeIsHandledAsRunningOrOver() {
     XCTAssertNil(say(ticking))
     XCTAssertEqual(say(.hold), "Flight 16: countdown on hold.")

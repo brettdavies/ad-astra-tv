@@ -25,4 +25,16 @@ final class AssistiveStateTests: XCTestCase {
     XCTAssertFalse(state.voiceOver)
     XCTAssertTrue(state.holdsTimers)
   }
+
+  func testTheScreenStaysAwakeUntilEveryReasonIsRemoved() {
+    let wake = WakeLock()
+    addTeardownBlock { UIApplication.shared.isIdleTimerDisabled = false }
+    wake.add("a")
+    wake.add("b")
+    wake.remove("a")
+    XCTAssertTrue(UIApplication.shared.isIdleTimerDisabled, "one reason removed, but not awake")
+
+    wake.remove("b")
+    XCTAssertFalse(UIApplication.shared.isIdleTimerDisabled, "both reasons removed, but awake")
+  }
 }

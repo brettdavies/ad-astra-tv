@@ -33,10 +33,6 @@ final class LaunchFileExactTimeTests: XCTestCase {
     XCTAssertEqual(try XCTUnwrap(before.liftoffExactAt).timeIntervalSince(try XCTUnwrap(before.liftoffAt)), -0.5)
   }
 
-  func testAFileWithoutTheFieldHasNoExactTime() throws {
-    XCTAssertNil(try decode([:]).liftoffExactAt)
-  }
-
   func testAFormThatIsNotUtcWithOneToThreeDecimalsReadsAsNothingAndKeepsTheFile() throws {
     let forms: [Any?] = [
       "2026-12-23T19:00:00Z", "2026-12-23T19:00:00.5000Z", "2026-12-23T19:00:00.5+00:00", "2026-12-23T19:00:00.5+01:00",

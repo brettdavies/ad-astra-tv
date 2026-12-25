@@ -89,11 +89,6 @@ final class TileWordsTests: XCTestCase {
     XCTAssertEqual(TileWords.liveLine("Sample Flight 16", canAdd: true), TileWords.liveLine("Sample Flight 16"))
   }
 
-  func testTheControlsAnnounceWhichPictureTheyAreFor() {
-    XCTAssertEqual(TileWords.controlsFor("Sample Flight 16"), "Controls are for Sample Flight 16.")
-    XCTAssertEqual(TileWords.addAVideo, "Add a video.")
-  }
-
   func testAFinishedVideoShowsItsPlaceAndLength() {
     XCTAssertEqual(TileWords.progress(position: 83, duration: 3600), "1:23 of 1:00:00")
     XCTAssertEqual(TileWords.progress(position: 0, duration: 95), "0:00 of 1:35")

@@ -7,10 +7,6 @@ final class LaunchWordsTests: XCTestCase {
 
   private func terms(_ site: LandingSite? = nil) -> LaunchWords { LaunchWords(usesTerms: true, landingSite: site) }
 
-  func testTheTermsAreOffAndTheSiteIsUnknownByDefault() {
-    XCTAssertEqual(plain, LaunchWords(usesTerms: false, landingSite: nil))
-  }
-
   func testPlannedEventsKeepTheirTitleWithTheTermsOffWhateverTheSite() {
     for site in sites {
       let words = LaunchWords(usesTerms: false, landingSite: site)

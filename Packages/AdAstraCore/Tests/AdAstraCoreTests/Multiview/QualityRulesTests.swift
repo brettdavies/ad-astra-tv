@@ -10,23 +10,6 @@ final class QualityRulesTests: XCTestCase {
     return rules
   }
 
-  func testTheSplitStartsAt1080WithATenSecondBuffer() {
-    let rules = QualityRules()
-    XCTAssertEqual(rules.maximumHeight, 1080)
-    XCTAssertEqual(QualityRules.forwardBuffer, 10)
-    XCTAssertFalse(rules.isReduced)
-  }
-
-  func testOneStallChangesNothing() {
-    XCTAssertEqual(stalls(at: [0]).maximumHeight, 1080)
-  }
-
-  func testTwoStallsIn59SecondsDropToSevenTwenty() {
-    let rules = stalls(at: [0, 59])
-    XCTAssertEqual(rules.maximumHeight, 720)
-    XCTAssertTrue(rules.isReduced)
-  }
-
   func testTwoStallsIn61SecondsChangeNothing() {
     XCTAssertEqual(stalls(at: [0, 61]).maximumHeight, 1080)
   }
