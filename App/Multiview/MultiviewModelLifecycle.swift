@@ -63,8 +63,8 @@ extension MultiviewModel {
       for tile in tiles where videos.contains(where: { $0.id == tile.id }) { tile.catalogEnded() }
     case let .wentLive(videos):
       wentLive(videos)
-    case .removed:
-      break
+    case let .removed(videos):
+      for tile in tiles where videos.contains(where: { $0.id == tile.id }) { tile.apply(tile.playback.removed()) }
     }
     refreshLive()
     refreshControls()

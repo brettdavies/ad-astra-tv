@@ -16,6 +16,8 @@ public struct Reconnector: Sendable, Equatable {
 
   private var waited: Double = 0
   private var lastTry: Double = 0
+  /// Seconds played since a try worked. Nil before the first drop, and again once the stream has held.
+  private var steady: Double?
 
   public init() {}
 
@@ -46,11 +48,23 @@ public struct Reconnector: Sendable, Equatable {
     secondsDown = 0
     waited = 0
     lastTry = 0
+    steady = nil
+  }
+
+  /// The picture is back. A failure before the stream has held goes on with the same gaps and the same hour.
+  public mutating func returned() {
+    phase = .watching
+    waited = 0
+    steady = 0
   }
 
   private mutating func watch(isWaiting: Bool) -> Step {
     guard isWaiting else {
       waited = 0
+      if let seconds = steady {
+        steady = seconds + 1
+        if seconds + 1 >= TilePlayback.steadySeconds { recovered() }
+      }
       return .none
     }
     waited += 1
@@ -58,10 +72,15 @@ public struct Reconnector: Sendable, Equatable {
   }
 
   private mutating func begin() -> Step {
+    waited = 0
+    if steady != nil {
+      steady = nil
+      phase = secondsDown >= Self.quickSpan ? .longTrying : .trying
+      return .none
+    }
     phase = .trying
     secondsDown = 0
     lastTry = 0
-    waited = 0
     return .attempt
   }
 

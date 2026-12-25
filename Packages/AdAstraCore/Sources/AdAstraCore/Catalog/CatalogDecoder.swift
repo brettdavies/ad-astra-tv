@@ -13,6 +13,7 @@ public struct CatalogDecoder: Sendable {
   public static let maxVideos = 1000
   public static let maxLaunches = 1000
   public static let maxLandings = 20
+  public static let maxTitleScalars = 200
   public static let maxDurationSeconds = 2_592_000
 
   private let hosts: StreamHosts
@@ -65,8 +66,8 @@ public struct CatalogDecoder: Sendable {
     return Video(
       id: raw.id,
       kind: kind,
-      title: raw.title,
-      shortTitle: raw.shortTitle,
+      title: Self.capped(raw.title),
+      shortTitle: raw.shortTitle.map(Self.capped),
       description: raw.description,
       date: raw.date,
       state: state,
@@ -89,8 +90,8 @@ public struct CatalogDecoder: Sendable {
     let hasPlan = raw.plannedLiftoffAt != nil && precision != nil
     return LaunchEntry(
       id: raw.id,
-      title: raw.title,
-      shortTitle: raw.shortTitle,
+      title: Self.capped(raw.title),
+      shortTitle: raw.shortTitle.map(Self.capped),
       url: Self.url(raw.url, allowedBy: hosts.allowsCatalogFile),
       plannedLiftoffAt: hasPlan ? raw.plannedLiftoffAt : nil,
       plannedPrecision: hasPlan ? precision : nil,
@@ -104,6 +105,10 @@ public struct CatalogDecoder: Sendable {
   private func firstOfEachID<Item: Identifiable>(_ items: [Item]) -> [Item] where Item.ID == String {
     var seen = Set<String>()
     return items.filter { seen.insert($0.id).inserted }
+  }
+
+  private static func capped(_ title: String) -> String {
+    String(title.unicodeScalars.prefix(maxTitleScalars))
   }
 
   private static func url(_ string: String?, allowedBy allows: (URL) -> Bool) -> URL? {

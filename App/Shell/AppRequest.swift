@@ -6,6 +6,7 @@ struct WatchOptions: Sendable {
   var startAt: Double?
   var savesPlace = true
   var isOverSplit = false
+  var address = StreamAddress()
 }
 
 enum GalleryFocus: Sendable, Equatable {
