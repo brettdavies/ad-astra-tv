@@ -27,7 +27,7 @@ private struct GalleryCardLabel: View {
   var body: some View {
     let layout = isLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 20)) : AnyLayout(HStackLayout(spacing: 28))
     layout {
-      Image(systemName: card.icon)
+      card.image
         .font(.system(size: iconSize * 0.75, weight: .light))
         .frame(width: iconSize, height: iconSize, alignment: isLarge ? .leading : .center)
       VStack(alignment: .leading, spacing: 0) {
@@ -75,4 +75,8 @@ private struct GalleryCardBody: View {
       .scaleEffect(isFocused && !assistive.reduceMotion ? Self.lift : 1)
       .animation(.easeOut(duration: assistive.reduceMotion ? 0.12 : 0.22), value: isFocused)
   }
+}
+
+private extension GalleryCard {
+  var image: Image { isDrawing ? Image(icon) : Image(systemName: icon) }
 }

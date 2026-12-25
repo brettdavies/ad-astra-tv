@@ -14,12 +14,18 @@ public enum LaunchNarrowing {
     )
   }
 
+  /// The page of Launch Together, or of Land Together for a kind. A kind no launch has gives way to the first one
+  /// that has, so boosters at rest become ships when only ships can land.
   public static func togetherPage(
-    in catalog: Catalog, choice: LaunchChoice, now: Date, calendar: Calendar
+    in catalog: Catalog, choice: LaunchChoice, mode: TogetherMode = .launch, now: Date, calendar: Calendar
   ) -> LaunchPage {
-    let offered = TogetherLibrary.videos(in: catalog)
+    let kinds = mode.landingKind == nil ? [] : TogetherLibrary.kinds(in: catalog)
+    let kind = mode.landingKind.map { kinds.contains($0) ? $0 : kinds.first ?? $0 }
+    let offered = TogetherLibrary.videos(in: catalog, mode: kind.map(TogetherMode.land) ?? .launch)
     return page(
-      of: Source(plain: offered, atRest: offered, launches: catalog.launches, countsEveryLaunch: true),
+      of: Source(
+        plain: offered, atRest: offered, launches: catalog.launches, countsEveryLaunch: true, kinds: kinds, kind: kind
+      ),
       choice: choice, now: now, calendar: calendar
     )
   }
@@ -30,6 +36,12 @@ public enum LaunchNarrowing {
     let atRest: [Video]
     let launches: [LaunchEntry]
     let countsEveryLaunch: Bool
+    var kinds: [LandingKind] = []
+    var kind: LandingKind?
+
+    /// Every ship is a Starship and the landing sites are the boosters', so Ship Landings has no rocket or site menu
+    /// and, like a narrowed page, shows every year at rest.
+    var isShips: Bool { kind == .ship }
   }
 
   private static func page(of source: Source, choice: LaunchChoice, now: Date, calendar: Calendar) -> LaunchPage {
@@ -38,23 +50,25 @@ public enum LaunchNarrowing {
     let broadcasts = plain.filter { $0.kind == .broadcast }.compactMap { video in
       lookup.launch(of: video).map { (video, $0) }
     }
-    let rockets = Set(broadcasts.compactMap(\.1.rocket))
+    let rockets = source.isShips ? [] : Set(broadcasts.compactMap(\.1.rocket))
     let rocket = choice.rocket.flatMap { rockets.contains($0) ? $0 : nil }
-    let sites = Set(broadcasts.filter { rocket == nil || $0.1.rocket == rocket }.compactMap(\.1.landingSite))
+    let sites =
+      source.isShips ? [] : Set(broadcasts.filter { rocket == nil || $0.1.rocket == rocket }.compactMap(\.1.landingSite))
     let site = choice.site.flatMap { sites.contains($0) ? $0 : nil }
     let narrowing = LaunchChoice(rocket: rocket, site: site)
     let fits = { (video: Video) in lookup.launch(of: video).map { fits($0, narrowing) } ?? false }
 
-    let base = narrowing.isNarrowing
+    let narrows = narrowing.isNarrowing || source.isShips
+    let base = narrows
       ? plain.filter { $0.isLive || ($0.kind == .broadcast && fits($0)) }
       : source.atRest
     let year = { (video: Video) in calendar.component(.year, from: video.date) }
     let years = Set(base.filter { !$0.isLive }.map(year)).sorted(by: >)
     let recentStart = Self.recentStart(now: now, calendar: calendar)
     let inRecent = base.filter { $0.isLive || $0.date >= recentStart }
-    let offersRecent = !narrowing.isNarrowing && (years.isEmpty || inRecent.contains { !$0.isLive })
+    let offersRecent = !narrows && (years.isEmpty || inRecent.contains { !$0.isLive })
 
-    let chosen = kept(choice.year, narrowing: narrowing, years: years)
+    let chosen = kept(choice.year, narrows: narrows, years: years)
     let window = chosen ?? (offersRecent ? .recent : .allYears)
     let videos: [Video] =
       switch window {
@@ -62,7 +76,7 @@ public enum LaunchNarrowing {
       case .allYears: base
       case let .year(wanted): base.filter { $0.isLive || year($0) == wanted }
       }
-    let countsLaunches = source.countsEveryLaunch || narrowing.isNarrowing
+    let countsLaunches = source.countsEveryLaunch || narrows
     let launches = Set(videos.compactMap { countsLaunches && fits($0) ? $0.launchID : nil })
     let count = countsLaunches ? launches.count : videos.count
     let catalogYears = Set(plain.filter { !$0.isLive }.map(year))
@@ -71,7 +85,8 @@ public enum LaunchNarrowing {
       rockets: Rocket.allCases.filter(rockets.contains), sites: LandingSite.allCases.filter(sites.contains),
       years: years, offersRecent: offersRecent, showsYearMenu: catalogYears.count > 1,
       choice: LaunchChoice(rocket: rocket, site: site, year: chosen), window: window,
-      groupsByYear: narrowing.isNarrowing && window == .allYears && launches.count <= groupByYearLimit
+      groupsByYear: narrows && window == .allYears && launches.count <= groupByYearLimit, kinds: source.kinds,
+      kind: source.kind
     )
   }
 
@@ -93,10 +108,10 @@ public enum LaunchNarrowing {
     return min(yearStart, calendar.startOfDay(for: daysAgo))
   }
 
-  private static func kept(_ year: YearOption?, narrowing: LaunchChoice, years: [Int]) -> YearOption? {
+  private static func kept(_ year: YearOption?, narrows: Bool, years: [Int]) -> YearOption? {
     switch year {
     case .none, .recent: nil
-    case .allYears: narrowing.isNarrowing ? nil : .allYears
+    case .allYears: narrows ? nil : .allYears
     case let .year(wanted): years.contains(wanted) ? .year(wanted) : nil
     }
   }

@@ -346,9 +346,21 @@ def landings(b: Builder) -> None:
             2400,
             events("Stage Separation", landing("Booster Landing", 478, **yes)),
         ),
+        (
+            "starship",
+            "tower",
+            25 * MINUTE,
+            5400,
+            events(
+                "Hot-staging",
+                landing("Booster Catch", 420, **yes),
+                landing("Ship Catch", 3180, **yes),
+            ),
+        ),
     )
+    year_back = 400
     for age, (rocket, site, lead, length, flight) in enumerate(flights, start=1):
-        video = b.finished(age)
+        video = b.finished(year_back if age == len(flights) else age)
         video.duration = length
         launch = b.flown(video, video.date + lead, flight)
         launch.rocket, launch.landing_site = rocket, site
@@ -416,7 +428,7 @@ SCENARIOS: Dict[str, Entry] = {
     "empty": (empty, "no videos and no launches"),
     "landings": (
         landings,
-        "five past flights: two Starships with a booster and ship catch, one with a catch called off and a ship splashdown, two Falcon 9",
+        "six past flights: three Starships with a booster and ship catch (the last one a year back), one with a catch called off and a ship splashdown, two Falcon 9",
     ),
     "outcomes": (
         outcomes,

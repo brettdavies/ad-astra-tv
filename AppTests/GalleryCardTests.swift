@@ -30,6 +30,34 @@ final class GalleryCardTests: XCTestCase {
     XCTAssertEqual(cards.map(\.identifier), ["launchTogether", "allVideos"])
   }
 
+  func testWithBothModesThereAreThreeCardsAndLandTogetherIsInTheMiddle() {
+    let cards = GalleryCards.shown(hasStills: true, isDimmed: false, offersTogether: true, offersLanding: true)
+
+    XCTAssertEqual(cards.map(\.focus), [.launchTogether, .landTogether, .allVideos])
+    XCTAssertEqual(cards.map(\.identifier), ["launchTogether", "landTogether", "allVideos"])
+    XCTAssertEqual(cards[1].name, "Land Together")
+    XCTAssertEqual(cards[1].line, "2 to 4 launches, landing at once")
+    XCTAssertEqual(cards[1].spoken, "Land Together, 2 to 4 launches, landing at once")
+    guard case .landTogether = cards[1].action else { return XCTFail("the card does not ask for the page") }
+  }
+
+  func testBothModeIconsAreDrawingsThatLoad() {
+    let cards = GalleryCards.shown(hasStills: true, isDimmed: false, offersTogether: true, offersLanding: true)
+
+    XCTAssertEqual(cards.map(\.isDrawing), [true, true, false])
+    for card in cards.prefix(2) { XCTAssertNotNil(UIImage(named: card.icon), "\(card.icon) is not in the asset catalog") }
+    XCTAssertEqual(cards.map(\.icon), ["LaunchTogether", "LandTogether", "square.grid.2x2"])
+  }
+
+  func testNoLandCardWithoutLaunchesThatShareAKindAndNoneWhileDimmedOrEmpty() {
+    XCTAssertEqual(
+      GalleryCards.shown(hasStills: true, isDimmed: false, offersTogether: true).map(\.name),
+      ["Launch Together", "All Videos"]
+    )
+    XCTAssertTrue(GalleryCards.shown(hasStills: true, isDimmed: true, offersTogether: true, offersLanding: true).isEmpty)
+    XCTAssertTrue(GalleryCards.shown(hasStills: false, isDimmed: false, offersTogether: true, offersLanding: true).isEmpty)
+  }
+
   func testAnEmptyOrDimmedGalleryHasNoLaunchTogetherCardEither() {
     XCTAssertTrue(GalleryCards.shown(hasStills: false, isDimmed: false, offersTogether: true).isEmpty)
     XCTAssertTrue(GalleryCards.shown(hasStills: true, isDimmed: true, offersTogether: true).isEmpty)

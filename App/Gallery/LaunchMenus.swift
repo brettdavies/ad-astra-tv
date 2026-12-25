@@ -3,6 +3,7 @@ import SwiftUI
 
 struct LaunchMenus: View {
   static let idPrefix = "#"
+  static let kindID = idPrefix + "kind"
   static let rocketID = idPrefix + "rocket"
   static let siteID = idPrefix + "site"
   static let yearID = idPrefix + "year"
@@ -10,9 +11,10 @@ struct LaunchMenus: View {
   let page: LaunchPage
   let focus: FocusState<String?>.Binding
   let choose: (LaunchChoice) -> Void
+  var chooseKind: (LandingKind) -> Void = { _ in }
 
   static func shownIDs(on page: LaunchPage) -> [String] {
-    (page.rockets.isEmpty ? [] : [rocketID]) + (page.sites.isEmpty ? [] : [siteID]) + (page.showsYearMenu ? [yearID] : [])
+    (page.showsKindMenu ? [kindID] : []) + (page.rockets.isEmpty ? [] : [rocketID]) + (page.sites.isEmpty ? [] : [siteID]) + (page.showsYearMenu ? [yearID] : [])
   }
 
   /// With no focus, the focus engine takes its default: the last menu that had focus while it is still on the page,
@@ -23,10 +25,21 @@ struct LaunchMenus: View {
 
   var body: some View {
     let shown = Self.shownIDs(on: page)
-    HStack(spacing: GlassMetrics.buttonSpacing) {
+    WrappedRow(spacing: GlassMetrics.buttonSpacing) {
+      if shown.contains(Self.kindID) { kindMenu }
       if shown.contains(Self.rocketID) { rocketMenu }
       if shown.contains(Self.siteID) { siteMenu }
       if shown.contains(Self.yearID) { yearMenu }
+    }
+  }
+
+  private var kindMenu: some View {
+    let kind = page.kind ?? .booster
+    return ChoiceMenu(
+      name: "Kind of landing", id: "kind", title: TogetherWords.kindTitle(kind), isChosen: kind != page.restKind,
+      focus: focus, selection: Binding(get: { kind }, set: { chooseKind($0) })
+    ) {
+      ForEach(page.kinds, id: \.self) { Text(TogetherWords.kindTitle($0)).tag($0) }
     }
   }
 
@@ -112,5 +125,42 @@ private struct ChoiceMenu<Value: Hashable, Choices: View>: View {
     .accessibilityLabel(name)
     .accessibilityValue(title)
     .accessibilityIdentifier("menu-\(id)")
+  }
+}
+
+private struct WrappedRow: Layout {
+  let spacing: CGFloat
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+    arrange(subviews, within: proposal.width ?? .infinity).size
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+    let origins = arrange(subviews, within: bounds.width).origins
+    for (subview, origin) in zip(subviews, origins) {
+      subview.place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y), proposal: .unspecified)
+    }
+  }
+
+  private func arrange(_ subviews: Subviews, within width: CGFloat) -> (size: CGSize, origins: [CGPoint]) {
+    var origins: [CGPoint] = []
+    var x: CGFloat = 0
+    var y: CGFloat = 0
+    var rowHeight: CGFloat = 0
+    var widest: CGFloat = 0
+    for subview in subviews {
+      let size = subview.sizeThatFits(.unspecified)
+      if x > 0, x + size.width > width {
+        x = 0
+        y += rowHeight + spacing
+        rowHeight = 0
+      }
+      origins.append(CGPoint(x: x, y: y))
+      x += size.width
+      widest = max(widest, x)
+      x += spacing
+      rowHeight = max(rowHeight, size.height)
+    }
+    return (CGSize(width: widest, height: y + rowHeight), origins)
   }
 }

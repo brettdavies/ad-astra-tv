@@ -31,10 +31,29 @@ public struct TogetherChoices: Sendable, Equatable {
     return .chosen
   }
 
-  /// Keeps an ID only while its video is in the Catalog and passes `TogetherPair.canStart`.
-  public mutating func drop(missingFrom catalog: Catalog) {
+  /// Keeps an ID only while its video is in the Catalog, passes `TogetherPair.canStart`, and in a landing mode has a
+  /// landing of the kind in its entry.
+  public mutating func drop(missingFrom catalog: Catalog, mode: TogetherMode = .launch) {
     let lookup = LaunchNarrowing.Lookup(catalog.launches)
-    let startable = Set(catalog.videos.filter { TogetherPair.canStart($0, launch: lookup.launch(of: $0)) }.map(\.id))
+    let startable = Set(
+      catalog.videos.filter { video in
+        let launch = lookup.launch(of: video)
+        return TogetherPair.canStart(video, launch: launch) && launch.map(mode.offers) == true
+      }.map(\.id)
+    )
     ids.removeAll { !startable.contains($0) }
+  }
+
+  /// Takes out the launches whose entry names no landing of `kind`, and says how many it took out.
+  @discardableResult
+  public mutating func drop(notOffering kind: LandingKind, in catalog: Catalog) -> Int {
+    let lookup = LaunchNarrowing.Lookup(catalog.launches)
+    let byID = Dictionary(catalog.videos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    let before = ids.count
+    ids.removeAll { id in
+      guard let launch = byID[id].flatMap(lookup.launch(of:)) else { return false }
+      return !LandingRules.offers(launch, kind: kind)
+    }
+    return before - ids.count
   }
 }

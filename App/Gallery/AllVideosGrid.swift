@@ -18,6 +18,7 @@ struct AllVideosGrid: View {
   var columnCount: Int?
   var chosenPosition: (String) -> Int? = { _ in nil }
   var fadesUnchosen = false
+  var landing: (Video) -> StillRowItem.Landing? = { _ in nil }
 
   @Environment(\.dynamicTypeSize) private var textSize
 
@@ -54,7 +55,7 @@ struct AllVideosGrid: View {
     return StillRowButton(
       item: StillRowItem(
         video: video, placeSeconds: places?.place(for: video.id), now: now, calendar: calendar, showsDate: showsDates,
-        chosenPosition: position
+        chosenPosition: position, landing: landing(video)
       ),
       width: Self.cellWidth, isDimmed: isDimmed, looksDimmed: fadesUnchosen && position == nil
     ) {

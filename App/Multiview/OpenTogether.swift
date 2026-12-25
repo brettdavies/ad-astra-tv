@@ -5,19 +5,21 @@ extension MultiviewModel {
   static let togetherWaitSeconds: Double = 30
   static let togetherLeaveOutSeconds: Double = 10
 
-  /// Waits for the launch files and the players' dates, which Launch Together needs to line the pictures up, and turns
-  /// it on once. A start that holds its pictures turns on after `togetherLeaveOutSeconds` with the pictures that are
+  /// Waits for the launch files and the players' dates, which a mode needs to line the pictures up, and turns it on
+  /// once. A picture whose file, once read, has no landing of the mode's kind with a signed-off time never takes part,
+  /// as one whose file is missing. A start that holds its pictures turns on after `togetherLeaveOutSeconds` with the pictures that are
   /// ready, from two. The wait gives up after `togetherWaitSeconds`, when the pictures change, when one goes full
   /// screen, or, for pictures already playing, when the viewer pauses one. A held start plays its pictures then; a
   /// start that plays already leaves them as they are.
-  func turnOnTogetherWhenReady() {
+  func turnOnTogetherWhenReady(mode: TogetherMode = .launch) {
     let pictures = Set(tiles.map(\.id))
     let polls = Int(Self.togetherWaitSeconds / Self.togetherPollSeconds)
     let leaveOutFrom = Int(Self.togetherLeaveOutSeconds / Self.togetherPollSeconds)
     tasks.append(
       Task { [weak self] in
         for poll in 0 ..< polls {
-          guard let self, !self.togetherIsSettled(for: pictures, mayLeaveOut: poll >= leaveOutFrom) else { return }
+          guard let self, !self.togetherIsSettled(for: pictures, mode: mode, mayLeaveOut: poll >= leaveOutFrom)
+          else { return }
           do { try await services.time.sleep(for: Self.togetherPollSeconds) } catch { return }
         }
         self?.releaseHold()
@@ -31,7 +33,7 @@ extension MultiviewModel {
     for tile in tiles { tile.releaseHold() }
   }
 
-  private func togetherIsSettled(for pictures: Set<String>, mayLeaveOut: Bool) -> Bool {
+  private func togetherIsSettled(for pictures: Set<String>, mode: TogetherMode, mayLeaveOut: Bool) -> Bool {
     if isClosed || together.isOn { return true }
     guard !isFullScreen, !(hasPausedPicture && !holdsStart), Set(tiles.map(\.id)) == pictures else {
       releaseHold()
@@ -43,11 +45,11 @@ extension MultiviewModel {
       return true
     }
     let ready = waiting.filter {
-      TogetherRules.takesPart($0.video, file: together.file(of: $0.video), mode: .launch) && $0.player.currentDate != nil
+      TogetherRules.takesPart($0.video, file: together.file(of: $0.video), mode: mode) && $0.player.currentDate != nil
     }
     let isEveryone = ready.count == waiting.count
     guard ready.count >= TogetherChoices.minimum, isEveryone || (holdsStart && mayLeaveOut) else { return false }
-    together.turnOn(.launch, leavingOut: Set(pictures).subtracting(ready.map(\.id)))
+    together.turnOn(mode, leavingOut: Set(pictures).subtracting(ready.map(\.id)))
     refreshControls()
     return true
   }
