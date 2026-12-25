@@ -39,7 +39,7 @@ struct ControlsHint: View {
       }
       .opacity(multiview.showsHint ? 1 : 0)
       if let split {
-        placed(split) { RemoteLabelView(label: .fullScreen) }
+        placed(split, alignment: multiview.moreLine == nil ? .center : .leading) { RemoteLabelView(label: .fullScreen) }
           .opacity(multiview.showsHint && multiview.showsFullScreenHint ? 1 : 0)
       }
     }
@@ -48,8 +48,10 @@ struct ControlsHint: View {
     .accessibilityHidden(true)
   }
 
-  private func placed(_ place: TileRect, @ViewBuilder _ content: () -> some View) -> some View {
-    content().frame(width: place.width, height: place.height).offset(x: place.x, y: place.y)
+  private func placed(
+    _ place: TileRect, alignment: Alignment = .center, @ViewBuilder _ content: () -> some View
+  ) -> some View {
+    content().frame(width: place.width, height: place.height, alignment: alignment).offset(x: place.x, y: place.y)
   }
 }
 

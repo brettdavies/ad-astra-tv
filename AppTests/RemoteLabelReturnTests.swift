@@ -26,7 +26,7 @@ final class RemoteLabelReturnTests: XCTestCase {
     }
   }
 
-  private func fixture(fromMultiview: Bool = true, playing: Bool = true) throws -> PlayerFixture {
+  private func fixture(fromMultiview: Bool = true, playing: Bool = true, settled: Bool = true) async throws -> PlayerFixture {
     let player = FakePlayer()
     player.state = playing ? .playing : .paused
     var options = WatchOptions()
@@ -35,6 +35,7 @@ final class RemoteLabelReturnTests: XCTestCase {
       video: .live, options: options, player: player, featureTypes: [ProbeFeature.self, MultiviewReturnLabel.self], test: self
     )
     fixture.startAndAttach()
+    if settled { await fixture.tick() }
     return fixture
   }
 
@@ -45,24 +46,43 @@ final class RemoteLabelReturnTests: XCTestCase {
   private func offer() -> UIAction { UIAction(title: "Watch Live") { _ in } }
 
   func testItShowsFromTheFirstPictureForEightSecondsInViewThenHides() async throws {
-    let fixture = try fixture()
+    let fixture = try await fixture()
     XCTAssertTrue(try isShown(fixture))
-    await fixture.tick(Int(MultiviewReturnLabel.seconds) - 1)
+    await fixture.tick(7)
     XCTAssertTrue(try isShown(fixture), "it left before the eighth second")
     await fixture.tick()
     XCTAssertFalse(try isShown(fixture), "it stayed past the eighth second")
   }
 
   func testItWaitsForTheFirstPictureWhenThePlayerHasNoneYet() async throws {
-    let fixture = try fixture(playing: false)
+    let fixture = try await fixture(playing: false)
+    await fixture.tick(3)
     XCTAssertFalse(try isShown(fixture))
     fixture.player.send(.firstFrame)
-    _ = await waitUntil { (try? self.isShown(fixture)) == true }
+    await settle()
+    await fixture.tick(2)
     XCTAssertTrue(try isShown(fixture))
   }
 
+  func testItWaitsForApplesBarWhenItComesWithTheFirstPictureAndShowsOnceTheBarHasGone() async throws {
+    let fixture = try await fixture(settled: false)
+    XCTAssertFalse(try isShown(fixture), "it showed before the bar had a chance to")
+    fixture.model.transportBar(visible: true)
+    await fixture.tick(3)
+    XCTAssertFalse(try isShown(fixture))
+    fixture.model.transportBar(visible: false)
+    XCTAssertTrue(try isShown(fixture), "it did not show once the bar had gone")
+  }
+
+  func testItShowsAfterASecondWithAPictureAndNoBar() async throws {
+    let fixture = try await fixture(settled: false)
+    XCTAssertFalse(try isShown(fixture))
+    await fixture.tick()
+    XCTAssertTrue(try isShown(fixture), "no bar came and the label stayed away")
+  }
+
   func testItIsHiddenWhileTheBarOrPanelIsUpAndShowsForAnotherEightSecondsWhenItLeaves() async throws {
-    let fixture = try fixture()
+    let fixture = try await fixture()
     await fixture.tick(5)
     fixture.model.transportBar(visible: true)
     XCTAssertFalse(try isShown(fixture), "it stayed with the bar up")
@@ -73,14 +93,14 @@ final class RemoteLabelReturnTests: XCTestCase {
 
     fixture.model.transportBar(visible: false)
     XCTAssertTrue(try isShown(fixture), "it did not come back when the bar left")
-    await fixture.tick(Int(MultiviewReturnLabel.seconds) - 1)
+    await fixture.tick(7)
     XCTAssertTrue(try isShown(fixture), "the bar leaving did not give a fresh eight seconds")
     await fixture.tick()
     XCTAssertFalse(try isShown(fixture))
   }
 
   func testItIsHiddenWhileAnOfferShowsAndBackRemovesTheOfferFirstThenTheLabelCountsOnFromWhereItWas() async throws {
-    let fixture = try fixture()
+    let fixture = try await fixture()
     await fixture.tick(3)
     ProbeFeature.offer.contextualActions = [offer()]
     await fixture.tick()
@@ -97,7 +117,7 @@ final class RemoteLabelReturnTests: XCTestCase {
   }
 
   func testItIsHiddenWhileTheReconnectingCoverIsUp() async throws {
-    let fixture = try fixture()
+    let fixture = try await fixture()
     ProbeFeature.offer.cover = AnyView(Text("Reconnecting"))
     await fixture.tick()
     XCTAssertNotNil(fixture.model.cover)
@@ -109,24 +129,24 @@ final class RemoteLabelReturnTests: XCTestCase {
 
   func testWithVoiceOverOrSwitchControlItNeverTimesOut() async throws {
     MultiviewReturnLabel.holdsTimers = { true }
-    let fixture = try fixture()
-    await fixture.tick(Int(MultiviewReturnLabel.seconds) * 3)
+    let fixture = try await fixture()
+    await fixture.tick(24)
     XCTAssertTrue(try isShown(fixture))
     fixture.model.transportBar(visible: true)
     XCTAssertFalse(try isShown(fixture), "the bar did not hide it")
   }
 
   func testItSaysBackOnceOnEntryAndNotAgainWhenTheLabelComesBack() async throws {
-    let fixture = try fixture()
+    let fixture = try await fixture()
     XCTAssertEqual(announced, [ControlRules.pressBackForMultiview])
     fixture.model.transportBar(visible: true)
     fixture.model.transportBar(visible: false)
-    await fixture.tick(Int(MultiviewReturnLabel.seconds))
+    await fixture.tick(8)
     XCTAssertEqual(announced.count, 1)
   }
 
   func testAVideoOpenedOverTheSplitAndAPictureLentByItBothShowItButAGalleryVideoNeverDoes() async throws {
-    let over = try fixture(fromMultiview: true)
+    let over = try await fixture(fromMultiview: true)
     XCTAssertTrue(try isShown(over))
 
     let player = FakePlayer()
@@ -135,10 +155,11 @@ final class RemoteLabelReturnTests: XCTestCase {
       video: .live, lender: lender, player: player, featureTypes: [MultiviewReturnLabel.self], test: self
     )
     lent.startAndAttach()
+    await lent.tick()
     XCTAssertTrue(try isShown(lent))
 
     announced = []
-    let gallery = try fixture(fromMultiview: false)
+    let gallery = try await fixture(fromMultiview: false)
     await gallery.tick()
     XCTAssertFalse(try isShown(gallery))
     XCTAssertNil(try XCTUnwrap(gallery.model.feature(MultiviewReturnLabel.self)).chrome.overlay)
