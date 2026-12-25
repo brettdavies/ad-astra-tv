@@ -1,15 +1,29 @@
 import Foundation
 
 public enum TogetherLibrary {
-  /// The newest broadcast of each launch that passes `TogetherPair.canStart`, newest first.
-  public static func videos(in catalog: Catalog) -> [Video] {
+  /// The newest broadcast of each launch that passes `TogetherPair.canStart`, and in a landing mode whose Catalog entry
+  /// names a landing of the kind, newest first. Only the list is read, never the launch files.
+  public static func videos(in catalog: Catalog, mode: TogetherMode = .launch) -> [Video] {
     let lookup = LaunchNarrowing.Lookup(catalog.launches)
     var newest: [String: Video] = [:]
     for video in catalog.videos {
-      guard let launchID = video.launchID, TogetherPair.canStart(video, launch: lookup.launch(of: video)) else { continue }
+      let launch = lookup.launch(of: video)
+      guard let launchID = video.launchID, TogetherPair.canStart(video, launch: launch),
+            launch.map(mode.offers) == true
+      else { continue }
       if newest[launchID].map({ NewestVideos.isNewer(video, than: $0) }) ?? true { newest[launchID] = video }
     }
     return newest.values.sorted { NewestVideos.isNewer($0, than: $1) }
+  }
+
+  /// The kinds of landing that at least one offered launch has, boosters first.
+  public static func kinds(in catalog: Catalog) -> [LandingKind] {
+    LandingKind.allCases.filter { !videos(in: catalog, mode: .land($0)).isEmpty }
+  }
+
+  /// Whether the Gallery's Land Together card has something to start: two launches that share a kind of landing.
+  public static func offersLanding(in catalog: Catalog) -> Bool {
+    LandingKind.allCases.contains { videos(in: catalog, mode: .land($0)).count >= TogetherChoices.minimum }
   }
 
   /// The page's newest launch and the next newest on the page with the same rocket. A launch with no rocket named

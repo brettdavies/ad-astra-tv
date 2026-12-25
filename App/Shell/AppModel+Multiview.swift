@@ -9,7 +9,7 @@ extension AppModel {
       switch start {
       case let .live(id): MultiviewSession(live: live, soundOn: id, mode: mode)
       case let .with(video): MultiviewSession(live: live, first: video, mode: mode)
-      case let .together(videos): chosenSession(videos)
+      case let .together(videos, _): chosenSession(videos)
       }
     present(session, as: start)
   }

@@ -39,6 +39,25 @@ public enum TogetherWords {
 
   public static func announcement(chosen: Int) -> String { chosen < 1 ? "None chosen." : "\(chosen) chosen." }
 
+  public static func kindTitle(_ kind: LandingKind) -> String {
+    switch kind {
+    case .booster: "Booster Landings"
+    case .ship: "Ship Landings"
+    }
+  }
+
+  /// What VoiceOver hears after a change of kind took launches out of the list; nothing when none went.
+  public static func removedAnnouncement(count: Int, kind: LandingKind) -> String? {
+    count < 1 ? nil : "\(count) launch\(count == 1 ? "" : "es") removed, no \(kind.rawValue) landing."
+  }
+
+  /// The line under a still in Land Together: the landing and the day, in Spaceflight Terms when they are on, and
+  /// the same line as VoiceOver says it.
+  public static func landingLine(title: String, day: String, words: LaunchWords) -> (shown: String, spoken: String) {
+    let shown = "\(words.eventName(title)), \(day)"
+    return (shown, LaunchWords.spoken(shown))
+  }
+
   /// True when a launch file that will play gives a liftoff without decimals. A file not read yet does not count.
   public static func mayBeApart(files: [LaunchFile?]) -> Bool {
     files.contains { file in file.map { $0.liftoffAt != nil && $0.liftoffExactAt == nil } ?? false }

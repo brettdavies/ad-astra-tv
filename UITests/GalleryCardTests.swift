@@ -7,6 +7,7 @@ final class GalleryCardTests: XCTestCase, Polling {
   private var hero: XCUIElement { app.descendants(matching: .any)["galleryHero"] }
   private var card: XCUIElement { app.buttons["allVideos"] }
   private var togetherCard: XCUIElement { app.buttons["launchTogether"] }
+  private var landCard: XCUIElement { app.buttons["landTogether"] }
   private var anyCardHasFocus: Bool { togetherCard.hasFocus || card.hasFocus }
   private var allVideos: XCUIElement { app.descendants(matching: .any)["allVideosScreen"] }
 
@@ -43,6 +44,22 @@ final class GalleryCardTests: XCTestCase, Polling {
     XCTAssertEqual(app.buttons["sample-3"].frame.minY, 572, accuracy: 2, "the stills do not start at 572")
     XCTAssertLessThan(app.buttons["sample-3"].frame.maxY, frame.minY, "a still reaches the card")
     XCTAssertEqual(card.label, "All Videos, by rocket, landing site, and year")
+  }
+
+  func testWhereLaunchesShareALandingKindThreeCardsSitInOneLine() async throws {
+    try await DevServer.control(["scenario": "landings"])
+    app.launch()
+    XCTAssertTrue(gallery.appears(within: 15), "the Gallery did not appear")
+    XCTAssertTrue(landCard.appears(within: 10), "Land Together has no card")
+
+    XCTAssertEqual(togetherCard.frame.minX, 80, accuracy: 2, "Launch Together is not at the left margin")
+    XCTAssertEqual(landCard.frame.minX, 680, accuracy: 2, "Land Together is not next to Launch Together")
+    XCTAssertEqual(card.frame.minX, 1280, accuracy: 2, "All Videos is not next to Land Together")
+    for frame in [togetherCard.frame, landCard.frame, card.frame] {
+      XCTAssertEqual(frame.minY, 888, accuracy: 2, "a card does not start at 888")
+      XCTAssertEqual(frame.width, 560, accuracy: 2, "a card is not 560 wide")
+    }
+    XCTAssertEqual(landCard.label, "Land Together, 2 to 4 launches, landing at once")
   }
 
   func testDownFromTheFirstStillReachesTheCardAndUpReturnsToIt() async throws {

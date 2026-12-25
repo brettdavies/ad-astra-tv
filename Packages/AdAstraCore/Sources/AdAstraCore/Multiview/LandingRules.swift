@@ -30,6 +30,11 @@ public enum LandingRules {
   }
 
   public static func offers(_ launch: LaunchEntry, kind: LandingKind) -> Bool {
-    launch.landings.contains(where: kind.owns)
+    title(in: launch, kind: kind) != nil
+  }
+
+  /// The first title in a launch's `landings` that `kind` owns.
+  public static func title(in launch: LaunchEntry, kind: LandingKind) -> String? {
+    launch.landings.first(where: kind.owns)
   }
 }
