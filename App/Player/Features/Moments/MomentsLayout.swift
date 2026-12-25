@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum MomentsLayout {
-  static let spacing: CGFloat = 24
+  static let spacing: CGFloat = 40
   static let inset = CGSize(width: 90, height: 40)
   static let panelWidth: CGFloat = 1920
 

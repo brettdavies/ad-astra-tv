@@ -112,4 +112,25 @@ final class ClipReelTests: XCTestCase {
     XCTAssertTrue(done.isOffered)
     XCTAssertTrue(reel(file, liveEdge: Fixture.liftoff.addingTimeInterval(34.9)).parts.isEmpty)
   }
+
+  func testTheLengthAddsPartsThatDiffer() {
+    let separation = Fixture.event("Hot-staging", at: 140, kind: .stageSeparation)
+    let catchOne = Fixture.event("Booster Catch", at: 389, kind: .landCatch, confirmed: true, before: 30, after: 20)
+    let reel = reel(Fixture.lifted(writtenAfter: 9000, events: [separation, catchOne]))
+    XCTAssertEqual(reel.parts.map(\.length), [45, 45, 50])
+    XCTAssertEqual(reel.length, 140)
+    XCTAssertEqual(reel.minutes, 2)
+  }
+
+  func testMinutesRoundAndNeverFallBelowOne() {
+    let part = { (id: String, seconds: Int) in
+      Moment(
+        id: id, title: id, kind: .liftoff, launchSeconds: 0, place: .date(Fixture.liftoff),
+        startPlace: .date(Fixture.liftoff), clipBefore: 0, clipAfter: seconds
+      )
+    }
+    XCTAssertEqual(ClipReel(moments: [part("a", 4), part("b", 6)], liveEdge: nil).minutes, 1)
+    XCTAssertEqual(ClipReel(moments: [part("a", 60), part("b", 29)], liveEdge: nil).minutes, 1)
+    XCTAssertEqual(ClipReel(moments: [part("a", 60), part("b", 30)], liveEdge: nil).minutes, 2)
+  }
 }

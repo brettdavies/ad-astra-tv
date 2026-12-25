@@ -8,20 +8,21 @@ struct PlayerMetadata: Equatable {
 
   var title: String
   var subtitle: String?
-  var description: String
+  var description: String?
   var date: Date
   var artwork: Data?
 
-  init(video: Video, subtitle: String?, showsExplanation: Bool, artwork: Data? = nil) {
+  /// A description or a picture makes AVKit open its panel on Info, so a video whose first tab is Moments gives neither.
+  init(video: Video, subtitle: String?, showsExplanation: Bool, artwork: Data? = nil, holdsBack: Bool = false) {
     title = Self.cleaned(video.title, limit: Self.titleLimit)
     self.subtitle = subtitle
-    description = Self.description(
+    description = holdsBack ? nil : Self.description(
       facts: Self.facts(for: video),
       title: title,
       explanation: showsExplanation ? Self.cleaned(video.description, limit: Self.explanationLimit) : nil
     )
     date = video.date
-    self.artwork = artwork
+    self.artwork = holdsBack ? nil : artwork
   }
 
   static func cleaned(_ text: String, limit: Int) -> String {
@@ -56,11 +57,9 @@ struct PlayerMetadata: Equatable {
   }
 
   var externalMetadata: [AVMetadataItem] {
-    var items = [
-      Self.item(.commonIdentifierTitle, title as NSString),
-      Self.item(.commonIdentifierDescription, description as NSString),
-      Self.item(.commonIdentifierCreationDate, date as NSDate),
-    ]
+    var items = [Self.item(.commonIdentifierTitle, title as NSString)]
+    if let description { items.append(Self.item(.commonIdentifierDescription, description as NSString)) }
+    items.append(Self.item(.commonIdentifierCreationDate, date as NSDate))
     if let subtitle { items.append(Self.item(.iTunesMetadataTrackSubTitle, subtitle as NSString)) }
     if let artwork {
       items.append(Self.item(.commonIdentifierArtwork, artwork as NSData, dataType: kCMMetadataBaseDataType_PNG as String))

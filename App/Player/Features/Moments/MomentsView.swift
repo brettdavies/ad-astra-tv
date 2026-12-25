@@ -2,8 +2,11 @@ import AdAstraCore
 import SwiftUI
 
 struct MomentsView: View {
+  static let shortVersionID = "shortVersion"
+
   let state: MomentsState
   let choose: (Moment) -> Void
+  let chooseShortVersion: () -> Void
   @FocusState private var focused: String?
   private let assistive = AssistiveState.shared
 
@@ -12,8 +15,20 @@ struct MomentsView: View {
     ScrollViewReader { proxy in
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: MomentsLayout.spacing) {
+          if let card = state.card {
+            MomentCard(
+              title: card.title, caption: card.detail, spoken: card.spoken, identifier: "shortVersionCard", size: size,
+              action: chooseShortVersion
+            )
+            .id(Self.shortVersionID)
+            .focused($focused, equals: Self.shortVersionID)
+          }
           ForEach(state.moments) { moment in
-            MomentCard(moment: moment, isWatching: moment.id == state.watchingID, size: size) { choose(moment) }
+            let isWatching = moment.id == state.watchingID
+            MomentCard(
+              title: moment.title, caption: isWatching ? "\(moment.clockText), watching" : moment.clockText,
+              spoken: moment.spokenLabel(isWatching: isWatching), identifier: "moment-\(moment.id)", size: size
+            ) { choose(moment) }
               .id(moment.id)
               .focused($focused, equals: moment.id)
           }
@@ -41,20 +56,22 @@ struct MomentsView: View {
 }
 
 private struct MomentCard: View {
-  let moment: Moment
-  let isWatching: Bool
+  let title: String
+  let caption: String
+  let spoken: String
+  let identifier: String
   let size: CGSize
   let action: () -> Void
 
   var body: some View {
     Button(action: action) {
       VStack(alignment: .leading, spacing: 0) {
-        Text(moment.title)
+        Text(title)
           .typeStyle(.callout)
           .lineLimit(2)
           .multilineTextAlignment(.leading)
         Spacer(minLength: 0)
-        Text(isWatching ? "\(moment.clockText), watching" : moment.clockText)
+        Text(caption)
           .typeStyle(.captionSmall)
           .lineLimit(1)
       }
@@ -62,8 +79,8 @@ private struct MomentCard: View {
       .padding(24)
     }
     .buttonStyle(MomentCardStyle())
-    .accessibilityLabel(moment.spokenLabel(isWatching: isWatching))
-    .accessibilityIdentifier("moment-\(moment.id)")
+    .accessibilityLabel(spoken)
+    .accessibilityIdentifier(identifier)
   }
 }
 
