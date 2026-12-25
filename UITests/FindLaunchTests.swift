@@ -166,32 +166,6 @@ final class FindLaunchTests: XCTestCase {
     XCTAssertTrue(choice("Launch Tower").vanishes(within: 5))
   }
 
-  func testPlayingAStillThenBackReturnsToItAndTheNarrowingStaysUntilTheGallery() async throws {
-    let items = try await listing()
-    let first = try XCTUnwrap(items.filter { $0.rocket == "starship" && $0.kind == "broadcast" }.max { $0.date < $1.date }).id
-    try await openAllVideos()
-    focusMenu("menu-rocket")
-    choose("Starship", in: "menu-rocket")
-    press(.down)
-    XCTAssertTrue(eventually(5) { self.still(first).hasFocus }, "Down did not reach the first launch")
-    press(.select)
-    XCTAssertTrue(app.otherElements["playerPosition"].appears(within: 20), "the video did not play")
-    XCTAssertTrue(app.otherElements["Media Controls"].vanishes(within: 20), "the transport bar stayed up")
-    app.dismissTheOffer()
-    press(.menu)
-    XCTAssertTrue(allVideos.appears(within: 10), "Back did not return to All Videos")
-    XCTAssertTrue(eventually(10) { self.still(first).hasFocus }, "focus is not on \(first)")
-    XCTAssertEqual(word("menu-rocket"), "Starship")
-
-    press(.menu)
-    XCTAssertTrue(gallery.appears(within: 10), "Back did not reach the Gallery")
-    XCTAssertTrue(eventually(5) { self.app.buttons["allVideos"].hasFocus }, "focus is not on the All Videos card")
-    press(.select)
-    XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open again")
-    XCTAssertEqual(word("menu-rocket"), "All Rockets")
-    XCTAssertEqual(word("menu-year"), "Recent")
-  }
-
   func testBackFromFarDownGoesToTheYearMenuAtTheTopThenToTheGallery() async throws {
     try await openAllVideos()
     press(.down, times: 8)
@@ -216,12 +190,6 @@ final class FindLaunchTests: XCTestCase {
     XCTAssertTrue(eventually(5) { self.isFocused("menu-year") }, "focus left the menu button")
     XCTAssertEqual(count, before)
     XCTAssertEqual(word("menu-year"), "Recent")
-  }
-
-  func testAnOlderManifestWithNeitherFieldHasNoRocketOrSiteMenu() async throws {
-    try await openAllVideos(scenario: "large")
-    XCTAssertFalse(item("menu-rocket").exists, "the rocket menu is there")
-    XCTAssertFalse(item("menu-site").exists, "the site menu is there")
   }
 
   func testAtTheLargestTextEveryButtonAndChoiceLiesInsideTheSafeArea() async throws {

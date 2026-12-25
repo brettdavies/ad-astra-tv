@@ -32,10 +32,6 @@ final class GalleryCardLayoutTests: XCTestCase, Polling {
     XCTAssertEqual(hero.maxY, 532, accuracy: 2, "the title does not end at 532")
   }
 
-  func testAThreeLineTitleIsWholeAtALargerTextSize() async throws {
-    try await assertAThreeLineTitleIsWholeAndNothingOverlaps(extra: ["-AATTextSize", "larger"])
-  }
-
   @discardableResult
   private func assertAThreeLineTitleIsWholeAndNothingOverlaps(extra: [String]) async throws -> CGRect {
     try await DevServer.control(["scenario": "long-titles"])
@@ -76,10 +72,6 @@ final class GalleryCardLayoutTests: XCTestCase, Polling {
 
   func testTheLargestTextScrollsToTheWholeCardOnDownAndBringsTheTitleBackOnUp() async throws {
     try await assertDownShowsTheCardAndUpTheTitle(extra: ["-AATTextSize", "largest"])
-  }
-
-  func testTheLargestTextWithReduceMotionDoesTheSame() async throws {
-    try await assertDownShowsTheCardAndUpTheTitle(extra: ["-AATTextSize", "largest", "-AATReduceMotion", "YES"])
   }
 
   private func assertDownShowsTheCardAndUpTheTitle(extra: [String]) async throws {

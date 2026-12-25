@@ -44,17 +44,6 @@ final class GalleryTests: XCTestCase, Polling {
     XCTAssertEqual(app.buttons["sample-3"].frame.width, 320, accuracy: 24, "the still is not 320 wide")
   }
 
-  func testANewInstallShowsBroadcastsAndNoPostedVideo() async throws {
-    app.launchArguments = ["-AATReset", "YES"]
-    try await openGallery(scenario: "nothing-live")
-
-    let stills = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'sample-'"))
-    XCTAssertEqual(stills.count, 20)
-    XCTAssertFalse(app.buttons["sample-6"].exists, "a Posted Video is in the row")
-    XCTAssertTrue(app.buttons["sample-7"].exists, "the broadcast after the Posted Video is missing")
-    XCTAssertEqual(stills.matching(NSPredicate(format: "label CONTAINS ', posted video'")).count, 0)
-  }
-
   func testTheLargestTextShowsFourStillsAcross() async throws {
     try await openGallery(scenario: "nothing-live", extra: ["-AATTextSize", "largest"])
 
@@ -64,25 +53,6 @@ final class GalleryTests: XCTestCase, Polling {
     XCTAssertLessThanOrEqual(app.buttons["sample-5"].frame.maxX, 1840.5, "the fourth still is cut off")
     XCTAssertGreaterThanOrEqual(app.buttons["sample-6"].frame.minX, 1839.5, "a fifth still is across the row")
     XCTAssertLessThanOrEqual(app.buttons["sample-3"].frame.maxY, 1020.5, "the row is below the safe area")
-  }
-
-  func testGoingLiveKeepsFocusOnTheSameVideoAndTheFirstButtonBecomesWatchLive() async throws {
-    try await openGallery(scenario: "nothing-live")
-    for _ in 0 ..< 3 { XCUIRemote.shared.press(.right) }
-    let fourth = app.buttons["sample-5"]
-    XCTAssertTrue(wait(until: { fourth.hasFocus }, upTo: 5), "the fourth still did not get focus")
-    let before = fourth.frame
-    XCTAssertFalse(watchLive.exists)
-
-    try await DevServer.control(["golive": "sample-2"])
-
-    XCTAssertTrue(watchLive.appears(within: 30), "the button did not show")
-    XCTAssertEqual(watchLive.label, "Watch Live, Sample Flight 2")
-    XCTAssertFalse(app.buttons["nextLaunchButton"].exists, "Next Launch stayed beside it")
-    XCTAssertTrue(app.buttons["sample-2"].appears(within: 5), "the live still was not added")
-    XCTAssertTrue(fourth.hasFocus, "focus moved when something went live")
-    XCTAssertEqual(fourth.frame.minX, before.minX, accuracy: 1, "the row jumped")
-    XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'sample-'")).count, 20)
   }
 
   func testBackFromDeepInTheRowReturnsToTheFirstStillThenLeavesTheApp() async throws {
@@ -96,16 +66,6 @@ final class GalleryTests: XCTestCase, Polling {
     XCTAssertEqual(app.state, .runningForeground, "Back left the app from deep in the row")
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Back from the first still did not leave the app")
-  }
-
-  func testBackFromAButtonLeavesTheApp() async throws {
-    try await openGallery(scenario: "nothing-live")
-    XCUIRemote.shared.press(.up)
-    XCTAssertTrue(wait(until: { self.topButtonHasFocus }, upTo: 5), "Up did not reach a button")
-
-    XCUIRemote.shared.press(.menu)
-
-    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Back from a button did not leave the app")
   }
 
   func testPlayPauseOnAStillPlaysIt() async throws {

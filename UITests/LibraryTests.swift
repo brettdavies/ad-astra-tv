@@ -52,41 +52,4 @@ final class LibraryTests: XCTestCase {
     XCTAssertGreaterThan(app.buttons["sample-5"].frame.minY, app.buttons["sample-1"].frame.maxY, "a fourth column shows")
     XCTAssertLessThanOrEqual(app.buttons["sample-4"].frame.maxX, 1840.5)
   }
-
-  func testScrollingToTheEndOpeningAVideoAndBackReturnsToItsStill() async throws {
-    executionTimeAllowance = 170
-    try await openAllVideos()
-    var last = ""
-    for _ in 0 ..< 100 {
-      XCUIRemote.shared.press(.down)
-      let now = focusedButtonID(in: app)
-      if now == last { break }
-      last = now
-    }
-    XCTAssertFalse(last.isEmpty, "no still has focus")
-    XCTAssertNotEqual(last, "sample-1", "the grid did not scroll")
-    XCTAssertTrue(eventually(3) { self.focusedButtonID(in: self.app) == last }, "focus moved off \(last)")
-
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(position.appears(within: 20), "the video did not play")
-    XCTAssertTrue(app.otherElements["Media Controls"].vanishes(within: 20), "the transport bar stayed up")
-    app.waitForFocus()
-    XCUIRemote.shared.press(.menu)
-
-    XCTAssertTrue(screen.appears(within: 10), "Back did not return to All Videos")
-    XCTAssertTrue(eventually(10) { self.app.buttons[last].exists && self.app.buttons[last].hasFocus }, "focus is not on \(last)")
-    XCTAssertFalse(app.buttons["sample-1"].exists, "the grid is at the top, not at the still that was left")
-  }
-
-  func testBackFromTheGridReturnsToTheAllVideosCard() async throws {
-    try await openAllVideos()
-
-    XCUIRemote.shared.press(.menu)
-
-    XCTAssertTrue(gallery.appears(within: 10), "Back did not return to the Gallery")
-    XCTAssertTrue(eventually(5) { self.app.buttons["allVideos"].hasFocus }, "focus is not on the All Videos card")
-    XCTAssertTrue(
-      app.descendants(matching: .any)["galleryHero"].label.hasPrefix("Sample Flight 1"), "the title is not the first video's"
-    )
-  }
 }

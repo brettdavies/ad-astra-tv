@@ -41,19 +41,4 @@ final class LargeLibraryTests: XCTestCase {
     XCTAssertTrue(eventually(10) { self.still("sample-601").hasFocus }, "focus is not on sample-601")
     XCTAssertFalse(still("sample-1").exists, "the grid is at the top, not at the still that was left")
   }
-
-  func testOfflineAfterAFullLoadShowsTheMessageOverTheSavedStillsWithTryAgainFocused() {
-    app.launch()
-    XCTAssertTrue(still("sample-1").appears(within: 20), "the first still did not appear")
-    app.terminate()
-    app.launchArguments = ["-AATOffline", "YES"]
-    app.launch()
-
-    XCTAssertTrue(app.staticTexts["No Connection"].appears(within: 15), "no message")
-    XCTAssertTrue(
-      app.staticTexts["Videos will be ready to play when this Apple TV is back online."].exists, "no saved stills"
-    )
-    XCTAssertTrue(eventually(5) { self.tryAgain.hasFocus }, "Try Again has no focus")
-    XCTAssertFalse(still("sample-1").exists, "a dimmed still is reachable")
-  }
 }

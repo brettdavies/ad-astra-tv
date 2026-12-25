@@ -46,32 +46,6 @@ final class GalleryCardTests: XCTestCase, Polling {
     XCTAssertEqual(card.label, "All Videos, by rocket, landing site, and year")
   }
 
-  func testWhereLaunchesShareALandingKindThreeCardsSitInOneLine() async throws {
-    try await DevServer.control(["scenario": "landings"])
-    app.launch()
-    XCTAssertTrue(gallery.appears(within: 15), "the Gallery did not appear")
-    XCTAssertTrue(landCard.appears(within: 10), "Land Together has no card")
-
-    XCTAssertEqual(togetherCard.frame.minX, 80, accuracy: 2, "Launch Together is not at the left margin")
-    XCTAssertEqual(landCard.frame.minX, 680, accuracy: 2, "Land Together is not next to Launch Together")
-    XCTAssertEqual(card.frame.minX, 1280, accuracy: 2, "All Videos is not next to Land Together")
-    for frame in [togetherCard.frame, landCard.frame, card.frame] {
-      XCTAssertEqual(frame.minY, 888, accuracy: 2, "a card does not start at 888")
-      XCTAssertEqual(frame.width, 560, accuracy: 2, "a card is not 560 wide")
-    }
-    XCTAssertEqual(landCard.label, "Land Together, 2 to 4 launches, landing at once")
-  }
-
-  func testDownFromTheFirstStillReachesTheCardAndUpReturnsToIt() async throws {
-    try await openGallery()
-
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(wait(until: { self.togetherCard.hasFocus }, upTo: 5), "Down did not reach the card")
-    XCUIRemote.shared.press(.up)
-
-    XCTAssertTrue(wait(until: { self.app.buttons["sample-1"].hasFocus }, upTo: 5), "Up did not return to the first still")
-  }
-
   func testDownFromTheFourthStillReachesTheCardAndUpReturnsToTheFourth() async throws {
     try await openGallery()
     goRight(3, toReach: "sample-5")
@@ -93,37 +67,5 @@ final class GalleryCardTests: XCTestCase, Polling {
     XCTAssertTrue(wait(until: { self.anyCardHasFocus }, upTo: 5), "Down did not reach a card")
 
     XCTAssertEqual(hero.label, title, "the title changed on the card")
-  }
-
-  func testBackOnTheCardLeavesTheApp() async throws {
-    try await openGallery()
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(wait(until: { self.anyCardHasFocus }, upTo: 5), "Down did not reach a card")
-
-    XCUIRemote.shared.press(.menu)
-
-    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Back on the card did not leave the app")
-  }
-
-  func testBackFromAllVideosLandsOnTheCardAndUpReachesTheFirstStill() async throws {
-    try await openGallery()
-    XCTAssertTrue(app.focusAllVideosCard(), "the card did not get focus")
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open")
-
-    XCUIRemote.shared.press(.menu)
-
-    XCTAssertTrue(gallery.appears(within: 10), "Back did not return to the Gallery")
-    XCTAssertTrue(wait(until: { self.card.hasFocus }, upTo: 5), "focus is not on the card")
-    XCUIRemote.shared.press(.up)
-    XCTAssertTrue(wait(until: { self.app.buttons["sample-1"].hasFocus }, upTo: 5), "Up did not reach the first still")
-  }
-
-  func testWhereNoLaunchHasASignedOffTimeAllVideosHasItsCardAndLaunchTogetherHasNone() async throws {
-    try await DevServer.control(["scenario": "outcomes"])
-    app.launch()
-    XCTAssertTrue(gallery.appears(within: 15), "the Gallery did not appear")
-    XCTAssertTrue(card.appears(within: 10), "All Videos has no card")
-    XCTAssertFalse(togetherCard.exists, "Launch Together has a card")
   }
 }

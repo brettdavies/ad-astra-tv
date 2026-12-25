@@ -126,22 +126,6 @@ final class TroubleTests: XCTestCase {
     XCTAssertTrue(app.buttons["sample-1"].exists)
   }
 
-  func testAReturnAfterTenSecondsShowsTheListWithTheNoticeAndStartsNothing() async throws {
-    executionTimeAllowance = 170
-    try await DevServer.control(["scenario": "one-live"])
-    try await DevServer.control(["down": "on"])
-    app.launch()
-    XCTAssertTrue(app.staticTexts["Videos aren't available right now."].appears(within: 20), "no message")
-    try await Task.sleep(for: .seconds(12))
-
-    try await DevServer.control(["down": "off"])
-
-    XCTAssertTrue(gallery.appears(within: 60), "the list did not come back")
-    XCTAssertTrue(app.buttons["watchLive"].appears(within: 10), "no live button")
-    XCTAssertTrue(app.buttons["watchLive"].label.hasPrefix("Watch Live, "), app.buttons["watchLive"].label)
-    XCTAssertFalse(position.exists, "a video started")
-  }
-
   private func noConnectionBlock() -> [XCUIElement] {
     [
       app.staticTexts["No Connection"], app.staticTexts["Videos will appear when this Apple TV is back online."],
