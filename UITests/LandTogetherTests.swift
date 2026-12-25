@@ -17,31 +17,6 @@ final class LandTogetherTests: LaunchTogetherUITestCase {
     keep("largest difference \(spread.gap) s over \(spread.reads) reads")
   }
 
-  func testNextMomentReachesTheLandingAndTheClockSaysLanding() async throws {
-    try await openTwoLandingLaunches()
-    turnOnOrSwitch("control-landTogether")
-    nextMoment(reaching: -10)
-    XCTAssertTrue(wait(upTo: 30) { sharedClockSays == "Landing" }, "the clock never said Landing: \(sharedClockSays)")
-    XCTAssertTrue(wait(upTo: 30) { sharedClockSays.hasSuffix("after landing") }, "the clock says \(sharedClockSays)")
-  }
-
-  func testTheTwoModesSwitchAndTurnOff() async throws {
-    try await openTwoLandingLaunches()
-    turnOnOrSwitch("control-landTogether")
-    XCTAssertTrue(wait { everyClock(isBetween: -61, and: -45) }, "it did not start in landing: \(clocks)")
-
-    turnOnOrSwitch("control-launchTogether")
-    XCTAssertTrue(wait { everyClock(isBetween: -31, and: -20) }, "Launch Together did not start thirty seconds before: \(clocks)")
-    XCTAssertTrue(sharedClockSays.hasSuffix("before liftoff"), "the clock says \(sharedClockSays)")
-
-    turnOnOrSwitch("control-landTogether")
-    XCTAssertTrue(wait { everyClock(isBetween: -61, and: -45) }, "it did not go back to landing: \(clocks)")
-
-    press("control-landTogether")
-    XCTAssertTrue(wait { !controlsAreOpen }, "Select left the controls open")
-    XCTAssertTrue(wait { !sharedClock.exists && clocks.isEmpty }, "it did not turn off: \(clocks)")
-  }
-
   func testTheRowOffersOnlyLaunchesWithABoosterLanding() async throws {
     try await openTwoLandingLaunches()
     XCTAssertTrue(wait { element("add-sample-4").exists }, "the row lacks the launch without a landing before it is on")

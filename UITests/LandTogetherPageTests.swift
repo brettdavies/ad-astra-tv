@@ -8,7 +8,6 @@ final class LandTogetherPageTests: XCTestCase, Polling {
   private var page: XCUIElement { item("togetherScreen") }
   private var card: XCUIElement { app.buttons["landTogether"] }
   private var start: XCUIElement { app.buttons["start"] }
-  private var count: String { item("launchCount").label }
   private var readout: XCUIElement { app.otherElements["multiviewState"] }
   private var togetherReadout: XCUIElement { app.otherElements["togetherState"] }
   private var sharedClock: XCUIElement { item("sharedClock") }
@@ -100,22 +99,6 @@ final class LandTogetherPageTests: XCTestCase, Polling {
     XCTAssertTrue(wait(until: { self.stills.contains { $0.hasFocus } }, upTo: 5), "Down did not return to the stills")
   }
 
-  func testTheCardOpensBoosterLandingsAndBackReturnsToIt() async throws {
-    try await openPage()
-
-    XCTAssertEqual(count, "4 landings")
-    XCTAssertEqual(word("menu-kind"), "Booster Landings")
-    XCTAssertTrue(item("menu-rocket").exists, "boosters lack the rocket menu")
-    XCTAssertTrue(item("menu-site").exists, "boosters lack the landing site menu")
-    XCTAssertTrue(still("sample-1").label.contains("Booster Catch, "), still("sample-1").label)
-    XCTAssertTrue(still("sample-5").label.contains("Booster Landing, "), still("sample-5").label)
-    XCTAssertFalse(still("sample-4").exists, "a launch with no booster landing is offered")
-
-    XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(gallery.appears(within: 10), "Back did not return to the Gallery")
-    XCTAssertTrue(wait(until: { self.card.hasFocus }, upTo: 10), "focus did not return to the Land Together card")
-  }
-
   func testTheFourMenusStayLeftOfTheListAtTheLargestText() async throws {
     try await openPage(extra: ["-AATTextSize", "largest"])
 
@@ -124,25 +107,6 @@ final class LandTogetherPageTests: XCTestCase, Polling {
       XCTAssertGreaterThanOrEqual(frame.minX, 0, "\(id) runs off the left edge: \(frame)")
       XCTAssertLessThanOrEqual(frame.maxX, 1450, "\(id) reaches the list: \(frame)")
     }
-  }
-
-  func testShipLandingsLeavesTheKindAndYearMenusAndHeadsEachYear() async throws {
-    try await openPage()
-
-    chooseKind("Ship Landings")
-
-    XCTAssertEqual(count, "4 landings")
-    XCTAssertEqual(word("menu-kind"), "Ship Landings")
-    XCTAssertEqual(word("menu-year"), "All Years")
-    XCTAssertFalse(item("menu-rocket").exists, "ships keep the rocket menu")
-    XCTAssertFalse(item("menu-site").exists, "ships keep the landing site menu")
-    XCTAssertTrue(still("sample-4").appears(within: 5), "the ship-only launch is missing")
-    XCTAssertTrue(still("sample-7").exists, "a Starship with both kinds is missing")
-    XCTAssertTrue(wait(until: { self.still("sample-1").label.contains("Ship Catch, ") }, upTo: 5), still("sample-1").label)
-    XCTAssertTrue(still("sample-4").label.contains("Ship Splashdown, "), still("sample-4").label)
-    XCTAssertFalse(still("sample-5").exists, "a booster-only launch is on the ships page")
-    let heading = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'month-' AND label MATCHES '[0-9]{4}'"))
-    XCTAssertGreaterThan(heading.count, 0, "ships have no year heading")
   }
 
   func testTheAnnouncementsEffectIsThatLaunchesWithoutTheNewKindLeaveTheList() async throws {

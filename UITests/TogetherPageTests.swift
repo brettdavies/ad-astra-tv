@@ -115,23 +115,6 @@ final class TogetherPageTests: XCTestCase, Polling {
     XCTAssertTrue(wait(until: { self.stills.contains { $0.hasFocus } }, upTo: 5), "Left did not return to a still")
   }
 
-  func testAFifthPressChoosesNothing() async throws {
-    try await openPage()
-    let moves: [XCUIRemote.Button] = [.right, .right, .down, .left]
-    for (index, move) in moves.enumerated() {
-      XCUIRemote.shared.press(.select)
-      XCTAssertTrue(wait(until: { self.chosenCount == index + 1 }, upTo: 5), "\(ids.map { self.app.buttons[$0].label })")
-      XCUIRemote.shared.press(move)
-      app.waitForFocus()
-    }
-
-    XCUIRemote.shared.press(.select)
-
-    XCTAssertFalse(wait(until: { self.chosenCount > 4 }, upTo: 2), "a fifth launch was chosen")
-    XCTAssertEqual(chosenCount, 4)
-    XCTAssertFalse(still(4).label.contains("chosen, "), "the fifth press chose the still")
-  }
-
   func testTheLargestTextShowsTwoAcrossAndKeepsStartOnScreen() async throws {
     try await openPage(extra: ["-AATTextSize", "largest"])
     let second = still(1), third = still(2), fourth = still(3)

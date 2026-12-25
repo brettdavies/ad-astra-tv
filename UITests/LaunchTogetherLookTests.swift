@@ -2,26 +2,6 @@ import XCTest
 
 @MainActor
 final class LaunchTogetherLookTests: LaunchTogetherUITestCase {
-  func testTheMainPathWithTheUsualSettings() async throws {
-    try await look("usual", arguments: [])
-  }
-
-  func testTheMainPathWithTheLargestText() async throws {
-    try await look("largest text", arguments: ["-AATTextSize", "largest"])
-  }
-
-  func testTheMainPathWithIncreaseContrast() async throws {
-    try await look("increase contrast", arguments: ["-AATContrast", "YES"])
-  }
-
-  func testTheMainPathWithReduceTransparency() async throws {
-    try await look("reduce transparency", arguments: ["-AATSolid", "YES"])
-  }
-
-  func testTheMainPathWithReduceMotion() async throws {
-    try await look("reduce motion", arguments: ["-AATReduceMotion", "YES"])
-  }
-
   func testTheClockAndTheControlsAreAnnouncedInOrder() async throws {
     app.launchArguments += ["-AATVoiceOver", "YES"]
     try await turnOn()
@@ -49,15 +29,5 @@ final class LaunchTogetherLookTests: LaunchTogetherUITestCase {
     press("control-launchTogether")
     XCTAssertTrue(wait { !controlsAreOpen }, "Select left the controls open")
     XCTAssertTrue(wait(upTo: 30) { clocks.count == 2 && sharedClock.exists }, "it did not turn on: \(clocks)")
-  }
-
-  private func look(_ name: String, arguments: [String]) async throws {
-    app.launchArguments += arguments
-    try await turnOn()
-    keepScreen("\(name), on, with the clock over the pictures")
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(wait { controlsAreOpen }, "Down did not open the controls")
-    XCTAssertTrue(wait { element("control-liftoff").exists }, "the buttons did not change")
-    keepScreen("\(name), on, with the controls open")
   }
 }

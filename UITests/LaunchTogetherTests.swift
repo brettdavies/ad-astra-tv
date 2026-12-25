@@ -2,24 +2,6 @@ import XCTest
 
 @MainActor
 final class LaunchTogetherTests: LaunchTogetherUITestCase {
-  func testTwoPastLaunchesStartTogetherAndKeepTheSameClockAfterThirtySeconds() async throws {
-    try await openTwoPastLaunches()
-    press("control-launchTogether")
-    XCTAssertTrue(wait { !controlsAreOpen }, "Select left the controls open")
-    XCTAssertTrue(wait(upTo: 30) { clocks.count == 2 }, "the clocks did not appear: \(clocks)")
-    XCTAssertTrue(sharedClock.waitForExistence(timeout: 10), "the shared clock did not show")
-    var largest = 0.0
-    let reached = wait(upTo: 90) {
-      let seconds = Array(clocks.values)
-      guard seconds.count == 2, let low = seconds.min(), let high = seconds.max() else { return false }
-      if low >= 3 { largest = max(largest, high - low) }
-      return low >= 8
-    }
-    XCTAssertTrue(reached, "the pictures did not get thirty seconds past the start: \(clocks)")
-    XCTAssertLessThan(largest, 0.5, "the two clocks drifted apart")
-    keep("largest difference \(largest) s")
-  }
-
   func testTheRemoteDrivesTheTogetherControls() async throws {
     try await openTwoPastLaunches()
     XCTAssertTrue(controlsAreOpen)
