@@ -9,6 +9,11 @@ public struct MonthGroup: Sendable, Equatable, Identifiable {
 
 public enum MonthGroups {
   public static let liveID = "live"
+  public static let resultsID = "results"
+
+  public static func single(title: String, videos: [Video]) -> MonthGroup {
+    MonthGroup(id: resultsID, title: title, isLive: false, videos: videos)
+  }
 
   /// `videos` arrive in `VideoList` order. Live ones form one group first and never join a month.
   public static func groups(from videos: [Video], calendar: Calendar, byYear: Bool = false) -> [MonthGroup] {

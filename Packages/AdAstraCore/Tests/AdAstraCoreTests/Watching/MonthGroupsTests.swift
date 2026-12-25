@@ -87,4 +87,15 @@ final class MonthGroupsTests: XCTestCase {
     XCTAssertEqual(MonthGroups.groups(from: list, calendar: calendar())[0].videos.map(\.id), ["later", "earlier"])
     XCTAssertEqual(MonthGroups.groups(from: [], calendar: calendar()), [])
   }
+
+  func testSingleHoldsEveryVideoInTheGivenOrderUnderOneNotLiveGroup() {
+    let list = [video("now", at: "2026-12-23T15:00:00Z", live: true), video("old", at: "2025-03-02T18:00:00Z")]
+
+    let group = MonthGroups.single(title: "2 videos", videos: list)
+
+    XCTAssertEqual(group.id, "results")
+    XCTAssertEqual(group.title, "2 videos")
+    XCTAssertFalse(group.isLive)
+    XCTAssertEqual(group.videos.map(\.id), ["now", "old"])
+  }
 }
