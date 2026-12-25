@@ -11,6 +11,7 @@ public enum ShelfPlan {
   static let sharedLimit = itemLimit - 1
   static let liveTitle = "Live Now"
   static let togetherTitle = "Launch Together"
+  static let togetherSummary = "Two past launches, lined up so they lift off at the same instant."
   static let recentLaunchesTitle = "Recent Launches"
   static let recentVideosTitle = "Recent Videos"
 
@@ -81,8 +82,18 @@ public enum ShelfPlan {
     return ShelfItem(
       identifier: "\(prefix)-\(video.id)", section: section, contextTitle: context,
       title: String(video.title.prefix(titleLimit)), imageURL: video.images.wide, expiration: expiration,
-      playLink: play, moreInfoLink: more
+      playLink: play, moreInfoLink: more, summary: summary(of: video), creationDate: video.date,
+      duration: isRecording(video) ? length(of: video) : nil
     )
+  }
+
+  private static func summary(of video: Video) -> String? {
+    let text = video.description.trimmingCharacters(in: .whitespacesAndNewlines)
+    return text.isEmpty ? nil : text
+  }
+
+  private static func length(of video: Video) -> Double? {
+    video.durationSeconds.flatMap { $0 > 0 ? Double($0) : nil }
   }
 
   private static func togetherItem(_ pair: TogetherPair) -> ShelfItem? {
@@ -91,7 +102,7 @@ public enum ShelfPlan {
     return ShelfItem(
       identifier: "together-\(pair.first.id)-\(pair.second.id)", section: togetherTitle, contextTitle: togetherTitle,
       title: names.joined(separator: " and "), imageURL: pair.second.images.wide, expiration: nil, playLink: link,
-      moreInfoLink: link
+      moreInfoLink: link, summary: togetherSummary, creationDate: nil, duration: nil
     )
   }
 
@@ -116,7 +127,8 @@ public enum ShelfPlan {
     let item = ShelfItem(
       identifier: "launch-\(id)", section: heading, contextTitle: heading, title: String(entry.title.prefix(titleLimit)),
       imageURL: broadcast?.images.wide, expiration: (end ?? planned).addingTimeInterval(-clockOffset),
-      playLink: nil, moreInfoLink: more
+      playLink: nil, moreInfoLink: more, summary: broadcast.flatMap(summary(of:)), creationDate: planned,
+      duration: nil
     )
     return (id, item)
   }
