@@ -9,13 +9,10 @@ extension LaunchTogether {
     for video in candidates {
       if let id = video.launchID, let url = catalog.launchFileURL(of: video) { wanted[id] = url }
     }
-    for id in rowFiles.subtracting(wanted.keys) { services.launches.release(launch: id) }
-    for (id, url) in wanted where !rowFiles.contains(id) { services.launches.request(launch: id, at: url) }
-    rowFiles = Set(wanted.keys)
+    rowFiles.sync(to: wanted, store: services.launches)
   }
 
   func releaseRowFiles() {
-    for id in rowFiles { services.launches.release(launch: id) }
-    rowFiles = []
+    rowFiles.releaseAll(store: services.launches)
   }
 }

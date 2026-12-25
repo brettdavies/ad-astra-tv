@@ -32,7 +32,7 @@ final class LaunchTogether {
   @ObservationIgnored var joinJobs: [String: [Task<Void, Never>]] = [:]
   @ObservationIgnored var knownClock: Double?
   @ObservationIgnored var droppedJoins: Set<String> = []
-  @ObservationIgnored var rowFiles: Set<String> = []
+  @ObservationIgnored var rowFiles = LaunchFileRequests()
   @ObservationIgnored var zeros: [String: Zero] = [:]
 
   init(multiview: MultiviewModel) {
