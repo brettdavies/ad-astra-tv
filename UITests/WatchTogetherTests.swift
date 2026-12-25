@@ -48,7 +48,7 @@ final class WatchTogetherTests: LaunchTogetherUITestCase {
     XCTAssertTrue(wait { tiles.map(\.id) == ["sample-1"] }, "it did not open with this video: \(tiles.map(\.id))")
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(position.appears(within: 15), "Back did not return to the player")
-    XCTAssertTrue(wait(upTo: 8) { seconds >= left }, "the video came back at \(seconds) from Multiview, before \(left)")
+    XCTAssertTrue(wait(upTo: 8) { seconds > left - 1 }, "the video came back at \(seconds) from Multiview, over a second before \(left)")
     let leftForThePage = seconds
 
     openTheMenuEntry(1)

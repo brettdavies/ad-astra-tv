@@ -46,6 +46,7 @@ final class LandTogetherTests: LaunchTogetherUITestCase {
   }
 
   private func nextMomentAndOff() async throws {
+    openTheControls()
     press("control-landing")
     XCTAssertTrue(wait { !controlsAreOpen }, "Landing left the controls open")
     XCTAssertTrue(wait(upTo: 30) { everyClock(isBetween: -61, and: -45) }, "Landing did not restart every picture a minute before: \(clocks)")
