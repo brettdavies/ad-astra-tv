@@ -74,13 +74,17 @@ final class WayBackTests: XCTestCase {
     XCTAssertEqual(fixture.model.launchChoice, choice)
   }
 
-  func testReturningWithNothingLiveToPicturesStartedOnThePageShowsThePageWithTheThreeChosen() async throws {
+  func testReturningWithNothingLiveToPicturesStartedOnThePageShowsTheSplitAndBackShowsThePageWithTheThreeChosen() async throws {
     let rig = try TogetherPageRig(test: self)
     try rig.serveFiles()
-    _ = try await rig.opened(choosing: ["a", "b", "c"])
+    let split = try await rig.opened(choosing: ["a", "b", "c"])
 
     await returnToTheApp(rig.model)
 
+    XCTAssertEqual(rig.model.screen.name, "multiview")
+    XCTAssertTrue(rig.model.multiview === split)
+    XCTAssertEqual(split.tiles.map(\.id), ["a", "b", "c"])
+    backFromTheSplit(rig.model)
     pageHasChoices(rig, ["a", "b", "c"])
     XCTAssertNil(rig.model.multiview)
   }
@@ -137,7 +141,7 @@ final class WayBackTests: XCTestCase {
     XCTAssertEqual(galleryFocus(fixture), .video("v6"))
   }
 
-  func testReturningWithNothingLiveToAPictureInFullScreenShowsTheGalleryOnTheStillTheSplitOpenedWith() async throws {
+  func testReturningWithNothingLiveToAPictureInFullScreenShowsTheSplitFocusedOnItAndBackShowsTheGallery() async throws {
     let fixture = try await openApp()
     let sixth = try video("v6", in: fixture)
     fixture.model.handle(.multiview(.with(sixth)))
@@ -147,6 +151,11 @@ final class WayBackTests: XCTestCase {
 
     await returnToTheApp(fixture.model)
 
+    XCTAssertEqual(fixture.model.screen.name, "multiview")
+    XCTAssertEqual(fixture.model.multiview?.tiles.map(\.id), ["v6", "v7"])
+    XCTAssertEqual(fixture.model.multiview?.soundID, "v6")
+    XCTAssertEqual(fixture.model.multiview?.focusRequest?.target, .tile("v6"))
+    backFromTheSplit(fixture.model)
     XCTAssertEqual(fixture.model.screen.name, "gallery")
     XCTAssertEqual(galleryFocus(fixture), .video("v6"))
     XCTAssertNil(fixture.model.multiview)

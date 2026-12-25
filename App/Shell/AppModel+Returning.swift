@@ -46,11 +46,16 @@ extension AppModel {
     return true
   }
 
+  private var splitCanPlay: Bool { multiview.map { !$0.session.allFinished } ?? false }
+
   private func leaveForGallery() {
     switch screen {
-    case .player(_, .multiview): leaveSplit()
+    case .player(_, .multiview) where splitCanPlay:
+      returnToMultiview()
+      multiview?.resume()
+    case .multiview where splitCanPlay: multiview?.resume()
+    case .player(_, .multiview), .multiview: leaveSplit()
     case let .player(model, origin): goBack(to: origin, on: model.video.id)
-    case .multiview: leaveSplit()
     case .trouble: show(.gallery(focus: nil))
     default: break
     }

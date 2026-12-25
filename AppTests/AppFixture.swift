@@ -70,7 +70,7 @@ final class AppFixture {
 
   init(
     online: Bool = true, saved: Data? = nil, featureTypes: [any PlayerFeature.Type] = AppModel.defaultFeatureTypes,
-    firstMultiview: Bool = false, test: XCTestCase
+    test: XCTestCase
   ) throws {
     let folder = FileManager.default.temporaryDirectory.appending(path: "app-\(UUID().uuidString)")
     if let saved {
@@ -88,7 +88,6 @@ final class AppFixture {
       fetcher: fetcher, time: corrected, reachability: reachability, folder: folder
     )
     let preferences = Preferences(defaults: defaults)
-    preferences.multiviewControlsShown = !firstMultiview
     let services = AppServices(
       time: corrected, fetcher: fetcher, reachability: reachability, makePlayer: { bin.make() },
       catalog: catalog, savedPlaces: SavedPlaces(defaults: defaults), preferences: preferences,
@@ -112,6 +111,30 @@ final class AppFixture {
     let ok = await waitUntil { fixture.model.screen.name == "gallery" }
     XCTAssertTrue(ok)
     return fixture
+  }
+
+  static func inASplit(ofRecordings count: Int, test: XCTestCase) async throws -> AppFixture {
+    let fixture = try AppFixture(test: test)
+    let old = (1 ... count).map { ManifestFeed.video("old\($0)", minutesAgo: Double($0) * 100) }
+    fixture.serve(ManifestFeed.data(old))
+    fixture.model.start()
+    let listed = await waitUntil { fixture.model.screen.name == "gallery" }
+    XCTAssertTrue(listed)
+    let videos = try (1 ... count).map { index in
+      try XCTUnwrap(fixture.catalog.state.catalog?.videos.first { $0.id == "old\(index)" })
+    }
+    fixture.model.handle(.multiview(.with(videos[0])))
+    for video in videos.dropFirst() { fixture.model.multiview?.add(video) }
+    XCTAssertEqual(fixture.bin.players.count, count)
+    return fixture
+  }
+
+  func awayAndBack() async {
+    model.scenePhaseChanged(.background)
+    model.scenePhaseChanged(.active)
+    let done = await waitUntil { !self.model.isReturning }
+    XCTAssertTrue(done, "the return did not finish")
+    await settle()
   }
 
   var catalogIsFresh: Bool {
