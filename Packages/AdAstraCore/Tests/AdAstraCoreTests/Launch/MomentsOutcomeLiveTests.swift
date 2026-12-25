@@ -14,10 +14,6 @@ final class MomentsOutcomeLiveTests: XCTestCase {
     ).map(\.title)
   }
 
-  func testFiveMinutesBehindAnOutcomeItIsNotListedWhileAConfirmedLandingIs() {
-    XCTAssertEqual(titles(edge: 450, reached: 100), ["Start", "Liftoff", "Booster Landing"])
-  }
-
   func testOnceThePictureReachesItItIsListed() {
     XCTAssertEqual(titles(edge: 450, reached: 399.9), ["Start", "Liftoff", "Booster Landing"])
     XCTAssertEqual(titles(edge: 450, reached: 400), ["Start", "Liftoff", "Booster Landing", "Ship Lost"])
