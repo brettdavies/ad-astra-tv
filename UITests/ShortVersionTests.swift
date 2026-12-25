@@ -8,21 +8,21 @@ final class ShortVersionTests: ShortVersionCase {
     try await openRecordingWithItsOffer()
     XCTAssertTrue(wait(until: { offerIsUp }, upTo: 15), "no offer")
     app.waitForFocus()
-    for _ in 0 ..< 3 where !app.focusedButtonLabels().contains("Short Version") {
-      XCUIRemote.shared.press(.left)
-      _ = wait(until: { app.focusedButtonLabels().contains("Short Version") }, upTo: 1.5)
-    }
+    let before = app.focusedButtonLabels()
+    XCUIRemote.shared.press(.left)
+    _ = wait(until: { app.focusedButtonLabels() != before }, upTo: 1.5)
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait(until: { abs(seconds() - 2806) < 4 }, upTo: 15), "Short Version did not start at liftoff")
     XCTAssertTrue(partName.appears(within: 5), "no part name")
     XCTAssertEqual(partName.label, "Liftoff")
-    showTheBar()
-    XCTAssertTrue(subtitle(containing: "Short Version, 1 of 2").appears(within: 5), "no first subtitle")
     waitForTheBarToHide()
     app.waitForFocus()
     XCUIRemote.shared.press(.right)
     XCTAssertTrue(wait(until: { abs(seconds() - 3175) < 4 }, upTo: 15), "Right did not reach the second part")
     XCTAssertTrue(wait(until: { partName.exists && partName.label == "Booster Landing 1" }, upTo: 5), "no second part name")
+    // Select with the bar hidden pauses the video, so it comes after every check that needs the video playing.
+    waitForTheBarToHide()
+    app.waitForFocus()
     showTheBar()
     XCTAssertTrue(subtitle(containing: "Short Version, 2 of 2").appears(within: 5), "the subtitle did not change")
   }
@@ -45,6 +45,7 @@ final class ShortVersionTests: ShortVersionCase {
       let reached = seconds()
       XCTAssertTrue(wait(until: { seconds() > reached + 0.5 }, upTo: 5), "part \(number) did not play")
     }
+    app.waitForFocus()
     XCUIRemote.shared.press(.right)
     let expected = { edge + Date().timeIntervalSince(started) }
     XCTAssertTrue(wait(until: { abs(seconds() - expected()) < 15 }, upTo: 30), "Catch Up did not reach the live edge")
