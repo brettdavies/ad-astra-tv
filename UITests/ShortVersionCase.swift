@@ -114,14 +114,12 @@ extension XCUIApplication {
 
   /// Opens the panel with this action's button in it. The panel keeps the actions it opened with, so a missing button means close it and open it again.
   private func openPanel(offering title: String) -> String? {
-    var focusHeld = true
     for attempt in 0 ..< 3 {
       for _ in 0 ..< 3 where !infoPanel.exists {
-        focusHeld = waitForFocus() && focusHeld
         XCUIRemote.shared.press(.down)
         _ = infoPanel.appears(within: 4)
       }
-      guard infoPanel.exists else { return "the panel did not open; focus held before every press: \(focusHeld); \(readout)" }
+      guard infoPanel.exists else { return "the panel did not open; \(readout)" }
       waitForFocusInPanel()
       XCUIRemote.shared.press(.down)
       if Poll.until(upTo: 3, { actionButtons(labeled: title).count > 0 }) { return nil }
