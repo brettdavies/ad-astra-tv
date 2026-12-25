@@ -87,10 +87,13 @@ extension MultiviewModel {
     openControls(.first)
   }
 
+  func opensControlsOnDown(_ id: String) -> Bool {
+    guard !controls.isOpen, !isFullScreen, let index = session.index(of: id) else { return false }
+    return TileLayout.isBottom(index, ofPictures: tiles.count)
+  }
+
   func downPressed(on id: String) {
-    guard !controls.isOpen, !isFullScreen, let index = session.index(of: id),
-          TileLayout.isBottom(index, ofPictures: tiles.count)
-    else { return }
+    guard opensControlsOnDown(id) else { return }
     openControls(.first)
   }
 

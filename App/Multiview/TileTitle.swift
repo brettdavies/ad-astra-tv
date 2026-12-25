@@ -22,7 +22,7 @@ struct TileTitle: View {
       if let moment {
         MomentLine(largestText: textSize.isAccessibilitySize) {
           Text(name).typeStyle(.caption).lineLimit(1).truncationMode(.tail)
-          speaker.fixedSize()
+          momentSpeaker.fixedSize()
           Text(moment).typeStyle(.label).fixedSize().frame(minWidth: 0, maxWidth: .infinity, alignment: .leading).clipped()
         }
       } else if let headsUp, TileLayout.isNarrow(width) {
@@ -45,7 +45,12 @@ struct TileTitle: View {
   private var speakerWidth: CGFloat { hasSound ? 44 : 0 }
 
   @ViewBuilder private var speaker: some View {
-    if hasSound { Image(systemName: "speaker.wave.2.fill").imageScale(.small) } else { Color.clear.frame(width: 0, height: 0) }
+    if hasSound { Image(systemName: "speaker.wave.2.fill").imageScale(.small) }
+  }
+
+  /// `MomentLine` reads its three subviews by position, so the speaker's place is held when there is no sound.
+  @ViewBuilder private var momentSpeaker: some View {
+    if hasSound { speaker } else { Color.clear.frame(width: 0, height: 0) }
   }
 
   private func accessories(_ label: String?) -> some View {

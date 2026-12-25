@@ -37,8 +37,8 @@ class LaunchTogetherUITestCase: MultiviewUITestCase {
       _ = wait(upTo: 1) { barItemFocused }
     }
     XCTAssertTrue(barItemFocused, "focus did not reach the button")
-    pressTheBarButton(opensMenu: true)
-    chooseInTheMenu { readout.exists }
+    pressTheBarButton()
+    chooseInTheMenu()
     XCTAssertTrue(readout.waitForExistence(timeout: 20), "the split did not open")
     XCTAssertTrue(wait { tiles.map(\.id) == ["sample-1"] }, "it did not open with the one video: \(tiles.map(\.id))")
     XCTAssertTrue(wait { focusIsInTheControls }, "focus did not settle in the controls")

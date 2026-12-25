@@ -71,24 +71,19 @@ class MultiviewUITestCase: XCTestCase, Polling {
     XCTAssertTrue(wait { controlsAreOpen }, "Down did not open the controls")
   }
 
-  func menuItem(_ title: String) -> XCUIElement {
-    app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
-  }
-
-  /// Select on the menu's focused entry until `done`; a press sent as focus arrives can be lost, and the menu stays up then.
-  func chooseInTheMenu(until done: () -> Bool) {
-    for _ in 0 ..< 3 where !done() {
-      XCUIRemote.shared.press(.select)
-      _ = wait(upTo: 4, done)
-    }
-  }
-
-  /// Select on the bar's Multiview button. A past launch that can join a mode gets a menu, which then holds the focus.
-  func pressTheBarButton(opensMenu: Bool) {
+  /// Select on the bar's button, which opens a menu. The menu's entries are out of reach of the app's tree, so it counts
+  /// as open once the focus has left the button, and a press sent before that is lost. The player takes the bar and the
+  /// menu away a few seconds after the last press, so the presses that follow come without further queries.
+  func pressTheBarButton() {
     XCUIRemote.shared.press(.select)
-    guard opensMenu else { return }
-    XCTAssertTrue(menuItem("Add a Video").appears(within: 5), "the menu did not open")
-    XCTAssertTrue(wait { menuItem("Add a Video").hasFocus }, "focus did not start on Add a Video")
+    XCTAssertTrue(wait { !barItemFocused }, "the menu did not take the focus from the button")
+  }
+
+  /// Takes the menu's entry at `index`; focus starts on the first. Select is sent once, since a second press would land
+  /// on whatever the first one opened.
+  func chooseInTheMenu(entry index: Int = 0) {
+    for _ in 0 ..< index { XCUIRemote.shared.press(.down) }
+    XCUIRemote.shared.press(.select)
   }
 
   func openOneVideo() async throws {

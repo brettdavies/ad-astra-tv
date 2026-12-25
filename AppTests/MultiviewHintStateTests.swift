@@ -49,4 +49,23 @@ final class MultiviewHintStateTests: XCTestCase {
     await rig.advance(60)
     XCTAssertTrue(rig.model.showsHint, "the hint faded where the titles stay")
   }
+
+  func testWithTwoPicturesBothSayToPressDownUntilTheControlsOpen() async throws {
+    let rig = try await started()
+    XCTAssertEqual(["v1", "v2"].map(rig.model.opensControlsOnDown), [true, true])
+
+    rig.model.downPressed(on: "v2")
+
+    XCTAssertEqual(["v1", "v2"].map(rig.model.opensControlsOnDown), [false, false], "they still said it with the controls open")
+  }
+
+  func testWithFourPicturesOnlyTheLowerRowSaysToPressDown() async throws {
+    let rig = try await started(4)
+    XCTAssertEqual(["v1", "v2", "v3", "v4"].map(rig.model.opensControlsOnDown), [false, false, true, true])
+  }
+
+  func testTheWordsAreTheOnesTheDesignGives() {
+    XCTAssertEqual(ControlRules.controlsHint, "Controls")
+    XCTAssertEqual(ControlRules.pressDownForControls, "Press down for controls")
+  }
 }

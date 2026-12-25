@@ -2,7 +2,6 @@ import AdAstraCore
 import SwiftUI
 
 extension MultiviewModel {
-  /// Shows and fades with the titles, and gives way to the controls and to the "… is live" line.
   var showsHint: Bool { holdsTitles && !controls.isOpen && liveLine == nil }
 }
 

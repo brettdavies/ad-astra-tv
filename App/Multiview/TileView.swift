@@ -21,7 +21,7 @@ struct TileView: View {
       .overlay(alignment: .topLeading) { title }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(multiview.spoken(tile))
-      .accessibilityHint(pressesDownForControls ? ControlRules.pressDownForControls : "")
+      .accessibilityHint(multiview.opensControlsOnDown(tile.id) ? ControlRules.pressDownForControls : "")
       .accessibilityIdentifier("tile-\(tile.id)")
       .accessibilityAddTraits(.isButton)
   }
@@ -73,11 +73,6 @@ struct TileView: View {
       .opacity(hasSound ? (thin ? 0.5 : 1) : 0)
       .padding(-(TileLayout.outlineGap + TileLayout.outlineWidth))
       .animation(fade, value: multiview.isIdle)
-  }
-
-  private var pressesDownForControls: Bool {
-    guard !multiview.controls.isOpen, let index = multiview.session.index(of: tile.id) else { return false }
-    return TileLayout.isBottom(index, ofPictures: multiview.tiles.count)
   }
 
   private var insets: TitleInsets {
