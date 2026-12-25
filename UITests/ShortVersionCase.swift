@@ -89,13 +89,16 @@ extension XCUIApplication {
     return state.contains("actions=") && !state.hasSuffix("actions=0")
   }
 
-  /// One number of the player's `controlsState` readout, -1 while it is missing.
-  func controlsField(_ name: String) -> Int {
-    guard otherElements["controlsState"].exists else { return -1 }
-    let value = otherElements["controlsState"].value as? String ?? ""
+  /// One number of a `name=number` readout, -1 while the readout or the name is missing.
+  func readoutField(_ readout: String, _ name: String) -> Int {
+    guard otherElements[readout].exists else { return -1 }
+    let value = otherElements[readout].value as? String ?? ""
     let part = value.split(separator: " ").first { $0.hasPrefix("\(name)=") }
     return Int(part?.dropFirst(name.count + 1) ?? "") ?? -1
   }
+
+  /// One number of the player's `controlsState` readout, -1 while it is missing.
+  func controlsField(_ name: String) -> Int { readoutField("controlsState", name) }
 
   /// Back removes an opening offer and changes nothing else, so a test that meets one by chance starts from the same place.
   func dismissTheOffer() {

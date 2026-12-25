@@ -107,11 +107,7 @@ final class BackTests: XCTestCase, Polling {
     Double(position.value as? String ?? "") ?? 0
   }
 
-  private func openPlayers() -> Int {
-    let value = app.otherElements["shellState"].value as? String ?? ""
-    let field = value.split(separator: " ").first { $0.hasPrefix("players=") }
-    return Int(field?.dropFirst("players=".count) ?? "") ?? -1
-  }
+  private func openPlayers() -> Int { app.readoutField("shellState", "players") }
 
   private func controlsText() -> String {
     let readout = app.otherElements["controlsState"]
