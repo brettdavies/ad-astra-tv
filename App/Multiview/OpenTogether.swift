@@ -10,7 +10,7 @@ extension MultiviewModel {
   /// as one whose file is missing. A start that holds its pictures turns on after `togetherLeaveOutSeconds` with the pictures that are
   /// ready, from two. The wait gives up after `togetherWaitSeconds`, when the pictures change, when one goes full
   /// screen, or, for pictures already playing, when the viewer pauses one. A held start plays its pictures then; a
-  /// start that plays already leaves them as they are.
+  /// start that plays already leaves them as they are. Nothing starts while the app is in the background.
   func turnOnTogetherWhenReady(mode: TogetherMode = .launch) {
     let pictures = Set(tiles.map(\.id))
     let polls = Int(Self.togetherWaitSeconds / Self.togetherPollSeconds)
@@ -37,6 +37,7 @@ extension MultiviewModel {
 
   private func togetherIsSettled(for pictures: Set<String>, mode: TogetherMode, mayLeaveOut: Bool) -> Bool {
     if isClosed || together.isOn { return true }
+    if isInBackground, !isUnderPlayer { return false }
     guard !isFullScreen, !(hasPausedPicture && !holdsStart), Set(tiles.map(\.id)) == pictures else {
       releaseHold()
       return true
