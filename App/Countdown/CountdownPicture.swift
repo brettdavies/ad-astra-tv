@@ -64,7 +64,7 @@ struct CountdownPicture: View {
   }
 
   private func load() async {
-    guard let url = video?.images.wide ?? video?.images.small else {
+    guard let url = video?.images.wideOrSmall else {
       image = nil
       return
     }

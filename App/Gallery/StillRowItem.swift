@@ -16,7 +16,7 @@ struct StillRowItem: Identifiable {
 
   var id: String { video.id }
   var isLive: Bool { video.isLive }
-  var pictureURL: URL? { video.images.small ?? video.images.wide }
+  var pictureURL: URL? { video.images.smallOrWide }
 
   init(
     video: Video, placeSeconds: Double?, now: Date, calendar: Calendar, isPlaying: Bool = false,

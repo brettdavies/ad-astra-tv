@@ -20,7 +20,7 @@ struct SettingsNotice: View {
     let live = live
     Group {
       if let newest = live.first {
-        LiveNotice(name: newest.shortTitle ?? newest.title, showsWords: words.isShowing) {
+        LiveNotice(name: newest.shortName, showsWords: words.isShowing) {
           if let request = AppRequest.watchLive(live) { model.handle(request) }
         }
       }
@@ -38,7 +38,7 @@ struct SettingsNotice: View {
       for await event in model.services.catalog.events() {
         guard case let .wentLive(videos) = event, let newest = videos.first else { continue }
         words.show()
-        Announcer.post("\(newest.shortTitle ?? newest.title) is live.")
+        Announcer.post("\(newest.shortName) is live.")
       }
     }
   }

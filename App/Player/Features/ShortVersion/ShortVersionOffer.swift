@@ -44,7 +44,7 @@ struct ShortVersionOffer {
   }
 
   private mutating func ask(in catalog: Catalog?) {
-    guard held == nil, !isReleased, let id = video.launchID, let url = catalog?.launches.first(where: { $0.id == id })?.url else {
+    guard held == nil, !isReleased, let id = video.launchID, let url = catalog?.launchFileURL(of: video) else {
       return
     }
     services.launches.request(launch: id, at: url)

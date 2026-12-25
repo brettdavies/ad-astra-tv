@@ -191,7 +191,7 @@ struct TogetherScreen: View {
 
   @ViewBuilder private func liveNotice(_ live: [Video]) -> some View {
     if let newest = live.first, words.isShowing || atTop {
-      LiveNotice(name: newest.shortTitle ?? newest.title, showsWords: words.isShowing) {
+      LiveNotice(name: newest.shortName, showsWords: words.isShowing) {
         if let request = AppRequest.watchLive(live) { model.handle(request) }
       }
       .padding(.top, 60)

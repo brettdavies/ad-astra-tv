@@ -33,7 +33,7 @@ public final class MomentsFeed {
     if let url = video.momentsURL {
       store.request(moments: video.id, at: url)
       held = .moments(video.id)
-    } else if let id = video.launchID, let url = catalog?.launches.first(where: { $0.id == id })?.url {
+    } else if let id = video.launchID, let url = catalog?.launchFileURL(of: video) {
       store.request(launch: id, at: url)
       held = .launch(id)
     }

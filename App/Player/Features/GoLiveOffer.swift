@@ -69,7 +69,7 @@ final class GoLiveOffer: PlayerFeature {
     seen.insert(video.id)
     offered = video
     presenter.open(
-      title: "\(video.shortTitle ?? video.title) is live",
+      title: "\(video.shortName) is live",
       showsLiveBadge: false,
       announcement: "\(video.title) is live."
     )

@@ -18,7 +18,7 @@ public enum TogetherWords {
   }
 
   public static func startLabel(for videos: [Video]) -> String {
-    let names = videos.map(name)
+    let names = videos.map(\.shortName)
     guard videos.count >= TogetherChoices.minimum, let last = names.last else { return "Start" }
     return "Start with \(names.dropLast().joined(separator: ", ")) and \(last)"
   }
@@ -34,7 +34,7 @@ public enum TogetherWords {
   }
 
   public static func listLabel(for video: Video, position: Int) -> String {
-    "\(name(video)), \(chosenLabel(position: position)), press to remove"
+    "\(video.shortName), \(chosenLabel(position: position)), press to remove"
   }
 
   public static func announcement(chosen: Int) -> String { chosen < 1 ? "None chosen." : "\(chosen) chosen." }
@@ -62,6 +62,4 @@ public enum TogetherWords {
   public static func mayBeApart(files: [LaunchFile?]) -> Bool {
     files.contains { file in file.map { $0.liftoffAt != nil && $0.liftoffExactAt == nil } ?? false }
   }
-
-  private static func name(_ video: Video) -> String { video.shortTitle ?? video.title }
 }

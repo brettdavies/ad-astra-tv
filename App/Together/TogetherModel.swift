@@ -66,7 +66,7 @@ final class TogetherModel {
     choices.drop(missingFrom: catalog, mode: plan.mode)
     var wanted: [String: URL] = [:]
     for video in plan.start {
-      if let id = video.launchID, let url = catalog.launches.first(where: { $0.id == id })?.url { wanted[id] = url }
+      if let id = video.launchID, let url = catalog.launchFileURL(of: video) { wanted[id] = url }
     }
     files.sync(to: wanted, store: store)
   }

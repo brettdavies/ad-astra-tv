@@ -12,7 +12,7 @@ public enum GalleryRules {
   ) -> TopLineContent {
     let first: TopLineContent.First? =
       if let newest = live.first {
-        .watchLive(name: live.count == 1 ? newest.shortTitle ?? newest.title : "\(live.count) broadcasts")
+        .watchLive(name: live.count == 1 ? newest.shortName : "\(live.count) broadcasts")
       } else {
         nextLaunch.map { .nextLaunch(launchID: $0.launchID, text: $0.text) }
       }

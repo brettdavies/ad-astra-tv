@@ -10,6 +10,6 @@ enum PlayerArtwork {
   }
 
   static func address(for video: Video) -> URL? {
-    video.images.wide ?? video.images.small
+    video.images.wideOrSmall
   }
 }

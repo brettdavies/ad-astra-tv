@@ -44,7 +44,7 @@ private enum GoingLive {
     for await event in services.catalog.events() {
       guard case let .wentLive(videos) = event, let newest = videos.first else { continue }
       whenLive()
-      Announcer.post("\(newest.shortTitle ?? newest.title) is live.")
+      Announcer.post("\(newest.shortName) is live.")
     }
   }
 }

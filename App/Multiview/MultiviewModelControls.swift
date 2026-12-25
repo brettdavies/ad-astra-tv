@@ -160,7 +160,7 @@ extension MultiviewModel {
       next.selectedButton = ControlRules.selectedButton(ofPictures: tiles.count, together: together.isOn ? together.mode : nil)
       next.replaces = replaces
       next.heading = ControlRules.heading(
-        replacing: replaces ? tile.video.shortTitle ?? tile.video.title : nil, asksToAdd: asksToAdd
+        replacing: replaces ? tile.video.shortName : nil, asksToAdd: asksToAdd
       )
       if controls.isOpen { next.row = rowVideos() }
     }
