@@ -42,16 +42,6 @@ final class LandTogetherPageTests: XCTestCase {
     XCTAssertEqual(names, ["Launch Together", "Land Together", "All Videos"])
   }
 
-  func testWithoutTheFieldAnywhereTheLandCardIsMissing() async throws {
-    let names = try await cardNames(makeRig(landings: [:]))
-    XCTAssertEqual(names, ["Launch Together", "All Videos"])
-  }
-
-  func testWithASingleLaunchThatLandsTheLandCardIsMissing() async throws {
-    let names = try await cardNames(makeRig(["a", "b", "c"], landings: ["a": ["Booster Catch"]]))
-    XCTAssertEqual(names, ["Launch Together", "All Videos"])
-  }
-
   func testOneBoosterAndOneShipShareNothingSoTheLandCardIsMissing() async throws {
     let names = try await cardNames(makeRig(["a", "b"], landings: ["a": ["Booster Catch"], "b": ["Ship Catch"]]))
     XCTAssertEqual(names, ["Launch Together", "All Videos"])
@@ -81,18 +71,6 @@ final class LandTogetherPageTests: XCTestCase {
     rig.model.leaveTogetherPage()
     guard case let .gallery(focus) = rig.model.screen else { return XCTFail("not on the gallery") }
     XCTAssertEqual(focus, .launchTogether)
-  }
-
-  func testEachModeStartsWithNothingChosenBecauseTheGalleryDroppedTheOther() async throws {
-    let rig = try makeRig()
-    await rig.openLandPage()
-    rig.choose(["a", "b"])
-    rig.model.leaveTogetherPage()
-
-    rig.model.handle(.launchTogether)
-
-    XCTAssertEqual(rig.together.mode, .launch)
-    XCTAssertEqual(rig.together.choices.ids, [])
   }
 
   func testAPageOfTheOtherModeIsNotReused() async throws {

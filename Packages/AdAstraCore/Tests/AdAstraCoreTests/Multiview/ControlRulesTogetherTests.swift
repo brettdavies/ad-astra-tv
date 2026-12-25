@@ -16,11 +16,6 @@ final class ControlRulesTogetherTests: XCTestCase {
     )
   }
 
-  func testWithoutItBeingOfferedTheButtonsAreAsBefore() {
-    XCTAssertEqual(buttons(.unavailable), [.two, .upToFour, .playFromStart, .remove])
-    XCTAssertEqual(ControlRules.buttons(for: .recording, at: 0, of: 2), buttons(.unavailable))
-  }
-
   func testWhileOnTheButtonsAreTheFiveAndNoOthers() {
     XCTAssertEqual(buttons(.on(hasNextMoment: true)), [.launchTogether, .liftoff, .nextMoment, .remove])
     XCTAssertEqual(

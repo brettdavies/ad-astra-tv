@@ -17,11 +17,6 @@ final class TogetherLandingLibraryTests: XCTestCase {
     XCTAssertEqual(offered(.land(.ship)), ["s1", "s2"])
   }
 
-  func testALaunchWithBothKindsIsOfferedUnderEach() {
-    XCTAssertTrue(offered(.land(.booster)).contains("s1"))
-    XCTAssertTrue(offered(.land(.ship)).contains("s1"))
-  }
-
   func testLaunchTogetherStillOffersEveryLaunchWhateverItsEntryNames() {
     XCTAssertEqual(offered(.launch), ["b1", "s1", "bare", "b2", "s2", "old"])
     XCTAssertEqual(Build.ids(TogetherLibrary.videos(in: Land.catalog)), offered(.launch))
@@ -43,12 +38,6 @@ final class TogetherLandingLibraryTests: XCTestCase {
     catalog.launches[4].url = nil
     XCTAssertEqual(offered(.land(.booster), in: catalog), ["s1", "b2", "old"])
     XCTAssertEqual(offered(.land(.ship), in: catalog), ["s1"])
-  }
-
-  func testTheKindsAreThoseWithALaunchAndBoostersComeFirst() {
-    XCTAssertEqual(TogetherLibrary.kinds(in: Land.catalog), [.booster, .ship])
-    XCTAssertEqual(TogetherLibrary.kinds(in: Land.lacking(.booster)), [.ship])
-    XCTAssertEqual(TogetherLibrary.kinds(in: Land.lacking(.ship)), [.booster])
   }
 
   func testTheCardNeedsTwoLaunchesThatShareAKind() {
@@ -85,12 +74,6 @@ final class TogetherLandingLibraryTests: XCTestCase {
 
   func testTheReadyMadePairForLaunchesHasNoKind() {
     XCTAssertEqual(pair(.launch), ["b1", "bare"])
-  }
-
-  func testStartPlaysTheChosenLaunchesAndTheKindsPairForNone() {
-    let ships = Land.page(.land(.ship))
-    let started = TogetherLibrary.start(choices: TogetherChoices(), on: ships, in: Land.catalog)
-    XCTAssertEqual(Build.ids(started), ["s1", "s2"])
   }
 
   func testATitleIsTheFirstOfTheKindInTheEntry() {

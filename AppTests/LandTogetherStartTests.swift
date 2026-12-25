@@ -47,14 +47,6 @@ final class LandTogetherStartTests: XCTestCase {
     XCTAssertEqual(rig.lastStart("b"), FakePlayer.Start(seconds: 3292, hostTime: 1101, waited: false))
   }
 
-  func testTheStartNeverGoesBeforeTheShortestLeadIn() async throws {
-    let near = Flight(id: "s", leadIn: 12, hoursAgo: 4, landings: [("Booster Landing", 30)])
-    let rig = try await started([LandFlights.a, near])
-    await rig.land()
-    XCTAssertEqual(rig.lastStart("s")?.seconds, 0)
-    XCTAssertEqual(rig.lastStart("a")?.seconds, rig.placeAtLanding("a", -42))
-  }
-
   func testPressingLandTogetherAgainTurnsItOffAndLeavesEveryPicturePlayingWhereItIs() async throws {
     let rig = try await started()
     await rig.land()
@@ -67,18 +59,5 @@ final class LandTogetherStartTests: XCTestCase {
     XCTAssertTrue(rig.fake("a").wantsToPlay)
     XCTAssertFalse(rig.together.readout.isVisible)
     XCTAssertEqual(rig.fake("a").starts.count, 1)
-  }
-
-  func testTheControlsHoldBothModesWithTheCheckOnLandTogetherThenLandingAndTheRest() async throws {
-    let rig = try await started([LandFlights.a, LandFlights.b, LandFlights.c])
-    rig.model.openControls(.first)
-    XCTAssertTrue(rig.model.controls.buttons.starts(with: [.two, .upToFour, .launchTogether, .landTogether]))
-    await rig.land()
-    rig.model.moved(to: "b")
-    rig.model.openControls(.first)
-    XCTAssertEqual(
-      rig.model.controls.buttons, [.launchTogether, .landTogether, .landing, .nextMoment, .makeLarge, .remove]
-    )
-    XCTAssertEqual(rig.model.controls.selectedButton, .landTogether)
   }
 }

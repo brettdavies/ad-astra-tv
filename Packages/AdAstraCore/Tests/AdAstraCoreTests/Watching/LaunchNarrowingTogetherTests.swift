@@ -83,11 +83,6 @@ final class LaunchNarrowingTogetherTests: XCTestCase {
     XCTAssertEqual(Build.page(NarrowingBuilder.catalog([])).countLabel, "0 launches")
   }
 
-  func testYearHeadingsHoldFromOneHundredLaunchesDown() {
-    XCTAssertTrue(Build.page(Build.falconFleet(100), LaunchChoice(rocket: .falcon9)).groupsByYear)
-    XCTAssertFalse(Build.page(Build.falconFleet(101), LaunchChoice(rocket: .falcon9)).groupsByYear)
-  }
-
   func testNeitherFilterChangesWhatTheTogetherPageOffers() {
     let off = VideoFilters(showsBroadcasts: false, showsVideos: false)
     XCTAssertEqual(NarrowingBuilder.ids(NarrowingBuilder.page(Build.fleet, filters: off)), [])

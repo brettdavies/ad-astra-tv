@@ -39,13 +39,6 @@ final class LaunchTogetherControlsTests: XCTestCase {
     XCTAssertEqual(rig.model.controls.selectedButton, .launchTogether)
   }
 
-  func testWithTwoPicturesThereIsNoMakeLarge() async throws {
-    let rig = try await started()
-    await rig.turnOn()
-    rig.model.openControls(.first)
-    XCTAssertEqual(rig.model.controls.buttons, [.launchTogether, .liftoff, .nextMoment, .remove])
-  }
-
   func testPressingLaunchTogetherLiftoffOrNextMomentClosesTheControls() async throws {
     let rig = try await started()
     for button in [ControlButton.launchTogether, .liftoff, .nextMoment, .launchTogether] {

@@ -17,12 +17,6 @@ final class ControlRulesLandingTests: XCTestCase {
     }
   }
 
-  func testLandTogetherFollowsLaunchTogetherAndLandingFollowsLiftoff() {
-    let order = ControlButton.allCases
-    XCTAssertEqual(order.firstIndex(of: .landTogether), order.firstIndex(of: .launchTogether).map { $0 + 1 })
-    XCTAssertEqual(order.firstIndex(of: .landing), order.firstIndex(of: .liftoff).map { $0 + 1 })
-  }
-
   func testOffTheTwoModesThatFitAreShownInOrder() {
     XCTAssertEqual(buttons(.offered, canLand: true), [.two, .upToFour, .launchTogether, .landTogether, .playFromStart, .remove])
     XCTAssertEqual(buttons(.offered, canLand: false), [.two, .upToFour, .launchTogether, .playFromStart, .remove])

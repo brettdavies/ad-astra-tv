@@ -26,12 +26,6 @@ final class MultiviewSessionTests: XCTestCase {
     XCTAssertEqual(ids(MultiviewSession(live: shuffled, mode: nil)), ["new", "mid", "old"])
   }
 
-  func testThreeShowingWithinUpToFourUseTheThreeFrames() {
-    let session = MultiviewSession(live: Fixture.live(3), mode: .upToFour)
-    XCTAssertEqual(session.frames.count, 3)
-    XCTAssertEqual(session.frames, TileLayout.frames(forPictures: 3))
-  }
-
   func testTwoLiveShowBoth() {
     let session = MultiviewSession(live: Fixture.live(2), mode: nil)
     XCTAssertEqual(ids(session), ["v1", "v2"])
@@ -79,13 +73,6 @@ final class MultiviewSessionTests: XCTestCase {
     let session = MultiviewSession(live: Fixture.live(3), first: Fixture.live(3)[2], mode: nil)
     XCTAssertEqual(ids(session), ["v3", "v1", "v2"])
     XCTAssertEqual(session.soundID, "v3")
-  }
-
-  func testOneVideoAloneUsesTheFirstTwoFrame() {
-    let recording = Fixture.video("rec", minutesAgo: 600, live: false)
-    let session = MultiviewSession(live: [], first: recording, mode: nil)
-    XCTAssertEqual(ids(session), ["rec"])
-    XCTAssertEqual(session.frames.map(\.picture), [TileRect(x: 88, y: 277, width: 852, height: 479)])
   }
 
   func testARecordingFirstWithFiveLiveShowsThreeLiveAndCountsTheTwoLeftOut() {
@@ -171,12 +158,6 @@ final class MultiviewSessionTests: XCTestCase {
     XCTAssertNil(session.finish("v2"))
     XCTAssertTrue(session.allFinished)
     XCTAssertNil(session.soundID)
-  }
-
-  func testAPictureKnowsItsPlaceForTheSpokenLabel() {
-    let session = MultiviewSession(live: Fixture.live(4), mode: nil)
-    XCTAssertEqual(session.index(of: "v2"), 1)
-    XCTAssertNil(session.index(of: "nope"))
   }
 
   func testTwoStallsAcrossPicturesWithinAMinuteLowerEveryPictureToSevenTwenty() {

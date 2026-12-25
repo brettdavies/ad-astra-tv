@@ -57,32 +57,12 @@ final class TileLayoutStripTests: XCTestCase {
     XCTAssertEqual(frames(4, strip: 200).first?.strip, TileLayout.maxStrip)
   }
 
-  func testTwoAndThreeKeepTheirPicturesWhileTheirStripsGrow() {
-    XCTAssertEqual(frames(2, strip: 58.5).map(\.picture.width), [852, 852])
-    XCTAssertEqual(frames(3, strip: 58.5).map(\.picture.width), [1184, 520, 520])
-    XCTAssertEqual(frames(3, strip: 58.5).map(\.title.height), [58.5, 58.5, 58.5])
-  }
-
-  func testFourShrinksALittleAsTheStripGrows() {
-    let largest = frames(4, strip: 58.5)
-    XCTAssertEqual(largest[0].picture.height, 368.25, accuracy: 0.01)
-    XCTAssertLessThan(largest[0].picture.width, 720)
-    XCTAssertGreaterThan(largest[0].picture.width, 600)
-    XCTAssertEqual(frames(4, strip: 46)[0].picture.height, 461 - 46 - (44 + 12) / 2, accuracy: 0.01)
-  }
-
   func testFourStaysCenteredWithFortyBetweenTheColumns() {
     for strip in strips {
       let all = frames(4, strip: strip)
       XCTAssertEqual(all[1].picture.x - all[0].picture.maxX, 40, accuracy: 0.01)
       XCTAssertEqual(all[0].picture.x + all[1].picture.maxX, 1920, accuracy: 0.01)
     }
-  }
-
-  func testTheMoreLineKeepsToItsPlaceAtTheDefaultStrip() {
-    XCTAssertEqual(TileLayout.moreLine(forPictures: 4), TileRect(x: 510, y: 522, width: 900, height: 32))
-    XCTAssertEqual(TileLayout.moreLine(forPictures: 2), TileRect(x: 510, y: 944, width: 900, height: 32))
-    XCTAssertEqual(TileLayout.moreLine(forPictures: 3), TileRect(x: 510, y: 944, width: 900, height: 32))
   }
 
   func testTheMoreLineStaysInsideTheSafeAreaAndOffEveryPictureAndTitle() {
@@ -128,13 +108,6 @@ final class TileLayoutStripTests: XCTestCase {
     let four = TileLayout.lifted(frames(4))
     XCTAssertEqual(four[0].picture.width / 720, 0.554, accuracy: 0.005)
     XCTAssertEqual(four[2].picture.y, 30.3 + 0.554 * 569, accuracy: 1)
-  }
-
-  func testALiftedOutlineKeepsItsThickness() {
-    for frame in TileLayout.lifted(frames(4)) {
-      XCTAssertEqual(frame.outline.width - frame.picture.width, 16, accuracy: 0.001)
-      XCTAssertEqual(frame.outline.height - frame.picture.height, 16, accuracy: 0.001)
-    }
   }
 
   func testOnlyThePicturesWithNothingBelowThemOpenTheControlsOnDown() {

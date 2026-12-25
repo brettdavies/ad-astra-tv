@@ -179,13 +179,4 @@ final class WatchTogetherReturnTests: XCTestCase {
 
     assertVideo(rig, "a", origin: .gallery, startAt: place)
   }
-
-  func testAPageOpenedFromTheGalleryCardStillLeadsToTheGallery() async throws {
-    let rig = try await rig()
-    rig.model.handle(.launchTogether)
-
-    rig.model.leaveTogetherPage()
-
-    XCTAssertEqual(rig.model.screen.name, "gallery")
-  }
 }

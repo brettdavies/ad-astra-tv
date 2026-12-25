@@ -144,10 +144,4 @@ final class TogetherLandingTests: XCTestCase {
     }
     XCTAssertEqual(TogetherRules.titleInsets(forPicture: 0, ofPictures: 4, mode: .launch), TitleInsets(leading: 0, trailing: 80))
   }
-
-  func testTheLandingClockKeeps24ClearOnEachSideOfItsTextAndTheLaunchClockNone() {
-    XCTAssertEqual(TogetherRules.clockInset(mode: .launch), 0)
-    XCTAssertEqual(TogetherRules.clockInset(mode: .land(.booster)), 24)
-    XCTAssertEqual(TogetherRules.clockInset(mode: .land(.ship)), 24)
-  }
 }

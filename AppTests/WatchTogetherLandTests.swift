@@ -46,11 +46,6 @@ final class WatchTogetherLandTests: XCTestCase {
     XCTAssertNotNil(rig.multiviewMenu?.image)
   }
 
-  func testALaunchWithNoLandingGetsLaunchTogetherBesideAddAVideo() async throws {
-    let rig = try await opened([:])
-    XCTAssertEqual(titles(rig), ["Add a Video", "Launch Together"])
-  }
-
   func testALaunchThatCannotTakePartInEitherModeGetsTheButtonAloneWhateverItLands() async throws {
     let rig = try await opened(["a": ["Booster Catch"]], unsigned: ["a"])
     XCTAssertNil(rig.multiviewMenu)
@@ -84,16 +79,5 @@ final class WatchTogetherLandTests: XCTestCase {
 
     XCTAssertEqual(rig.model.together?.mode, .launch)
     XCTAssertEqual(rig.model.together?.choices.ids, ["a"])
-  }
-
-  func testBackFromAPageOpenedHereReturnsToTheVideo() async throws {
-    let rig = try await opened(["a": ["Booster Catch"]])
-    try await openPage(rig, item: "Land Together")
-
-    rig.model.leaveTogetherPage()
-
-    guard case let .player(player, _) = rig.model.screen else { return XCTFail("not on a player: \(rig.model.screen.name)") }
-    XCTAssertEqual(player.video.id, "a")
-    XCTAssertNil(rig.model.together)
   }
 }

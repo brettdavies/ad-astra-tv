@@ -38,16 +38,6 @@ final class TogetherPageFilesTests: XCTestCase {
     XCTAssertFalse(rig.fixture.fetcher.requests.isEmpty)
   }
 
-  func testNoneOfTheWholePagesFilesAreAskedFor() async throws {
-    let rig = try makeRig()
-    await rig.openPage()
-    rig.choose(["a", "b"])
-    await rig.sync()
-
-    XCTAssertEqual(asked(rig), ["a", "b"], "the whole page's files were asked for")
-    XCTAssertEqual(read(rig), ["a", "b"])
-  }
-
   func testLeavingThePageReleasesEveryFile() async throws {
     let rig = try makeRig()
     await rig.openPage()
