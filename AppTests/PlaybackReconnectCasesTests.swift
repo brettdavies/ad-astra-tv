@@ -25,6 +25,11 @@ final class PlaybackReconnectCasesTests: XCTestCase {
     return fixture.requests.leaves == 1
   }
 
+  private func leftWithTheAlert(_ fixture: PlaybackFixture) -> Bool {
+    guard case let .leavePlayer(alert: .couldNotReconnect(video)) = fixture.requests.requests.last else { return false }
+    return video.id == "live" && fixture.requests.leaves == 1
+  }
+
   func testAViewerPausedForAMinuteIsNotReconnectedAndIsBehindByIt() async throws {
     let fixture = try PlaybackFixture.make(
       video: .live, options: WatchOptions(showsOffer: false), featureTypes: [LiveOffer.self, Reconnecting.self],
@@ -76,6 +81,29 @@ final class PlaybackReconnectCasesTests: XCTestCase {
     XCTAssertTrue(leftWithoutAlert(fixture))
     XCTAssertTrue(first.isClosed)
     XCTAssertEqual(fixture.made.all.count, 1)
+  }
+
+  func testARemovalDuringADropStopsTheTriesAndLeavesWithTheAlert() async throws {
+    let fixture = try await catalogLive()
+    fixture.player.fail("down")
+    let first = await fixture.candidate(1)
+    await fixture.publish([], started: true)
+    _ = await waitUntil { fixture.requests.leaves > 0 }
+    await fixture.tick(6)
+    XCTAssertTrue(leftWithTheAlert(fixture))
+    XCTAssertTrue(first.isClosed)
+    XCTAssertEqual(fixture.made.all.count, 1)
+  }
+
+  func testADropAfterARemovalLeavesWithTheAlertAndOpensNoPlayer() async throws {
+    let fixture = try await catalogLive()
+    await fixture.publish([], started: true)
+    XCTAssertEqual(fixture.requests.leaves, 0)
+    fixture.player.fail("down")
+    _ = await waitUntil { fixture.requests.leaves > 0 }
+    await fixture.tick(6)
+    XCTAssertTrue(leftWithTheAlert(fixture))
+    XCTAssertTrue(fixture.made.all.isEmpty)
   }
 
   func testARemovedEventWhilePlayingChangesNothing() async throws {

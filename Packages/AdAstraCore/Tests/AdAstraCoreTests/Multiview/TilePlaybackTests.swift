@@ -256,4 +256,20 @@ final class TilePlaybackTests: XCTestCase {
     down.failed(on: live, closedByRedirect: false)
     XCTAssertEqual(down.catalogEnded(isStopped: false), .ended)
   }
+
+  func testARemovedPictureGoesOnPlayingAndItsNextFailureCannotPlayUntilTryAgain() {
+    var tile = playing()
+    XCTAssertEqual(tile.removed(), .none)
+    XCTAssertEqual(tile.phase, .playing)
+    XCTAssertEqual(tile.failed(on: live, closedByRedirect: false), .cannotPlay)
+    XCTAssertEqual(tile.retry(), .attempt(isFirst: false))
+  }
+
+  func testARemovalAndAFailureWhileLentCannotPlayWhenTheTileIsTakenBack() {
+    var tile = playing()
+    tile.lend()
+    XCTAssertEqual(tile.removed(), .none)
+    XCTAssertEqual(tile.failed(on: live, closedByRedirect: false), .none)
+    XCTAssertEqual(tile.takeBack(isPlaying: false), .cannotPlay)
+  }
 }

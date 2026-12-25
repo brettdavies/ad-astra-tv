@@ -29,6 +29,7 @@ final class Reconnecting: PlayerFeature {
   private var isHeld = false
   private var isDropping = false
   private var catalogEnded = false
+  private var isRemoved = false
 
   private lazy var overlayView: AnyView = .init(ReconnectingOverlay(display: display))
   private lazy var coverView: AnyView = .init(ReconnectingCover(display: display) { [weak self] in self?.leave(nil) })
@@ -144,6 +145,10 @@ final class Reconnecting: PlayerFeature {
   }
 
   private func handleCatalog(_ event: CatalogEvent) {
+    if case let .removed(videos) = event, videos.contains(where: { $0.id == context.video.id }) {
+      isRemoved = true
+      return act(on: .none)
+    }
     guard isLive, case let .ended(videos) = event, videos.contains(where: { $0.id == context.video.id }) else { return }
     catalogEnded = true
     if isStopped { leave(nil) }
@@ -178,6 +183,7 @@ final class Reconnecting: PlayerFeature {
 
   private func act(on step: Reconnector.Step) {
     guard !isFinished else { return }
+    if isRemoved, reconnector.isDown { return leave(.couldNotReconnect(context.video)) }
     defer { syncDisplay() }
     if reconnector.isDown { beginDrop() }
     switch step {
@@ -197,13 +203,6 @@ final class Reconnecting: PlayerFeature {
     display.lostAt = context.services.time.now
     WakeLock.shared.add(wakeReason)
     Announcer.post("\(context.video.title) stopped. Reconnecting.")
-  }
-
-  private var isBehind: Bool {
-    let player = context.player
-    return LiveEdge.label(
-      secondsBehind: LiveEdge.secondsBehind(position: player.position, seekable: player.seekableRange)
-    ) != nil
   }
 
   private var isStopped: Bool {
