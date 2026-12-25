@@ -39,7 +39,7 @@ struct HeadsUpCapsule: View {
           .accessibilityIdentifier("headsUp")
       }
     }
-    .animation(.easeOut(duration: assistive.reduceMotion ? 0.12 : 0.25), value: state.text)
+    .animation(.easeOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.25), value: state.text)
     .assistiveSettings()
   }
 }

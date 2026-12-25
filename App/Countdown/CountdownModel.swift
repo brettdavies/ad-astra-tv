@@ -149,7 +149,7 @@ final class CountdownModel {
     if let own = videos.first(where: { $0.launchID == launchID }) { return begin(own) }
     guard let newest = videos.first else { return }
     notice.show()
-    announce("\(newest.shortTitle ?? newest.title) is live.")
+    announce("\(newest.shortName) is live.")
   }
 
   private func begin(_ video: Video) {

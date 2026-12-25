@@ -25,7 +25,7 @@ private struct StillRowButtonBody: View {
       .overlay(alignment: .top) { ring }
       .scaleEffect(scale, anchor: .topLeading)
       .offset(x: (1 - scale) * stillWidth / 2, y: (1 - scale) * stillHeight / 2)
-      .animation(.easeOut(duration: assistive.reduceMotion ? 0.12 : 0.26), value: isFocused)
+      .animation(.easeOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.26), value: isFocused)
   }
 
   private var ring: some View {

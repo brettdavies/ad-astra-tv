@@ -42,8 +42,8 @@ struct GalleryBackdrop: View {
       swap(to: nil, tint: .fallback)
       return
     }
-    let wide = video.images.wide ?? video.images.small
-    let small = video.images.small ?? video.images.wide
+    let wide = video.images.wideOrSmall
+    let small = video.images.smallOrWide
     async let picture = loadPicture(wide)
     async let footageTint = loadTint(small)
     let (image, newTint) = await (picture, footageTint)
@@ -62,7 +62,7 @@ struct GalleryBackdrop: View {
   }
 
   private func swap(to picture: Shown?, tint newTint: FootageTint) {
-    withAnimation(.easeInOut(duration: assistive.reduceMotion ? 0.12 : 0.55)) {
+    withAnimation(.easeInOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.55)) {
       shown = picture
       tint = newTint
     }

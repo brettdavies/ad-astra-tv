@@ -32,7 +32,7 @@ struct CountdownPicture: View {
       veil
     }
     .opacity(isHidden ? 0 : 1)
-    .animation(.easeInOut(duration: assistive.reduceMotion ? 0.12 : 1), value: isHidden)
+    .animation(.easeInOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 1), value: isHidden)
     .ignoresSafeArea()
     .accessibilityHidden(true)
     .task(id: video?.id) { await load() }
@@ -64,7 +64,7 @@ struct CountdownPicture: View {
   }
 
   private func load() async {
-    guard let url = video?.images.wide ?? video?.images.small else {
+    guard let url = video?.images.wideOrSmall else {
       image = nil
       return
     }

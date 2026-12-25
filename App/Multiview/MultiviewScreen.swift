@@ -3,7 +3,6 @@ import SwiftUI
 
 struct MultiviewScreen: View {
   let model: AppModel
-  let start: MultiviewStart
 
   var body: some View {
     if let multiview = model.multiview {
@@ -25,7 +24,7 @@ private struct MultiviewStage: View {
   private let assistive = AssistiveState.shared
 
   private var isOpen: Bool { multiview.controls.isOpen }
-  private var slide: Animation { .easeOut(duration: assistive.reduceMotion ? 0.12 : 0.45) }
+  private var slide: Animation { .easeOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.45) }
 
   private var frames: [TileFrame] {
     let all = TileLayout.frames(forPictures: max(2, multiview.tiles.count), strip: strip)
@@ -147,11 +146,7 @@ private struct MultiviewReadout: View {
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-      Color.clear
-        .frame(width: 1, height: 1)
-        .accessibilityElement()
-        .accessibilityIdentifier("multiviewState")
-        .accessibilityValue(readout)
+      DebugReadout(identifier: "multiviewState", value: readout)
     }
   }
 

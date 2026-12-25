@@ -32,7 +32,7 @@ struct RootView: View {
       PlayerStage(
         player: player, still: model.openingStill, pictureShown: { model.openingStill != nil }, time: model.services.time
       )
-    case let .multiview(start): MultiviewScreen(model: model, start: start)
+    case .multiview: MultiviewScreen(model: model)
     case let .countdown(launchID): CountdownScreen(model: model, launchID: launchID)
     case .settings: SettingsScreen(model: model)
     case let .allVideos(focus): AllVideosScreen(model: model, focus: focus)
@@ -86,11 +86,7 @@ private struct ShellReadout: View {
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-      Color.clear
-        .frame(width: 1, height: 1)
-        .accessibilityElement()
-        .accessibilityIdentifier("shellState")
-        .accessibilityValue("screens=\(model.history.joined(separator: ">")) players=\(StreamPlayer.openCount)")
+      DebugReadout(identifier: "shellState", value: "screens=\(model.history.joined(separator: ">")) players=\(StreamPlayer.openCount)")
     }
   }
 }

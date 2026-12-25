@@ -72,7 +72,6 @@ final class VideoLinkTests: XCTestCase {
     let fixture = try await openApp([Feed.video("old"), Feed.video("clip", kind: "posted-video")])
     let services = fixture.model.services
     XCTAssertEqual(services.galleryRow(at: services.time.now).map(\.id), ["old"])
-    XCTAssertEqual(services.fullList(at: services.time.now).map(\.id), ["old"])
     try await follow("adastratv://video/clip", in: fixture)
     XCTAssertEqual(fixture.model.screen.name, "allVideos")
     XCTAssertNil(allVideosFocus(fixture), "a video the first choice hides was named")

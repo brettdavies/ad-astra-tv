@@ -2,7 +2,6 @@ import SwiftUI
 
 enum Palette {
   static let nearBlack = Color(hex: 0x080808)
-  static let playerBlack = Color(hex: 0x000000)
   static let restBlack = Color(hex: 0x050507)
   static let stillGray = Color(hex: 0x1C1C20)
   static let solidControl = Color(hex: 0x2C2D35)

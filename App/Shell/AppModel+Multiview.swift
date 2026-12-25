@@ -2,7 +2,7 @@ import AdAstraCore
 import SwiftUI
 
 extension AppModel {
-  func showMultiview(_ start: MultiviewStart, showsStill: Bool) {
+  func showMultiview(_ start: MultiviewStart) {
     let live = services.catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: services.time.now) } ?? []
     let mode = services.preferences.multiviewMode
     let session =

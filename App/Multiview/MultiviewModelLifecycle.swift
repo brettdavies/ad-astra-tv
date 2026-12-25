@@ -62,7 +62,6 @@ extension MultiviewModel {
     case let .ended(videos):
       for tile in tiles where videos.contains(where: { $0.id == tile.id }) { tile.catalogEnded() }
     case let .wentLive(videos):
-      refreshLive()
       wentLive(videos)
     case .removed:
       break
@@ -75,7 +74,7 @@ extension MultiviewModel {
     guard !isFullScreen, !isClosed else { return }
     let showing = Set(tiles.map(\.id))
     guard let newest = ControlRules.newest(videos.filter { !showing.contains($0.id) }) else { return }
-    let words = TileWords.liveLine(newest.shortTitle ?? newest.title, canAdd: !together.isOn && tiles.count < TileLayout.maxPictures)
+    let words = TileWords.liveLine(newest.shortName, canAdd: !together.isOn && tiles.count < TileLayout.maxPictures)
     announce(words)
     guard !controls.isOpen else { return }
     liveLine = LiveLine(videoID: newest.id, words: words)

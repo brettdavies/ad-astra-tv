@@ -1,3 +1,4 @@
+import AdAstraCore
 import SwiftUI
 
 struct LiveNotice: View {
@@ -30,7 +31,7 @@ struct LiveNotice: View {
       if showsWords { Color.clear.glassSurface(in: Capsule()) }
     }
     .frame(maxWidth: textSize.isAccessibilitySize ? Self.largestTextWidth : Self.width, alignment: .trailing)
-    .animation(.easeOut(duration: assistive.reduceMotion ? 0.12 : 0.4), value: showsWords)
+    .animation(.easeOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.4), value: showsWords)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("liveNotice")
   }
@@ -50,5 +51,19 @@ struct LiveNotice: View {
     .padding(.leading, 22)
     .accessibilityElement(children: .combine)
     .transition(.opacity)
+  }
+}
+
+struct WatchLiveNotice: View {
+  let live: [Video]
+  let showsWords: Bool
+  let model: AppModel
+
+  var body: some View {
+    if let newest = live.first {
+      LiveNotice(name: newest.shortName, showsWords: showsWords) {
+        if let request = AppRequest.watchLive(live) { model.handle(request) }
+      }
+    }
   }
 }

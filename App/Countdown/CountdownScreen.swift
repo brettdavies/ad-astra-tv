@@ -54,7 +54,7 @@ private struct CountdownContent: View {
   }
 
   private var liveLine: String? {
-    countdown.liveElsewhere.first.map { "\($0.shortTitle ?? $0.title) is live." }
+    countdown.liveElsewhere.first.map { "\($0.shortName) is live." }
   }
 
   private static let noticeBandHeight: CGFloat = 240
@@ -62,10 +62,8 @@ private struct CountdownContent: View {
   private var notice: some View {
     HStack {
       Spacer(minLength: 0)
-      if let newest = countdown.liveElsewhere.first {
-        LiveNotice(name: newest.shortTitle ?? newest.title, showsWords: countdown.notice.isShowing) {
-          if let request = AppRequest.watchLive(countdown.liveElsewhere) { model.handle(request) }
-        }
+      if !countdown.liveElsewhere.isEmpty {
+        WatchLiveNotice(live: countdown.liveElsewhere, showsWords: countdown.notice.isShowing, model: model)
       }
     }
     .padding(.horizontal, StillRow.margin)

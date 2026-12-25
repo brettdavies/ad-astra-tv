@@ -15,13 +15,12 @@ struct TileTitle: View {
   private var isLiveNow: Bool { tile.video.isLive && tile.phase == .playing }
   private var headsUp: String? { isLiveNow ? tile.headsUp : nil }
   private var usable: CGFloat { width - insets.leading - insets.trailing }
-  private var name: String { tile.video.shortTitle ?? tile.video.title }
 
   var body: some View {
     Group {
       if let moment {
         MomentLine(largestText: textSize.isAccessibilitySize) {
-          Text(name).typeStyle(.caption).lineLimit(1).truncationMode(.tail)
+          Text(tile.video.shortName).typeStyle(.caption).lineLimit(1).truncationMode(.tail)
           momentSpeaker.fixedSize()
           Text(moment).typeStyle(.label).fixedSize().frame(minWidth: 0, maxWidth: .infinity, alignment: .leading).clipped()
         }
@@ -31,7 +30,7 @@ struct TileTitle: View {
           Text(headsUp).typeStyle(.caption).lineLimit(1).truncationMode(.tail)
         }
       } else {
-        FittedTitle(name, limit: usable - speakerWidth, scale: .caption) {
+        FittedTitle(tile.video.shortName, limit: usable - speakerWidth, scale: .caption) {
           accessories(headsUp)
         }
       }

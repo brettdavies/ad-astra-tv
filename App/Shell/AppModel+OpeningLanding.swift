@@ -65,9 +65,9 @@ extension AppModel {
     case let .watch(video, showsStill):
       open(video, options: WatchOptions(), origin: .gallery, showsStill: showsStill)
     case let .rules(.multiview(videos)):
-      showMultiview(.live(soundOn: videos[0].id), showsStill: true)
+      showMultiview(.live(soundOn: videos[0].id))
     case let .multiview(id):
-      showMultiview(.live(soundOn: id), showsStill: true)
+      showMultiview(.live(soundOn: id))
     case let .countdown(launchID):
       show(.countdown(launchID: launchID))
       hold(linkedLaunch: launchID)

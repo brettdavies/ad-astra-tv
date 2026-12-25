@@ -73,7 +73,7 @@ private struct GalleryCardBody: View {
       .frame(minHeight: GalleryCardLayout.height(largeText: textSize.isAccessibilitySize))
       .glassSurface(in: RoundedRectangle(cornerRadius: GalleryCardLayout.cornerRadius), isFocused: isFocused)
       .scaleEffect(isFocused && !assistive.reduceMotion ? Self.lift : 1)
-      .animation(.easeOut(duration: assistive.reduceMotion ? 0.12 : 0.22), value: isFocused)
+      .animation(.easeOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.22), value: isFocused)
   }
 }
 

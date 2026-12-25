@@ -70,6 +70,6 @@ private struct CapsuleGlassBody: View {
       .frame(minHeight: height)
       .glassSurface(in: Capsule(), isFocused: isFocused)
       .scaleEffect(isFocused && !assistive.reduceMotion ? 1.07 : 1)
-      .animation(.easeOut(duration: assistive.reduceMotion ? 0.12 : 0.22), value: isFocused)
+      .animation(.easeOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.22), value: isFocused)
   }
 }

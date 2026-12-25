@@ -61,11 +61,7 @@ struct TogetherReadout: View {
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-      Color.clear
-        .frame(width: 1, height: 1)
-        .accessibilityElement()
-        .accessibilityIdentifier("togetherState")
-        .accessibilityValue(value)
+      DebugReadout(identifier: "togetherState", value: value)
     }
   }
 

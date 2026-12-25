@@ -221,10 +221,7 @@ final class TileModel: Identifiable {
   private var launchWords: LaunchWords { services.launchWords(for: video.launchID) }
 
   private func requestLaunchFile() {
-    guard let id = video.launchID,
-          let entry = services.catalog.state.catalog?.launches.first(where: { $0.id == id }),
-          let url = entry.url
-    else { return }
+    guard let id = video.launchID, let url = services.catalog.state.catalog?.launchFileURL(of: video) else { return }
     services.launches.request(launch: id, at: url)
     requestedLaunch = id
   }

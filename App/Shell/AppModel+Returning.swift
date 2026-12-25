@@ -69,7 +69,3 @@ extension AppModel {
     }
   }
 }
-
-extension AppModel {
-  var arrivedFromTrouble: Bool { history.dropLast().last == Screen.trouble.name }
-}

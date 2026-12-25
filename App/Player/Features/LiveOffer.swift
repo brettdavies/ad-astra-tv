@@ -43,7 +43,7 @@ final class LiveOffer: PlayerFeature {
     self.context = context
     guard context.video.isLive, context.options.showsOffer else { return }
     presenter.open(
-      title: context.video.shortTitle ?? context.video.title,
+      title: context.video.shortName,
       showsLiveBadge: true,
       announcement: "\(context.video.title) is live."
     )

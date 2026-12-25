@@ -21,6 +21,9 @@ public struct VideoImages: Sendable, Equatable, Hashable {
     self.wide = wide
     self.small = small
   }
+
+  public var wideOrSmall: URL? { wide ?? small }
+  public var smallOrWide: URL? { small ?? wide }
 }
 
 public struct Video: Sendable, Equatable, Hashable, Identifiable {
@@ -68,6 +71,7 @@ public struct Video: Sendable, Equatable, Hashable, Identifiable {
     self.captionedStreamURL = captionedStreamURL
   }
 
+  public var shortName: String { shortTitle ?? title }
   public var isLive: Bool { state == .live }
 
   public var playbackURLs: [URL] {
@@ -139,5 +143,10 @@ public struct Catalog: Sendable, Equatable {
     self.videos = videos
     self.launches = launches
     self.history = history
+  }
+
+  public func launchFileURL(of video: Video) -> URL? {
+    guard let id = video.launchID else { return nil }
+    return launches.first { $0.id == id }?.url
   }
 }

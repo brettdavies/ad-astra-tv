@@ -116,13 +116,13 @@ final class MultiviewChangesTests: XCTestCase {
     rig.preferences.multiviewMode = .two
     rig.model.downPressed(on: "v2")
     try rig.model.add(row(rig, "old1"))
-    XCTAssertEqual(rig.model.controls.selected, .upToFour)
+    XCTAssertEqual(rig.model.controls.selectedButton, .upToFour)
     XCTAssertEqual(rig.preferences.multiviewMode, .two)
     rig.model.perform(.upToFour)
     XCTAssertEqual(rig.preferences.multiviewMode, .upToFour)
     rig.model.perform(.two)
     XCTAssertEqual(rig.preferences.multiviewMode, .two)
-    XCTAssertEqual(rig.model.controls.selected, .two)
+    XCTAssertEqual(rig.model.controls.selectedButton, .two)
   }
 
   func testUpToFourWithNothingToAddAsksToAddAVideoAndFocusGoesToTheRow() async throws {

@@ -43,11 +43,7 @@ struct ReconnectingOverlay: View {
         .accessibilityIdentifier("reconnecting")
       }
       #if DEBUG
-      Color.clear
-        .frame(width: 1, height: 1)
-        .accessibilityElement()
-        .accessibilityIdentifier("reconnectState")
-        .accessibilityValue(readout)
+      DebugReadout(identifier: "reconnectState", value: readout)
       #endif
     }
   }

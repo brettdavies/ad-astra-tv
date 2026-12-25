@@ -65,19 +65,16 @@ private struct ControlsReadout: View {
   @State private var actions = 0
 
   var body: some View {
-    Color.clear
-      .frame(width: 1, height: 1)
-      .accessibilityElement()
-      .accessibilityIdentifier("controlsState")
-      .accessibilityValue(
-        "leaves=\(model.leaveRequests) bar=\(model.transportBarVisible ? 1 : 0) actions=\(actions)"
-      )
-      .task {
-        while !Task.isCancelled {
-          actions = model.contextualActionCount
-          try? await Task.sleep(for: .milliseconds(250))
-        }
+    DebugReadout(
+      identifier: "controlsState",
+      value: "leaves=\(model.leaveRequests) bar=\(model.transportBarVisible ? 1 : 0) actions=\(actions)"
+    )
+    .task {
+      while !Task.isCancelled {
+        actions = model.contextualActionCount
+        try? await Task.sleep(for: .milliseconds(250))
       }
+    }
   }
 }
 #endif

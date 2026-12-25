@@ -38,13 +38,19 @@ private struct LiveNoticeFeed: ViewModifier {
   }
 }
 
-private enum GoingLive {
+enum GoingLive {
   @MainActor
   static func announce(services: AppServices, whenLive: () -> Void) async {
     for await event in services.catalog.events() {
       guard case let .wentLive(videos) = event, let newest = videos.first else { continue }
       whenLive()
-      Announcer.post("\(newest.shortTitle ?? newest.title) is live.")
+      Announcer.post("\(newest.shortName) is live.")
     }
+  }
+}
+
+extension NoticeWords {
+  convenience init(time: any TimeSource) {
+    self.init(time: time, holdsTimers: { AssistiveState.shared.holdsTimers })
   }
 }

@@ -9,11 +9,9 @@ struct TogetherRow: View {
   let focus: FocusState<String?>.Binding
   let onRemove: () -> Void
 
-  private var name: String { video.shortTitle ?? video.title }
-
   var body: some View {
     if let position {
-      Button(action: onRemove) { TogetherRowLabel(name: name, url: pictureURL, showsStill: showsStill, removes: true) }
+      Button(action: onRemove) { TogetherRowLabel(name: video.shortName, url: pictureURL, showsStill: showsStill, removes: true) }
         .buttonStyle(TogetherRowStyle())
         .focused(focus, equals: TogetherLayout.rowID(video.id))
         .accessibilityElement(children: .ignore)
@@ -21,14 +19,14 @@ struct TogetherRow: View {
         .accessibilityIdentifier(TogetherLayout.rowID(video.id))
         .accessibilityAddTraits(.isButton)
     } else {
-      TogetherRowLabel(name: name, url: pictureURL, showsStill: showsStill, removes: false)
+      TogetherRowLabel(name: video.shortName, url: pictureURL, showsStill: showsStill, removes: false)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(name)
+        .accessibilityLabel(video.shortName)
         .accessibilityIdentifier("pair-" + video.id)
     }
   }
 
-  private var pictureURL: URL? { video.images.small ?? video.images.wide }
+  private var pictureURL: URL? { video.images.smallOrWide }
 }
 
 struct TogetherEmptyRow: View {

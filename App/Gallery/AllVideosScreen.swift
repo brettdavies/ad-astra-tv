@@ -23,9 +23,7 @@ struct AllVideosScreen: View {
     _pendingFocus = State(initialValue: held)
     _returnTarget = State(initialValue: held)
     _lastStill = State(initialValue: held)
-    _words = State(
-      initialValue: NoticeWords(time: model.services.time, holdsTimers: { AssistiveState.shared.holdsTimers })
-    )
+    _words = State(initialValue: NoticeWords(time: model.services.time))
   }
 
   private var services: AppServices { model.services }
@@ -122,13 +120,11 @@ struct AllVideosScreen: View {
   }
 
   @ViewBuilder private func liveNotice(_ live: [Video]) -> some View {
-    if let newest = live.first, words.isShowing || atTop {
-      LiveNotice(name: newest.shortTitle ?? newest.title, showsWords: words.isShowing) {
-        if let request = AppRequest.watchLive(live) { model.handle(request) }
-      }
-      .padding(.top, 60)
-      .padding(.trailing, StillRow.margin)
-      .focusSection()
+    if !live.isEmpty, words.isShowing || atTop {
+      WatchLiveNotice(live: live, showsWords: words.isShowing, model: model)
+        .padding(.top, 60)
+        .padding(.trailing, StillRow.margin)
+        .focusSection()
     }
   }
 

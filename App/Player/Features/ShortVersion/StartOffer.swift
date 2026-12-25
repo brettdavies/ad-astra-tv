@@ -60,7 +60,7 @@ final class StartOffer: PlayerFeature {
     guard reel?.isOffered == true else { return }
     isSpent = true
     presenter.open(
-      title: context.video.shortTitle ?? context.video.title, showsLiveBadge: false,
+      title: context.video.shortName, showsLiveBadge: false,
       announcement: "Short Version is available."
     )
   }
