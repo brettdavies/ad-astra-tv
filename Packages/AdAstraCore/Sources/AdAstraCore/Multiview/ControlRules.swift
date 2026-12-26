@@ -2,12 +2,10 @@ import Foundation
 
 /// Declaration order is the order on screen.
 public enum ControlButton: String, Sendable, Hashable, CaseIterable {
-  case two, upToFour, launchTogether, landTogether, liftoff, landing, nextMoment, tryAgain, watchLive, watchFromStart, playFromStart, makeLarge, remove
+  case launchTogether, landTogether, liftoff, landing, nextMoment, tryAgain, watchLive, watchFromStart, playFromStart, makeLarge, remove
 
   public var title: String {
     switch self {
-    case .two: "Two"
-    case .upToFour: "Up to Four"
     case .launchTogether: "Launch Together"
     case .landTogether: "Land Together"
     case .liftoff: "Liftoff"
@@ -22,18 +20,10 @@ public enum ControlButton: String, Sendable, Hashable, CaseIterable {
     }
   }
 
-  public var spoken: String {
-    switch self {
-    case .two: "Two videos"
-    case .upToFour: "Up to four videos"
-    default: title
-    }
-  }
-
   public var actsOnPicture: Bool {
     switch self {
     case .tryAgain, .watchLive, .watchFromStart, .playFromStart, .makeLarge: true
-    case .two, .upToFour, .remove, .launchTogether, .landTogether, .liftoff, .landing, .nextMoment: false
+    case .remove, .launchTogether, .landTogether, .liftoff, .landing, .nextMoment: false
     }
   }
 }
@@ -61,6 +51,7 @@ public enum ControlTarget: Sendable, Equatable {
 public enum ControlRules {
   public static let closeSeconds: Double = 15
   public static let lateSelectSeconds: Double = 1
+  public static let secondSelectSeconds: Double = 0.5
   public static let controlsHint = "Controls"
   public static let fullScreenHint = "Full Screen"
   public static let doneHint = "Done"
@@ -85,16 +76,18 @@ public enum ControlRules {
 
   public static func buttons(
     for picture: SoundPicture, at index: Int, of count: Int, together: TogetherControls = .unavailable,
-    canLand: Bool = false
+    canLaunch: Bool = false, canLand: Bool = false
   ) -> [ControlButton] {
     var offered: Set<ControlButton> = []
     if count == 3, index != 0 { offered.insert(.makeLarge) }
     if case let .on(hasNextMoment, mode) = together {
-      offered.formUnion([.launchTogether, .remove, mode == .launch ? .liftoff : .landing])
-      if canLand || mode != .launch { offered.insert(.landTogether) }
+      offered.formUnion([.remove, mode == .launch ? .liftoff : .landing])
+      if mode == .launch, canLand { offered.insert(.landTogether) }
+      if mode != .launch, canLaunch { offered.insert(.launchTogether) }
       if hasNextMoment { offered.insert(.nextMoment) }
+      if picture == .cannotPlay { offered.insert(.tryAgain) }
     } else {
-      if count > 1 { offered.formUnion([.two, .upToFour, .remove]) }
+      if count > 1 { offered.insert(.remove) }
       if together == .offered { offered.insert(.launchTogether) }
       if together == .offered, canLand { offered.insert(.landTogether) }
       offered.formUnion(ownButtons(of: picture))
@@ -113,33 +106,12 @@ public enum ControlRules {
     }
   }
 
-  public static func selectedMode(ofPictures count: Int) -> MultiviewMode? {
-    switch count {
-    case ..<2: nil
-    case 2: .two
-    default: .upToFour
-    }
-  }
-
-  public static func selectedButton(ofPictures count: Int, together: TogetherMode?) -> ControlButton? {
-    switch together {
-    case nil: selectedMode(ofPictures: count).map(button(for:))
-    case .launch: .launchTogether
-    case .land: .landTogether
-    }
-  }
-
-  public static func button(for mode: MultiviewMode) -> ControlButton {
-    mode == .two ? .two : .upToFour
-  }
-
   public static func replaces(_ picture: SoundPicture, ofPictures count: Int) -> Bool {
     count >= TileLayout.maxPictures || picture.isOver
   }
 
-  public static func heading(replacing title: String?, asksToAdd: Bool) -> String {
-    if let title { return "Replace \(title)" }
-    return asksToAdd ? "Add a video" : "Add Video"
+  public static func heading(replacing title: String?) -> String {
+    title.map { "Replace \($0)" } ?? "Add Video"
   }
 
   public static func targetAfterPress(on buttons: [ControlButton]) -> ControlTarget {

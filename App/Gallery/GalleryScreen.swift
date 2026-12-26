@@ -92,7 +92,7 @@ struct GalleryScreen: View {
           wanted: GalleryRules.topLine(live: live, nextLaunch: nextLaunch, hasMultiview: hero != nil),
           focus: $focused,
           onNextLaunch: { model.handle(.countdown(launchID: $0)) },
-          onWatchLive: { if let request = AppRequest.watchLive(liveNow) { model.handle(request) } },
+          onWatchLive: { if let request = AppRequest.watchLive($0) { model.handle(request) } },
           onMultiview: { if let hero { model.handle(.multiview(.with(hero))) } },
           onSearch: { model.handle(.search) },
           onSettings: { model.handle(.settings) }
@@ -107,8 +107,6 @@ struct GalleryScreen: View {
     guard let text = model.nextLaunchText, let id = model.nextLaunch.launchID else { return nil }
     return (id, text)
   }
-
-  private var liveNow: [Video] { services.galleryRow(at: services.time.now).filter(\.isLive) }
 
   private func heroSlot(
     _ hero: Video?, notice: TroubleNotice?, isDimmed: Bool, now: Date, calendar: Calendar

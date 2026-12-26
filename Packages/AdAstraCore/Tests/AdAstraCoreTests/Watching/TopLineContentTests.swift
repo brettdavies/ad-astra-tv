@@ -32,6 +32,25 @@ final class TopLineContentTests: XCTestCase {
     )
   }
 
+  func testABroadcastThatGoesLiveUnderFocusAddsItsButtonWhichGoesWhenItEndsUnlessItHasFocus() {
+    let (old, new) = (video("old"), video("new"))
+    let held = Line(first: launch, hasMultiview: true)
+    func next(_ current: Line, live: [Video], addedHasFocus: Bool = false, hasFocus: Bool = true) -> Line {
+      let wanted = GalleryRules.topLine(live: live, nextLaunch: nil, hasMultiview: true)
+      return Line.next(current: current, wanted: wanted, hasFocus: hasFocus, addedHasFocus: addedHasFocus)
+    }
+    let added = next(held, live: [new])
+    XCTAssertEqual(added.added?.id, "new")
+    XCTAssertEqual(added.first, launch)
+    XCTAssertEqual(next(added, live: []), held)
+    XCTAssertEqual(next(added, live: [], addedHasFocus: true), added)
+    XCTAssertEqual(next(added, live: [video("newer"), new]), added, "the button changed its broadcast under focus")
+    XCTAssertNil(next(added, live: [new], hasFocus: false).added)
+    let watching = next(held, live: [old], hasFocus: false)
+    XCTAssertNil(next(watching, live: [old]).added, "a broadcast the line already offers was added")
+    XCTAssertEqual(next(watching, live: [new, old]).added?.id, "new")
+  }
+
   func testWithoutFocusTheLineTakesWhatIsWanted() {
     let current = Line(first: launch, hasMultiview: true)
     for wanted in [Line(first: live, hasMultiview: true), Line(first: nil, hasMultiview: false), current] {

@@ -135,12 +135,12 @@ final class TogetherRig {
   }
 
   func turnOn() async {
-    model.perform(.launchTogether)
+    model.performLater(.launchTogether)
     await settle()
   }
 
   func perform(_ button: ControlButton) async {
-    model.perform(button)
+    model.performLater(button)
     await settle()
   }
 

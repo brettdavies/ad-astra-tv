@@ -5,9 +5,8 @@ struct ControlsState: Equatable {
   var subjectID: String?
   var title = ""
   var replaces = false
-  var heading = ControlRules.heading(replacing: nil, asksToAdd: false)
+  var heading = ControlRules.heading(replacing: nil)
   var buttons: [ControlButton] = []
-  var selectedButton: ControlButton?
   var row: [Video] = []
 }
 

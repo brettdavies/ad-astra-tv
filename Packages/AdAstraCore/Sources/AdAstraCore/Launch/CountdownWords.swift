@@ -50,7 +50,7 @@ public struct CountdownWords: Sendable, Equatable {
   }
 
   private static func plannedTime(_ planned: Date, now: Date, calendar: Calendar) -> String {
-    calendar.isDate(planned, inSameDayAs: now)
-      ? LaunchDateText.time(planned, calendar: calendar) : LaunchDateText.planned(planned, now: now, calendar: calendar)
+    let text = LaunchDateText.planned(planned, now: now, calendar: calendar)
+    return text.prefix(1).uppercased() + text.dropFirst()
   }
 }

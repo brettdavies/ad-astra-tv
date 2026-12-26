@@ -89,20 +89,18 @@ final class LaunchTogetherStartTests: XCTestCase {
     XCTAssertEqual(rig.fake("a").starts.count, 2)
   }
 
-  func testTurningItOffLeavesEveryPicturePlayingWhereItIsAndWaitingBackOn() async throws {
+  func testRemovingDownToOneTurnsItOffAndLeavesThatPicturePlayingWhereItIsAndWaitingBackOn() async throws {
     let rig = try await started()
     await rig.turnOn()
     await rig.play(50)
-    let place = rig.fake("a").position
-    await rig.perform(.launchTogether)
+    let place = rig.fake("b").position
+    await rig.perform(.remove)
     XCTAssertFalse(rig.together.isOn)
-    XCTAssertEqual(rig.fake("a").position, place)
-    XCTAssertTrue(rig.fake("a").wantsToPlay)
+    XCTAssertEqual(rig.fake("b").position, place)
     XCTAssertTrue(rig.fake("b").wantsToPlay)
-    XCTAssertTrue(rig.fake("a").waitsToMinimizeStalling)
     XCTAssertTrue(rig.fake("b").waitsToMinimizeStalling)
     XCTAssertFalse(rig.together.readout.isVisible)
-    XCTAssertEqual(rig.fake("a").starts.count, 1)
+    XCTAssertEqual(rig.fake("b").starts.count, 1)
   }
 
   func testWhileItIsOnNoPlaceIsSavedAndFiveMinutesAfterTurningItOffTheyAre() async throws {
@@ -111,12 +109,11 @@ final class LaunchTogetherStartTests: XCTestCase {
     await rig.play(600)
     XCTAssertNil(rig.rig.places.place(for: "a"))
     XCTAssertNil(rig.rig.places.place(for: "b"))
-    await rig.perform(.launchTogether)
+    await rig.perform(.remove)
     await rig.play(250)
-    XCTAssertNil(rig.rig.places.place(for: "a"))
+    XCTAssertNil(rig.rig.places.place(for: "b"))
     await rig.play(60)
-    XCTAssertEqual(try XCTUnwrap(rig.rig.places.place(for: "a")), rig.fake("a").position, accuracy: 60)
-    XCTAssertNotNil(rig.rig.places.place(for: "b"))
+    XCTAssertEqual(try XCTUnwrap(rig.rig.places.place(for: "b")), rig.fake("b").position, accuracy: 60)
   }
 
   func testLeavingMultiviewWhileItIsOnSavesNothingForThePictures() async throws {

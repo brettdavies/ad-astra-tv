@@ -100,6 +100,25 @@ final class LaunchTogetherTroubleTests: XCTestCase {
     XCTAssertEqual(rig.startsCount("a"), 1)
   }
 
+  func testTryAgainWhileItIsOnBringsBackAPictureThatCannotPlayInStepWithTheOthers() async throws {
+    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b, Flights.c], failing: ["c"], test: self)
+    await rig.turnOn()
+    await rig.play(10)
+    XCTAssertEqual(rig.tile("c").phase, .cannotPlay)
+    XCTAssertFalse(rig.model.pressed("c"))
+    XCTAssertEqual(rig.model.focusRequest?.target, .button(.tryAgain))
+    rig.model.perform(.tryAgain)
+    let candidate = await rig.rig.candidate(4)
+    candidate.dateOrigin = Flights.c.origin
+    candidate.duration = Double(Flights.c.duration)
+    candidate.send(.ready)
+    let swapped = await waitUntil { rig.tile("c").player === candidate }
+    XCTAssertTrue(swapped, "the new player was never used")
+    await settle()
+    XCTAssertTrue(rig.together.isOn)
+    XCTAssertEqual(rig.clock("c"), rig.clock("a") + 1, accuracy: 0.001)
+  }
+
   func testAVideoAddedLaterStartsAtTheClockTheOthersHaveReached() async throws {
     let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], also: [Flights.e], test: self)
     await rig.turnOn()

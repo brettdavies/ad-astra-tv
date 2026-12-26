@@ -137,7 +137,7 @@ final class AppFixture {
       try XCTUnwrap(fixture.catalog.state.catalog?.videos.first { $0.id == "old\(index)" })
     }
     fixture.model.handle(.multiview(.with(videos[0])))
-    for video in videos.dropFirst() { fixture.model.multiview?.add(video) }
+    for video in videos.dropFirst() { fixture.model.multiview?.addLater(video) }
     XCTAssertEqual(fixture.bin.players.count, count)
     return fixture
   }

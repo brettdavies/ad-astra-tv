@@ -40,7 +40,7 @@ struct ControlsShelf: View {
             isReplacing: controls.replaces, onChoose: { multiview.add($0) }
           )
           ButtonsRow(
-            buttons: controls.buttons, selected: controls.selectedButton, focus: focus, pending: $pending,
+            buttons: controls.buttons, focus: focus, pending: $pending,
             backHint: multiview.backHintTarget, onPress: { multiview.perform($0) }
           )
         }
@@ -64,7 +64,6 @@ struct ControlsShelf: View {
 
 private struct ButtonsRow: View {
   let buttons: [ControlButton]
-  let selected: ControlButton?
   var focus: FocusState<MultiviewFocus?>.Binding
   @Binding var pending: MultiviewFocus?
   let backHint: MultiviewFocus?
@@ -74,34 +73,17 @@ private struct ButtonsRow: View {
     ScrollView(.horizontal) {
       HStack(spacing: GlassMetrics.buttonSpacing) {
         ForEach(buttons, id: \.self) { button in
-          Button {
-            onPress(button)
-          } label: {
-            label(button)
-          }
-          .buttonStyle(.capsuleGlass)
-          .accessibilityLabel(button.spoken)
-          .accessibilityHint(backHint == .button(button) ? ControlRules.pressBackWhenDone : "")
-          .accessibilityAddTraits(isSelected(button) ? .isSelected : [])
-          .accessibilityIdentifier("control-\(button.rawValue)")
-          .multiviewFocus(.button(button), focus, pending: $pending)
+          Button(button.title) { onPress(button) }
+            .buttonStyle(.capsuleGlass)
+            .accessibilityHint(backHint == .button(button) ? ControlRules.pressBackWhenDone : "")
+            .accessibilityIdentifier("control-\(button.rawValue)")
+            .multiviewFocus(.button(button), focus, pending: $pending)
         }
       }
       .padding(.vertical, 16)
     }
     .scrollClipDisabled()
     .focusSection()
-  }
-
-  private func isSelected(_ button: ControlButton) -> Bool {
-    selected == button
-  }
-
-  private func label(_ button: ControlButton) -> some View {
-    HStack(spacing: 12) {
-      if isSelected(button) { Image(systemName: "checkmark") }
-      Text(button.title)
-    }
   }
 }
 

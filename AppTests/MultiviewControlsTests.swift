@@ -5,10 +5,8 @@ import XCTest
 
 @MainActor
 final class MultiviewControlsTests: XCTestCase {
-  private func started(
-    _ count: Int = 4, soundOn: String? = nil, mode: MultiviewMode? = nil
-  ) async throws -> MultiviewRig {
-    let rig = try MultiviewRig(live: MultiviewVideos.live(count), soundOn: soundOn, mode: mode, test: self)
+  private func started(_ count: Int = 4, soundOn: String? = nil) async throws -> MultiviewRig {
+    let rig = try MultiviewRig(live: MultiviewVideos.live(count), soundOn: soundOn, test: self)
     rig.start()
     rig.show()
     await settle()
@@ -64,7 +62,7 @@ final class MultiviewControlsTests: XCTestCase {
     let rig = try await started(2)
     rig.model.downPressed(on: "v2")
     XCTAssertTrue(rig.model.controls.row.isEmpty)
-    XCTAssertEqual(rig.model.focusRequest?.target, .button(.two))
+    XCTAssertEqual(rig.model.focusRequest?.target, .button(.watchFromStart))
   }
 
   func testDownFromATopPictureOfFourLeavesTheControlsClosedAndFromABottomOneOpensThem() async throws {
@@ -126,7 +124,7 @@ final class MultiviewControlsTests: XCTestCase {
     XCTAssertEqual(rig.tile("v1").phase, .ended)
     XCTAssertFalse(rig.model.pressed("v1"))
     XCTAssertTrue(rig.model.controls.isOpen)
-    XCTAssertEqual(rig.model.controls.buttons, [.two, .upToFour, .playFromStart, .remove])
+    XCTAssertEqual(rig.model.controls.buttons, [.playFromStart, .remove])
     XCTAssertEqual(rig.model.focusRequest?.target, .button(.playFromStart))
   }
 
@@ -135,7 +133,7 @@ final class MultiviewControlsTests: XCTestCase {
     await rig.publish(live: 2)
     await rig.publish(live: 2, ended: ["v1"], address: false)
     XCTAssertFalse(rig.model.pressed("v1"))
-    XCTAssertEqual(rig.model.controls.buttons, [.two, .upToFour, .remove])
+    XCTAssertEqual(rig.model.controls.buttons, [.remove])
     XCTAssertEqual(rig.model.focusRequest?.target, .row("old1"))
   }
 
@@ -146,7 +144,7 @@ final class MultiviewControlsTests: XCTestCase {
     rig.fake("rec").fail("bad")
     await settle()
     XCTAssertFalse(rig.model.pressed("rec"))
-    XCTAssertEqual(rig.model.controls.buttons, [.two, .upToFour, .tryAgain, .remove])
+    XCTAssertEqual(rig.model.controls.buttons, [.tryAgain, .remove])
     XCTAssertEqual(rig.model.focusRequest?.target, .button(.tryAgain))
   }
 
@@ -158,18 +156,18 @@ final class MultiviewControlsTests: XCTestCase {
     await settle()
     XCTAssertEqual(rig.tile("rec").phase, .cannotPlay)
     XCTAssertFalse(rig.model.pressed("rec"))
-    XCTAssertEqual(rig.model.controls.buttons, [.two, .upToFour, .remove])
+    XCTAssertEqual(rig.model.controls.buttons, [.remove])
   }
 
   func testALivePictureBehindTheEdgeOffersWatchLiveBeforeWatchFromStart() async throws {
     let rig = try await started(2)
     rig.model.downPressed(on: "v2")
-    XCTAssertEqual(rig.model.controls.buttons, [.two, .upToFour, .watchFromStart, .remove])
+    XCTAssertEqual(rig.model.controls.buttons, [.watchFromStart, .remove])
     rig.fake("v1").seekableRange = 0 ... 600
     rig.fake("v1").position = 100
     rig.model.moved(to: "v1")
     await rig.tick()
-    XCTAssertEqual(rig.model.controls.buttons, [.two, .upToFour, .watchLive, .watchFromStart, .remove])
+    XCTAssertEqual(rig.model.controls.buttons, [.watchLive, .watchFromStart, .remove])
   }
 
   func testARecordingOffersPlayFromStart() throws {
@@ -178,7 +176,7 @@ final class MultiviewControlsTests: XCTestCase {
     rig.start()
     rig.model.downPressed(on: "v2")
     rig.model.moved(to: "rec")
-    XCTAssertEqual(rig.model.controls.buttons, [.two, .upToFour, .playFromStart, .remove])
+    XCTAssertEqual(rig.model.controls.buttons, [.playFromStart, .remove])
   }
 
   func testThreeShowingOffersMakeLargeOnTheSmallOnesOnly() async throws {
@@ -186,7 +184,7 @@ final class MultiviewControlsTests: XCTestCase {
     rig.model.downPressed(on: "v3")
     XCTAssertFalse(rig.model.controls.buttons.contains(.makeLarge))
     rig.model.moved(to: "v2")
-    XCTAssertEqual(rig.model.controls.buttons, [.two, .upToFour, .watchFromStart, .makeLarge, .remove])
+    XCTAssertEqual(rig.model.controls.buttons, [.watchFromStart, .makeLarge, .remove])
     rig.model.perform(.makeLarge)
     XCTAssertEqual(rig.model.tiles.first?.id, "v2")
     XCTAssertEqual(rig.model.soundID, "v2")

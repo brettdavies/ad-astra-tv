@@ -1,16 +1,10 @@
 import Foundation
 import Observation
 
-public enum MultiviewMode: String, Sendable, Equatable {
-  case two
-  case upToFour
-}
-
 @MainActor @Observable
 public final class Preferences {
   static let showsBroadcastsKey = "showsBroadcasts"
   static let showsVideosKey = "showsVideos"
-  static let multiviewModeKey = "multiviewMode"
   static let spaceflightTermsKey = "spaceflightTerms"
 
   public var filters: VideoFilters {
@@ -18,10 +12,6 @@ public final class Preferences {
       defaults.set(filters.showsBroadcasts, forKey: Self.showsBroadcastsKey)
       defaults.set(filters.showsVideos, forKey: Self.showsVideosKey)
     }
-  }
-
-  public var multiviewMode: MultiviewMode? {
-    didSet { defaults.set(multiviewMode?.rawValue, forKey: Self.multiviewModeKey) }
   }
 
   public var spaceflightTerms: Bool {
@@ -45,7 +35,6 @@ public final class Preferences {
       showsBroadcasts: Self.bool(defaults, Self.showsBroadcastsKey, fallback: VideoFilters.firstChoice.showsBroadcasts),
       showsVideos: Self.bool(defaults, Self.showsVideosKey, fallback: VideoFilters.firstChoice.showsVideos)
     ).normalized
-    multiviewMode = defaults.string(forKey: Self.multiviewModeKey).flatMap(MultiviewMode.init(rawValue:))
     spaceflightTerms = Self.bool(defaults, Self.spaceflightTermsKey, fallback: false)
   }
 

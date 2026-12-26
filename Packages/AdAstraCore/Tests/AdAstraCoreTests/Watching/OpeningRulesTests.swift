@@ -20,12 +20,8 @@ final class OpeningRulesTests: XCTestCase {
     )
   }
 
-  private func opening(
-    _ videos: [Video], remembered: MultiviewMode? = nil, generatedSecondsAgo: Double = 30
-  ) -> Opening {
-    OpeningRules.opening(
-      in: catalog(videos, generatedSecondsAgo: generatedSecondsAgo), now: now, remembered: remembered
-    )
+  private func opening(_ videos: [Video], generatedSecondsAgo: Double = 30) -> Opening {
+    OpeningRules.opening(in: catalog(videos, generatedSecondsAgo: generatedSecondsAgo), now: now)
   }
 
   func testNothingLiveOpensTheGallery() {
@@ -48,19 +44,9 @@ final class OpeningRulesTests: XCTestCase {
     XCTAssertEqual(opening([older, newer]), .multiview([newer, older]))
   }
 
-  func testFiveLiveTheFirstTimeOpenTheFourNewest() {
+  func testFiveLiveOpenTheFourNewest() {
     let all = (1 ... 5).map { video("v\($0)", minutesAgo: Double($0) * 10) }
     XCTAssertEqual(opening(all.reversed()), .multiview(Array(all.prefix(4))))
-  }
-
-  func testFiveLiveWithTwoRememberedOpenTheTwoNewest() {
-    let all = (1 ... 5).map { video("v\($0)", minutesAgo: Double($0) * 10) }
-    XCTAssertEqual(opening(all, remembered: .two), .multiview(Array(all.prefix(2))))
-  }
-
-  func testFiveLiveWithFourRememberedOpenTheFourNewest() {
-    let all = (1 ... 5).map { video("v\($0)", minutesAgo: Double($0) * 10) }
-    XCTAssertEqual(opening(all, remembered: .upToFour), .multiview(Array(all.prefix(4))))
   }
 
   func testTheSameStartTimeFallsBackToTheIdSoTheOrderIsStable() {
