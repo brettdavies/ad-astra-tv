@@ -8,8 +8,7 @@ struct GalleryTopLine: View {
   let wanted: TopLineContent
   let focus: FocusState<GalleryFocus?>.Binding
   let onNextLaunch: (String) -> Void
-  let onWatchLive: () -> Void
-  let onWatchAdded: (Video) -> Void
+  let onWatchLive: ([Video]) -> Void
   let onMultiview: () -> Void
   let onSearch: () -> Void
   let onSettings: () -> Void
@@ -29,7 +28,7 @@ struct GalleryTopLine: View {
       current: kept ?? wanted, wanted: wanted, hasFocus: hasFocus, addedHasFocus: focus.wrappedValue == .addedLive
     )
     HStack(spacing: GlassMetrics.buttonSpacing) {
-      if let first = shown.first { firstButton(first) }
+      if let first = shown.first { firstButton(first, in: shown) }
       if shown.hasMultiview { multiview }
       if let added = shown.added { addedButton(added, nextTo: shown.hasMultiview ? .multiview : .settings) }
       Spacer(minLength: GlassMetrics.buttonSpacing)
@@ -40,11 +39,19 @@ struct GalleryTopLine: View {
     .onChange(of: shown, initial: true) { _, new in kept = new }
   }
 
-  private func firstButton(_ first: TopLineContent.First) -> some View {
+  private func firstButton(_ first: TopLineContent.First, in shown: TopLineContent) -> some View {
     Button {
       switch first {
       case let .nextLaunch(launchID, _): onNextLaunch(launchID)
-      case .watchLive: if case .watchLive = wanted.first { onWatchLive() } else { kept = wanted }
+      case .watchLive:
+        let still = wanted.live.filter { video in shown.live.contains { $0.id == video.id } }
+        if !still.isEmpty {
+          onWatchLive(still)
+        } else if shown.added != nil {
+          focus.wrappedValue = .addedLive
+        } else {
+          kept = wanted
+        }
       }
     } label: {
       HStack(spacing: 14) {
@@ -66,7 +73,7 @@ struct GalleryTopLine: View {
   private func addedButton(_ added: Video, nextTo neighbor: GalleryFocus) -> some View {
     Button {
       if let video = wanted.live.first(where: { $0.id == added.id }) {
-        onWatchAdded(video)
+        onWatchLive([video])
       } else {
         focus.wrappedValue = neighbor
       }
