@@ -29,6 +29,7 @@ final class TroubleRulesTests: XCTestCase {
     XCTAssertEqual(shown?.title, "No Connection")
     XCTAssertEqual(shown?.message, "Videos will be ready to play when this Apple TV is back online.")
     XCTAssertEqual(shown?.button, .tryAgain)
+    XCTAssertEqual(shown?.afterFailedTry, "Checked again. Still offline.")
     XCTAssertTrue(TroubleRules.dimsStills(in: .noConnection(catalog([video("a")]))))
   }
 
@@ -38,6 +39,7 @@ final class TroubleRulesTests: XCTestCase {
     XCTAssertEqual(shown?.title, "No Connection")
     XCTAssertEqual(shown?.message, "Videos will appear when this Apple TV is back online.")
     XCTAssertEqual(shown?.button, .tryAgain)
+    XCTAssertEqual(shown?.afterFailedTry, "Checked again. Still offline.")
     XCTAssertFalse(TroubleRules.dimsStills(in: .noConnection(nil)))
   }
 
@@ -47,6 +49,7 @@ final class TroubleRulesTests: XCTestCase {
     XCTAssertEqual(shown?.title, "Videos aren't available right now.")
     XCTAssertNil(shown?.message)
     XCTAssertEqual(shown?.button, .tryAgain)
+    XCTAssertEqual(shown?.afterFailedTry, "Checked again. Still unavailable.")
   }
 
   func testServerTroubleWithASavedCopyLooksAsUsual() {
