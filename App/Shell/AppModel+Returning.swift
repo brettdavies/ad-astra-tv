@@ -55,7 +55,7 @@ extension AppModel {
       multiview?.resume()
     case .multiview where splitCanPlay: multiview?.resume()
     case .player(_, .multiview), .multiview: leaveSplit()
-    case let .player(model, origin): goBack(to: origin, on: model.video.id)
+    case let .player(model, origin) where model.video.isLive: goBack(to: origin, on: model.video.id)
     case .trouble: show(.gallery(focus: nil))
     default: break
     }

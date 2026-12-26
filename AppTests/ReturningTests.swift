@@ -41,15 +41,34 @@ final class ReturningTests: XCTestCase {
     XCTAssertEqual(fixture.bin.players.count, 1)
   }
 
-  func testReturningWithNothingLiveShowsTheListFocusedOnTheVideoThatWasOpen() async throws {
+  func testReturningWithNothingLiveKeepsARecordingOpenAndPausedAtItsPlace() async throws {
     let fixture = try await AppFixture.inTheList(test: self)
     fixture.model.handle(.watch(.recorded, WatchOptions()))
-    fixture.model.scenePhaseChanged(.background)
-    fixture.model.scenePhaseChanged(.active)
-    let ok = await waitUntil { fixture.model.screen.name == "gallery" }
-    XCTAssertTrue(ok)
+    guard case let .player(before, _) = fixture.model.screen else { return XCTFail("not playing") }
+    let player = fixture.bin.players[0]
+    player.position = 30
+    before.scenePhaseChanged(.background)
+    player.play()
+
+    await fixture.awayAndBack()
+    before.scenePhaseChanged(.active)
+
+    guard case let .player(after, _) = fixture.model.screen else {
+      return XCTFail("the video was closed; the screen is \(fixture.model.screen.name)")
+    }
+    XCTAssertTrue(before === after)
+    XCTAssertFalse(player.isClosed)
+    XCTAssertFalse(player.wantsToPlay, "the video plays by itself")
+    XCTAssertEqual(player.position, 30)
+    XCTAssertTrue(player.seekTargets.isEmpty, "the video was moved from its place")
+  }
+
+  func testReturningAfterTheLiveVideoEndedShowsTheListFocusedOnIt() async throws {
+    let fixture = try await AppFixture.inTheList(test: self)
+    fixture.model.handle(.watch(.live, WatchOptions()))
+    await fixture.awayAndBack()
     guard case let .gallery(focus) = fixture.model.screen else { return XCTFail("not in the list") }
-    XCTAssertEqual(focus, .video(Video.recorded.id))
+    XCTAssertEqual(focus, .video(Video.live.id))
   }
 
   func testReturningWithoutAConnectionLeavesTheScreenAlone() async throws {
