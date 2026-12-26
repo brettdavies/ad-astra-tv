@@ -7,7 +7,9 @@ extension MultiviewModel {
     switch button {
     case .makeLarge:
       session.makeLarge(tile.id)
-      changed()
+      syncTiles()
+      // On the first video to add, a double press of Select would add it.
+      requestFocus(.tile(tile.id))
     case .remove:
       session.remove(tile.id)
       changed()

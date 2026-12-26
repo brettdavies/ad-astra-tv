@@ -112,7 +112,7 @@ final class MultiviewChangesTests: XCTestCase {
     XCTAssertEqual(rig.model.soundID, "v3")
     XCTAssertEqual(rig.made.all.count, before, "making a picture large made a player")
     XCTAssertEqual(rig.openPlayers, 3)
-    XCTAssertEqual(rig.model.focusRequest?.target, .row("old1"))
+    XCTAssertEqual(rig.model.focusRequest?.target, .tile("v3"))
   }
 
   func testRemovingTheLastUnfinishedPictureLeavesTheOtherOneAsTheSubjectWithItsRowAndFocus() async throws {
