@@ -18,7 +18,7 @@ extension AppModel {
 
   func releaseTogether() {
     guard let open = together else { return }
-    keptChoices[open.mode.landingKind != nil] = (open.mode, open.choices.ids)
+    if open.playerReturn == nil { keptChoices[open.mode.landingKind != nil] = (open.mode, open.choices.ids) }
     open.release(store: services.launches)
     together = nil
   }

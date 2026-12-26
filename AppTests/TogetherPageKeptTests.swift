@@ -42,6 +42,20 @@ final class TogetherPageKeptTests: XCTestCase {
     XCTAssertEqual(rig.together.choices.ids, ["b", "c"])
   }
 
+  func testAPageOpenedFromAVideoLeavesTheKeptChoicesAlone() async throws {
+    let rig = try await pageLeft(choosing: ["b", "c"])
+    let video = try XCTUnwrap(rig.services.catalog.state.catalog?.videos.first { $0.id == "d" })
+    rig.model.handle(.watch(video, WatchOptions()))
+    rig.model.handle(.launchTogetherWith(video))
+    XCTAssertEqual(rig.together.choices.ids, ["d"])
+    rig.model.leaveTogetherPage()
+    rig.model.handle(.leavePlayer(alert: nil))
+
+    rig.model.handle(.launchTogether)
+
+    XCTAssertEqual(rig.together.choices.ids, ["b", "c"])
+  }
+
   func testAKeptLaunchThatCanNoLongerTakePartIsDropped() async throws {
     let rig = try await pageLeft(choosing: ["a", "b", "c"])
     rig.fixture.serve(rig.catalogData(leavingOut: ["b"]))

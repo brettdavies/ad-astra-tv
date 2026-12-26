@@ -129,6 +129,7 @@ final class AppModel {
 
   func setScreen(_ next: Screen) {
     clearStill()
+    alert = nil
     if case .gallery = next { launchChoice = LaunchChoice() }
     if next.endsSearch { searchText = "" }
     keepTogether(for: next)

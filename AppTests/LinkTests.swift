@@ -103,6 +103,15 @@ final class LinkTests: XCTestCase {
     XCTAssertNil(fixture.model.alert, "the alert is over the live video")
   }
 
+  func testTheAlertGoesWhenAnotherLinkOpensAVideo() async throws {
+    let fixture = try await linked("adastratv://play/missing", [Feed.video("old")])
+    XCTAssertNotNil(fixture.model.alert)
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://play/old")))
+    await settle()
+    XCTAssertEqual(playing(fixture)?.id, "old")
+    XCTAssertNil(fixture.model.alert, "the alert is over the video")
+  }
+
   func testALinkBeforeTheFirstAnswerWaitsForIt() async throws {
     let fixture = try AppFixture(test: self)
     try await fixture.startHanging(sleepers: 2)
@@ -139,6 +148,7 @@ final class LinkTests: XCTestCase {
     await fixture.advance(by: 7)
     let ok = await waitUntil { fixture.model.screen.name == "gallery" }
     XCTAssertTrue(ok, "the link kept the opening waiting past the window")
+    XCTAssertNil(fixture.model.alert, "a video was called gone with only the saved list to go by")
   }
 
   func testALinkWaitingForTheFreshCopyIsSettledWhenTheConnectionDrops() async throws {
