@@ -16,7 +16,7 @@ public enum GalleryRules {
       } else {
         nextLaunch.map { .nextLaunch(launchID: $0.launchID, text: $0.text) }
       }
-    return TopLineContent(first: first, hasMultiview: hasMultiview)
+    return TopLineContent(first: first, hasMultiview: hasMultiview, live: live)
   }
 
   public static func progress(of video: Video, placeSeconds: Double?) -> Double? {
@@ -111,15 +111,27 @@ public struct TopLineContent: Sendable, Equatable {
 
   public var first: First?
   public var hasMultiview: Bool
+  /// What was live when the line took this form, newest first.
+  public var live: [Video]
+  /// A broadcast that went live while the line had focus. Its button comes after the others.
+  public var added: Video?
 
-  public init(first: First?, hasMultiview: Bool) {
+  public init(first: First?, hasMultiview: Bool, live: [Video] = []) {
     self.first = first
     self.hasMultiview = hasMultiview
+    self.live = live
   }
 
-  /// While any button of the line has focus the line stays as it is, the countdown's text included.
-  public static func next(current: TopLineContent, wanted: TopLineContent, hasFocus: Bool) -> TopLineContent {
-    hasFocus ? current : wanted
+  /// While any button of the line has focus the line stays as it is, the countdown's text included. Only a button for a
+  /// broadcast that goes live meanwhile may join it, and it leaves only when that ends and it doesn't have focus.
+  public static func next(
+    current: TopLineContent, wanted: TopLineContent, hasFocus: Bool, addedHasFocus: Bool = false
+  ) -> TopLineContent {
+    guard hasFocus else { return wanted }
+    if let added = current.added, addedHasFocus || wanted.live.contains(where: { $0.id == added.id }) { return current }
+    var line = current
+    line.added = wanted.live.first { video in !current.live.contains { $0.id == video.id } }
+    return line
   }
 }
 

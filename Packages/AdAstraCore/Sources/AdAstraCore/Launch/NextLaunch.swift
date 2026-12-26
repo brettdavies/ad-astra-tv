@@ -1,7 +1,7 @@
 import Foundation
 
 public struct NextLaunch: Sendable, Equatable {
-  public static let manifestLifetime: Double = 600
+  public static let manifestLifetime: Double = 10800
   public static let daysFrom: Double = 86400
   public static let startsUntilAfter: Double = 3600
   private static let yieldsAfter: Double = 86400
@@ -23,11 +23,19 @@ public struct NextLaunch: Sendable, Equatable {
     let precision: PlannedPrecision?
   }
 
+  /// The last thing the launch's own file said. It outlives the file, which is let go when nothing needs it.
+  private struct Heard: Sendable, Equatable {
+    let file: LaunchFile
+    let plan: Plan?
+    let listed: Plan?
+  }
+
   public private(set) var launchID: String?
   public private(set) var movedFrom: Date?
   private var plan: Plan?
   private var file: LaunchFile?
-  private var seenManifestPlan: Plan?
+  private var heard: Heard?
+  private var isOnHold = false
   private var knownTimes: Set<Date> = []
   private var calledOffTimes: Set<Date>?
   private var manifestGeneratedAt: Date?
@@ -50,7 +58,12 @@ public struct NextLaunch: Sendable, Equatable {
     let held = file
     file = accepted(launchFile, for: id, now: now)
     noteTimes(entry, held: held)
-    follow(entry)
+    follow(entry, now: now)
+    let isSilent = plan == nil && entry.plannedLiftoffAt == nil && !isOnHold && file?.status != .scrubbed
+    if isSilent, soonest(in: catalog, now: now, calendar: calendar) != nil {
+      clear()
+      update(catalog: catalog, file: offered, now: now, calendar: calendar)
+    }
   }
 
   public func state(now: Date, calendar: Calendar) -> State {
@@ -121,7 +134,7 @@ public struct NextLaunch: Sendable, Equatable {
 
   private mutating func clear() {
     (launchID, plan, movedFrom, file) = (nil, nil, nil, nil)
-    (seenManifestPlan, knownTimes, calledOffTimes) = (nil, [], nil)
+    (heard, isOnHold, knownTimes, calledOffTimes) = (nil, false, [], nil)
   }
 
   private mutating func yieldToSooner(catalog: Catalog, file incoming: LaunchFile?, now: Date, calendar: Calendar) {
@@ -185,31 +198,50 @@ public struct NextLaunch: Sendable, Equatable {
     knownTimes.formUnion(current)
   }
 
-  private mutating func follow(_ entry: LaunchEntry) {
-    let manifest = entry.plannedLiftoffAt.map { Plan(time: $0, precision: entry.plannedPrecision) }
-    defer { seenManifestPlan = manifest }
-    let next: Plan? = if let time = file?.plannedLiftoffAt {
-      Plan(time: time, precision: file?.plannedPrecision)
-    } else if let plan, manifest == seenManifestPlan {
-      plan
-    } else {
-      manifest
+  /// The clock runs only toward the newest known time, and not while the newest word is a hold.
+  private mutating func follow(_ entry: LaunchEntry, now: Date) {
+    let listed = entry.plannedLiftoffAt.map { Plan(time: $0, precision: entry.plannedPrecision) }
+    if let file, !file.isEnding, file != heard?.file, file.generatedAt >= heard?.file.generatedAt ?? .distantPast {
+      heard = Heard(file: file, plan: plan(from: file, listed: listed), listed: listed)
     }
-    guard let next else { return }
-    if let old = plan, old.precision == .minute, next.precision == .minute, !Self.sameMinute(old.time, next.time) {
+    let word = heard.flatMap { outranksTheList($0, listed: listed, now: now) ? $0 : nil }
+    isOnHold = word?.file.status == .holding
+    let next = word.map(\.plan) ?? listed
+    // The list drops a launch's time once it has flown, which takes nothing back while its broadcast may still start.
+    if next == nil, let plan, (0 ... Self.startsUntilAfter).contains(now.timeIntervalSince(plan.time)) { return }
+    if let old = plan, let next, old.precision == .minute, next.precision == .minute, !Self.sameMinute(old.time, next.time) {
       movedFrom = old.time
     }
     plan = next
   }
 
+  private func plan(from file: LaunchFile, listed: Plan?) -> Plan? {
+    if let time = file.plannedLiftoffAt { return Plan(time: time, precision: file.plannedPrecision) }
+    if file.status == .holding { return plan ?? listed }
+    return listed?.precision == .day ? listed : nil
+  }
+
+  private func outranksTheList(_ heard: Heard, listed: Plan?, now: Date) -> Bool {
+    let file = heard.file
+    guard let listedAt = manifestGeneratedAt, StampFreshness.isFresh(listedAt, within: .infinity, now: now),
+          listedAt > file.generatedAt
+    else { return true }
+    // The list says nothing of holds, so only a new time in it ends one.
+    if file.status == .holding { return listed == heard.listed || listed == heard.plan }
+    guard let time = file.plannedLiftoffAt, time.timeIntervalSince(now) <= LaunchFile.countdownWindow else { return false }
+    return isFresh(file, now: now)
+  }
+
+  private func isFresh(_ file: LaunchFile, now: Date) -> Bool {
+    file.isUpdated(within: LaunchFile.freshSeconds, now: now) && file.clockIsFresh(now: now)
+  }
+
   private func isClockTrusted(now: Date, remaining: Double) -> Bool {
-    guard let manifestGeneratedAt,
-          StampFreshness.isFresh(manifestGeneratedAt, within: Self.manifestLifetime, now: now)
-    else { return false }
-    if file?.status == .holding { return false }
-    guard remaining <= LaunchFile.countdownWindow else { return true }
-    guard let file else { return false }
-    return file.isUpdated(within: LaunchFile.freshSeconds, now: now) && file.clockIsFresh(now: now)
+    if isOnHold { return false }
+    guard remaining <= LaunchFile.countdownWindow else {
+      return manifestGeneratedAt.map { StampFreshness.isFresh($0, within: Self.manifestLifetime, now: now) } ?? false
+    }
+    return file.map { isFresh($0, now: now) } ?? false
   }
 
   private static func sameMinute(_ lhs: Date, _ rhs: Date) -> Bool {
@@ -217,7 +249,7 @@ public struct NextLaunch: Sendable, Equatable {
   }
 
   private func wholeDays(from now: Date, to planned: Date, calendar: Calendar) -> Int? {
-    guard planned.timeIntervalSince(now) >= Self.daysFrom, file?.status != .holding else { return nil }
+    guard planned.timeIntervalSince(now) >= Self.daysFrom, !isOnHold else { return nil }
     let start = calendar.startOfDay(for: now)
     let days = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: planned)).day
     return days.flatMap { $0 >= 1 ? $0 : nil }
