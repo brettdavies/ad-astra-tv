@@ -12,7 +12,7 @@ struct TroubleNoticeView: View {
 
   @FocusState private var buttonIsFocused: Bool
   @State private var isBusy = false
-  @State private var hasTried = false
+  @State private var triedWords: String?
   private let assistive = AssistiveState.shared
 
   private var edge: Alignment { isCentered ? .center : .leading }
@@ -34,7 +34,7 @@ struct TroubleNoticeView: View {
         Button(button.title) {
           Task {
             isBusy = button == .tryAgain
-            hasTried = true
+            triedWords = notice.afterFailedTry
             await onButton(button)
             isBusy = false
           }
@@ -47,7 +47,7 @@ struct TroubleNoticeView: View {
           ZStack {
             if isBusy, button == .tryAgain {
               ProgressView()
-            } else if hasTried, let words = notice.afterFailedTry {
+            } else if let words = notice.afterFailedTry, words == triedWords {
               Text(words)
                 .typeStyle(.callout)
                 .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
@@ -65,6 +65,7 @@ struct TroubleNoticeView: View {
     .focusSection()
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("troubleNotice")
+    .onChange(of: notice.afterFailedTry) { triedWords = nil }
     .task(id: wantsFocus) { if wantsFocus { buttonIsFocused = true } }
   }
 }
