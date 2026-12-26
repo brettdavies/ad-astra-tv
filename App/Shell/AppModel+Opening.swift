@@ -160,6 +160,6 @@ extension AppModel {
   }
 
   func openingRules(in catalog: Catalog, now: Date) -> Opening {
-    OpeningRules.opening(in: catalog, now: now, remembered: services.preferences.multiviewMode)
+    OpeningRules.opening(in: catalog, now: now)
   }
 }

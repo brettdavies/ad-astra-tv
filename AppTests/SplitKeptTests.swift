@@ -99,7 +99,7 @@ final class SplitKeptTests: XCTestCase {
       try XCTUnwrap(fixture.catalog.state.catalog?.videos.first { $0.id == "old\(index + 1)" })
     }
     fixture.model.handle(.multiview(.with(videos[0])))
-    for video in videos.dropFirst() { fixture.model.multiview?.add(video) }
+    for video in videos.dropFirst() { fixture.model.multiview?.addLater(video) }
     let four = fixture.bin.players
     XCTAssertEqual(four.count, 4)
     fixture.model.openTile("old1")

@@ -81,10 +81,27 @@ final class NextLaunchSoonerTests: XCTestCase {
     XCTAssertEqual(next.launchID, "a")
   }
 
-  func testAnItemWhoseTimeIsMissingIsNotReplaced() {
-    var next = NextFixture.tracking([NextFixture.entry("b", ahead: 4 * day)])
-    apply(&next, [NextFixture.entry("b", ahead: nil), NextFixture.entry("a", ahead: 2 * day)], at: 10)
-    XCTAssertEqual(next.launchID, "b")
+  func testAnItemMissingFromTheListsTimesIsReplacedOnlyWhenItsFileHasNothingToSay() {
+    let entries = [NextFixture.entry("b", ahead: nil), NextFixture.entry("a", ahead: 2 * day)]
+    let time = NextFixture.scheduled("b", ahead: 4 * day, at: NextFixture.now.addingTimeInterval(10))
+    let calledOff = LaunchFile(id: "b", generatedAt: NextFixture.now.addingTimeInterval(10), status: .scrubbed)
+    let held = LaunchFile(id: "b", generatedAt: NextFixture.now.addingTimeInterval(10), status: .holding)
+    for (file, expected) in [(nil, "a"), (time, "b"), (calledOff, "b"), (held, "b")] {
+      var next = NextFixture.tracking([NextFixture.entry("b", ahead: 4 * day)])
+      apply(&next, entries, file: file, at: 10)
+      XCTAssertEqual(next.launchID, expected, "\(String(describing: file?.status))")
+    }
+  }
+
+  func testALaunchCalledOffLongAgoAndLeftWithoutATimeMakesWayForTheNextOne() {
+    let before = [NextFixture.entry("a", ahead: 3 * day), NextFixture.entry("b", ahead: 5 * day)]
+    let after = [NextFixture.entry("a", ahead: nil), NextFixture.entry("b", ahead: 5 * day)]
+    let calledOff = LaunchFile(id: "a", generatedAt: NextFixture.now.addingTimeInterval(60), status: .scrubbed)
+    for away in [day + 21600, 3 * day + 7200] {
+      var next = NextFixture.tracking(before)
+      apply(&next, after, file: calledOff, at: away)
+      XCTAssertEqual(next.launchID, "b", "after \(away) s")
+    }
   }
 
   func testADateOnlyItemCountsAsMoreThanADayAwayWhenTheStartOfItsDayIs() {

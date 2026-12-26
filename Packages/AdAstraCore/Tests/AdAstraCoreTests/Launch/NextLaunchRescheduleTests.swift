@@ -88,9 +88,10 @@ final class NextLaunchRescheduleTests: XCTestCase {
     XCTAssertEqual(plan(next, now), .hold)
     next.update(catalog: NextFixture.catalog(entries), file: nil, now: now, calendar: NextFixture.calendar())
     XCTAssertEqual(next.movedFrom, now.addingTimeInterval(600))
-    XCTAssertEqual(plan(next, now), .ticking(remaining: 1800, planned: now.addingTimeInterval(1800)))
-    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 3000)]), file: nil, now: now, calendar: NextFixture.calendar())
-    XCTAssertEqual(plan(next, now), .ticking(remaining: 3000, planned: now.addingTimeInterval(3000)))
+    XCTAssertEqual(plan(next, now), .clockOld(planned: now.addingTimeInterval(1800)))
+    let later = now.addingTimeInterval(60)
+    next.update(catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 3000)], at: later), file: nil, now: later, calendar: NextFixture.calendar())
+    XCTAssertEqual(plan(next, later), .ticking(remaining: 2940, planned: now.addingTimeInterval(3000)))
     XCTAssertEqual(next.movedFrom, now.addingTimeInterval(1800))
   }
 

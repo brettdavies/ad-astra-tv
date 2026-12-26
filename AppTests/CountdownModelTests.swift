@@ -80,6 +80,42 @@ final class CountdownModelTests: XCTestCase {
     XCTAssertEqual(bed.countdown.promises, ["The broadcast starts here automatically."])
   }
 
+  func testWithNoPictureOfItsOwnItShowsTheNewestPastLaunchOfTheSameRocketAndSaysWhichItIs() async throws {
+    let zone = NSTimeZone.default
+    NSTimeZone.default = try XCTUnwrap(TimeZone(identifier: "Asia/Tokyo"))
+    defer { NSTimeZone.default = zone }
+    func launch(_ id: String, _ rocket: String) -> [String: Any] { ["id": id, "title": "Launch \(id)", "rocket": rocket] }
+    func video(_ id: String, daysAgo: Double, state: String = "ended", hasPicture: Bool = true) -> [String: Any] {
+      var video = Feed.video(id, state: state, minutesAgo: daysAgo * 1440, launchID: id)
+      if hasPicture { video["images"] = ["wide": "\(Feed.root)/\(id).jpg"] }
+      return video
+    }
+    let past = [
+      launch("older", "falcon-9"), launch("newer", "falcon-9"), launch("bare", "falcon-9"), launch("other", "starship"),
+      launch("soon", "falcon-9"),
+    ]
+    let videos = [
+      video("a", daysAgo: -1, state: "upcoming", hasPicture: false), video("soon", daysAgo: -2, state: "upcoming"),
+      video("other", daysAgo: 1),
+      video("bare", daysAgo: 2, hasPicture: false), video("newer", daysAgo: 6), video("older", daysAgo: 9),
+    ]
+    let bed = try await open([("a", 86000)], videos: videos)
+    var planned = Feed.plannedLaunch("a", at: bed.fixture.clock.addingTimeInterval(86000))
+    XCTAssertNil(bed.countdown.picture, "a picture with no rocket known")
+
+    planned["rocket"] = "falcon-9"
+    bed.fixture.publish(videos, launches: [planned] + past)
+    await bed.fixture.refreshCatalog()
+    XCTAssertEqual(bed.countdown.picture?.id, "newer")
+    XCTAssertEqual(bed.countdown.picture.flatMap(bed.countdown.pictureLine), "Pictured: Title newer, December 18")
+
+    let own = video("a", daysAgo: -1, state: "upcoming")
+    bed.fixture.publish([own] + videos.dropFirst(), launches: [planned] + past)
+    await bed.fixture.refreshCatalog()
+    XCTAssertEqual(bed.countdown.picture?.id, "a")
+    XCTAssertNil(bed.countdown.picture.flatMap(bed.countdown.pictureLine))
+  }
+
   func testItRestsAfterTwentySecondsAndTheFirstPressOnlyWakesIt() async throws {
     let bed = try await open([("a", 3 * 86400)])
     await bed.fixture.pass(17)

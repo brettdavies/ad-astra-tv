@@ -22,7 +22,7 @@ extension Flight {
 
 extension TogetherRig {
   func land() async {
-    model.perform(.landTogether)
+    model.performLater(.landTogether)
     await settle()
   }
 

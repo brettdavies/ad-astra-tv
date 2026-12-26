@@ -6,52 +6,45 @@ final class ControlRulesTests: XCTestCase {
     ControlRules.buttons(for: picture, at: index, of: count)
   }
 
-  func testALivePictureAmongTwoOffersBothModesWatchFromStartAndRemove() {
-    XCTAssertEqual(buttons(.live), [.two, .upToFour, .watchFromStart, .remove])
+  func testALivePictureAmongTwoOffersWatchFromStartAndRemove() {
+    XCTAssertEqual(buttons(.live), [.watchFromStart, .remove])
   }
 
   func testAPictureBehindLiveAlsoOffersWatchLiveBeforeWatchFromStart() {
-    XCTAssertEqual(buttons(.behind), [.two, .upToFour, .watchLive, .watchFromStart, .remove])
+    XCTAssertEqual(buttons(.behind), [.watchLive, .watchFromStart, .remove])
   }
 
   func testAPlayingRecordingOffersPlayFromStart() {
-    XCTAssertEqual(buttons(.recording), [.two, .upToFour, .playFromStart, .remove])
+    XCTAssertEqual(buttons(.recording), [.playFromStart, .remove])
   }
 
   func testAnEndedPictureOffersPlayFromStartOnlyWhenTheCatalogHasAnAddressForIt() {
-    XCTAssertEqual(buttons(.ended(canPlayFromStart: true)), [.two, .upToFour, .playFromStart, .remove])
-    XCTAssertEqual(buttons(.ended(canPlayFromStart: false)), [.two, .upToFour, .remove])
+    XCTAssertEqual(buttons(.ended(canPlayFromStart: true)), [.playFromStart, .remove])
+    XCTAssertEqual(buttons(.ended(canPlayFromStart: false)), [.remove])
   }
 
   func testAPictureThatWontPlayOffersOnlyTryAgainAndRemove() {
-    XCTAssertEqual(buttons(.cannotPlay), [.two, .upToFour, .tryAgain, .remove])
-    XCTAssertEqual(buttons(.addressClosed), [.two, .upToFour, .remove])
+    XCTAssertEqual(buttons(.cannotPlay), [.tryAgain, .remove])
+    XCTAssertEqual(buttons(.addressClosed), [.remove])
     XCTAssertEqual(buttons(.addressClosed, of: 1), [])
   }
 
   func testAReconnectingPictureOffersNoActionOfItsOwn() {
-    XCTAssertEqual(buttons(.reconnecting), [.two, .upToFour, .remove])
+    XCTAssertEqual(buttons(.reconnecting), [.remove])
   }
 
   func testMakeLargeIsOfferedOnlyWithThreeShowingAndOnlyOnASmallOne() {
-    XCTAssertEqual(buttons(.live, at: 1, of: 3), [.two, .upToFour, .watchFromStart, .makeLarge, .remove])
-    XCTAssertEqual(buttons(.live, at: 0, of: 3), [.two, .upToFour, .watchFromStart, .remove])
+    XCTAssertEqual(buttons(.live, at: 1, of: 3), [.watchFromStart, .makeLarge, .remove])
+    XCTAssertEqual(buttons(.live, at: 0, of: 3), [.watchFromStart, .remove])
     XCTAssertFalse(buttons(.live, at: 1, of: 2).contains(.makeLarge))
     XCTAssertFalse(buttons(.live, at: 1, of: 4).contains(.makeLarge))
   }
 
-  func testAloneThereIsNoRemoveAndNeitherMode() {
+  func testAloneThereIsNoRemove() {
     XCTAssertEqual(buttons(.live, of: 1), [.watchFromStart])
     XCTAssertEqual(buttons(.behind, of: 1), [.watchLive, .watchFromStart])
     XCTAssertEqual(buttons(.cannotPlay, of: 1), [.tryAgain])
     XCTAssertEqual(buttons(.ended(canPlayFromStart: false), of: 1), [])
-  }
-
-  func testTheModeOnScreenFollowsTheCountOfPictures() {
-    XCTAssertNil(ControlRules.selectedMode(ofPictures: 1))
-    XCTAssertEqual(ControlRules.selectedMode(ofPictures: 2), .two)
-    XCTAssertEqual(ControlRules.selectedMode(ofPictures: 3), .upToFour)
-    XCTAssertEqual(ControlRules.selectedMode(ofPictures: 4), .upToFour)
   }
 
   func testAddingReplacesWithFourShowingOrWhenThePictureWithTheSoundIsOver() {
@@ -63,42 +56,40 @@ final class ControlRulesTests: XCTestCase {
     XCTAssertFalse(ControlRules.replaces(.reconnecting, ofPictures: 2))
   }
 
-  func testTheHeadingNamesWhatIsReplacedOrAsksOrSaysAddVideo() {
-    XCTAssertEqual(ControlRules.heading(replacing: nil, asksToAdd: false), "Add Video")
-    XCTAssertEqual(ControlRules.heading(replacing: nil, asksToAdd: true), "Add a video")
-    XCTAssertEqual(ControlRules.heading(replacing: "Sample Flight 16", asksToAdd: false), "Replace Sample Flight 16")
-    XCTAssertEqual(ControlRules.heading(replacing: "Sample Flight 16", asksToAdd: true), "Replace Sample Flight 16")
+  func testTheHeadingNamesWhatIsReplacedOrSaysAddVideo() {
+    XCTAssertEqual(ControlRules.heading(replacing: nil), "Add Video")
+    XCTAssertEqual(ControlRules.heading(replacing: "Sample Flight 16"), "Replace Sample Flight 16")
   }
 
   func testAPressLandsOnTheFirstButtonThatActsOnThePicture() {
-    XCTAssertEqual(ControlRules.targetAfterPress(on: [.two, .upToFour, .watchFromStart, .remove]), .button(.watchFromStart))
+    XCTAssertEqual(ControlRules.targetAfterPress(on: [.watchFromStart, .remove]), .button(.watchFromStart))
     XCTAssertEqual(
-      ControlRules.targetAfterPress(on: [.two, .upToFour, .watchLive, .watchFromStart, .makeLarge, .remove]),
+      ControlRules.targetAfterPress(on: [.watchLive, .watchFromStart, .makeLarge, .remove]),
       .button(.watchLive)
     )
-    XCTAssertEqual(ControlRules.targetAfterPress(on: [.two, .upToFour, .tryAgain, .remove]), .button(.tryAgain))
+    XCTAssertEqual(ControlRules.targetAfterPress(on: [.tryAgain, .remove]), .button(.tryAgain))
     XCTAssertEqual(
-      ControlRules.targetAfterPress(on: [.two, .upToFour, .playFromStart, .remove]), .button(.playFromStart)
+      ControlRules.targetAfterPress(on: [.playFromStart, .remove]), .button(.playFromStart)
     )
   }
 
   func testAPressOnASmallPictureWithNothingElseToDoLandsOnMakeLarge() {
-    XCTAssertEqual(ControlRules.targetAfterPress(on: [.two, .upToFour, .makeLarge, .remove]), .button(.makeLarge))
+    XCTAssertEqual(ControlRules.targetAfterPress(on: [.makeLarge, .remove]), .button(.makeLarge))
   }
 
   func testWhenOnlyRemoveAppliesAPressLandsOnTheRow() {
-    XCTAssertEqual(ControlRules.targetAfterPress(on: [.two, .upToFour, .remove]), .row)
+    XCTAssertEqual(ControlRules.targetAfterPress(on: [.remove]), .row)
     XCTAssertEqual(ControlRules.targetAfterPress(on: []), .row)
   }
 
   func testTheControlsOpenOnTheFirstVideoInTheRowNeverOnRemove() {
-    XCTAssertEqual(ControlRules.firstFocus(rowIsEmpty: false, buttons: [.two, .upToFour, .remove]), .row)
-    XCTAssertEqual(ControlRules.firstFocus(rowIsEmpty: true, buttons: [.two, .upToFour, .remove]), .button(.two))
+    XCTAssertEqual(ControlRules.firstFocus(rowIsEmpty: false, buttons: [.remove]), .row)
+    XCTAssertNil(ControlRules.firstFocus(rowIsEmpty: true, buttons: [.remove]))
   }
 
-  func testWithNothingToAddTheControlsNeverOpenOnTheButtonThatTurnsTheModeOff() {
-    for first in [ControlButton.liftoff, .landing] {
-      let on: [ControlButton] = [.launchTogether, .landTogether, first, .nextMoment, .remove]
+  func testWithNothingToAddTheControlsNeverOpenOnTheOtherModesButton() {
+    for (other, first) in [(ControlButton.landTogether, ControlButton.liftoff), (.launchTogether, .landing)] {
+      let on: [ControlButton] = [other, first, .nextMoment, .remove]
       XCTAssertEqual(ControlRules.firstFocus(rowIsEmpty: true, buttons: on), .button(first))
     }
   }

@@ -3,14 +3,16 @@ import AdAstraCore
 extension MultiviewModel {
   func perform(_ button: ControlButton) {
     viewerActed()
-    guard let tile = soundID.flatMap(tile) else { return }
+    guard !selectIsHeld, let tile = soundID.flatMap(tile) else { return }
+    holdSelect(for: ControlRules.secondSelectSeconds)
     switch button {
-    case .two: keepTwo()
-    case .upToFour: widen()
     case .makeLarge:
       session.makeLarge(tile.id)
-      changed(focus: modeFocus)
-    case .remove: remove(tile)
+      syncTiles()
+      requestFocus(.tile(tile.id))
+    case .remove:
+      session.remove(tile.id)
+      changed()
     case .launchTogether, .landTogether, .liftoff, .landing, .nextMoment: performTogether(button)
     case .tryAgain, .watchLive, .watchFromStart, .playFromStart: performOnPicture(button, tile)
     }
@@ -32,11 +34,9 @@ extension MultiviewModel {
 
   func add(_ video: Video) {
     viewerActed()
-    guard session.add(video) != .none else { return }
-    asksToAdd = false
-    syncTiles()
-    refreshControls()
-    requestFocus(tiles.count < TileLayout.maxPictures ? firstControlFocus() : modeFocus)
+    guard !selectIsHeld, session.add(video) != .none else { return }
+    holdSelect(for: ControlRules.secondSelectSeconds)
+    changed()
   }
 
   func syncTiles() {
@@ -57,37 +57,6 @@ extension MultiviewModel {
     refreshControls()
   }
 
-  private func keepTwo() {
-    session.keepTwo()
-    services.preferences.multiviewMode = .two
-    asksToAdd = false
-    changed(focus: .button(.two))
-  }
-
-  private func widen() {
-    let added = session.widen(using: catalogVideos())
-    services.preferences.multiviewMode = .upToFour
-    asksToAdd = false
-    syncTiles()
-    refreshControls()
-    if added.isEmpty, tiles.count < TileLayout.maxPictures, !controls.row.isEmpty {
-      asksToAdd = true
-      refreshControls()
-      requestFocus(firstControlFocus())
-      announce(TileWords.addAVideo)
-    } else {
-      requestFocus(.button(.upToFour))
-    }
-  }
-
-  private func remove(_ tile: TileModel) {
-    session.remove(tile.id)
-    asksToAdd = false
-    syncTiles()
-    refreshControls()
-    requestFocus(tiles.count > 1 ? modeFocus : firstControlFocus())
-  }
-
   private func restart(_ tile: TileModel) {
     guard let at = tiles.firstIndex(where: { $0 === tile }) else { return }
     let newest = services.catalog.state.catalog?.videos.first { $0.id == tile.id } ?? tile.video
@@ -99,10 +68,9 @@ extension MultiviewModel {
     fresh.start(startsOver: true)
   }
 
-  private func changed(focus target: MultiviewFocus?) {
+  private func changed() {
     syncTiles()
-    refreshControls()
-    requestFocus(target)
+    requestFocus(firstControlFocus())
   }
 
   func acted() {

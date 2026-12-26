@@ -20,7 +20,7 @@ extension AppModel {
       jumpToLive(liveOnScreen)
       return
     }
-    switch OpeningRules.opening(in: catalog, now: now, remembered: services.preferences.multiviewMode) {
+    switch OpeningRules.opening(in: catalog, now: now) {
     case .gallery: leaveForGallery()
     case let opening: perform(.rules(opening))
     }

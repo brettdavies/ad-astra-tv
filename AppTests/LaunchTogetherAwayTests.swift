@@ -47,7 +47,7 @@ final class LaunchTogetherAwayTests: XCTestCase {
     await rig.turnOn()
     await rig.rig.tick(11)
     XCTAssertEqual(rig.tile("b").phase, .reconnecting)
-    await rig.perform(.launchTogether)
+    await rig.perform(.remove)
     XCTAssertFalse(rig.together.isOn)
     let candidate = await rig.rig.candidate(3)
     candidate.dateOrigin = Flights.b.origin
@@ -65,7 +65,7 @@ final class LaunchTogetherAwayTests: XCTestCase {
     await rig.turnOn()
     await rig.rig.tick(11)
     await rig.reach(.reconnecting, of: "b")
-    await rig.perform(.launchTogether)
+    await rig.perform(.remove)
     XCTAssertFalse(rig.together.isOn)
     old.send(.state(.playing))
     old.send(.firstFrame)

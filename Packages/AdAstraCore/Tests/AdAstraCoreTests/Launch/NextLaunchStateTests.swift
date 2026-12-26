@@ -90,23 +90,32 @@ final class NextLaunchStateTests: XCTestCase {
     XCTAssertEqual(NextFixture.tracking(near).state(now: NextFixture.now, calendar: NextFixture.calendar()), .clockOld(planned: NextFixture.now.addingTimeInterval(900)))
   }
 
-  func testTheManifestMustBeUnderTenMinutesOldAndTheClockKeepsAgingBetweenUpdates() {
-    let entries = [NextFixture.entry("a", ahead: 7200)]
+  func testFarFromLiftoffTheManifestMustBeUnderThreeHoursOldAndTheClockKeepsAgingBetweenUpdates() {
+    let entries = [NextFixture.entry("a", ahead: 6 * 3600)]
     let calendar = NextFixture.calendar()
     XCTAssertEqual(
-      NextFixture.tracking(entries, age: 599.9).state(now: NextFixture.now, calendar: calendar),
-      .ticking(remaining: 7200, planned: NextFixture.now.addingTimeInterval(7200))
+      NextFixture.tracking(entries, age: 10799.9).state(now: NextFixture.now, calendar: calendar),
+      .ticking(remaining: 6 * 3600, planned: NextFixture.now.addingTimeInterval(6 * 3600))
     )
     XCTAssertEqual(
-      NextFixture.tracking(entries, age: 600).state(now: NextFixture.now, calendar: calendar), .clockOld(planned: NextFixture.now.addingTimeInterval(7200))
+      NextFixture.tracking(entries, age: 10800).state(now: NextFixture.now, calendar: calendar), .clockOld(planned: NextFixture.now.addingTimeInterval(6 * 3600))
     )
     let fresh = NextFixture.tracking(entries, age: 0)
-    guard case let .ticking(remaining, _) = fresh.state(now: NextFixture.now.addingTimeInterval(599.9), calendar: calendar) else {
-      return XCTFail("not ticking at 599.9 s")
+    guard case let .ticking(remaining, _) = fresh.state(now: NextFixture.now.addingTimeInterval(10799.9), calendar: calendar) else {
+      return XCTFail("not ticking at 10,799.9 s")
     }
-    XCTAssertEqual(remaining, 6600.1, accuracy: 0.001)
+    XCTAssertEqual(remaining, 10800.1, accuracy: 0.001)
     XCTAssertEqual(
-      fresh.state(now: NextFixture.now.addingTimeInterval(600), calendar: calendar), .clockOld(planned: NextFixture.now.addingTimeInterval(7200))
+      fresh.state(now: NextFixture.now.addingTimeInterval(10800), calendar: calendar), .clockOld(planned: NextFixture.now.addingTimeInterval(6 * 3600))
+    )
+  }
+
+  func testInTheLastFifteenMinutesAnOldManifestDoesNotStopAFreshLaunchFile() {
+    let entries = [NextFixture.entry("a", ahead: 600)]
+    let next = NextFixture.tracking(entries, file: NextFixture.scheduled(ahead: 600), age: 4 * 3600)
+    XCTAssertEqual(
+      next.state(now: NextFixture.now, calendar: NextFixture.calendar()),
+      .ticking(remaining: 600, planned: NextFixture.now.addingTimeInterval(600))
     )
   }
 

@@ -8,18 +8,9 @@ extension LaunchTogether {
 
   var canLand: Bool { landKind != nil }
 
-  /// Off, a mode's button turns it on; the mode in use turns it off; the other mode lines the same pictures up again.
+  /// Off, a mode's button turns it on; on, the other mode's button lines the same pictures up again.
   func press(_ button: ControlButton) {
-    switch button {
-    case .launchTogether: press(.launch, inUse: mode == .launch)
-    case .landTogether: press(landKind.map(TogetherMode.land), inUse: mode.landingKind != nil)
-    default: break
-    }
-  }
-
-  private func press(_ wanted: TogetherMode?, inUse: Bool) {
-    if isOn, inUse { return turnOff() }
-    guard let wanted else { return }
+    guard let wanted = button == .launchTogether ? .launch : landKind.map(TogetherMode.land) else { return }
     if isOn { switchMode(to: wanted) } else { turnOn(wanted) }
   }
 

@@ -95,9 +95,9 @@ final class CountdownWordsTests: XCTestCase {
     XCTAssertFalse(result.showsClock)
   }
 
-  func testAnOldClockShowsThePlannedTimeAndNothingTicks() {
+  func testAnOldClockShowsTheDayAndThePlannedTimeAndNothingTicks() {
     let result = words(.clockOld(planned: planned), line: line)
-    XCTAssertEqual(result.main, "2:00 PM")
+    XCTAssertEqual(result.main, "Today at 2:00 PM")
     XCTAssertEqual(result.detail, "Planned liftoff")
     XCTAssertNil(result.heading)
     XCTAssertFalse(result.showsClock)
