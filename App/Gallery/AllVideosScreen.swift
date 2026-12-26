@@ -9,6 +9,7 @@ struct AllVideosScreen: View {
   @State private var pendingFocus: String?
   @State private var returnTarget: String?
   @State private var heldStill: String?
+  @State private var wholeStills: [String] = []
   @State private var lastStill: String?
   @State private var lastMenu: String?
   @State private var atTop = true
@@ -63,6 +64,7 @@ struct AllVideosScreen: View {
       .padding(.bottom, 60)
     }
     .scrollPosition($position)
+    .onScrollTargetVisibilityChange(idType: String.self, threshold: 1) { wholeStills = $0 }
     .defaultFocus(
       $focused, LaunchMenus.defaultFocus(lastMenu: lastMenu, shown: menus, still: target), priority: .userInitiated
     )
@@ -86,7 +88,9 @@ struct AllVideosScreen: View {
     }
     .task(id: heldStill) {
       guard let id = heldStill else { return }
-      position.scrollTo(id: id, anchor: .center)
+      // The visibility report follows the layout of the changed list.
+      try? await Task.sleep(for: .milliseconds(100))
+      if !wholeStills.contains(id) { position.scrollTo(id: id, anchor: .center) }
       focused = id
       heldStill = nil
     }

@@ -253,7 +253,9 @@ final class FindLaunchTests: XCTestCase {
     XCTAssertTrue(isOnScreen(still(focused)), "\(focused) left the screen")
     XCTAssertEqual(word("menu-rocket"), "All Rockets", "the rocket menu is not on All Rockets")
   }
+}
 
+extension FindLaunchTests {
   func testABroadcastEndingAfterScrollingDownAndBackLeavesAStillInFocusAndOnScreen() async throws {
     app.launchArguments = ["-AATReset", "YES"]
     try await openAllVideos(scenario: "nothing-live")
@@ -267,11 +269,28 @@ final class FindLaunchTests: XCTestCase {
     _ = eventually(2) { false }
     let held = focusedButtonID(in: app)
     XCTAssertTrue(held.hasPrefix("sample-"), "no still has focus before the end: \(held)")
+    let frame = still(held).frame
     try await DevServer.control(["end": "sample-2"])
-    _ = eventually(14) { false }
+    let moved = { !self.still(held).exists || !self.still(held).hasFocus || self.still(held).frame != frame }
+    XCTAssertTrue(eventually(30, moved), "the broadcast did not end")
+    _ = eventually(2) { false }
     XCTAssertTrue(still(held).exists && still(held).hasFocus, "no focus on \(held) after the list changed")
     XCTAssertTrue(isOnScreen(still(held)), "\(held) is off the screen: \(still(held).frame)")
     press(.menu)
-    XCTAssertTrue(app.wait(for: .runningForeground, timeout: 3), "Back closed the app")
+    XCTAssertTrue(gallery.appears(within: 5), "Back did not reach the Gallery")
+  }
+
+  func testAListChangeThatLeavesTheFocusedStillOnScreenDoesNotMoveIt() async throws {
+    try await openAllVideos(scenario: "nothing-live")
+    press(.down)
+    _ = eventually(2) { false }
+    let held = focusedButtonID(in: app)
+    let frame = still(held).frame
+    let before = count
+    try await DevServer.control(["remove": "sample-20"])
+    XCTAssertTrue(eventually(40) { self.count != before }, "the list did not change")
+    _ = eventually(2) { false }
+    XCTAssertTrue(still(held).hasFocus, "focus left \(held)")
+    XCTAssertEqual(still(held).frame, frame, "\(held) moved")
   }
 }
