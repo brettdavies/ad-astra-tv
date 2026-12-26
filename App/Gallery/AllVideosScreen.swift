@@ -8,6 +8,8 @@ struct AllVideosScreen: View {
   @State private var position = ScrollPosition()
   @State private var pendingFocus: String?
   @State private var returnTarget: String?
+  @State private var heldStill: String?
+  @State private var wholeStills: [String] = []
   @State private var lastStill: String?
   @State private var lastMenu: String?
   @State private var atTop = true
@@ -62,6 +64,7 @@ struct AllVideosScreen: View {
       .padding(.bottom, 60)
     }
     .scrollPosition($position)
+    .onScrollTargetVisibilityChange(idType: String.self, threshold: 1) { wholeStills = $0 }
     .defaultFocus(
       $focused, LaunchMenus.defaultFocus(lastMenu: lastMenu, shown: menus, still: target), priority: .userInitiated
     )
@@ -79,6 +82,18 @@ struct AllVideosScreen: View {
       guard let id = returnTarget, list.contains(where: { $0.id == id }) else { return }
       position.scrollTo(id: id, anchor: .center)
       returnTarget = nil
+    }
+    .onChange(of: groups.map { $0.videos.map(\.id) }) { old, new in
+      keepStillInFocus(from: old.flatMap(\.self), to: new.flatMap(\.self))
+    }
+    .task(id: heldStill) {
+      guard let id = heldStill else { return }
+      // The visibility report follows the layout of the changed list.
+      try? await Task.sleep(for: .milliseconds(100))
+      guard heldStill == id else { return }
+      if !wholeStills.contains(id) { position.scrollTo(id: id, anchor: .center) }
+      focused = id
+      heldStill = nil
     }
     .onChange(of: isDimmed) { _, dimmed in
       if dimmed { position.scrollTo(edge: .top) }
@@ -101,6 +116,11 @@ struct AllVideosScreen: View {
 
   private func stillToReturnTo(in list: [Video]) -> String? {
     lastStill.flatMap { id in list.contains { $0.id == id } ? id : nil } ?? list.first?.id
+  }
+
+  private func keepStillInFocus(from old: [String], to new: [String]) {
+    guard let held = focused, let index = old.firstIndex(of: held), !new.isEmpty else { return }
+    heldStill = new.contains(held) ? held : new[min(index, new.count - 1)]
   }
 
   private func choose(_ choice: LaunchChoice, now: Date, calendar: Calendar) {
