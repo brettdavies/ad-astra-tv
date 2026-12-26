@@ -12,6 +12,7 @@ struct CountdownPicture: View {
   let video: Video?
   let look: Look
   var isHidden = false
+  var isLoaded: Binding<Bool> = .constant(false)
 
   @State private var image: UIImage?
   private let assistive = AssistiveState.shared
@@ -35,6 +36,7 @@ struct CountdownPicture: View {
     .animation(.easeInOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 1), value: isHidden)
     .ignoresSafeArea()
     .accessibilityHidden(true)
+    .onChange(of: image != nil) { _, new in isLoaded.wrappedValue = new }
     .task(id: video?.id) { await load() }
   }
 

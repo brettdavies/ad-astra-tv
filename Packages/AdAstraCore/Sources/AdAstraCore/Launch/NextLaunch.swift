@@ -1,7 +1,7 @@
 import Foundation
 
 public struct NextLaunch: Sendable, Equatable {
-  public static let manifestLifetime: Double = 600
+  public static let manifestLifetime: Double = 10800
   public static let daysFrom: Double = 86400
   public static let startsUntilAfter: Double = 3600
   private static let yieldsAfter: Double = 86400
@@ -203,11 +203,10 @@ public struct NextLaunch: Sendable, Equatable {
   }
 
   private func isClockTrusted(now: Date, remaining: Double) -> Bool {
-    guard let manifestGeneratedAt,
-          StampFreshness.isFresh(manifestGeneratedAt, within: Self.manifestLifetime, now: now)
-    else { return false }
     if file?.status == .holding { return false }
-    guard remaining <= LaunchFile.countdownWindow else { return true }
+    guard remaining <= LaunchFile.countdownWindow else {
+      return manifestGeneratedAt.map { StampFreshness.isFresh($0, within: Self.manifestLifetime, now: now) } ?? false
+    }
     guard let file else { return false }
     return file.isUpdated(within: LaunchFile.freshSeconds, now: now) && file.clockIsFresh(now: now)
   }

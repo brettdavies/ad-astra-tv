@@ -17,7 +17,7 @@ struct CountdownClock: View {
           if let heading = words.heading {
             Text(heading)
               .typeStyle(.callout)
-              .foregroundStyle(Palette.coolWhite)
+              .foregroundStyle(isResting ? color : Palette.coolWhite)
           }
           main
         }
