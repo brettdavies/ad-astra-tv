@@ -62,5 +62,10 @@ final class MultiviewHintStateTests: XCTestCase {
   func testWithFourPicturesOnlyTheLowerRowSaysToPressDown() async throws {
     let rig = try await started(4)
     XCTAssertEqual(["v1", "v2", "v3", "v4"].map(rig.model.opensControlsOnDown), [false, false, true, true])
+    let drawn = ["v1", "v2", "v3", "v4"].map { id in
+      rig.model.focusMoved(to: .tile(id))
+      return rig.model.showsControlsHint
+    }
+    XCTAssertEqual(drawn, [false, false, true, true], "the drawn label and the spoken one differ")
   }
 }

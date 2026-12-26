@@ -38,7 +38,7 @@ struct GalleryTopLine: View {
     Button {
       switch first {
       case let .nextLaunch(launchID, _): onNextLaunch(launchID)
-      case .watchLive: onWatchLive()
+      case .watchLive: if case .watchLive = wanted.first { onWatchLive() } else { kept = wanted }
       }
     } label: {
       HStack(spacing: 14) {
