@@ -93,6 +93,7 @@ struct GalleryScreen: View {
           focus: $focused,
           onNextLaunch: { model.handle(.countdown(launchID: $0)) },
           onWatchLive: { if let request = AppRequest.watchLive(liveNow) { model.handle(request) } },
+          onWatchAdded: { model.handle(.watch($0, WatchOptions())) },
           onMultiview: { if let hero { model.handle(.multiview(.with(hero))) } },
           onSearch: { model.handle(.search) },
           onSettings: { model.handle(.settings) }

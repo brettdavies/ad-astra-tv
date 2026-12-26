@@ -38,6 +38,30 @@ final class GalleryTopLineTests: XCTestCase, Polling {
     try await assertGoingLiveWhileAStillHasFocusKeepsFocusOnIt()
   }
 
+  func testABroadcastThatGoesLiveWhileTheLineHasFocusIsOneRightOfMultiviewAndSelectOpensIt() async throws {
+    let added = app.buttons["watchLiveAdded"]
+    try await openTheGallery(app, scenario: "nothing-live")
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(wait(until: { self.nextLaunch.hasFocus }, upTo: 5), "Up did not reach the nearest button")
+    let lineBefore = line(first: nextLaunch)
+
+    try await DevServer.control(["golive": "sample-2"])
+    XCTAssertTrue(added.appears(within: 30), "nothing in the line says that something went live")
+    XCTAssertEqual(added.label, "Watch Live, Sample Flight 2")
+    XCTAssertTrue(nextLaunch.hasFocus, "focus moved when something went live")
+    assertSame(line(first: nextLaunch), as: lineBefore, "a button moved when something went live")
+    XCTAssertLessThan(added.frame.maxX, app.buttons["gallerySearch"].frame.minX, "the added button runs under Search")
+
+    for target in [multiview, added] {
+      settle()
+      XCUIRemote.shared.press(.right)
+      XCTAssertTrue(wait(until: { target.hasFocus }, upTo: 5), "Right did not reach \(target)")
+    }
+    settle()
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(app.otherElements["playerPosition"].appears(within: 15), "Select did not open the broadcast")
+  }
+
   private func assertGoingLiveWhileMultiviewHasFocusLeavesTheLine() async throws {
     let first = app.buttons["sample-1"]
     XCUIRemote.shared.press(.up)
