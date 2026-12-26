@@ -125,7 +125,7 @@ final class LaunchTogetherZeroTests: XCTestCase {
   func testRemovingAPictureWhileItsOwnZeroIsBeingMappedStartsTheOthersWithoutIt() async throws {
     let rig = try await started([Flights.a, Flights.b, Flights.c])
     let gone = rig.fake("a")
-    let once = rig.onDateJump(of: "a") { [model = rig.model] _ in model.perform(.remove) }
+    let once = rig.onDateJump(of: "a") { [model = rig.model] _ in model.performLater(.remove) }
     await rig.turnOn()
     XCTAssertTrue(once.fired)
     XCTAssertEqual(Set(rig.model.tiles.map(\.id)), ["b", "c"])

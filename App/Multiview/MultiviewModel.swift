@@ -30,7 +30,7 @@ final class MultiviewModel {
   var focus: MultiviewFocus?
   @ObservationIgnored var isArmed = false
   @ObservationIgnored var controlsLead: String?
-  @ObservationIgnored var closedByTimerAt: Date?
+  @ObservationIgnored var selectHold: (since: Date, seconds: Double)?
   @ObservationIgnored var lineTimer: Task<Void, Never>?
   @ObservationIgnored var focusSerial = 0
   @ObservationIgnored var announce: @MainActor (String) -> Void = { Announcer.post($0) }

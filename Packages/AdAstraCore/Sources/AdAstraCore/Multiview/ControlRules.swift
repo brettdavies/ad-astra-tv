@@ -51,6 +51,7 @@ public enum ControlTarget: Sendable, Equatable {
 public enum ControlRules {
   public static let closeSeconds: Double = 15
   public static let lateSelectSeconds: Double = 1
+  public static let secondSelectSeconds: Double = 0.5
   public static let controlsHint = "Controls"
   public static let fullScreenHint = "Full Screen"
   public static let doneHint = "Done"

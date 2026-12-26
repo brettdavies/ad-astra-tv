@@ -35,7 +35,7 @@ final class TogetherPageBackTests: XCTestCase {
   func testBackWithOnePictureLeftReturnsToThePage() async throws {
     let (rig, multiview) = try await opened(choosing: ["a", "b", "c"])
     multiview.perform(.remove)
-    multiview.perform(.remove)
+    multiview.performLater(.remove)
     XCTAssertEqual(multiview.tiles.count, 1)
 
     rig.model.exitPressedOnSplit()

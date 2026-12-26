@@ -3,12 +3,12 @@ import AdAstraCore
 extension MultiviewModel {
   func perform(_ button: ControlButton) {
     viewerActed()
-    guard let tile = soundID.flatMap(tile) else { return }
+    guard !selectIsHeld, let tile = soundID.flatMap(tile) else { return }
+    holdSelect(for: ControlRules.secondSelectSeconds)
     switch button {
     case .makeLarge:
       session.makeLarge(tile.id)
       syncTiles()
-      // On the first video to add, a double press of Select would add it.
       requestFocus(.tile(tile.id))
     case .remove:
       session.remove(tile.id)
@@ -34,7 +34,8 @@ extension MultiviewModel {
 
   func add(_ video: Video) {
     viewerActed()
-    guard session.add(video) != .none else { return }
+    guard !selectIsHeld, session.add(video) != .none else { return }
+    holdSelect(for: ControlRules.secondSelectSeconds)
     changed()
   }
 

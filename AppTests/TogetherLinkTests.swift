@@ -121,7 +121,7 @@ final class TogetherLinkTests: XCTestCase {
     XCTAssertTrue(offered)
     multiview.perform(.remove)
     let third = try XCTUnwrap(fixture.catalog.state.catalog?.videos.first { $0.id == "c" })
-    multiview.add(third)
+    multiview.addLater(third)
     await settle()
     XCTAssertEqual(Set(multiview.tiles.map(\.id)), ["b", "c"])
     let again = await waitUntil { multiview.together.controls == .offered }

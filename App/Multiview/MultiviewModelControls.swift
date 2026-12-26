@@ -15,10 +15,10 @@ extension MultiviewModel {
 
   func openControls(_ how: OpenFocus) {
     guard !isClosed, !isFullScreen, !controls.isOpen else { return }
-    closedByTimerAt = nil
     controlsLead = liveLine?.videoID
     liveLine = nil
     lineTimer?.cancel()
+    selectHold = nil
     controls.isOpen = true
     refreshControls()
     noteActivity()
@@ -35,7 +35,6 @@ extension MultiviewModel {
     guard canCloseControls else { return }
     controls.isOpen = false
     backHintTarget = nil
-    closedByTimerAt = nil
     controlsLead = nil
     refreshControls()
     noteActivity()
@@ -45,16 +44,22 @@ extension MultiviewModel {
   func closeControlsByTimer() {
     guard canCloseControls else { return }
     closeControls()
-    closedByTimerAt = services.time.now
+    holdSelect(for: ControlRules.lateSelectSeconds)
   }
 
-  private var selectIsLate: Bool {
-    closedByTimerAt.map { services.time.now.timeIntervalSince($0) < ControlRules.lateSelectSeconds } ?? false
+  func holdSelect(for seconds: Double) {
+    selectHold = (services.time.now, seconds)
+  }
+
+  /// The app's clock can be set back, so a hold that starts in the future is over.
+  var selectIsHeld: Bool {
+    selectHold.map { (0 ..< $0.seconds).contains(services.time.now.timeIntervalSince($0.since)) } ?? false
   }
 
   func closeControlsOnBack() -> Bool {
     guard canCloseControls else { return false }
     closeControls()
+    selectHold = nil
     return true
   }
 
@@ -66,7 +71,7 @@ extension MultiviewModel {
 
   func pressed(_ id: String) -> Bool {
     viewerActed()
-    guard let tile = tile(id), !selectIsLate else { return false }
+    guard let tile = tile(id), !selectIsHeld else { return false }
     if session.hear(id) { applyToAll() }
     if selectOpensFullScreen(tile) { return true }
     if controls.isOpen {

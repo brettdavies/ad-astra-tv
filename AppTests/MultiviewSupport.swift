@@ -185,3 +185,16 @@ final class MultiviewRig {
     return condition()
   }
 }
+
+extension MultiviewModel {
+  /// A press on its own, once the hold after an earlier one is over.
+  func performLater(_ button: ControlButton) {
+    selectHold = nil
+    perform(button)
+  }
+
+  func addLater(_ video: Video) {
+    selectHold = nil
+    add(video)
+  }
+}
