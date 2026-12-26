@@ -42,6 +42,21 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     XCTAssertTrue(gallery.appears(within: 10), "Back did not leave at once")
   }
 
+  func testDownFromTheRightPictureReachesAShortRowBeforeTheButtons() async throws {
+    try await openOneVideo(scenario: "outcomes")
+    XCTAssertTrue(wait { focusIsInTheControls }, "focus did not settle in the controls")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(wait { tiles.count == 2 }, "the second picture did not open")
+    let only = element("add-sample-4")
+    XCTAssertTrue(wait { only.hasFocus }, "focus did not land on the one video left to add")
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(wait { element("tile-sample-1").exists && element("tile-sample-1").hasFocus }, "focus did not go up to a picture")
+    XCUIRemote.shared.press(.right)
+    XCTAssertTrue(wait { element("tile-sample-3").hasFocus }, "focus did not reach the right picture")
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(wait { only.hasFocus }, "Down skipped the one video in the row")
+  }
+
   private func brightestGreen(in frame: CGRect) -> Int {
     guard let image = XCUIScreen.main.screenshot().image.cgImage, let data = image.dataProvider?.data,
           let bytes = CFDataGetBytePtr(data)

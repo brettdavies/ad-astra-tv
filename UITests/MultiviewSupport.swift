@@ -94,8 +94,8 @@ class MultiviewUITestCase: XCTestCase, Polling {
     XCUIRemote.shared.press(.select)
   }
 
-  func openOneVideo() async throws {
-    try await DevServer.control(["scenario": "nothing-live"])
+  func openOneVideo(scenario: String = "nothing-live") async throws {
+    try await DevServer.control(["scenario": scenario])
     app.launch()
     XCTAssertTrue(gallery.appears(within: 15), "the Gallery did not appear")
     let button = app.buttons["galleryMultiview"]
