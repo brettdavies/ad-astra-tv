@@ -4,11 +4,10 @@ import SwiftUI
 extension AppModel {
   func showMultiview(_ start: MultiviewStart) {
     let live = services.catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: services.time.now) } ?? []
-    let mode = services.preferences.multiviewMode
     let session =
       switch start {
-      case let .live(id): MultiviewSession(live: live, soundOn: id, mode: mode)
-      case let .with(video): MultiviewSession(live: live, first: video, mode: mode)
+      case let .live(id): MultiviewSession(live: live, soundOn: id)
+      case let .with(video): MultiviewSession(live: live, first: video)
       case let .together(videos, _): chosenSession(videos)
       }
     present(session, as: start)
@@ -33,7 +32,7 @@ extension AppModel {
 
   /// The chosen videos and no live one, the first with the sound.
   private func chosenSession(_ videos: [Video]) -> MultiviewSession {
-    var session = MultiviewSession(live: [], first: videos[0], mode: services.preferences.multiviewMode)
+    var session = MultiviewSession(live: [], first: videos[0])
     for video in videos.dropFirst() { session.add(video) }
     return session
   }

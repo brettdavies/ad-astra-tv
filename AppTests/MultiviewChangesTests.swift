@@ -5,8 +5,8 @@ import XCTest
 
 @MainActor
 final class MultiviewChangesTests: XCTestCase {
-  private func started(_ count: Int, mode: MultiviewMode? = nil) async throws -> MultiviewRig {
-    let rig = try MultiviewRig(live: MultiviewVideos.live(count), mode: mode, test: self)
+  private func started(_ count: Int) async throws -> MultiviewRig {
+    let rig = try MultiviewRig(live: MultiviewVideos.live(count), test: self)
     rig.start()
     rig.show()
     await settle()
@@ -44,7 +44,7 @@ final class MultiviewChangesTests: XCTestCase {
     XCTAssertTrue(replaced.isClosed)
     XCTAssertEqual(rig.made.all.count, 5)
     XCTAssertEqual(rig.openPlayers, 4)
-    XCTAssertEqual(rig.model.focusRequest?.target, .button(.upToFour))
+    XCTAssertEqual(rig.model.focusRequest?.target, .row("v2"))
   }
 
   func testAPictureThatEndedIsReplacedInPlaceBeforeAnythingIsAppended() async throws {
@@ -69,7 +69,24 @@ final class MultiviewChangesTests: XCTestCase {
     XCTAssertTrue(removed.isClosed)
     XCTAssertEqual(rig.openPlayers, 3)
     XCTAssertEqual(rig.made.all.count, 4)
-    XCTAssertEqual(rig.model.focusRequest?.target, .button(.upToFour))
+    XCTAssertEqual(rig.model.focusRequest?.target, .row("v2"))
+  }
+
+  func testRemoveNeverKeepsFocusWhenItIsTheOnlyButtonLeft() async throws {
+    let rig = try MultiviewRig(live: MultiviewVideos.live(3), test: self)
+    rig.start()
+    rig.show()
+    await settle()
+    rig.model.downPressed(on: "v3")
+    rig.model.moved(to: "v2")
+    rig.model.moved(to: "v3")
+    rig.fake("v2").fail("lost")
+    await settle()
+    XCTAssertEqual(rig.tile("v2").phase, .reconnecting)
+    rig.model.perform(.remove)
+    XCTAssertTrue(rig.model.controls.row.isEmpty)
+    XCTAssertEqual(rig.model.controls.buttons.map(\.title), ["Remove"])
+    XCTAssertEqual(rig.model.focusRequest?.target, .tile("v2"))
   }
 
   func testRemovingDownToOneVideoKeepsTheControlsOpenWithNoButtonsButTheRow() async throws {
@@ -85,67 +102,6 @@ final class MultiviewChangesTests: XCTestCase {
     XCTAssertTrue(rig.model.controls.isOpen, "alone, the controls closed")
   }
 
-  func testTwoClosesThePlayersItDropsAndUpToFourBringsThemBackAtTheirSavedPlace() async throws {
-    let recording = MultiviewVideos.video("rec", minutesAgo: 600, live: false)
-    let rig = try MultiviewRig(live: MultiviewVideos.live(3), first: recording, test: self)
-    rig.places.save(120, for: "rec")
-    rig.start()
-    rig.show()
-    await settle()
-    var entries = rig.entries(live: 3, others: [])
-    entries.append(rig.ended("rec", minutes: 600))
-    await rig.publish(entries)
-    rig.model.downPressed(on: "v3")
-    rig.model.moved(to: "v1")
-    rig.model.moved(to: "v2")
-    rig.model.perform(.two)
-    XCTAssertEqual(rig.model.tiles.map(\.id), ["v1", "v2"])
-    XCTAssertEqual(rig.openPlayers, 2)
-    XCTAssertEqual(rig.made.all.count, 4)
-    rig.model.perform(.upToFour)
-    XCTAssertEqual(Set(rig.model.tiles.map(\.id)), ["rec", "v1", "v2", "v3"])
-    XCTAssertEqual(rig.openPlayers, 4)
-    XCTAssertEqual(rig.made.all.count, 6)
-    XCTAssertEqual(rig.model.soundID, "v2", "the sound moved when the others came back")
-    let placed = await waitUntil { rig.fake("rec").seekTargets == [120] }
-    XCTAssertTrue(placed, "the recording did not come back at its saved place")
-  }
-
-  func testAThirdPictureWhileTwoIsOnShowsUpToFourButKeepsTheRememberedMode() async throws {
-    let rig = try await started(2, mode: .two)
-    rig.preferences.multiviewMode = .two
-    rig.model.downPressed(on: "v2")
-    try rig.model.add(row(rig, "old1"))
-    XCTAssertEqual(rig.model.controls.selectedButton, .upToFour)
-    XCTAssertEqual(rig.preferences.multiviewMode, .two)
-    rig.model.perform(.upToFour)
-    XCTAssertEqual(rig.preferences.multiviewMode, .upToFour)
-    rig.model.perform(.two)
-    XCTAssertEqual(rig.preferences.multiviewMode, .two)
-    XCTAssertEqual(rig.model.controls.selectedButton, .two)
-  }
-
-  func testUpToFourWithNothingToAddAsksToAddAVideoAndFocusGoesToTheRow() async throws {
-    let rig = try await started(2, mode: .two)
-    rig.model.downPressed(on: "v2")
-    rig.model.perform(.upToFour)
-    XCTAssertEqual(rig.model.tiles.count, 2)
-    XCTAssertEqual(rig.model.controls.heading, "Add a video")
-    XCTAssertEqual(rig.model.focusRequest?.target, .row("old1"))
-    XCTAssertEqual(rig.preferences.multiviewMode, .upToFour)
-    XCTAssertEqual(rig.spoken.last, TileWords.addAVideo)
-  }
-
-  func testUpToFourBringsInTheLiveBroadcastsThatAreNotShown() async throws {
-    let rig = try await started(2, mode: .two)
-    await rig.publish(live: 4)
-    rig.model.downPressed(on: "v2")
-    rig.model.perform(.upToFour)
-    XCTAssertEqual(rig.model.tiles.map(\.id), ["v1", "v2", "v3", "v4"])
-    XCTAssertEqual(rig.openPlayers, 4)
-    XCTAssertEqual(rig.model.focusRequest?.target, .button(.upToFour))
-  }
-
   func testMakeLargeMovesThePictureToTheLargeSpaceAndTheSoundStays() async throws {
     let rig = try await started(3)
     rig.model.downPressed(on: "v3")
@@ -156,7 +112,7 @@ final class MultiviewChangesTests: XCTestCase {
     XCTAssertEqual(rig.model.soundID, "v3")
     XCTAssertEqual(rig.made.all.count, before, "making a picture large made a player")
     XCTAssertEqual(rig.openPlayers, 3)
-    XCTAssertEqual(rig.model.focusRequest?.target, .button(.upToFour))
+    XCTAssertEqual(rig.model.focusRequest?.target, .tile("v3"))
   }
 
   func testRemovingTheLastUnfinishedPictureLeavesTheOtherOneAsTheSubjectWithItsRowAndFocus() async throws {

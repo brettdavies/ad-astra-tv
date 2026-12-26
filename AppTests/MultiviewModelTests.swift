@@ -5,13 +5,13 @@ import XCTest
 
 @MainActor
 final class MultiviewModelTests: XCTestCase {
-  private func rig(_ count: Int = 4, mode: MultiviewMode? = nil, soundOn: String? = nil) throws -> MultiviewRig {
-    let rig = try MultiviewRig(live: MultiviewVideos.live(count), soundOn: soundOn, mode: mode, test: self)
+  private func rig(_ count: Int = 4, soundOn: String? = nil) throws -> MultiviewRig {
+    let rig = try MultiviewRig(live: MultiviewVideos.live(count), soundOn: soundOn, test: self)
     rig.start()
     return rig
   }
 
-  func testFiveLiveTheFirstTimeOpenTheNewestFourWithTheSoundOnTheNewest() throws {
+  func testFiveLiveOpenTheNewestFourWithTheSoundOnTheNewest() throws {
     let rig = try rig(5)
     XCTAssertEqual(rig.model.tiles.map(\.id), ["v1", "v2", "v3", "v4"])
     XCTAssertEqual(rig.made.all.count, 4)
@@ -24,6 +24,13 @@ final class MultiviewModelTests: XCTestCase {
       XCTAssertEqual(rig.fake(tile.id).loaded?.url, tile.video.streamURL)
       XCTAssertEqual(rig.fake(tile.id).wantsToPlay, true)
     }
+  }
+
+  func testTheMoreLiveLineShowsWithTwoPictures() throws {
+    let rig = try rig(3)
+    rig.model.perform(.remove)
+    XCTAssertEqual(rig.model.tiles.count, 2)
+    XCTAssertEqual(rig.model.moreLine, "1 more broadcast is live")
   }
 
   func testANamedVideoBeyondTheNewestFourReplacesTheOldestAndHasTheSound() throws {

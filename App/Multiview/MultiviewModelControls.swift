@@ -15,11 +15,10 @@ extension MultiviewModel {
 
   func openControls(_ how: OpenFocus) {
     guard !isClosed, !isFullScreen, !controls.isOpen else { return }
-    closedByTimerAt = nil
     controlsLead = liveLine?.videoID
     liveLine = nil
     lineTimer?.cancel()
-    asksToAdd = false
+    selectHold = nil
     controls.isOpen = true
     refreshControls()
     noteActivity()
@@ -36,9 +35,7 @@ extension MultiviewModel {
     guard canCloseControls else { return }
     controls.isOpen = false
     backHintTarget = nil
-    closedByTimerAt = nil
     controlsLead = nil
-    asksToAdd = false
     refreshControls()
     noteActivity()
     if focus?.isInControls ?? true { requestFocus(soundID.map(MultiviewFocus.tile)) }
@@ -47,16 +44,22 @@ extension MultiviewModel {
   func closeControlsByTimer() {
     guard canCloseControls else { return }
     closeControls()
-    closedByTimerAt = services.time.now
+    holdSelect(for: ControlRules.lateSelectSeconds)
   }
 
-  private var selectIsLate: Bool {
-    closedByTimerAt.map { services.time.now.timeIntervalSince($0) < ControlRules.lateSelectSeconds } ?? false
+  func holdSelect(for seconds: Double) {
+    selectHold = (services.time.now, seconds)
+  }
+
+  /// The app's clock can be set back, so a hold that starts in the future is over.
+  var selectIsHeld: Bool {
+    selectHold.map { (0 ..< $0.seconds).contains(services.time.now.timeIntervalSince($0.since)) } ?? false
   }
 
   func closeControlsOnBack() -> Bool {
     guard canCloseControls else { return false }
     closeControls()
+    selectHold = nil
     return true
   }
 
@@ -68,7 +71,7 @@ extension MultiviewModel {
 
   func pressed(_ id: String) -> Bool {
     viewerActed()
-    guard let tile = tile(id), !selectIsLate else { return false }
+    guard let tile = tile(id), !selectIsHeld else { return false }
     if session.hear(id) { applyToAll() }
     if selectOpensFullScreen(tile) { return true }
     if controls.isOpen {
@@ -157,12 +160,12 @@ extension MultiviewModel {
       let replaces = ControlRules.replaces(picture, ofPictures: tiles.count)
       next.subjectID = tile.id
       next.title = tile.video.title
-      next.buttons = ControlRules.buttons(for: picture, at: index, of: tiles.count, together: together.controls, canLand: together.canLand)
-      next.selectedButton = ControlRules.selectedButton(ofPictures: tiles.count, together: together.isOn ? together.mode : nil)
-      next.replaces = replaces
-      next.heading = ControlRules.heading(
-        replacing: replaces ? tile.video.shortName : nil, asksToAdd: asksToAdd
+      next.buttons = ControlRules.buttons(
+        for: picture, at: index, of: tiles.count, together: together.controls, canLaunch: together.canLaunch,
+        canLand: together.canLand
       )
+      next.replaces = replaces
+      next.heading = ControlRules.heading(replacing: replaces ? tile.video.shortName : nil)
       if controls.isOpen { next.row = rowVideos() }
     }
     if !next.isOpen { together.releaseRowFiles() }
@@ -176,21 +179,13 @@ extension MultiviewModel {
 
   func firstControlFocus() -> MultiviewFocus? {
     resolve(ControlRules.firstFocus(rowIsEmpty: controls.row.isEmpty, buttons: controls.buttons))
+      ?? soundID.map(MultiviewFocus.tile)
   }
 
   func pressFocus() -> MultiviewFocus? {
     let target = ControlRules.targetAfterPress(on: controls.buttons)
     if target == .row, controls.row.isEmpty { return firstControlFocus() }
     return resolve(target)
-  }
-
-  var modeFocus: MultiviewFocus? {
-    controls.selectedButton.map(MultiviewFocus.button) ?? firstControlFocus()
-  }
-
-  func catalogVideos() -> [Video] {
-    guard let catalog = services.catalog.state.catalog else { return [] }
-    return VideoList.videos(in: catalog, filters: VideoFilters(), now: services.time.now)
   }
 
   private func resolve(_ target: ControlTarget?) -> MultiviewFocus? {

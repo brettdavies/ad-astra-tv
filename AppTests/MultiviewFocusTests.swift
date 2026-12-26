@@ -70,7 +70,7 @@ final class MultiviewFocusTests: XCTestCase {
     let rig = try await started(4)
     rig.model.focusMoved(to: .tile("v1"))
     rig.model.downPressed(on: "v4")
-    rig.model.focusMoved(to: .button(.two))
+    rig.model.focusMoved(to: .button(.watchFromStart))
     let before = rig.model.focusRequest
     rig.model.focusMoved(to: .tile("v1"))
     XCTAssertEqual(rig.model.focusRequest, before)
@@ -81,7 +81,7 @@ final class MultiviewFocusTests: XCTestCase {
     let rig = try await started(3)
     rig.model.focusMoved(to: .tile("v1"))
     rig.model.downPressed(on: "v3")
-    rig.model.focusMoved(to: .button(.two))
+    rig.model.focusMoved(to: .button(.watchFromStart))
     let before = rig.model.focusRequest
     await rig.publish(live: 3, ended: ["v2"])
     XCTAssertEqual(rig.tile("v2").phase, .ended)
@@ -103,14 +103,5 @@ final class MultiviewFocusTests: XCTestCase {
     rig.model.focusMoved(to: .row("old1"))
     rig.model.closeControls()
     XCTAssertEqual(rig.model.focusRequest?.target, .tile("v1"))
-  }
-
-  func testPressingTheModeButtonKeepsFocusOnTheButtonThatWasPressed() async throws {
-    let rig = try await started(4)
-    rig.model.downPressed(on: "v4")
-    rig.model.perform(.two)
-    XCTAssertEqual(rig.model.focusRequest?.target, .button(.two))
-    rig.model.perform(.upToFour)
-    XCTAssertEqual(rig.model.focusRequest?.target, .button(.upToFour))
   }
 }

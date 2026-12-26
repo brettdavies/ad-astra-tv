@@ -78,7 +78,7 @@ final class MultiviewReturnTests: XCTestCase {
     multiview.openControls(.first)
     for id in ["v1", "v2"] {
       multiview.moved(to: id)
-      multiview.perform(.remove)
+      multiview.performLater(.remove)
     }
     XCTAssertEqual(multiview.tiles.map(\.id), [Video.recorded.id])
     fixture.model.exitPressedOnSplit()

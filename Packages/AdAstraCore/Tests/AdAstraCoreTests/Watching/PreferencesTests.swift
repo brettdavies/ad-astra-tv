@@ -13,7 +13,6 @@ final class PreferencesTests: XCTestCase {
     let preferences = Preferences(defaults: makeDefaults())
     XCTAssertEqual(preferences.filters, VideoFilters(showsBroadcasts: true, showsVideos: false))
     XCTAssertEqual(preferences.filters, .firstChoice)
-    XCTAssertNil(preferences.multiviewMode)
     XCTAssertFalse(preferences.videoDescriptions)
     XCTAssertFalse(preferences.spaceflightTerms)
   }
@@ -22,12 +21,10 @@ final class PreferencesTests: XCTestCase {
     let defaults = makeDefaults()
     let first = Preferences(defaults: defaults)
     first.filters = VideoFilters(showsBroadcasts: false, showsVideos: true)
-    first.multiviewMode = .two
     first.videoDescriptions = true
     first.spaceflightTerms = true
     let second = Preferences(defaults: defaults)
     XCTAssertEqual(second.filters, VideoFilters(showsBroadcasts: false, showsVideos: true))
-    XCTAssertEqual(second.multiviewMode, .two)
     XCTAssertTrue(second.videoDescriptions)
     XCTAssertTrue(second.spaceflightTerms)
   }
@@ -89,20 +86,6 @@ final class PreferencesTests: XCTestCase {
     XCTAssertEqual(Preferences(defaults: defaults).filters, VideoFilters(showsBroadcasts: true, showsVideos: true))
   }
 
-  func testClearingTheModeIsRemembered() {
-    let defaults = makeDefaults()
-    let first = Preferences(defaults: defaults)
-    first.multiviewMode = .upToFour
-    first.multiviewMode = nil
-    XCTAssertNil(Preferences(defaults: defaults).multiviewMode)
-  }
-
-  func testUnknownStoredModeReadsAsNoChoice() {
-    let defaults = makeDefaults()
-    defaults.set("three", forKey: Preferences.multiviewModeKey)
-    XCTAssertNil(Preferences(defaults: defaults).multiviewMode)
-  }
-
   func testStoredValuesOfTheWrongKindFallBackToTheDefaults() {
     let defaults = makeDefaults()
     defaults.set("yes", forKey: Preferences.showsBroadcastsKey)
@@ -130,13 +113,12 @@ final class PreferencesTests: XCTestCase {
     let shared = makeDefaults()
     let preferences = Preferences(defaults: defaults, shared: shared)
     preferences.filters = VideoFilters(showsBroadcasts: false, showsVideos: false)
-    preferences.multiviewMode = .upToFour
     preferences.videoDescriptions = true
     preferences.spaceflightTerms = true
     preferences.shelfStyle = .fullScreen
     let others = [
-      Preferences.showsBroadcastsKey, Preferences.showsVideosKey, Preferences.multiviewModeKey,
-      Preferences.videoDescriptionsKey, Preferences.spaceflightTermsKey,
+      Preferences.showsBroadcastsKey, Preferences.showsVideosKey, Preferences.videoDescriptionsKey,
+      Preferences.spaceflightTermsKey,
     ]
     for key in others {
       XCTAssertNil(shared.object(forKey: key), "\(key) went to the shared store")

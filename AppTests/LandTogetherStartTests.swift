@@ -46,18 +46,4 @@ final class LandTogetherStartTests: XCTestCase {
     XCTAssertEqual(rig.lastStart("a"), FakePlayer.Start(seconds: 3156, hostTime: 1101, waited: false))
     XCTAssertEqual(rig.lastStart("b"), FakePlayer.Start(seconds: 3292, hostTime: 1101, waited: false))
   }
-
-  func testPressingLandTogetherAgainTurnsItOffAndLeavesEveryPicturePlayingWhereItIs() async throws {
-    let rig = try await started()
-    await rig.land()
-    await rig.play(50)
-    let place = rig.fake("a").position
-    await rig.perform(.landTogether)
-    XCTAssertFalse(rig.together.isOn)
-    XCTAssertEqual(rig.together.mode, .launch)
-    XCTAssertEqual(rig.fake("a").position, place)
-    XCTAssertTrue(rig.fake("a").wantsToPlay)
-    XCTAssertFalse(rig.together.readout.isVisible)
-    XCTAssertEqual(rig.fake("a").starts.count, 1)
-  }
 }

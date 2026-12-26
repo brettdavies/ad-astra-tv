@@ -12,13 +12,13 @@ final class LandTogetherTests: LaunchTogetherUITestCase {
     XCTAssertTrue(sharedClockSays.hasPrefix("Landing in"), "the clock says \(sharedClockSays)")
     try await theControlsReadInOrder()
     try await fourPicturesStayTogether()
-    try await nextMomentAndOff()
+    try await nextMomentAndTheOtherMode()
   }
 
   private func theControlsReadInOrder() async throws {
     openTheControls()
     let labels = [
-      "control-launchTogether": "Launch Together", "control-landTogether": "Land Together", "control-landing": "Landing",
+      "control-launchTogether": "Launch Together", "control-landing": "Landing",
       "control-nextMoment": "Next Moment", "control-remove": "Remove",
     ]
     for (id, label) in labels {
@@ -26,9 +26,8 @@ final class LandTogetherTests: LaunchTogetherUITestCase {
       XCTAssertEqual(element(id).label, label, "\(id) has another label")
     }
     XCTAssertFalse(element("control-liftoff").exists, "Liftoff stayed while landing is on")
-    XCTAssertTrue(element("control-landTogether").isSelected, "Land Together does not read as selected while it is on")
-    XCTAssertFalse(element("control-launchTogether").isSelected, "Launch Together reads as selected while landing is on")
-    let order = ["control-launchTogether", "control-landTogether", "control-landing", "control-nextMoment", "control-remove"]
+    XCTAssertFalse(element("control-landTogether").exists, "Land Together is offered while it is on")
+    let order = ["control-launchTogether", "control-landing", "control-nextMoment", "control-remove"]
     let positions = order.map { element($0).frame.minX }
     XCTAssertEqual(positions, positions.sorted(), "the buttons are not in order from the left: \(positions)")
     XCTAssertFalse(sharedClock.exists, "the clock stayed over the open controls")
@@ -45,16 +44,15 @@ final class LandTogetherTests: LaunchTogetherUITestCase {
     XCTAssertLessThan(spread.gap, 0.5, "the four clocks drifted apart")
   }
 
-  private func nextMomentAndOff() async throws {
+  private func nextMomentAndTheOtherMode() async throws {
     openTheControls()
     press("control-landing")
     XCTAssertTrue(wait { !controlsAreOpen }, "Landing left the controls open")
     XCTAssertTrue(wait(upTo: 30) { everyClock(isBetween: -61, and: -45) }, "Landing did not restart every picture a minute before: \(clocks)")
     nextMoment(reaching: -10)
-    press("control-landTogether")
-    XCTAssertTrue(wait { !controlsAreOpen }, "Select left the controls open")
-    XCTAssertTrue(wait { !sharedClock.exists && clocks.isEmpty }, "it did not turn off: \(clocks)")
+    press("control-launchTogether")
+    XCTAssertTrue(wait(upTo: 30) { everyClock(isBetween: -31, and: -15) }, "Launch Together did not line the pictures up again: \(clocks)")
     openTheControls()
-    XCTAssertTrue(wait { element("add-sample-4").exists }, "the row lacks the launch with no landing once it is off")
+    XCTAssertTrue(wait { element("add-sample-4").exists }, "the row lacks the launch with no landing")
   }
 }

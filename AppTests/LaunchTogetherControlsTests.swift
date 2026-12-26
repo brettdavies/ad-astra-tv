@@ -16,7 +16,7 @@ final class LaunchTogetherControlsTests: XCTestCase {
     rig.model.openControls(.first)
     let buttons = rig.model.controls.buttons
     XCTAssertTrue(buttons.contains(.launchTogether))
-    XCTAssertTrue(buttons.contains(.two) && buttons.contains(.upToFour), "Two and Up to Four are there while it is off")
+    XCTAssertTrue(buttons.contains(.playFromStart), "Play from Start is there while it is off")
   }
 
   func testALivePictureMeansNoButton() async throws {
@@ -30,27 +30,23 @@ final class LaunchTogetherControlsTests: XCTestCase {
     XCTAssertFalse(rig.together.isOn)
   }
 
-  func testWhileItIsOnTheControlsAreTheFiveButtonsAndTwoAndUpToFourAreGone() async throws {
+  func testWhileItIsOnTheControlsAreTheModesOwnButtons() async throws {
     let rig = try await started([Flights.a, Flights.b, Flights.c])
     await rig.turnOn()
     rig.model.moved(to: "b")
     rig.model.openControls(.first)
-    XCTAssertEqual(rig.model.controls.buttons, [.launchTogether, .liftoff, .nextMoment, .makeLarge, .remove])
-    XCTAssertEqual(rig.model.controls.selectedButton, .launchTogether)
+    XCTAssertEqual(rig.model.controls.buttons, [.liftoff, .nextMoment, .makeLarge, .remove])
   }
 
   func testPressingLaunchTogetherLiftoffOrNextMomentClosesTheControls() async throws {
     let rig = try await started()
-    for button in [ControlButton.launchTogether, .liftoff, .nextMoment, .launchTogether] {
+    for button in [ControlButton.launchTogether, .liftoff, .nextMoment] {
       rig.model.openControls(.first)
       XCTAssertTrue(rig.model.controls.isOpen)
       await rig.perform(button)
       XCTAssertFalse(rig.model.controls.isOpen, "\(button.title) left the controls open")
     }
-    XCTAssertFalse(rig.together.isOn)
-    rig.model.openControls(.first)
-    let buttons = rig.model.controls.buttons
-    XCTAssertTrue(buttons.contains(.two) && buttons.contains(.upToFour), "Two and Up to Four did not come back when it turned off")
+    XCTAssertTrue(rig.together.isOn)
   }
 
   func testRemoveKeepsTheControlsOpenForTheNextAction() async throws {
@@ -96,14 +92,14 @@ final class LaunchTogetherControlsTests: XCTestCase {
     XCTAssertNotNil(launches.launchFile("launch-a"))
   }
 
-  func testTheClockIsHiddenBeforeItIsOnAndAfterItIsTurnedOff() async throws {
+  func testTheClockIsHiddenBeforeItIsOnAndAfterOnlyOnePictureIsLeft() async throws {
     let rig = try await started()
     XCTAssertFalse(rig.together.readout.isVisible)
     await rig.turnOn()
     await rig.play(5)
     XCTAssertTrue(rig.together.readout.isVisible)
     XCTAssertEqual(rig.together.readout.text, "T-0:25")
-    await rig.perform(.launchTogether)
+    await rig.perform(.remove)
     XCTAssertFalse(rig.together.readout.isVisible)
   }
 

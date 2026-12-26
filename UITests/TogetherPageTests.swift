@@ -14,7 +14,6 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
     try await chooseTwoAndStart()
     try await theControlsDriveTheClocks()
     goHomeAndBack()
-    try await turnItOffAndOnAgain()
     try await backReturnsToThePageThenTheCard()
   }
 
@@ -70,19 +69,15 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(wait { controlsAreOpen }, "Down did not open the controls")
     XCTAssertTrue(wait { element("control-liftoff").exists }, "the buttons did not change")
-    XCTAssertFalse(element("control-two").exists, "Two stayed while it is on")
-    XCTAssertFalse(element("control-upToFour").exists, "Up to Four stayed while it is on")
+    XCTAssertFalse(element("control-launchTogether").exists, "Launch Together is offered while it is on")
     let labels = [
-      "control-launchTogether": "Launch Together", "control-liftoff": "Liftoff", "control-nextMoment": "Next Moment",
-      "control-remove": "Remove",
+      "control-liftoff": "Liftoff", "control-nextMoment": "Next Moment", "control-remove": "Remove",
     ]
     for (id, label) in labels {
       XCTAssertTrue(wait { element(id).exists }, "\(id) is missing while it is on")
       XCTAssertEqual(element(id).label, label, "\(id) has another label")
     }
-    XCTAssertTrue(element("control-launchTogether").isSelected, "the button does not read as selected while it is on")
-    XCTAssertFalse(element("control-liftoff").isSelected, "Liftoff reads as selected")
-    let order = ["control-launchTogether", "control-liftoff", "control-nextMoment", "control-remove"]
+    let order = ["control-liftoff", "control-nextMoment", "control-remove"]
     let positions = order.map { element($0).frame.minX }
     XCTAssertEqual(positions, positions.sorted(), "the buttons are not in order from the left: \(positions)")
     XCTAssertFalse(sharedClock.exists, "the clock stayed over the open controls")
@@ -111,18 +106,6 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
       wait(upTo: 30) { clocks.count == 2 && clocks.values.allSatisfy { $0 < -20 && $0 > -31 } },
       "Liftoff did not go back to thirty seconds before: \(clocks)"
     )
-  }
-
-  private func turnItOffAndOnAgain() async throws {
-    press("control-launchTogether")
-    XCTAssertTrue(wait { !controlsAreOpen }, "Select left the controls open")
-    XCTAssertTrue(wait { !sharedClock.exists && clocks.isEmpty }, "it did not turn off: \(clocks)")
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(wait { controlsAreOpen }, "Down did not open the controls")
-    XCTAssertTrue(wait { element("control-two").exists && element("control-upToFour").exists }, "Two did not come back")
-    press("control-launchTogether")
-    XCTAssertTrue(wait { !controlsAreOpen }, "Select left the controls open")
-    XCTAssertTrue(wait(upTo: 30) { clocks.count == 2 && sharedClock.exists }, "it did not turn on again: \(clocks)")
   }
 
   private func backReturnsToThePageThenTheCard() async throws {
