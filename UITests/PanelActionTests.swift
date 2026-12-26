@@ -29,4 +29,17 @@ final class PanelActionTests: ShortVersionCase {
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(gallery.appears(within: 10), "the second Back did not leave the player")
   }
+
+  func testWatchLiveOnInfoClosesThePanelAndOpensTheLiveVideo() async throws {
+    try await openBroadcast()
+    try app.open(XCTUnwrap(URL(string: "adastratv://play/sample-6")))
+    XCTAssertTrue(position.appears(within: 15), "the player did not open")
+    XCTAssertTrue(wait(until: { (1 ..< 300).contains(seconds()) }, upTo: 20), "the recording did not start")
+    waitForTheBarToHide()
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(panel.appears(within: 5), "the panel did not open on Info")
+
+    choose("Watch Live")
+    XCTAssertTrue(wait(until: { seconds() > 1500 }, upTo: 20), "Watch Live did not open the live video")
+  }
 }
