@@ -136,4 +136,36 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
     XCTAssertTrue(gallery.appears(within: 10), "Back did not return to the Gallery")
     XCTAssertTrue(wait(until: { self.card.hasFocus }, upTo: 10), "focus did not return to the card")
   }
+
+  func testTwoQuickBacksFromAnOpenMenuGoNoFurtherThanTheGallery() async throws {
+    try await openTogetherPage(scenario: "landings", card: "launchTogether")
+    try await twoQuickBacks(returningTo: "launchTogether")
+    for (card, screen) in [("landTogether", "togetherScreen"), ("allVideos", "allVideosScreen")] {
+      XCUIRemote.shared.press(.right)
+      XCTAssertTrue(wait(until: { app.buttons[card].hasFocus }, upTo: 5), "Right did not reach the \(card) card")
+      XCUIRemote.shared.press(.select)
+      XCTAssertTrue(element(screen).appears(within: 10), "\(card) did not open")
+      XCTAssertTrue(wait(until: { self.stills.contains { $0.hasFocus } }, upTo: 10), "no still has focus")
+      try await twoQuickBacks(returningTo: card)
+    }
+  }
+
+  private func twoQuickBacks(returningTo card: String) async throws {
+    let cell = app.cells.firstMatch
+    try await Task.sleep(for: .seconds(1))
+    XCUIRemote.shared.press(.up)
+    let menus = ["menu-kind", "menu-rocket", "menu-site", "menu-year"].map(element)
+    let onAMenu = wait(upTo: 5) { menus.contains { $0.exists && $0.hasFocusInside } }
+    XCTAssertTrue(onAMenu, "Up did not reach the menus")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(wait(upTo: 5) { cell.exists && cell.hasFocus }, "the menu did not open")
+
+    let first = ContinuousClock.now
+    XCUIRemote.shared.press(.menu)
+    try await Task.sleep(until: first + .milliseconds(450))
+    XCUIRemote.shared.press(.menu)
+
+    XCTAssertTrue(gallery.appears(within: 5), "two quick Backs from a menu of \(card) did not end on the Gallery")
+    XCTAssertTrue(wait(until: { app.buttons[card].hasFocus }, upTo: 5), "focus is not on the \(card) card")
+  }
 }

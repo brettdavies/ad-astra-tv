@@ -76,7 +76,7 @@ struct AllVideosScreen: View {
     .ignoresSafeArea()
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("allVideosScreen")
-    .onExitCommand { back(groups: groups, hasYearMenu: page.showsYearMenu && !isDimmed) }
+    .onBack { back(groups: groups, hasYearMenu: page.showsYearMenu && !isDimmed) }
     .onPlayPauseCommand { if let id = focused, let video = list.first(where: { $0.id == id }) { play(video) } }
     .task(id: returnTarget.flatMap { id in list.contains { $0.id == id } ? id : nil }) {
       guard let id = returnTarget, list.contains(where: { $0.id == id }) else { return }

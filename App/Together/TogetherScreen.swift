@@ -56,7 +56,7 @@ struct TogetherScreen: View {
     .ignoresSafeArea()
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("togetherScreen")
-    .onExitCommand { back(page: page, isDimmed: isDimmed) }
+    .onBack { back(page: page, isDimmed: isDimmed) }
     .onPlayPauseCommand { model.startTogether() }
     .onChange(of: isDimmed) { _, dimmed in
       if dimmed { position.scrollTo(edge: .top) }
