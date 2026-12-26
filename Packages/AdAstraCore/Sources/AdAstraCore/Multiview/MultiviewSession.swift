@@ -4,22 +4,17 @@ public struct MultiviewSession: Sendable, Equatable {
   public internal(set) var videos: [Video]
   public internal(set) var liveVideos: [Video]
   public internal(set) var finished: Set<String> = []
-  public internal(set) var aside: [String] = []
-  public internal(set) var mode: MultiviewMode
 
   var sound = SoundHistory()
   private var quality = QualityRules()
 
-  public init(live: [Video], first: Video? = nil, soundOn: String? = nil, mode: MultiviewMode?) {
-    let remembered = mode ?? .upToFour
-    self.mode = remembered
-    let capacity = remembered == .two ? 2 : TileLayout.maxPictures
+  public init(live: [Video], first: Video? = nil, soundOn: String? = nil) {
     let newest = Self.newestFirst(live)
     var shown: [Video]
     if let first {
-      shown = [first] + newest.filter { $0.id != first.id }.prefix(capacity - 1)
+      shown = [first] + newest.filter { $0.id != first.id }.prefix(TileLayout.maxPictures - 1)
     } else {
-      shown = Array(newest.prefix(capacity))
+      shown = Array(newest.prefix(TileLayout.maxPictures))
       if let named = newest.first(where: { $0.id == soundOn }), !shown.contains(named), !shown.isEmpty {
         shown[shown.count - 1] = named
       }
@@ -32,8 +27,6 @@ public struct MultiviewSession: Sendable, Equatable {
 
   public var soundID: String? { sound.current }
   public var hiddenLive: [Video] { liveVideos.filter { live in !videos.contains { $0.id == live.id } } }
-  public var shownMode: MultiviewMode? { ControlRules.selectedMode(ofPictures: videos.count) }
-  public var moreLiveCount: Int { shownMode == .upToFour ? hiddenLive.count : 0 }
   public var soundIsOver: Bool { soundID.map(finished.contains) ?? false }
   public var frames: [TileFrame] { TileLayout.frames(forPictures: videos.count) }
   public var allFinished: Bool { !videos.isEmpty && videos.allSatisfy { finished.contains($0.id) } }

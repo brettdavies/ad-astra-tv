@@ -70,8 +70,7 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(wait { controlsAreOpen }, "Down did not open the controls")
     XCTAssertTrue(wait { element("control-liftoff").exists }, "the buttons did not change")
-    XCTAssertFalse(element("control-two").exists, "Two stayed while it is on")
-    XCTAssertFalse(element("control-upToFour").exists, "Up to Four stayed while it is on")
+    XCTAssertFalse(element("control-playFromStart").exists, "Play from Start stayed while it is on")
     let labels = [
       "control-launchTogether": "Launch Together", "control-liftoff": "Liftoff", "control-nextMoment": "Next Moment",
       "control-remove": "Remove",
@@ -119,7 +118,7 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
     XCTAssertTrue(wait { !sharedClock.exists && clocks.isEmpty }, "it did not turn off: \(clocks)")
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(wait { controlsAreOpen }, "Down did not open the controls")
-    XCTAssertTrue(wait { element("control-two").exists && element("control-upToFour").exists }, "Two did not come back")
+    XCTAssertTrue(wait { element("control-playFromStart").exists }, "Play from Start did not come back")
     press("control-launchTogether")
     XCTAssertTrue(wait { !controlsAreOpen }, "Select left the controls open")
     XCTAssertTrue(wait(upTo: 30) { clocks.count == 2 && sharedClock.exists }, "it did not turn on again: \(clocks)")

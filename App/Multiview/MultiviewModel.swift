@@ -30,7 +30,6 @@ final class MultiviewModel {
   var focus: MultiviewFocus?
   @ObservationIgnored var isArmed = false
   @ObservationIgnored var controlsLead: String?
-  @ObservationIgnored var asksToAdd = false
   @ObservationIgnored var closedByTimerAt: Date?
   @ObservationIgnored var lineTimer: Task<Void, Never>?
   @ObservationIgnored var focusSerial = 0
@@ -54,7 +53,11 @@ final class MultiviewModel {
 
   var soundID: String? { session.soundID }
   var isFullScreen: Bool { fullScreenID != nil || isUnderPlayer }
-  var moreLine: String? { session.moreLiveCount > 0 && !together.isOn ? TileWords.moreLive(session.moreLiveCount) : nil }
+  var moreLine: String? {
+    let more = session.hiddenLive.count
+    return more > 0 && !together.isOn ? TileWords.moreLive(more) : nil
+  }
+
   var holdsTitles: Bool { !isIdle || holdsTimers() }
 
   func tile(_ id: String) -> TileModel? { tiles.first { $0.id == id } }

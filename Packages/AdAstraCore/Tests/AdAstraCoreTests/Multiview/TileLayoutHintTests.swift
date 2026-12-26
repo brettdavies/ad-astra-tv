@@ -88,7 +88,7 @@ final class TileLayoutHintTests: XCTestCase {
     for count in 2 ... 4 {
       for strip in strips {
         for mode in modes {
-          for moreLine in [false, true] where moreLine ? mode == nil && count >= 3 : true {
+          for moreLine in [false, true] where moreLine ? mode == nil : true {
             let line = moreLine ? TileLayout.moreLine(forPictures: count, strip: strip) : nil
             let clock = clock(count, strip: strip, mode: mode)
             let avoid = [line, clock].compactMap(\.self)

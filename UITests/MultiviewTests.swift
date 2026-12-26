@@ -62,21 +62,15 @@ final class MultiviewTests: MultiviewUITestCase {
     XCTAssertTrue(wait { element("control-watchFromStart").hasFocus }, "the press did not go to the buttons")
     XCTAssertFalse(shellState.contains(">player"), "the press opened the picture full screen: \(shellState)")
 
-    moveFocus(to: "control-two", pressing: .left, upTo: 8)
-    XCTAssertTrue(element("control-two").hasFocus, "focus did not reach Two")
+    moveFocus(to: "control-remove", pressing: .right)
+    XCTAssertTrue(element("control-remove").hasFocus, "focus did not reach Remove")
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait { tiles.count == 2 }, "Two did not leave two pictures")
-    XCTAssertTrue(wait { element("control-two").hasFocus }, "focus left Two")
-    XCTAssertTrue(element("control-two").isSelected, "Two does not read as selected")
+    XCTAssertTrue(wait { tiles.count == 3 }, "Remove did not leave three pictures")
     let offered = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-'")).firstMatch
-    XCTAssertTrue(offered.appears(within: 5), "the row offers nothing to add with two showing")
+    XCTAssertTrue(wait { offered.hasFocus }, "focus did not go to the first video to add")
     XCTAssertTrue(offered.label.hasPrefix("Add "), "the row reads \(offered.label)")
-    XCUIRemote.shared.press(.right)
-    XCTAssertTrue(wait { element("control-upToFour").hasFocus }, "Right did not reach Up to Four")
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait { tiles.count == 4 }, "Up to Four did not bring the pictures back")
-    XCTAssertTrue(wait { element("control-upToFour").hasFocus }, "focus left Up to Four")
-    XCTAssertTrue(element("control-upToFour").isSelected, "Up to Four does not read as selected")
+    XCTAssertTrue(wait { tiles.count == 4 }, "the row did not add a picture")
 
     try await aBroadcastGoingLiveReplacesTheOneWithTheSound()
   }

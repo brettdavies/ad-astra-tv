@@ -8,11 +8,11 @@ final class ControlRulesTogetherTests: XCTestCase {
     ControlRules.buttons(for: picture, at: index, of: count, together: together)
   }
 
-  func testTheButtonComesAfterUpToFourAndBeforeTheRest() {
-    XCTAssertEqual(buttons(.offered), [.two, .upToFour, .launchTogether, .playFromStart, .remove])
+  func testTheButtonComesBeforeTheRest() {
+    XCTAssertEqual(buttons(.offered), [.launchTogether, .playFromStart, .remove])
     XCTAssertEqual(
       buttons(.offered, at: 1, of: 3),
-      [.two, .upToFour, .launchTogether, .playFromStart, .makeLarge, .remove]
+      [.launchTogether, .playFromStart, .makeLarge, .remove]
     )
   }
 
@@ -40,10 +40,8 @@ final class ControlRulesTogetherTests: XCTestCase {
     XCTAssertEqual(ControlRules.targetAfterPress(on: buttons(.on(hasNextMoment: true))), .row)
   }
 
-  func testTheSelectedButtonIsTheTogetherButtonWhileOnElseTheMode() {
-    XCTAssertEqual(ControlRules.selectedButton(ofPictures: 2, together: nil), .two)
-    XCTAssertEqual(ControlRules.selectedButton(ofPictures: 4, together: nil), .upToFour)
-    XCTAssertNil(ControlRules.selectedButton(ofPictures: 1, together: nil))
-    XCTAssertEqual(ControlRules.selectedButton(ofPictures: 2, together: .launch), .launchTogether)
+  func testTheSelectedButtonIsTheTogetherButtonWhileOnElseNone() {
+    XCTAssertNil(ControlRules.selectedButton(together: nil))
+    XCTAssertEqual(ControlRules.selectedButton(together: .launch), .launchTogether)
   }
 }

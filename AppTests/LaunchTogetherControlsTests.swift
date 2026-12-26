@@ -16,7 +16,7 @@ final class LaunchTogetherControlsTests: XCTestCase {
     rig.model.openControls(.first)
     let buttons = rig.model.controls.buttons
     XCTAssertTrue(buttons.contains(.launchTogether))
-    XCTAssertTrue(buttons.contains(.two) && buttons.contains(.upToFour), "Two and Up to Four are there while it is off")
+    XCTAssertTrue(buttons.contains(.playFromStart), "Play from Start is there while it is off")
   }
 
   func testALivePictureMeansNoButton() async throws {
@@ -30,7 +30,7 @@ final class LaunchTogetherControlsTests: XCTestCase {
     XCTAssertFalse(rig.together.isOn)
   }
 
-  func testWhileItIsOnTheControlsAreTheFiveButtonsAndTwoAndUpToFourAreGone() async throws {
+  func testWhileItIsOnTheControlsAreTheFiveButtons() async throws {
     let rig = try await started([Flights.a, Flights.b, Flights.c])
     await rig.turnOn()
     rig.model.moved(to: "b")
@@ -49,8 +49,7 @@ final class LaunchTogetherControlsTests: XCTestCase {
     }
     XCTAssertFalse(rig.together.isOn)
     rig.model.openControls(.first)
-    let buttons = rig.model.controls.buttons
-    XCTAssertTrue(buttons.contains(.two) && buttons.contains(.upToFour), "Two and Up to Four did not come back when it turned off")
+    XCTAssertTrue(rig.model.controls.buttons.contains(.playFromStart), "Play from Start did not come back when it turned off")
   }
 
   func testRemoveKeepsTheControlsOpenForTheNextAction() async throws {

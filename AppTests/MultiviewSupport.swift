@@ -33,10 +33,7 @@ final class MultiviewRig {
   var holdsTimers = false
   private var isCatalogStarted = false
 
-  init(
-    live: [Video], first: Video? = nil, soundOn: String? = nil, mode: MultiviewMode? = nil,
-    test: XCTestCase
-  ) throws {
+  init(live: [Video], first: Video? = nil, soundOn: String? = nil, test: XCTestCase) throws {
     let suite = "MultiviewTests.\(UUID().uuidString)"
     test.addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: suite) }
     let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -58,7 +55,7 @@ final class MultiviewRig {
     self.catalog = catalog
     self.places = places
     self.preferences = preferences
-    let session = MultiviewSession(live: live, first: first, soundOn: soundOn, mode: mode)
+    let session = MultiviewSession(live: live, first: first, soundOn: soundOn)
     var ended: (@MainActor () -> Void)?
     var timers: (@MainActor () -> Bool)?
     model = MultiviewModel(

@@ -9,9 +9,9 @@ final class ControlRulesLandingTests: XCTestCase {
   }
 
   func testOffTheTwoModesThatFitAreShownInOrder() {
-    XCTAssertEqual(buttons(.offered, canLand: true), [.two, .upToFour, .launchTogether, .landTogether, .playFromStart, .remove])
-    XCTAssertEqual(buttons(.offered, canLand: false), [.two, .upToFour, .launchTogether, .playFromStart, .remove])
-    XCTAssertEqual(buttons(.unavailable, canLand: true), [.two, .upToFour, .playFromStart, .remove])
+    XCTAssertEqual(buttons(.offered, canLand: true), [.launchTogether, .landTogether, .playFromStart, .remove])
+    XCTAssertEqual(buttons(.offered, canLand: false), [.launchTogether, .playFromStart, .remove])
+    XCTAssertEqual(buttons(.unavailable, canLand: true), [.playFromStart, .remove])
   }
 
   func testOnInLaunchBothModesShowWhenLandingFitsAndLiftoffIsTheAgainButton() {
@@ -35,9 +35,9 @@ final class ControlRulesLandingTests: XCTestCase {
   }
 
   func testTheSelectedButtonIsTheModeInUse() {
-    XCTAssertEqual(ControlRules.selectedButton(ofPictures: 2, together: .land(.booster)), .landTogether)
-    XCTAssertEqual(ControlRules.selectedButton(ofPictures: 3, together: .land(.ship)), .landTogether)
-    XCTAssertEqual(ControlRules.selectedButton(ofPictures: 3, together: .launch), .launchTogether)
+    XCTAssertEqual(ControlRules.selectedButton(together: .land(.booster)), .landTogether)
+    XCTAssertEqual(ControlRules.selectedButton(together: .land(.ship)), .landTogether)
+    XCTAssertEqual(ControlRules.selectedButton(together: .launch), .launchTogether)
   }
 
   func testAPressWhileOnInLandFocusesWhatActsOnThePictureOrTheRow() {

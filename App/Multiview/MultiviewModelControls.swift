@@ -19,7 +19,6 @@ extension MultiviewModel {
     controlsLead = liveLine?.videoID
     liveLine = nil
     lineTimer?.cancel()
-    asksToAdd = false
     controls.isOpen = true
     refreshControls()
     noteActivity()
@@ -38,7 +37,6 @@ extension MultiviewModel {
     backHintTarget = nil
     closedByTimerAt = nil
     controlsLead = nil
-    asksToAdd = false
     refreshControls()
     noteActivity()
     if focus?.isInControls ?? true { requestFocus(soundID.map(MultiviewFocus.tile)) }
@@ -158,11 +156,9 @@ extension MultiviewModel {
       next.subjectID = tile.id
       next.title = tile.video.title
       next.buttons = ControlRules.buttons(for: picture, at: index, of: tiles.count, together: together.controls, canLand: together.canLand)
-      next.selectedButton = ControlRules.selectedButton(ofPictures: tiles.count, together: together.isOn ? together.mode : nil)
+      next.selectedButton = ControlRules.selectedButton(together: together.isOn ? together.mode : nil)
       next.replaces = replaces
-      next.heading = ControlRules.heading(
-        replacing: replaces ? tile.video.shortName : nil, asksToAdd: asksToAdd
-      )
+      next.heading = ControlRules.heading(replacing: replaces ? tile.video.shortName : nil)
       if controls.isOpen { next.row = rowVideos() }
     }
     if !next.isOpen { together.releaseRowFiles() }
@@ -176,21 +172,13 @@ extension MultiviewModel {
 
   func firstControlFocus() -> MultiviewFocus? {
     resolve(ControlRules.firstFocus(rowIsEmpty: controls.row.isEmpty, buttons: controls.buttons))
+      ?? soundID.map(MultiviewFocus.tile)
   }
 
   func pressFocus() -> MultiviewFocus? {
     let target = ControlRules.targetAfterPress(on: controls.buttons)
     if target == .row, controls.row.isEmpty { return firstControlFocus() }
     return resolve(target)
-  }
-
-  var modeFocus: MultiviewFocus? {
-    controls.selectedButton.map(MultiviewFocus.button) ?? firstControlFocus()
-  }
-
-  func catalogVideos() -> [Video] {
-    guard let catalog = services.catalog.state.catalog else { return [] }
-    return VideoList.videos(in: catalog, filters: VideoFilters(), now: services.time.now)
   }
 
   private func resolve(_ target: ControlTarget?) -> MultiviewFocus? {

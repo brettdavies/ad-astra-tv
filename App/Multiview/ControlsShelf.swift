@@ -80,7 +80,7 @@ private struct ButtonsRow: View {
             label(button)
           }
           .buttonStyle(.capsuleGlass)
-          .accessibilityLabel(button.spoken)
+          .accessibilityLabel(button.title)
           .accessibilityHint(backHint == .button(button) ? ControlRules.pressBackWhenDone : "")
           .accessibilityAddTraits(isSelected(button) ? .isSelected : [])
           .accessibilityIdentifier("control-\(button.rawValue)")

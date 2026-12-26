@@ -8,16 +8,12 @@ public enum Opening: Sendable, Equatable {
 }
 
 public enum OpeningRules {
-  public static let firstTimePictures = 4
-
-  public static func opening(in catalog: Catalog, now: Date, remembered: MultiviewMode?) -> Opening {
+  public static func opening(in catalog: Catalog, now: Date) -> Opening {
     let live = liveVideos(in: catalog, now: now)
     switch live.count {
     case 0: return .gallery
     case 1: return .player(live[0])
-    default:
-      let limit = remembered == .two ? 2 : firstTimePictures
-      return .multiview(Array(live.prefix(limit)))
+    default: return .multiview(Array(live.prefix(TileLayout.maxPictures)))
     }
   }
 

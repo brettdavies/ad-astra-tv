@@ -68,8 +68,6 @@ public enum TileWords {
 
   public static func controlsFor(_ title: String) -> String { "Controls are for \(title)." }
 
-  public static let addAVideo = "Add a video."
-
   public static func progress(position: Double, duration: Double?) -> String? {
     guard let duration, duration > 0, duration.isFinite, position.isFinite else { return nil }
     return "\(clock(min(max(position, 0), duration))) of \(clock(duration))"
