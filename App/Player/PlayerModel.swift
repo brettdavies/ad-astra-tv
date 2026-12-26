@@ -175,6 +175,8 @@ final class PlayerModel: PlayerContext {
       send(.background)
     case .active where wasInBackground:
       wasInBackground = false
+      // AVKit plays the video again as the app comes back.
+      if lender == nil, !video.isLive { player.pause() }
       send(.foreground)
     default:
       break

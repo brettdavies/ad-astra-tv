@@ -80,12 +80,13 @@ final class SearchTests: XCTestCase {
     XCTAssertEqual(focus, LaunchMenus.searchID)
   }
 
-  func testComingBackFromTheHomeScreenReturnsToTheVideoOnThisScreenWithTheTextKept() async throws {
+  func testBackFromAVideoAfterTheHomeScreenReturnsToItOnThisScreenWithTheTextKept() async throws {
     let fixture = try await inTheList()
     fixture.model.handle(.search)
     fixture.model.searchText = "recent"
     try fixture.model.handle(.watch(video("recent", in: fixture), WatchOptions()))
     await fixture.awayAndBack()
+    fixture.model.handle(.leavePlayer(alert: nil))
     XCTAssertEqual(focusedVideo(fixture.model), "recent")
     XCTAssertEqual(fixture.model.searchText, "recent")
   }

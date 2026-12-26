@@ -245,4 +245,20 @@ final class PlaybackReconnectCasesTests: XCTestCase {
     XCTAssertTrue(candidate.dateTargets.isEmpty)
     XCTAssertTrue(candidate.seekTargets.isEmpty)
   }
+
+  func testARecordingThatDropsBeforeTheAppGoesAwayComesBackPaused() async throws {
+    let fixture = try PlaybackFixture.make(featureTypes: [Reconnecting.self], test: self)
+    fixture.startAndAttach()
+    fixture.player.send(.firstFrame)
+    await fixture.tick()
+    fixture.player.fail("down")
+    await settle()
+    fixture.model.scenePhaseChanged(.background)
+    fixture.model.scenePhaseChanged(.active)
+
+    let candidate = await fixture.candidateReady(fixture.made.all.count + 1)
+
+    XCTAssertTrue(fixture.model.player === candidate, "the video did not come back")
+    XCTAssertFalse(candidate.wantsToPlay, "the video plays by itself")
+  }
 }

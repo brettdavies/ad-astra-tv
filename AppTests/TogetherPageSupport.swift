@@ -34,8 +34,8 @@ final class TogetherPageRig {
     URL(string: "\(ManifestFeed.root)/v1/launches/launch-\(id).json")!
   }
 
-  private func catalogData(live: Bool, alsoLive: [String]) -> Data {
-    var videos = ids.enumerated().map { index, id in
+  func catalogData(live: Bool = false, alsoLive: [String] = [], leavingOut: Set<String> = []) -> Data {
+    var videos = ids.filter { !leavingOut.contains($0) }.enumerated().map { index, id in
       ManifestFeed.video(id, minutesAgo: 600 + Double(index) * 100, launchID: "launch-\(id)")
     }
     if live { videos.append(ManifestFeed.live("now")) }

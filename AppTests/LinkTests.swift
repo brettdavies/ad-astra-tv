@@ -88,6 +88,30 @@ final class LinkTests: XCTestCase {
     XCTAssertEqual(playing(fixture)?.id, "now", "an unknown id did what opening does")
   }
 
+  func testALinkToSomethingNoLongerListedSaysSo() async throws {
+    for (link, words) in [
+      ("adastratv://play/missing", "This video isn't available any more."),
+      ("adastratv://countdown/missing", "This countdown isn't available any more."),
+    ] {
+      let fixture = try await linked(link, [Feed.video("old")])
+      XCTAssertEqual(fixture.model.alert?.message, words)
+      XCTAssertEqual(fixture.model.screen.name, "gallery", link)
+    }
+    var fixture = try await linked("adastratv://play/old", [Feed.video("old")])
+    XCTAssertNil(fixture.model.alert)
+    fixture = try await linked("adastratv://play/missing", [Feed.live("now")])
+    XCTAssertNil(fixture.model.alert, "the alert is over the live video")
+  }
+
+  func testTheAlertGoesWhenAnotherLinkOpensAVideo() async throws {
+    let fixture = try await linked("adastratv://play/missing", [Feed.video("old")])
+    XCTAssertNotNil(fixture.model.alert)
+    try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://play/old")))
+    await settle()
+    XCTAssertEqual(playing(fixture)?.id, "old")
+    XCTAssertNil(fixture.model.alert, "the alert is over the video")
+  }
+
   func testALinkBeforeTheFirstAnswerWaitsForIt() async throws {
     let fixture = try AppFixture(test: self)
     try await fixture.startHanging(sleepers: 2)
@@ -124,6 +148,7 @@ final class LinkTests: XCTestCase {
     await fixture.advance(by: 7)
     let ok = await waitUntil { fixture.model.screen.name == "gallery" }
     XCTAssertTrue(ok, "the link kept the opening waiting past the window")
+    XCTAssertNil(fixture.model.alert, "a video was called gone with only the saved list to go by")
   }
 
   func testALinkWaitingForTheFreshCopyIsSettledWhenTheConnectionDrops() async throws {
