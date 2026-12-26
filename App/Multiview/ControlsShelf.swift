@@ -90,6 +90,7 @@ private struct ButtonsRow: View {
       .padding(.vertical, 16)
     }
     .scrollClipDisabled()
+    .focusSection()
   }
 
   private func isSelected(_ button: ControlButton) -> Bool {

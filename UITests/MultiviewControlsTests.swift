@@ -21,9 +21,15 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     let brightest = brightestGreen(in: heading.frame)
     XCTAssertGreaterThan(brightest, 225, "the heading is not full white with Increase Contrast: \(brightest)")
 
-    moveFocus(to: "control-playFromStart", pressing: .down)
     let button = element("control-playFromStart")
-    XCTAssertTrue(button.hasFocus, "focus did not reach the button")
+    let second = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-'")).element(boundBy: 1)
+    for _ in 0 ..< 2 where !second.hasFocus {
+      XCUIRemote.shared.press(.right)
+      _ = wait(upTo: 1) { second.hasFocus }
+    }
+    XCTAssertTrue(second.hasFocus, "focus did not reach the second video")
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(wait { button.hasFocus }, "Down from the second video did not reach the button")
     var seen: Set<String> = []
     let moved = wait(upTo: 12) {
       XCTAssertTrue(button.hasFocus, "the update took focus off the button")
