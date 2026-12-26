@@ -9,13 +9,14 @@ final class PictureServer: Sendable {
 
   var requests: Int { served.withLock { $0 } }
 
-  init(serving body: Data) async throws {
+  init(serving body: Data, answers: Bool = true) async throws {
     let counter = OSAllocatedUnfairLock(initialState: 0)
     let parameters = NWParameters.tcp
     parameters.requiredInterfaceType = .loopback
     let listener = try NWListener(using: parameters)
     listener.newConnectionHandler = { connection in
       connection.start(queue: .global())
+      guard answers else { return }
       connection.receive(minimumIncompleteLength: 1, maximumLength: 16 * 1024) { request, _, _, _ in
         guard request != nil else { return connection.cancel() }
         counter.withLock { $0 += 1 }
