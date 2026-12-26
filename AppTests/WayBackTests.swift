@@ -63,11 +63,12 @@ final class WayBackTests: XCTestCase {
     await settle()
   }
 
-  func testReturningWithNothingLiveToAVideoOpenedFromAllVideosShowsAllVideosOnItWithTheMenusKept() async throws {
+  func testBackFromAVideoAfterReturningWithNothingLiveShowsAllVideosOnItWithTheMenusKept() async throws {
     let fixture = try await openApp()
     try inAllVideos(fixture)
 
     await returnToTheApp(fixture.model)
+    fixture.model.handle(.leavePlayer(alert: nil))
 
     XCTAssertEqual(fixture.model.screen.name, "allVideos")
     XCTAssertEqual(allVideosFocus(fixture), "v24")

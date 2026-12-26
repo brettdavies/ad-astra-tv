@@ -56,7 +56,7 @@ struct TogetherScreen: View {
     .ignoresSafeArea()
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("togetherScreen")
-    .onExitCommand { back(page: page, isDimmed: isDimmed) }
+    .onBack { back(page: page, isDimmed: isDimmed) }
     .onPlayPauseCommand { model.startTogether() }
     .onChange(of: isDimmed) { _, dimmed in
       if dimmed { position.scrollTo(edge: .top) }
@@ -76,7 +76,8 @@ struct TogetherScreen: View {
     .onChange(of: syncKey, initial: true) { model.syncTogetherFiles() }
     .task {
       await Task.yield()
-      focused = together.hasStarted ? listTarget ?? still : still
+      let startsInList = together.hasStarted || (plan.canStart && !plan.chosen.isEmpty)
+      focused = startsInList ? listTarget ?? still : still
     }
     .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty)
     .movesWithTime(services: services, clock: $clock)

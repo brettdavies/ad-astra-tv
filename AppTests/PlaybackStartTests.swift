@@ -84,6 +84,16 @@ final class PlaybackStartTests: XCTestCase {
     XCTAssertEqual(fixture.player.state, .playing)
   }
 
+  func testASavedPlaceReachedAfterTheAppWentAwayStaysPaused() async throws {
+    let fixture = try started(place: 300)
+    fixture.model.scenePhaseChanged(.background)
+    fixture.model.scenePhaseChanged(.active)
+    fixture.player.send(.ready)
+    await settle()
+    XCTAssertEqual(fixture.player.seekTargets, [300])
+    XCTAssertFalse(fixture.player.wantsToPlay, "the video plays by itself")
+  }
+
   func testAPlaceFromTheScreenWinsOverTheSavedOne() async throws {
     let fixture = try started(options: WatchOptions(startAt: 50), place: 300)
     fixture.player.send(.ready)

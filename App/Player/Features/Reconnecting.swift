@@ -70,6 +70,7 @@ final class Reconnecting: PlayerFeature {
     case .userMoved: reconnector.userMoved()
     case .background:
       isHeld = true
+      if !isLive, !context.fromMultiview { spot.wantsToPlay = false }
       cancelAttempt()
     case .foreground:
       isHeld = false
