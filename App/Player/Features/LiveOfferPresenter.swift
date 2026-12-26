@@ -42,8 +42,8 @@ final class LiveOfferPresenter {
   }
 
   /// The buttons may change until the first tick that finds the offer showing; after that they stay as they are.
-  func setActions(_ new: [UIAction]) {
-    if !actionsAreFixed { actions = new }
+  func setActions(_ new: @autoclosure () -> [UIAction]) {
+    if !actionsAreFixed { actions = new() }
   }
 
   func handle(_ signal: PlayerSignal, context: any PlayerContext) {

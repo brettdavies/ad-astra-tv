@@ -10,14 +10,11 @@ final class StartOffer: PlayerFeature {
   private var isSpent: Bool
   private var firstFrameAt: Date?
 
-  private lazy var presenter: LiveOfferPresenter = .init(lifetime: LiveOffer.lifetime, actions: [shortVersion, keepWatching])
+  private lazy var presenter: LiveOfferPresenter = .init(lifetime: LiveOffer.lifetime, actions: [])
   private lazy var titleView: AnyView = .init(OfferTitle(state: presenter.title))
   private lazy var keepWatching: UIAction = .init(
     title: "Keep Watching", identifier: UIAction.Identifier("startOffer.keepWatching")
   ) { [weak self] _ in self?.presenter.close() }
-  private lazy var shortVersion: UIAction = .init(
-    title: InfoActions.title(for: .shortVersion, isLive: false), identifier: UIAction.Identifier("startOffer.shortVersion")
-  ) { [weak self] _ in self?.startReel() }
 
   var chrome: PlayerChrome {
     var chrome = PlayerChrome()
@@ -57,12 +54,17 @@ final class StartOffer: PlayerFeature {
   private func openIfDue(_ reel: ShortVersion?) {
     guard !isSpent, let firstFrameAt else { return }
     guard context.services.time.now.timeIntervalSince(firstFrameAt) <= Self.window else { return spend() }
-    guard reel?.isOffered == true else { return }
+    guard let reel, reel.isOffered, let title = reel.card?.offer else { return }
     isSpent = true
+    presenter.setActions([shortVersion(title), keepWatching])
     presenter.open(
       title: context.video.shortName, showsLiveBadge: false,
       announcement: "Short Version is available."
     )
+  }
+
+  private func shortVersion(_ title: String) -> UIAction {
+    UIAction(title: title, identifier: UIAction.Identifier("startOffer.shortVersion")) { [weak self] _ in self?.startReel() }
   }
 
   private func spend() {

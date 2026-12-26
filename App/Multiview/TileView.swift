@@ -71,12 +71,12 @@ struct TileView: View {
   }
 
   private var outline: some View {
-    let thin = multiview.isIdle && !multiview.holdsTitles && !assistive.increaseContrast
+    let thin = multiview.quietsOutline && !assistive.increaseContrast
     return RoundedRectangle(cornerRadius: 6)
       .strokeBorder(Palette.focusWhite, lineWidth: thin ? 2 : TileLayout.outlineWidth)
       .opacity(hasSound ? (thin ? 0.5 : 1) : 0)
       .padding(-(TileLayout.outlineGap + TileLayout.outlineWidth))
-      .animation(fade, value: multiview.isIdle)
+      .animation(fade, value: thin)
   }
 
   private var insets: TitleInsets {

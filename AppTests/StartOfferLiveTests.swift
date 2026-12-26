@@ -7,7 +7,7 @@ import XCTest
 final class StartOfferLiveTests: XCTestCase {
   private static let live = Video.flown(live: true)
   private static let two = ["Watch from Start", "Keep Watching"]
-  private static let three = ["Watch from Start", "Catch Up", "Keep Watching"]
+  private static let three = ["Watch from Start", "Catch Up, 2 min", "Keep Watching"]
 
   func testLiveWithPartsToCatchUpOnOffersWatchFromStartCatchUpAndKeepWatching() async throws {
     let rig = try await StartOfferRig.make(video: Self.live, test: self)
@@ -43,7 +43,7 @@ final class StartOfferLiveTests: XCTestCase {
   func testCatchUpStartsTheReelAndTheOfferGoes() async throws {
     let rig = try await StartOfferRig.make(video: Self.live, test: self)
     await rig.tick()
-    try await rig.press("Catch Up")
+    try await rig.press(Self.three[1])
     await rig.tick()
     XCTAssertEqual(rig.contextual, [])
     XCTAssertEqual(rig.model.metadata.subtitle, "Catch Up, 1 of 2")

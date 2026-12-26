@@ -79,7 +79,12 @@ public struct NextLaunch: Sendable, Equatable {
     return now.timeIntervalSince(planned) <= Self.startsUntilAfter
   }
 
-  public func buttonText(now: Date, calendar: Calendar) -> String? {
+  public func buttonText(now: Date, calendar: Calendar, words: LaunchWords = LaunchWords()) -> String? {
+    switch state(now: now, calendar: calendar) {
+    case .hold: return "Next Launch, on hold"
+    case .calledOff: return words.usesTerms ? "Next Launch, scrubbed" : "Next Launch, called off"
+    default: break
+    }
     guard launchID != nil, let planned = plan?.time else { return nil }
     let when =
       plan?.precision == .day
