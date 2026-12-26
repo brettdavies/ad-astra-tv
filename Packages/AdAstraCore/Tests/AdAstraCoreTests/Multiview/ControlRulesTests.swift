@@ -87,9 +87,9 @@ final class ControlRulesTests: XCTestCase {
     XCTAssertNil(ControlRules.firstFocus(rowIsEmpty: true, buttons: [.remove]))
   }
 
-  func testWithNothingToAddTheControlsNeverOpenOnTheButtonThatTurnsTheModeOff() {
-    for first in [ControlButton.liftoff, .landing] {
-      let on: [ControlButton] = [.launchTogether, .landTogether, first, .nextMoment, .remove]
+  func testWithNothingToAddTheControlsNeverOpenOnTheOtherModesButton() {
+    for (other, first) in [(ControlButton.landTogether, ControlButton.liftoff), (.launchTogether, .landing)] {
+      let on: [ControlButton] = [other, first, .nextMoment, .remove]
       XCTAssertEqual(ControlRules.firstFocus(rowIsEmpty: true, buttons: on), .button(first))
     }
   }

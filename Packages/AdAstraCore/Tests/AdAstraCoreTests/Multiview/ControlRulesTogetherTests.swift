@@ -16,32 +16,27 @@ final class ControlRulesTogetherTests: XCTestCase {
     )
   }
 
-  func testWhileOnTheButtonsAreTheFiveAndNoOthers() {
-    XCTAssertEqual(buttons(.on(hasNextMoment: true)), [.launchTogether, .liftoff, .nextMoment, .remove])
+  func testWhileOnTheButtonsAreTheModesOwnAndNoOthers() {
+    XCTAssertEqual(buttons(.on(hasNextMoment: true)), [.liftoff, .nextMoment, .remove])
     XCTAssertEqual(
       buttons(.on(hasNextMoment: true), at: 2, of: 3),
-      [.launchTogether, .liftoff, .nextMoment, .makeLarge, .remove]
+      [.liftoff, .nextMoment, .makeLarge, .remove]
     )
-    XCTAssertEqual(buttons(.on(hasNextMoment: true), at: 0, of: 3), [.launchTogether, .liftoff, .nextMoment, .remove])
+    XCTAssertEqual(buttons(.on(hasNextMoment: true), at: 0, of: 3), [.liftoff, .nextMoment, .remove])
   }
 
   func testNextMomentIsLeftOutWhenNoneIsLeft() {
-    XCTAssertEqual(buttons(.on(hasNextMoment: false)), [.launchTogether, .liftoff, .remove])
+    XCTAssertEqual(buttons(.on(hasNextMoment: false)), [.liftoff, .remove])
   }
 
   func testWhileOnNoPictureOffersItsOwnButtons() {
     for picture in [SoundPicture.live, .behind, .reconnecting, .ended(canPlayFromStart: true), .cannotPlay, .addressClosed] {
-      XCTAssertEqual(buttons(.on(hasNextMoment: true), picture: picture), [.launchTogether, .liftoff, .nextMoment, .remove], "\(picture)")
+      XCTAssertEqual(buttons(.on(hasNextMoment: true), picture: picture), [.liftoff, .nextMoment, .remove], "\(picture)")
     }
   }
 
   func testAPressOnAPictureWhileOnFocusesWhatActsOnItOrTheRow() {
     XCTAssertEqual(ControlRules.targetAfterPress(on: buttons(.on(hasNextMoment: true), at: 2, of: 3)), .button(.makeLarge))
     XCTAssertEqual(ControlRules.targetAfterPress(on: buttons(.on(hasNextMoment: true))), .row)
-  }
-
-  func testTheSelectedButtonIsTheTogetherButtonWhileOnElseNone() {
-    XCTAssertNil(ControlRules.selectedButton(together: nil))
-    XCTAssertEqual(ControlRules.selectedButton(together: .launch), .launchTogether)
   }
 }

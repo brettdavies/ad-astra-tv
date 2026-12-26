@@ -107,7 +107,7 @@ final class LaunchTogetherZeroTests: XCTestCase {
     let rig = try await started()
     await rig.turnOn()
     XCTAssertEqual(rig.together.zeros.count, 2)
-    await rig.perform(.launchTogether)
+    await rig.perform(.remove)
     XCTAssertTrue(rig.together.zeros.isEmpty)
   }
 

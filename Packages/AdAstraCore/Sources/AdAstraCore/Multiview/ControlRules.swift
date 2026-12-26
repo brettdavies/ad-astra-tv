@@ -75,13 +75,14 @@ public enum ControlRules {
 
   public static func buttons(
     for picture: SoundPicture, at index: Int, of count: Int, together: TogetherControls = .unavailable,
-    canLand: Bool = false
+    canLaunch: Bool = false, canLand: Bool = false
   ) -> [ControlButton] {
     var offered: Set<ControlButton> = []
     if count == 3, index != 0 { offered.insert(.makeLarge) }
     if case let .on(hasNextMoment, mode) = together {
-      offered.formUnion([.launchTogether, .remove, mode == .launch ? .liftoff : .landing])
-      if canLand || mode != .launch { offered.insert(.landTogether) }
+      offered.formUnion([.remove, mode == .launch ? .liftoff : .landing])
+      if mode == .launch, canLand { offered.insert(.landTogether) }
+      if mode != .launch, canLaunch { offered.insert(.launchTogether) }
       if hasNextMoment { offered.insert(.nextMoment) }
     } else {
       if count > 1 { offered.insert(.remove) }
@@ -100,14 +101,6 @@ public enum ControlRules {
     case let .ended(canPlayFromStart): canPlayFromStart ? [.playFromStart] : []
     case .cannotPlay: [.tryAgain]
     case .reconnecting, .addressClosed: []
-    }
-  }
-
-  public static func selectedButton(together: TogetherMode?) -> ControlButton? {
-    switch together {
-    case nil: nil
-    case .launch: .launchTogether
-    case .land: .landTogether
     }
   }
 

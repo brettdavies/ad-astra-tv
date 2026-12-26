@@ -21,8 +21,7 @@ final class LandTogetherSwitchTests: XCTestCase {
     XCTAssertEqual(rig.lastStart("b"), FakePlayer.Start(seconds: 3292, hostTime: 1101, waited: false))
     XCTAssertEqual(rig.together.readout.text, "Landing in 1:00")
     rig.model.openControls(.first)
-    XCTAssertEqual(rig.model.controls.selectedButton, .landTogether)
-    XCTAssertEqual(rig.model.controls.buttons, [.launchTogether, .landTogether, .landing, .nextMoment, .remove])
+    XCTAssertEqual(rig.model.controls.buttons, [.launchTogether, .landing, .nextMoment, .remove])
   }
 
   func testSwitchingFromLandToLaunchLinesTheSamePicturesUpOnTheirLiftoffs() async throws {
@@ -38,20 +37,7 @@ final class LandTogetherSwitchTests: XCTestCase {
     XCTAssertEqual(rig.together.readout.text, "T-0:30")
     XCTAssertEqual(rig.together.readout.label, "Launch clock")
     rig.model.openControls(.first)
-    XCTAssertEqual(rig.model.controls.selectedButton, .launchTogether)
-    XCTAssertEqual(rig.model.controls.buttons, [.launchTogether, .landTogether, .liftoff, .nextMoment, .remove])
-  }
-
-  func testPressingTheModeInUseTurnsItOffInBothModes() async throws {
-    let rig = try await started()
-    await rig.land()
-    await rig.perform(.landTogether)
-    XCTAssertFalse(rig.together.isOn)
-    await rig.turnOn()
-    XCTAssertEqual(rig.together.mode, .launch)
-    await rig.perform(.launchTogether)
-    XCTAssertFalse(rig.together.isOn)
-    XCTAssertFalse(rig.together.readout.isVisible)
+    XCTAssertEqual(rig.model.controls.buttons, [.landTogether, .liftoff, .nextMoment, .remove])
   }
 
   func testAModeAPictureCannotTakePartInIsNotShownAndDoesNothing() async throws {
@@ -63,7 +49,7 @@ final class LandTogetherSwitchTests: XCTestCase {
     XCTAssertFalse(rig.together.isOn)
     await rig.turnOn()
     rig.model.openControls(.first)
-    XCTAssertEqual(rig.model.controls.buttons, [.launchTogether, .liftoff, .nextMoment, .remove])
+    XCTAssertEqual(rig.model.controls.buttons, [.liftoff, .nextMoment, .remove])
     let starts = rig.fake("a").starts.count
     await rig.perform(.landTogether)
     XCTAssertEqual(rig.together.mode, .launch)

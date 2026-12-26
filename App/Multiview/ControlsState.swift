@@ -7,7 +7,6 @@ struct ControlsState: Equatable {
   var replaces = false
   var heading = ControlRules.heading(replacing: nil)
   var buttons: [ControlButton] = []
-  var selectedButton: ControlButton?
   var row: [Video] = []
 }
 

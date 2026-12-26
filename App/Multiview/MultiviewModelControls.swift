@@ -155,8 +155,10 @@ extension MultiviewModel {
       let replaces = ControlRules.replaces(picture, ofPictures: tiles.count)
       next.subjectID = tile.id
       next.title = tile.video.title
-      next.buttons = ControlRules.buttons(for: picture, at: index, of: tiles.count, together: together.controls, canLand: together.canLand)
-      next.selectedButton = ControlRules.selectedButton(together: together.isOn ? together.mode : nil)
+      next.buttons = ControlRules.buttons(
+        for: picture, at: index, of: tiles.count, together: together.controls, canLaunch: together.canLaunch,
+        canLand: together.canLand
+      )
       next.replaces = replaces
       next.heading = ControlRules.heading(replacing: replaces ? tile.video.shortName : nil)
       if controls.isOpen { next.row = rowVideos() }

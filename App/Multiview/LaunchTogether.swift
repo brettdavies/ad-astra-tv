@@ -50,8 +50,10 @@ final class LaunchTogether {
 
   var controls: TogetherControls {
     if isOn { return .on(hasNextMoment: nextMomentSeconds != nil, mode: mode) }
-    return TogetherRules.isOffered(for: tiles.map(\.video), mode: .launch, file: file(of:)) ? .offered : .unavailable
+    return canLaunch ? .offered : .unavailable
   }
+
+  var canLaunch: Bool { TogetherRules.isOffered(for: tiles.map(\.video), mode: .launch, file: file(of:)) }
 
   /// The target while a start is prepared, as the pictures sit at their own zeros then; otherwise the sound picture's.
   var sharedClock: Double? { run?.target ?? leader(among: members).flatMap(clock(of:)) }
