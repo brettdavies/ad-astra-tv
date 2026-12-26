@@ -95,7 +95,6 @@ private struct CountdownContent: View {
           .accessibilityIdentifier("goToGallery")
       }
       .frame(maxWidth: 1300, alignment: .leading)
-      .padding(.leading, StillRow.margin)
       .padding(.top, 320 - Self.noticeBandHeight)
       .frame(maxWidth: .infinity, alignment: .leading)
     }

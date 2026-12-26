@@ -36,7 +36,7 @@ final class CountdownTests: XCTestCase {
 
     XCTAssertTrue(screens.clock.label.hasPrefix("Liftoff in"), "the clock reads \(screens.clock.label)")
     XCTAssertTrue(screens.detail.label.hasPrefix("Planned for "), "the line reads \(screens.detail.label)")
-    XCTAssertTrue(screens.any("countdownName").exists)
+    XCTAssertEqual(screens.any("countdownName").frame.minX, 80, accuracy: 1, "the name is not at the left margin")
     XCTAssertEqual(screens.any("countdownPromise").label, "The broadcast starts here automatically.")
     XCTAssertTrue(screens.goToGallery.hasFocus, "Go to Gallery does not have focus")
 

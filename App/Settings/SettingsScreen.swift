@@ -11,6 +11,8 @@ struct SettingsScreen: View {
   @State private var showsPolicy = false
   private let assistive = AssistiveState.shared
 
+  private static let rowGap: CGFloat = 32
+
   private var preferences: Preferences { model.services.preferences }
 
   var body: some View {
@@ -56,7 +58,7 @@ struct SettingsScreen: View {
         Text(SettingsText.statement)
           .typeStyle(.body)
           .foregroundStyle(supporting)
-          .padding(.top, 56)
+          .padding(.top, 40)
           .accessibilityIdentifier("settingsStatement")
         Text(SettingsText.maker)
           .typeStyle(.body)
@@ -71,7 +73,6 @@ struct SettingsScreen: View {
           .accessibilityIdentifier("privacyPolicyRow")
       }
       .frame(maxWidth: SettingsRowStyle.width, alignment: .leading)
-      .padding(.leading, StillRow.margin)
       .padding(.bottom, 60)
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -92,7 +93,7 @@ struct SettingsScreen: View {
       .accessibilityAddTraits(.isToggle)
       helpLine(help)
     }
-    .padding(.top, 40)
+    .padding(.top, Self.rowGap)
   }
 
   private var videosRow: some View {
@@ -105,7 +106,7 @@ struct SettingsScreen: View {
       .accessibilityValue(choice)
       helpLine(SettingsText.videosToShowHelp)
     }
-    .padding(.top, 40)
+    .padding(.top, Self.rowGap)
   }
 
   private func helpLine(_ help: String) -> some View {
@@ -119,12 +120,15 @@ struct SettingsScreen: View {
   private var shelfRow: some View {
     let isCards = preferences.shelfStyle == .cards
     let value = isCards ? SettingsText.cards : SettingsText.fullScreen
-    return valueRow(
-      SettingsText.topShelf, value: value, field: .shelf, identifier: "topShelfStyle",
-      action: { model.setShelfStyle(isCards ? .fullScreen : .cards) }
-    )
-    .accessibilityValue(value)
-    .padding(.top, 40)
+    return VStack(alignment: .leading, spacing: 0) {
+      valueRow(
+        SettingsText.topShelf, value: value, field: .shelf, identifier: "topShelfStyle",
+        action: { model.setShelfStyle(isCards ? .fullScreen : .cards) }
+      )
+      .accessibilityValue(value)
+      helpLine(SettingsText.topShelfHelp)
+    }
+    .padding(.top, Self.rowGap)
   }
 
   private func valueRow(

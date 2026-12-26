@@ -23,7 +23,8 @@ struct OfferTitle: View {
         .padding(.horizontal, 32)
         .padding(.vertical, 14)
         .glassSurface(in: Capsule())
-        .padding(.trailing, 90)
+        // Lines up with the system offer buttons, which end this far inside the safe area.
+        .padding(.trailing, 16)
         .padding(.bottom, 200)
         .transition(.opacity)
       }
