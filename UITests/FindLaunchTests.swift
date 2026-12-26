@@ -253,4 +253,25 @@ final class FindLaunchTests: XCTestCase {
     XCTAssertTrue(isOnScreen(still(focused)), "\(focused) left the screen")
     XCTAssertEqual(word("menu-rocket"), "All Rockets", "the rocket menu is not on All Rockets")
   }
+
+  func testABroadcastEndingAfterScrollingDownAndBackLeavesAStillInFocusAndOnScreen() async throws {
+    app.launchArguments = ["-AATReset", "YES"]
+    try await openAllVideos(scenario: "nothing-live")
+    press(.down, times: 3)
+    press(.right, times: 3)
+    let before = count
+    try await DevServer.control(["golive": "sample-2"])
+    XCTAssertTrue(eventually(30) { self.count != before }, "the broadcast did not go live")
+    _ = eventually(2) { false }
+    press(.up, times: 2)
+    _ = eventually(2) { false }
+    let held = focusedButtonID(in: app)
+    XCTAssertTrue(held.hasPrefix("sample-"), "no still has focus before the end: \(held)")
+    try await DevServer.control(["end": "sample-2"])
+    _ = eventually(14) { false }
+    XCTAssertTrue(still(held).exists && still(held).hasFocus, "no focus on \(held) after the list changed")
+    XCTAssertTrue(isOnScreen(still(held)), "\(held) is off the screen: \(still(held).frame)")
+    press(.menu)
+    XCTAssertTrue(app.wait(for: .runningForeground, timeout: 3), "Back closed the app")
+  }
 }

@@ -8,6 +8,7 @@ struct AllVideosScreen: View {
   @State private var position = ScrollPosition()
   @State private var pendingFocus: String?
   @State private var returnTarget: String?
+  @State private var heldStill: String?
   @State private var lastStill: String?
   @State private var lastMenu: String?
   @State private var atTop = true
@@ -80,6 +81,15 @@ struct AllVideosScreen: View {
       position.scrollTo(id: id, anchor: .center)
       returnTarget = nil
     }
+    .onChange(of: groups.map { $0.videos.map(\.id) }) { old, new in
+      keepStillInFocus(from: old.flatMap(\.self), to: new.flatMap(\.self))
+    }
+    .task(id: heldStill) {
+      guard let id = heldStill else { return }
+      position.scrollTo(id: id, anchor: .center)
+      focused = id
+      heldStill = nil
+    }
     .onChange(of: isDimmed) { _, dimmed in
       if dimmed { position.scrollTo(edge: .top) }
     }
@@ -101,6 +111,11 @@ struct AllVideosScreen: View {
 
   private func stillToReturnTo(in list: [Video]) -> String? {
     lastStill.flatMap { id in list.contains { $0.id == id } ? id : nil } ?? list.first?.id
+  }
+
+  private func keepStillInFocus(from old: [String], to new: [String]) {
+    guard let held = focused, let index = old.firstIndex(of: held), !new.isEmpty else { return }
+    heldStill = new.contains(held) ? held : new[min(index, new.count - 1)]
   }
 
   private func choose(_ choice: LaunchChoice, now: Date, calendar: Calendar) {
