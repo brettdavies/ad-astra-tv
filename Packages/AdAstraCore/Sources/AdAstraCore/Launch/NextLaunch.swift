@@ -59,6 +59,11 @@ public struct NextLaunch: Sendable, Equatable {
     file = accepted(launchFile, for: id, now: now)
     noteTimes(entry, held: held)
     follow(entry, now: now)
+    let isSilent = plan == nil && entry.plannedLiftoffAt == nil && !isOnHold && file?.status != .scrubbed
+    if isSilent, soonest(in: catalog, now: now, calendar: calendar) != nil {
+      clear()
+      update(catalog: catalog, file: offered, now: now, calendar: calendar)
+    }
   }
 
   public func state(now: Date, calendar: Calendar) -> State {
@@ -202,8 +207,8 @@ public struct NextLaunch: Sendable, Equatable {
     let word = heard.flatMap { outranksTheList($0, listed: listed, now: now) ? $0 : nil }
     isOnHold = word?.file.status == .holding
     let next = word.map(\.plan) ?? listed
-    // The list drops a launch's time once it has flown, which takes nothing back.
-    if next == nil, let plan, plan.time <= now { return }
+    // The list drops a launch's time once it has flown, which takes nothing back while its broadcast may still start.
+    if next == nil, let plan, (0 ... Self.startsUntilAfter).contains(now.timeIntervalSince(plan.time)) { return }
     if let old = plan, let next, old.precision == .minute, next.precision == .minute, !Self.sameMinute(old.time, next.time) {
       movedFrom = old.time
     }
