@@ -13,13 +13,13 @@ struct PlayerMetadata: Equatable {
   var artwork: Data?
 
   /// A description or a picture makes AVKit open its panel on Info, so a video whose first tab is Moments gives neither.
-  init(video: Video, subtitle: String?, showsExplanation: Bool, artwork: Data? = nil, holdsBack: Bool = false) {
+  init(video: Video, subtitle: String?, artwork: Data? = nil, holdsBack: Bool = false) {
     title = Self.cleaned(video.title, limit: Self.titleLimit)
     self.subtitle = subtitle
     description = holdsBack ? nil : Self.description(
       facts: Self.facts(for: video),
       title: title,
-      explanation: showsExplanation ? Self.cleaned(video.description, limit: Self.explanationLimit) : nil
+      explanation: Self.cleaned(video.description, limit: Self.explanationLimit)
     )
     date = video.date
     self.artwork = holdsBack ? nil : artwork
@@ -36,9 +36,9 @@ struct PlayerMetadata: Equatable {
     return String(String.UnicodeScalarView(scalars).prefix(limit))
   }
 
-  static func description(facts: String, title: String, explanation: String?) -> String {
+  static func description(facts: String, title: String, explanation: String) -> String {
     let lead = facts.isEmpty ? title : facts
-    guard let explanation, !explanation.isEmpty else { return lead }
+    guard !explanation.isEmpty else { return lead }
     return lead + "\n" + explanation
   }
 

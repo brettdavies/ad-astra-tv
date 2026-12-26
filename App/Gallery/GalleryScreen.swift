@@ -130,7 +130,7 @@ struct GalleryScreen: View {
             for: hero, placeSeconds: services.savedPlaces.place(for: hero.id), now: now, calendar: calendar
           ),
           isLive: hero.isLive,
-          guestLine: services.preferences.videoDescriptions && !hero.description.isEmpty ? hero.description : nil
+          guestLine: hero.description.isEmpty ? nil : hero.description
         )
       } else {
         Color.clear

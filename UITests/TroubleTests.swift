@@ -91,7 +91,7 @@ final class TroubleTests: XCTestCase {
 
   func testAChoiceThatHidesEverythingSaysSoInOneSentenceAndShowAllBringsTheStillsBack() async throws {
     let screens = LaunchScreens(app: app)
-    try await screens.openSettings(scenario: "past-launch", on: .videosToShow)
+    try await screens.openSettings(scenario: "past-launch")
     for _ in 0 ..< 2 { XCUIRemote.shared.press(.select) }
     XCTAssertTrue(eventually(5) { screens.any("videosToShow").value as? String == "Posted Videos" }, "the choice did not step")
     XCUIRemote.shared.press(.menu)

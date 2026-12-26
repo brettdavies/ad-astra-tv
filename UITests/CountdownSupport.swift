@@ -46,24 +46,12 @@ struct LaunchScreens {
     XCTAssertTrue(countdown.appears(within: 10), "the countdown did not open")
   }
 
-  /// Opens Settings and, for `.videoDescriptions`, presses Down once so focus rests where the tests of the rows below
-  /// the first expect it. `.videosToShow` leaves focus where Settings puts it.
-  func openSettings(
-    scenario: String = "nothing-live", arguments: [String] = ["-AATReset", "YES"], on row: SettingsRow = .videoDescriptions
-  ) async throws {
-    try await openGallery(scenario: scenario, arguments: arguments)
+  func openSettings(scenario: String = "nothing-live") async throws {
+    try await openGallery(scenario: scenario)
     XCTAssertTrue(settingsButton.appears(within: 10), "the Settings button is missing")
     XCTAssertTrue(moveFocusAcrossTheTopBand(to: settingsButton), "focus did not reach the Settings button")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(settings.appears(within: 10), "Settings did not open")
-    XCTAssertTrue(eventually(upTo: 5) { any(SettingsRow.videosToShow.rawValue).hasFocus }, "focus did not start on Videos to Show")
-    guard row == .videoDescriptions else { return }
-    _ = eventually(upTo: 1) { false }
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(eventually(upTo: 5) { any(row.rawValue).hasFocus }, "Down did not reach Video Descriptions")
+    XCTAssertTrue(eventually(upTo: 5) { any("videosToShow").hasFocus }, "focus did not start on Videos to Show")
   }
-}
-
-enum SettingsRow: String {
-  case videosToShow, videoDescriptions
 }

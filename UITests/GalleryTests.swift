@@ -51,7 +51,7 @@ final class GalleryTests: XCTestCase, Polling {
     press(.right, times: 3)
     assertFocus(still(5), "the fourth still did not get focus")
     let (title, heroFrame, stillFrame) = (hero.label, hero.frame, still(3).frame)
-    XCTAssertFalse(title.isEmpty, "the title has no words")
+    XCTAssertTrue(title.contains("A sample video for testing."), "no description under the title: \(title)")
     press(.down)
     XCTAssertTrue(wait(until: { self.anyCardHasFocus }, upTo: 5), "Down did not reach a card")
     XCTAssertEqual(hero.label, title, "the title changed on the card")

@@ -9,23 +9,15 @@ import XCTest
 
 @MainActor
 final class PlayerModelMetadataTests: XCTestCase {
-  func testTheGuestLineIsAlwaysSetAndTheExplanationFollowsThePreference() async throws {
+  func testTheInfoPanelGivesTheFactsAndTheDescriptionFromTheStart() throws {
     let fixture = try PlayerFixture.make(test: self)
     fixture.startAndAttach()
     let facts = PlayerMetadata.facts(for: .recorded)
-    XCTAssertEqual(fixture.model.metadata.description, facts)
+    XCTAssertEqual(fixture.model.metadata.description, facts + "\nAbout the recording.")
     XCTAssertTrue(facts.hasPrefix("Posted video, "))
     XCTAssertFalse(facts.contains("ago"))
     XCTAssertEqual(fixture.model.metadata.date, Video.recorded.date)
     XCTAssertEqual(fixture.model.metadata.title, "A recording")
-
-    fixture.preferences.videoDescriptions = true
-    await fixture.tick()
-    XCTAssertEqual(fixture.model.metadata.description, facts + "\nAbout the recording.")
-
-    fixture.preferences.videoDescriptions = false
-    await fixture.tick()
-    XCTAssertEqual(fixture.model.metadata.description, facts)
   }
 
   func testALiveVideoFactsLineSaysItStarted() {
@@ -38,7 +30,7 @@ final class PlayerModelMetadataTests: XCTestCase {
       description: "A\u{200B}B\tC" + String(repeating: "d", count: 5000),
       date: Date(timeIntervalSince1970: 1_800_000_000), streamURL: URL(string: "https://video.twimg.com/x.m3u8")
     )
-    let metadata = PlayerMetadata(video: video, subtitle: nil, showsExplanation: true)
+    let metadata = PlayerMetadata(video: video, subtitle: nil)
     XCTAssertTrue(metadata.title.hasPrefix("Line oneevil"))
     XCTAssertEqual(metadata.title.count, PlayerMetadata.titleLimit)
     let explanation = metadata.description?.split(separator: "\n", maxSplits: 1).last.map(String.init) ?? ""

@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SettingsScreen: View {
   private enum Field {
-    case videos, descriptions, terms, shelf, policy
+    case videos, terms, shelf, policy
   }
 
   let model: AppModel
@@ -46,10 +46,6 @@ struct SettingsScreen: View {
           .foregroundStyle(Palette.coolWhite)
           .accessibilityAddTraits(.isHeader)
         videosRow
-        switchRow(
-          SettingsText.descriptions, help: SettingsText.descriptionsHelp, setting: \.videoDescriptions,
-          field: .descriptions, identifier: "videoDescriptions"
-        )
         switchRow(
           SettingsText.spaceflightTerms, help: SettingsText.spaceflightTermsHelp, setting: \.spaceflightTerms,
           field: .terms, identifier: "spaceflightTerms"
