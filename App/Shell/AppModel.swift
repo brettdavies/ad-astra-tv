@@ -32,6 +32,8 @@ final class AppModel {
   @ObservationIgnored var openedAt = ContinuousClock.now
   var multiview: MultiviewModel?
   @ObservationIgnored var together: TogetherModel?
+  /// What was last chosen on each mode page, by whether the page lines up landings.
+  @ObservationIgnored var keptChoices: [Bool: (mode: TogetherMode, ids: [String])] = [:]
   @ObservationIgnored private var ticket: Ticket?
   @ObservationIgnored private var stillWatch: StillWatch?
   @ObservationIgnored private let queue: AsyncStream<Queued>.Continuation

@@ -135,6 +135,12 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(gallery.appears(within: 10), "Back did not return to the Gallery")
     XCTAssertTrue(wait(until: { self.card.hasFocus }, upTo: 10), "focus did not return to the card")
+
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(page.appears(within: 10), "the page did not open again")
+    XCTAssertTrue(wait(until: { self.start.hasFocus }, upTo: 10), "with two chosen, focus is not on Start")
+    XCTAssertTrue(still(0).label.hasSuffix("chosen, 1 of 4"), "the first choice was lost on the Gallery")
+    XCTAssertTrue(still(1).label.hasSuffix("chosen, 2 of 4"), "the second choice was lost on the Gallery")
   }
 
   func testTwoQuickBacksFromAnOpenMenuGoNoFurtherThanTheGallery() async throws {

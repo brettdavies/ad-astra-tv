@@ -17,7 +17,9 @@ extension AppModel {
   }
 
   func releaseTogether() {
-    together?.release(store: services.launches)
+    guard let open = together else { return }
+    keptChoices[open.mode.landingKind != nil] = (open.mode, open.choices.ids)
+    open.release(store: services.launches)
     together = nil
   }
 
@@ -26,17 +28,22 @@ extension AppModel {
   func handleTogether(_ request: AppRequest) {
     switch request {
     case .launchTogether: showTogetherPage(.launch)
-    case .landTogether: showTogetherPage(.land(.booster))
+    case .landTogether: showTogetherPage(keptChoices[true]?.mode ?? .land(.booster))
     case let .launchTogetherWith(video): openTogetherPage(with: video)
     case let .landTogetherWith(video, kind): openTogetherPage(with: video, mode: .land(kind))
     default: break
     }
   }
 
-  /// Opens the page of a mode. A page that is open in the other mode is not this one, so it goes.
+  /// Opens the page of a mode with its last choices, less those that can't take part any more. A page that is open in
+  /// the other mode is not this one, so it goes.
   func showTogetherPage(_ mode: TogetherMode) {
     if let open = together, (open.mode.landingKind == nil) != (mode.landingKind == nil) { releaseTogether() }
-    if together == nil { together = TogetherModel(mode: mode) }
+    if together == nil {
+      var choices = TogetherChoices(keptChoices[mode.landingKind != nil]?.ids ?? [])
+      if let catalog = services.catalog.state.catalog { choices.drop(missingFrom: catalog, mode: mode) }
+      together = TogetherModel(mode: mode, choosing: choices.ids)
+    }
     show(.launchTogether)
   }
 
