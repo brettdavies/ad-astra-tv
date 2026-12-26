@@ -28,7 +28,7 @@ public extension MultiviewSession {
 
   mutating func makeLarge(_ id: String) {
     guard let at = index(of: id), at > 0 else { return }
-    videos.insert(videos.remove(at: at), at: 0)
+    videos.swapAt(0, at)
   }
 
   mutating func reopen(_ id: String) {

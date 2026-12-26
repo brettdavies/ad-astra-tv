@@ -91,14 +91,16 @@ final class MultiviewSessionChangesTests: XCTestCase {
     XCTAssertFalse(session.finished.contains("v2"))
   }
 
-  func testMakeLargePutsThePictureFirstAndKeepsTheOthersInOrder() {
+  func testMakeLargeSwapsThePictureWithTheLargeOneAndLeavesTheThirdInPlace() {
     var session = session(3)
     session.hear("v3")
     session.makeLarge("v3")
-    XCTAssertEqual(ids(session), ["v3", "v1", "v2"])
+    XCTAssertEqual(ids(session), ["v3", "v2", "v1"])
     XCTAssertEqual(session.soundID, "v3")
+    session.makeLarge("v2")
+    XCTAssertEqual(ids(session), ["v2", "v3", "v1"])
     session.makeLarge("nope")
-    XCTAssertEqual(ids(session), ["v3", "v1", "v2"])
+    XCTAssertEqual(ids(session), ["v2", "v3", "v1"])
   }
 
   func testReopeningAnEndedPictureLetsItPlayAgainWithoutMovingTheSound() {
