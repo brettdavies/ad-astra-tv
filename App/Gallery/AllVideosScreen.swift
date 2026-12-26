@@ -90,6 +90,7 @@ struct AllVideosScreen: View {
       guard let id = heldStill else { return }
       // The visibility report follows the layout of the changed list.
       try? await Task.sleep(for: .milliseconds(100))
+      guard heldStill == id else { return }
       if !wholeStills.contains(id) { position.scrollTo(id: id, anchor: .center) }
       focused = id
       heldStill = nil
