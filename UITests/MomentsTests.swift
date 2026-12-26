@@ -62,6 +62,11 @@ final class MomentsTests: XCTestCase, Polling {
     app.waitForFocusInPanel()
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(wait(until: { deorbit.hasFocus }, upTo: 5), "focus did not start on the card for the current place")
+    settle(deorbit)
+    let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'moment-' OR identifier == 'shortVersionCard'"))
+    let lefts = cards.allElementsBoundByIndex.map(\.frame).filter { $0.maxX > 80 }.map(\.minX)
+    XCTAssertEqual(lefts.min() ?? 0, 80, accuracy: 1, "the row opened with a card cut off at the left: \(lefts)")
+    XCTAssertLessThanOrEqual(deorbit.frame.maxX, 1860, "the current card runs off the screen: \(deorbit.frame)")
   }
 
   /// A press sent the instant focus lands is dropped, and Left from the first card changes nothing, so it can be sent again.
@@ -100,6 +105,7 @@ final class MomentsTests: XCTestCase, Polling {
     let frames = [shortVersionCard, card("start"), card("liftoff")].map(\.frame)
     XCTAssertEqual([frames[1].minX - frames[0].maxX, frames[2].minX - frames[1].maxX], [40, 40], "\(frames)")
     XCTAssertEqual(frames[0].size, CGSize(width: 320, height: 168))
+    XCTAssertEqual(frames[0].minX, 80, accuracy: 1, "the row does not start at the left margin")
   }
 
   /// The value once it has read the same `reads` times in a row, which says an animation has finished.

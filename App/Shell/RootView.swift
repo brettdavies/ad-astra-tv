@@ -25,7 +25,7 @@ struct RootView: View {
 
   @ViewBuilder private var content: some View {
     switch model.screen {
-    case .opening: OpeningView()
+    case .opening: OpeningView(time: model.services.time)
     case .trouble: TroubleView(model: model)
     case let .gallery(focus): GalleryScreen(model: model, focus: focus).id(model.screenNumber)
     case let .player(player, _):

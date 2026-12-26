@@ -34,15 +34,19 @@ struct MomentsView: View {
               .focused($focused, equals: moment.id)
           }
         }
-        .padding(.horizontal, MomentsLayout.inset.width)
-        .padding(.vertical, MomentsLayout.inset.height)
+        .padding(.vertical, MomentsLayout.verticalInset)
       }
+      .contentMargins(.horizontal, MomentsLayout.margin, for: .scrollContent)
+      // A card scrolled off the left ends one gap short of the margin, so nothing of it may show past that gap.
+      .mask { Rectangle().padding(.horizontal, MomentsLayout.margin - MomentsLayout.spacing) }
       .onAppear { scroll(proxy) }
       .onChange(of: state.moments.isEmpty) { scroll(proxy) }
       .onChange(of: focused) { previous, current in enter(from: previous, to: current) }
     }
     .padding(.bottom, MomentsLayout.settledBottomInset)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    // As wide as the screen: a narrower row is scrolled further by focus than to the card's margin.
+    .frame(width: MomentsLayout.panelWidth)
+    .frame(maxHeight: .infinity, alignment: .top)
     .assistiveSettings()
   }
 
@@ -52,8 +56,10 @@ struct MomentsView: View {
   }
 
   private func scroll(_ proxy: ScrollViewProxy) {
-    guard let focusID = state.focusID else { return }
-    proxy.scrollTo(focusID, anchor: .center)
+    let ids = (state.card == nil ? [] : [Self.shortVersionID]) + state.moments.map(\.id)
+    guard let focusID = state.focusID, let target = ids.firstIndex(of: focusID) else { return }
+    let width = MomentsLayout.card(for: assistive.textSize).width
+    proxy.scrollTo(ids[MomentsLayout.firstShown(target: target, cardWidth: width)], anchor: .leading)
   }
 }
 

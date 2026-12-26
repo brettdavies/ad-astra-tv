@@ -120,7 +120,7 @@ struct GalleryScreen: View {
         } else {
           TroubleNoticeView(
             notice: notice, size: isDimmed ? .hero : .message, wantsFocus: notice.button == .tryAgain,
-            onButton: { services.perform($0) }
+            onButton: { await services.perform($0) }
           )
         }
       } else if let hero {

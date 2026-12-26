@@ -12,15 +12,21 @@ final class LaunchNarrowingCountLineTests: XCTestCase {
   }
 
   func testBroadcastsAloneNameThePostedVideosThatAreOffInSettings() {
-    XCTAssertEqual(line(Build.fleet(), broadcasts), "7 broadcasts. Posted videos are off in Settings.")
+    XCTAssertEqual(line(Build.fleet(), broadcasts), "7 recent broadcasts. Posted videos are off in Settings.")
   }
 
   func testPostedVideosAloneNameTheBroadcastsThatAreOffInSettings() {
-    XCTAssertEqual(line(Build.fleet(), postedOnly), "1 posted video. Broadcasts are off in Settings.")
+    XCTAssertEqual(line(Build.fleet(), postedOnly), "1 recent posted video. Broadcasts are off in Settings.")
   }
 
   func testBothKindsCountAsVideos() {
-    XCTAssertEqual(line(Build.fleet(), VideoFilters()), "8 videos")
+    XCTAssertEqual(line(Build.fleet(), VideoFilters()), "8 recent videos")
+  }
+
+  func testAYearMenuOffRecentDoesNotSayRecent() {
+    let choice = LaunchChoice(year: .allYears)
+
+    XCTAssertEqual(line(Build.fleet(), broadcasts, choice), "9 broadcasts. Posted videos are off in Settings.")
   }
 
   func testOneOfAKindIsSingular() {
