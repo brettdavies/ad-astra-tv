@@ -21,9 +21,15 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     let brightest = brightestGreen(in: heading.frame)
     XCTAssertGreaterThan(brightest, 225, "the heading is not full white with Increase Contrast: \(brightest)")
 
-    moveFocus(to: "control-playFromStart", pressing: .down)
     let button = element("control-playFromStart")
-    XCTAssertTrue(button.hasFocus, "focus did not reach the button")
+    let second = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-'")).element(boundBy: 1)
+    for _ in 0 ..< 2 where !second.hasFocus {
+      XCUIRemote.shared.press(.right)
+      _ = wait(upTo: 1) { second.hasFocus }
+    }
+    XCTAssertTrue(second.hasFocus, "focus did not reach the second video")
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(wait { button.hasFocus }, "Down from the second video did not reach the button")
     var seen: Set<String> = []
     let moved = wait(upTo: 12) {
       XCTAssertTrue(button.hasFocus, "the update took focus off the button")
@@ -34,6 +40,21 @@ final class MultiviewControlsTests: MultiviewUITestCase {
 
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(gallery.appears(within: 10), "Back did not leave at once")
+  }
+
+  func testDownFromTheRightPictureReachesAShortRowBeforeTheButtons() async throws {
+    try await openOneVideo(scenario: "outcomes")
+    XCTAssertTrue(wait { focusIsInTheControls }, "focus did not settle in the controls")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(wait { tiles.count == 2 }, "the second picture did not open")
+    let only = element("add-sample-4")
+    XCTAssertTrue(wait { only.hasFocus }, "focus did not land on the one video left to add")
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(wait { element("tile-sample-1").exists && element("tile-sample-1").hasFocus }, "focus did not go up to a picture")
+    XCUIRemote.shared.press(.right)
+    XCTAssertTrue(wait { element("tile-sample-3").hasFocus }, "focus did not reach the right picture")
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(wait { only.hasFocus }, "Down skipped the one video in the row")
   }
 
   private func brightestGreen(in frame: CGRect) -> Int {

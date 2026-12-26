@@ -3,6 +3,7 @@ import SwiftUI
 
 extension MultiviewModel {
   var showsHint: Bool { holdsTitles && !controls.isOpen && liveLine == nil }
+  var showsControlsHint: Bool { soundID.map(opensControlsOnDown) ?? false }
   var showsFullScreenHint: Bool { soundID.flatMap(tile).map(promisesFullScreen) ?? false }
 }
 
@@ -35,7 +36,10 @@ struct ControlsHint: View {
     let split = TileLayout.fullScreenHint(forPictures: count, strip: strip, moreLineInUse: multiview.moreLine != nil)
     ZStack(alignment: .topLeading) {
       placed(place) {
-        ControlsHintLabel(showsFullScreen: multiview.showsFullScreenHint, includesFullScreen: split == nil)
+        ControlsHintLabel(
+          showsFullScreen: multiview.showsFullScreenHint, includesFullScreen: split == nil,
+          showsControls: multiview.showsControlsHint
+        )
       }
       .opacity(multiview.showsHint ? 1 : 0)
       if let split {
@@ -45,6 +49,7 @@ struct ControlsHint: View {
     }
     .animation(fade, value: multiview.showsHint)
     .animation(fade, value: multiview.showsFullScreenHint)
+    .animation(fade, value: multiview.showsControlsHint)
     .accessibilityHidden(true)
   }
 
@@ -58,11 +63,12 @@ struct ControlsHint: View {
 struct ControlsHintLabel: View {
   var showsFullScreen = true
   var includesFullScreen = true
+  var showsControls = true
 
   var body: some View {
     HStack(spacing: 27) {
       if includesFullScreen { RemoteLabelView(label: .fullScreen).opacity(showsFullScreen ? 1 : 0) }
-      RemoteLabelView(label: .controls)
+      RemoteLabelView(label: .controls).opacity(showsControls ? 1 : 0)
     }
   }
 }

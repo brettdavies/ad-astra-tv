@@ -21,6 +21,24 @@ final class LaunchDateTextTests: XCTestCase {
     XCTAssertEqual(launch.plannedLine(now: NextFixture.now, calendar: chicago), "Planned for today at 2:02 PM")
   }
 
+  func testALaunchOnHoldOrCalledOffGivesNoTime() {
+    for (status, words) in [(LaunchStatus.holding, "Next Launch, on hold"), (.scrubbed, "Next Launch, called off")] {
+      var file = NextFixture.scheduled(ahead: 600)
+      let next = NextFixture.tracking([NextFixture.entry("a", ahead: 600)], file: file)
+      XCTAssertEqual(next.buttonText(now: NextFixture.now, calendar: NextFixture.calendar()), "Next Launch, today at 12:10 PM")
+      file.status = status
+      var changed = next
+      changed.update(
+        catalog: NextFixture.catalog([NextFixture.entry("a", ahead: 600)]), file: file, now: NextFixture.now,
+        calendar: NextFixture.calendar()
+      )
+      XCTAssertEqual(changed.buttonText(now: NextFixture.now, calendar: NextFixture.calendar()), words)
+      guard status == .scrubbed else { continue }
+      let terms = changed.buttonText(now: NextFixture.now, calendar: NextFixture.calendar(), words: LaunchWords(usesTerms: true))
+      XCTAssertEqual(terms, "Next Launch, scrubbed")
+    }
+  }
+
   func testAnotherDayUsesTheDateWithTheMockupsWording() {
     let chicago = NextFixture.calendar()
     let launch = next(planned: "2026-12-27T15:20:00Z")

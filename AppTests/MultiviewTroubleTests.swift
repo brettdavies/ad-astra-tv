@@ -193,6 +193,7 @@ final class MultiviewTroubleTests: XCTestCase {
     XCTAssertEqual(rig.tile("v1").phase, .playing)
     rig.model.exitFullScreen()
     XCTAssertEqual(rig.tile("v1").phase, .ended)
+    XCTAssertEqual(rig.model.focusRequest?.target, .tile("v2"), "focus went back to the picture that ended")
     XCTAssertEqual(rig.model.soundID, "v2")
     XCTAssertEqual(rig.unmuted, ["v2"])
   }

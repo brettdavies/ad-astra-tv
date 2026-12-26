@@ -40,9 +40,10 @@ struct TroubleNoticeView: View {
         .buttonStyle(.capsuleGlass)
         .focused($buttonIsFocused)
         .accessibilityIdentifier(button == .tryAgain ? "tryAgain" : "showAll")
+        .accessibilityValue(isBusy && button == .tryAgain ? "Loading" : "")
         .overlay(alignment: .trailing) {
           ZStack {
-            if isBusy { ProgressView() }
+            if isBusy, button == .tryAgain { ProgressView() }
           }
           .alignmentGuide(.trailing) { $0[.leading] - GlassMetrics.buttonSpacing }
         }
