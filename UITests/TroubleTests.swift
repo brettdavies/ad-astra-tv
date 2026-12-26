@@ -74,11 +74,12 @@ final class TroubleTests: XCTestCase {
     XCTAssertTrue(app.activityIndicators.firstMatch.appears(within: 2), "Try Again showed no progress")
     XCTAssertTrue(tryAgain.hasFocus, "focus left Try Again while it was busy")
     let spinner = app.activityIndicators.firstMatch.frame
-    XCTAssertGreaterThan(spinner.minX, tryAgain.frame.maxX, "the progress is drawn on the button: \(spinner)")
+    XCTAssertGreaterThan(spinner.minY, tryAgain.frame.maxY, "the progress is drawn on the button: \(spinner)")
     let outcome = app.staticTexts["Checked again. Still offline."]
     XCTAssertTrue(outcome.appears(within: 5), "nothing says the try failed")
     XCTAssertFalse(app.activityIndicators.firstMatch.exists, "the progress never ended")
     XCTAssertTrue(tryAgain.hasFocus, "focus left Try Again after it failed")
+    XCTAssertEqual(outcome.frame.midX, tryAgain.frame.midX, accuracy: 3, "the outcome is not under the button")
     assertInsideTheSafeArea([outcome], "the outcome")
   }
 
