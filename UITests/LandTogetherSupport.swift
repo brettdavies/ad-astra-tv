@@ -39,6 +39,7 @@ extension LaunchTogetherUITestCase {
       trace.append("up \(focusedIDs)")
     }
     moveFocus(to: "add-\(id)", pressing: .right, upTo: 8)
+    moveFocus(to: "add-\(id)", pressing: .left, upTo: 8)
     trace.append("end \(focusedIDs)")
     XCTAssertTrue(
       element("add-\(id)").hasFocus, "focus did not reach the button that adds \(id): \(trace.joined(separator: " > "))"
