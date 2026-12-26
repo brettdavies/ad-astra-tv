@@ -12,7 +12,8 @@ struct CountdownPicture: View {
   let video: Video?
   let look: Look
   var isHidden = false
-  var isLoaded: Binding<Bool> = .constant(false)
+  /// The video whose picture is on screen, which trails `video` while the next picture loads.
+  var shown: Binding<Video?> = .constant(nil)
 
   @State private var image: UIImage?
   private let assistive = AssistiveState.shared
@@ -36,7 +37,6 @@ struct CountdownPicture: View {
     .animation(.easeInOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 1), value: isHidden)
     .ignoresSafeArea()
     .accessibilityHidden(true)
-    .onChange(of: image != nil) { _, new in isLoaded.wrappedValue = new }
     .task(id: video?.id) { await load() }
   }
 
@@ -68,10 +68,12 @@ struct CountdownPicture: View {
   private func load() async {
     guard let url = video?.images.wideOrSmall else {
       image = nil
+      shown.wrappedValue = nil
       return
     }
     let picture = await ImageStore.shared.image(at: url, maxPixelSize: Self.pictureSize)
     guard !Task.isCancelled else { return }
     image = picture
+    shown.wrappedValue = picture == nil ? nil : video
   }
 }

@@ -1,3 +1,4 @@
+import AdAstraCore
 import SwiftUI
 
 struct CountdownScreen: View {
@@ -17,7 +18,7 @@ private enum Field {
 private struct CountdownContent: View {
   let model: AppModel
   @State private var countdown: CountdownModel
-  @State private var hasPicture = false
+  @State private var shownPicture: Video?
   @FocusState private var focus: Field?
   private let assistive = AssistiveState.shared
 
@@ -33,7 +34,7 @@ private struct CountdownContent: View {
   var body: some View {
     ZStack {
       CountdownPicture(
-        video: countdown.picture, look: .countdown, isHidden: countdown.isResting, isLoaded: $hasPicture
+        video: countdown.picture, look: .countdown, isHidden: countdown.isResting, shown: $shownPicture
       )
       if countdown.isResting {
         RestingClock(
@@ -91,11 +92,11 @@ private struct CountdownContent: View {
             .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
             .accessibilityIdentifier("countdownPromise")
         }
-        if let line = countdown.pictureLine {
+        if let picture = shownPicture ?? countdown.picture, let line = countdown.pictureLine(for: picture) {
           Text(line)
             .typeStyle(.captionSmall)
             .foregroundStyle(Palette.text(.unheard, increaseContrast: assistive.increaseContrast))
-            .opacity(hasPicture ? 1 : 0)
+            .opacity(shownPicture == nil ? 0 : 1)
             .padding(.top, 16)
             .accessibilityIdentifier("countdownPictureLine")
         }

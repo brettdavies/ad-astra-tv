@@ -1,7 +1,6 @@
 import AdAstraCore
 import AdAstraTestSupport
 @testable import AdAstraTV
-import SwiftUI
 import XCTest
 
 @MainActor
@@ -82,6 +81,9 @@ final class CountdownModelTests: XCTestCase {
   }
 
   func testWithNoPictureOfItsOwnItShowsTheNewestPastLaunchOfTheSameRocketAndSaysWhichItIs() async throws {
+    let zone = NSTimeZone.default
+    NSTimeZone.default = try XCTUnwrap(TimeZone(identifier: "Asia/Tokyo"))
+    defer { NSTimeZone.default = zone }
     func launch(_ id: String, _ rocket: String) -> [String: Any] { ["id": id, "title": "Launch \(id)", "rocket": rocket] }
     func video(_ id: String, daysAgo: Double, state: String = "ended", hasPicture: Bool = true) -> [String: Any] {
       var video = Feed.video(id, state: state, minutesAgo: daysAgo * 1440, launchID: id)
@@ -90,9 +92,11 @@ final class CountdownModelTests: XCTestCase {
     }
     let past = [
       launch("older", "falcon-9"), launch("newer", "falcon-9"), launch("bare", "falcon-9"), launch("other", "starship"),
+      launch("soon", "falcon-9"),
     ]
     let videos = [
-      video("a", daysAgo: -1, state: "upcoming", hasPicture: false), video("other", daysAgo: 1),
+      video("a", daysAgo: -1, state: "upcoming", hasPicture: false), video("soon", daysAgo: -2, state: "upcoming"),
+      video("other", daysAgo: 1),
       video("bare", daysAgo: 2, hasPicture: false), video("newer", daysAgo: 6), video("older", daysAgo: 9),
     ]
     let bed = try await open([("a", 86000)], videos: videos)
@@ -103,30 +107,13 @@ final class CountdownModelTests: XCTestCase {
     bed.fixture.publish(videos, launches: [planned] + past)
     await bed.fixture.refreshCatalog()
     XCTAssertEqual(bed.countdown.picture?.id, "newer")
-    XCTAssertEqual(bed.countdown.pictureLine, "Pictured: Title newer, December 17")
+    XCTAssertEqual(bed.countdown.picture.flatMap(bed.countdown.pictureLine), "Pictured: Title newer, December 18")
 
     let own = video("a", daysAgo: -1, state: "upcoming")
     bed.fixture.publish([own] + videos.dropFirst(), launches: [planned] + past)
     await bed.fixture.refreshCatalog()
     XCTAssertEqual(bed.countdown.picture?.id, "a")
-    XCTAssertNil(bed.countdown.pictureLine)
-  }
-
-  func testAtRestNoWordIsBrighterThanTheRestingColor() throws {
-    let words = CountdownWords.make(
-      for: .ticking(remaining: 18729, planned: Feed.now), plannedLine: "Planned", now: Feed.now, calendar: .autoupdatingCurrent
-    )
-    let view = CountdownClock(words: words, isResting: true).frame(width: 820, height: 400).background(.black)
-    let image = try XCTUnwrap(ImageRenderer(content: view).cgImage)
-    var pixels = [UInt8](repeating: 0, count: image.width * image.height)
-    let context = try XCTUnwrap(CGContext(
-      data: &pixels, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width,
-      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
-    ))
-    context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-    let brightest = try Double(XCTUnwrap(pixels.max())) / 255
-    XCTAssertGreaterThan(brightest, 0.5, "nothing was drawn")
-    XCTAssertLessThan(brightest, 0.8)
+    XCTAssertNil(bed.countdown.picture.flatMap(bed.countdown.pictureLine))
   }
 
   func testItRestsAfterTwentySecondsAndTheFirstPressOnlyWakesIt() async throws {

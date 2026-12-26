@@ -4,6 +4,10 @@ import SwiftUI
 struct CountdownClock: View {
   private static let digitWidth: CGFloat = 0.565
   private static let colonWidth: CGFloat = 0.3
+  /// The empty space D-DIN leaves at the left of a digit.
+  private static let leftBearing: CGFloat = 0.05
+  /// Centers the digits between the lines above and below: their line box has more empty space above than below.
+  private static let rise: CGFloat = 0.15
 
   let words: CountdownWords
   let isResting: Bool
@@ -55,13 +59,16 @@ struct CountdownClock: View {
   private func digits(_ text: String) -> some View {
     let scale: TypeScale = isResting ? .clockResting : .clock
     return HStack(spacing: 0) {
-      ForEach(Array(text.enumerated()), id: \.offset) { _, character in
+      ForEach(Array(text.enumerated()), id: \.offset) { index, character in
         Text(String(character))
-          .frame(width: scale.size * (character == ":" ? Self.colonWidth : Self.digitWidth))
+          .frame(
+            width: scale.size * (character == ":" ? Self.colonWidth : Self.digitWidth), alignment: index == 0 ? .leading : .center
+          )
       }
     }
     .typeStyle(scale)
     .foregroundStyle(Palette.text(isResting ? .unheard : .primary, increaseContrast: assistive.increaseContrast))
     .fixedSize()
+    .offset(x: -Self.leftBearing * scale.size, y: -Self.rise * scale.size)
   }
 }

@@ -76,8 +76,8 @@ final class CountdownModel {
     return pictured.filter { $0.state == .ended && $0.launchID.map(sameRocket.contains) == true }.max { $0.date < $1.date }
   }
 
-  var pictureLine: String? {
-    guard let picture, picture.launchID != launchID else { return nil }
+  func pictureLine(for picture: Video) -> String? {
+    guard picture.launchID != launchID else { return nil }
     return "Pictured: \(picture.shortName), \(GalleryRules.caption(for: picture, now: now, calendar: calendar))"
   }
 
