@@ -27,7 +27,7 @@ final class MultiviewModel {
   @ObservationIgnored var isInBackground = false
   @ObservationIgnored var isClosed = false
   @ObservationIgnored var tasks: [Task<Void, Never>] = []
-  @ObservationIgnored var focus: MultiviewFocus?
+  var focus: MultiviewFocus?
   @ObservationIgnored var isArmed = false
   @ObservationIgnored var controlsLead: String?
   @ObservationIgnored var asksToAdd = false

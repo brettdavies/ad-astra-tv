@@ -17,9 +17,6 @@ final class LiveOffer: PlayerFeature {
   private lazy var fromStart: UIAction = .init(
     title: InfoActions.title(for: .fromStart, isLive: true), identifier: UIAction.Identifier("liveOffer.fromStart")
   ) { [weak self] _ in self?.watchFromStart() }
-  private lazy var catchUp: UIAction = .init(
-    title: InfoActions.title(for: .catchUp, isLive: true), identifier: UIAction.Identifier("liveOffer.catchUp")
-  ) { [weak self] _ in self?.startCatchUp() }
   private lazy var watchLiveItem: UIAction = .init(
     title: InfoActions.title(for: .watchLive, isLive: true),
     image: UIImage(systemName: "dot.radiowaves.left.and.right"),
@@ -66,7 +63,12 @@ final class LiveOffer: PlayerFeature {
   private var shortVersion: ShortVersion? { context.feature(ShortVersion.self) }
 
   private var actions: [UIAction] {
-    shortVersion?.isOffered == true ? [fromStart, catchUp, keepWatching] : [fromStart, keepWatching]
+    guard let shortVersion, shortVersion.isOffered, let title = shortVersion.card?.offer else { return [fromStart, keepWatching] }
+    return [fromStart, catchUp(title), keepWatching]
+  }
+
+  private func catchUp(_ title: String) -> UIAction {
+    UIAction(title: title, identifier: UIAction.Identifier("liveOffer.catchUp")) { [weak self] _ in self?.startCatchUp() }
   }
 
   private var secondsBehind: Double? {

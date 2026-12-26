@@ -5,7 +5,7 @@ import XCTest
 
 @MainActor
 final class StartOfferTests: XCTestCase {
-  private static let past = ["Short Version", "Keep Watching"]
+  private static let past = ["Short Version, 2 min", "Keep Watching"]
 
   func testAPastLaunchFromTheStartOffersShortVersionThenKeepWatchingAndLeavesAfterEightShownSeconds() async throws {
     let rig = try await StartOfferRig.make(test: self)
@@ -103,7 +103,7 @@ final class StartOfferTests: XCTestCase {
   func testShortVersionStartsTheReelAndTheOfferGoes() async throws {
     let rig = try await StartOfferRig.make(test: self)
     await rig.tick()
-    try await rig.press("Short Version")
+    try await rig.press(Self.past[0])
     await rig.tick()
     XCTAssertEqual(rig.contextual, [])
     XCTAssertEqual(rig.model.metadata.subtitle, "Short Version, 1 of 2")
