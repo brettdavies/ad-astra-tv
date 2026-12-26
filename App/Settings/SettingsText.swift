@@ -8,6 +8,7 @@ enum SettingsText {
   static let spaceflightTermsHelp =
     "Uses the terms launch fans use, such as “scrub” for a launch that is called off."
   static let topShelf = "Top Shelf"
+  static let topShelfHelp = "How the app looks at the top of the Home Screen."
   static let cards = "Cards"
   static let fullScreen = "Full Screen"
   static let statement =

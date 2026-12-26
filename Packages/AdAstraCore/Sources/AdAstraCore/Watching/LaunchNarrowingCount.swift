@@ -2,13 +2,14 @@ import Foundation
 
 enum VideoCountLine {
   /// Plain words for the page at rest. With no posted video anywhere, nothing is said about them.
-  static func make(videos: [Video], filters: VideoFilters, hasPostedVideos: Bool) -> String {
+  static func make(videos: [Video], filters: VideoFilters, hasPostedVideos: Bool, isRecent: Bool) -> String {
     let count = videos.count
-    guard hasPostedVideos else { return noun(count, "broadcast") }
-    if filters.showsBroadcasts, filters.showsVideos { return noun(count, "video") }
-    if filters.showsBroadcasts { return noun(count, "broadcast") + ". Posted videos are off in Settings." }
+    let kind = { (word: String) in noun(count, isRecent ? "recent \(word)" : word) }
+    guard hasPostedVideos else { return kind("broadcast") }
+    if filters.showsBroadcasts, filters.showsVideos { return kind("video") }
+    if filters.showsBroadcasts { return kind("broadcast") + ". Posted videos are off in Settings." }
     let word = videos.contains(where: \.isLive) ? "video" : "posted video"
-    return noun(count, word) + ". Broadcasts are off in Settings."
+    return kind(word) + ". Broadcasts are off in Settings."
   }
 
   private static func noun(_ count: Int, _ word: String) -> String {

@@ -7,10 +7,11 @@ struct AllVideosHeader: View {
   let notice: TroubleNotice?
   let focus: FocusState<String?>.Binding
   let choose: (LaunchChoice) -> Void
-  let onNoticeButton: (TroubleButton) -> Void
+  let onNoticeButton: (TroubleButton) async -> Void
   let onSearch: () -> Void
 
   @Environment(\.dynamicTypeSize) private var textSize
+  private let assistive = AssistiveState.shared
 
   var body: some View {
     VStack(alignment: .leading, spacing: TogetherLayout.menusGap) {
@@ -53,7 +54,7 @@ struct AllVideosHeader: View {
   private var count: some View {
     Text(page.countLine)
       .typeStyle(.body)
-      .foregroundStyle(Palette.coolWhite.opacity(TextTone.supporting.opacity))
+      .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
       .fixedSize(horizontal: false, vertical: true)
       .accessibilityIdentifier("launchCount")
   }

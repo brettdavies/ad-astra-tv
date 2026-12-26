@@ -8,7 +8,8 @@ struct TogetherHeader: View {
   let focus: FocusState<String?>.Binding
   let choose: (LaunchChoice) -> Void
   let chooseKind: (LandingKind) -> Void
-  let onNoticeButton: (TroubleButton) -> Void
+  let onNoticeButton: (TroubleButton) async -> Void
+  private let assistive = AssistiveState.shared
 
   var body: some View {
     VStack(alignment: .leading, spacing: TogetherLayout.menusGap) {
@@ -19,7 +20,7 @@ struct TogetherHeader: View {
           .accessibilityAddTraits(.isHeader)
         Text(page.countLabel)
           .typeStyle(.body)
-          .foregroundStyle(Palette.coolWhite.opacity(TextTone.supporting.opacity))
+          .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
           .accessibilityIdentifier("launchCount")
       }
       if !isDimmed {

@@ -57,6 +57,7 @@ struct AddVideoRow: View {
       .padding(.vertical, 20)
     }
     .scrollClipDisabled()
+    .focusSection()
     .accessibilityIdentifier("addVideoRow")
   }
 

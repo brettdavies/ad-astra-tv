@@ -8,9 +8,10 @@ struct TroubleNoticeView: View {
   var size = Size.message
   var wantsFocus = false
   var isCentered = false
-  var onButton: ((TroubleButton) -> Void)?
+  var onButton: ((TroubleButton) async -> Void)?
 
   @FocusState private var buttonIsFocused: Bool
+  @State private var isBusy = false
   private let assistive = AssistiveState.shared
 
   private var edge: Alignment { isCentered ? .center : .leading }
@@ -29,11 +30,24 @@ struct TroubleNoticeView: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       if let button = notice.button, let onButton {
-        Button(button.title) { onButton(button) }
-          .buttonStyle(.capsuleGlass)
-          .focused($buttonIsFocused)
-          .accessibilityIdentifier(button == .tryAgain ? "tryAgain" : "showAll")
-          .padding(.top, 20)
+        Button(button.title) {
+          Task {
+            isBusy = button == .tryAgain
+            await onButton(button)
+            isBusy = false
+          }
+        }
+        .buttonStyle(.capsuleGlass)
+        .focused($buttonIsFocused)
+        .accessibilityIdentifier(button == .tryAgain ? "tryAgain" : "showAll")
+        .accessibilityValue(isBusy && button == .tryAgain ? "Loading" : "")
+        .overlay(alignment: .trailing) {
+          ZStack {
+            if isBusy, button == .tryAgain { ProgressView() }
+          }
+          .alignmentGuide(.trailing) { $0[.leading] - GlassMetrics.buttonSpacing }
+        }
+        .padding(.top, 20)
       }
     }
     .multilineTextAlignment(isCentered ? .center : .leading)
@@ -46,9 +60,21 @@ struct TroubleNoticeView: View {
 }
 
 extension AppServices {
-  func perform(_ button: TroubleButton) {
+  private static let shortestRetrySeconds: Double = 1
+
+  /// A second Try Again while one is running joins it.
+  func perform(_ button: TroubleButton) async {
     switch button {
-    case .tryAgain: Task { await catalog.refresh() }
+    case .tryAgain:
+      if let retry { return await retry.value }
+      let task = Task {
+        async let shortest: Void? = try? time.sleep(for: Self.shortestRetrySeconds)
+        await catalog.refresh()
+        _ = await shortest
+      }
+      retry = task
+      await task.value
+      retry = nil
     case .showAll: preferences.filters = VideoFilters()
     }
   }

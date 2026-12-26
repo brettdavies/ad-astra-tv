@@ -69,6 +69,13 @@ final class TroubleTests: XCTestCase {
     XCTAssertFalse(gallery.exists)
     assertCentered(noConnectionBlock(), "No Connection")
     assertInsideTheSafeArea(noConnectionBlock(), "No Connection")
+
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(app.activityIndicators.firstMatch.appears(within: 2), "Try Again showed no progress")
+    XCTAssertTrue(tryAgain.hasFocus, "focus left Try Again while it was busy")
+    let spinner = app.activityIndicators.firstMatch.frame
+    XCTAssertGreaterThan(spinner.minX, tryAgain.frame.maxX, "the progress is drawn on the button: \(spinner)")
+    XCTAssertTrue(app.activityIndicators.firstMatch.vanishes(within: 5), "the progress never ended")
   }
 
   func testAnEmptyLibrarySaysNothingYetAndFocusGoesToTheGear() async throws {

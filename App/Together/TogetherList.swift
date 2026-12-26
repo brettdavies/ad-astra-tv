@@ -10,6 +10,7 @@ struct TogetherList: View {
   let onStart: () -> Void
 
   @Environment(\.dynamicTypeSize) private var textSize
+  private let assistive = AssistiveState.shared
 
   private var isLarge: Bool { textSize.isAccessibilitySize }
 
@@ -34,7 +35,7 @@ struct TogetherList: View {
       if let apartLine {
         Text(apartLine)
           .typeStyle(.captionSmall)
-          .foregroundStyle(Palette.coolWhite.opacity(TextTone.supporting.opacity))
+          .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
           .fixedSize(horizontal: false, vertical: true)
       }
     }
@@ -52,7 +53,7 @@ struct TogetherList: View {
         .foregroundStyle(Palette.coolWhite)
       Text(TogetherWords.line(chosen: plan.chosen.count, hasPair: !plan.pair.isEmpty))
         .typeStyle(.captionSmall)
-        .foregroundStyle(Palette.coolWhite.opacity(TextTone.supporting.opacity))
+        .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
         .padding(.bottom, 4)
       ForEach(Array(rows.enumerated()), id: \.element.id) { index, video in
         TogetherRow(

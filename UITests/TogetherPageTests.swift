@@ -18,6 +18,24 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
     try await backReturnsToThePageThenTheCard()
   }
 
+  func testWithIncreaseContrastStartAndTheListAreSolidWithAnOutlineAndSupportingTextIsFull() async throws {
+    app.launchArguments += ["-AATContrast", "YES"]
+    try await openTogetherPage(scenario: "years", card: "launchTogether")
+    let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'pair-'")).firstMatch
+    XCTAssertTrue(row.appears(within: 10), "no ready-made row")
+    let bitmap = try Bitmap(XCUIScreen.main.screenshot().image)
+    let scale = CGFloat(bitmap.width) / 1920
+
+    for (name, frame) in [("Start", start.frame), ("the chosen row", row.frame)] {
+      let fill = bitmap.brightest(in: CGRect(x: frame.minX + 5, y: frame.midY - 3, width: 5, height: 6), scale: scale)
+      let rim = bitmap.brightest(in: CGRect(x: frame.minX, y: frame.midY - 3, width: 3, height: 6), scale: scale)
+      XCTAssertLessThan(fill, 0.05, "\(name) has no solid dark fill")
+      XCTAssertGreaterThan(rim, 0.75, "\(name) has no full outline")
+    }
+    let count = bitmap.brightest(in: element("launchCount").frame, scale: scale)
+    XCTAssertGreaterThan(count, 0.8, "supporting text is not full cool white")
+  }
+
   private func chooseTwoAndStart() async throws {
     let first = still(0), second = still(1), third = still(2)
     XCTAssertEqual(second.frame.width, 410, accuracy: 2, "a still is not 410 wide")

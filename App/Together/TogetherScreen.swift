@@ -86,21 +86,22 @@ struct TogetherScreen: View {
     let now = now
     let calendar = Calendar.autoupdatingCurrent
     let menus = isDimmed ? [] : LaunchMenus.shownIDs(on: page)
+    let chosen = together.choices.ids
     return ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         TogetherHeader(
           page: page, isDimmed: isDimmed,
           notice: TroubleRules.notice(for: services.catalog.state, filters: services.preferences.filters, now: now),
           focus: $focused, choose: { choose($0, together, now: now, calendar: calendar) },
-          chooseKind: { choose(kind: $0, together) }, onNoticeButton: { services.perform($0) }
+          chooseKind: { choose(kind: $0, together) }, onNoticeButton: { await services.perform($0) }
         )
         AllVideosGrid(
           groups: MonthGroups.groups(from: page.videos, calendar: calendar, byYear: page.groupsByYear),
           isDimmed: isDimmed, now: now, calendar: calendar, places: nil, returnTarget: still,
           focus: $focused, onAppearing: { _ in }, onSelect: { press($0, together) },
           columnCount: TogetherLayout.columns(for: textSize),
-          chosenPosition: { id in together.choices.ids.firstIndex(of: id).map { $0 + 1 } },
-          fadesUnchosen: together.choices.ids.count >= TogetherChoices.limit,
+          chosenPosition: { id in chosen.firstIndex(of: id).map { $0 + 1 } },
+          fadesUnchosen: chosen.count >= TogetherChoices.limit,
           landing: landingNamer(kind: page.kind)
         )
         .id(page.kind)
@@ -131,9 +132,11 @@ struct TogetherScreen: View {
     let launches = Dictionary(
       (services.catalog.state.catalog?.launches ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }
     )
+    let usesTerms = services.preferences.spaceflightTerms
     return { video in
-      video.launchID.flatMap { launches[$0] }.flatMap { LandingRules.title(in: $0, kind: kind) }
-        .map { StillRowItem.Landing(title: $0, words: services.launchWords(for: video.launchID)) }
+      guard let launch = video.launchID.flatMap({ launches[$0] }) else { return nil }
+      let words = LaunchWords(usesTerms: usesTerms, landingSite: launch.landingSite)
+      return LandingRules.title(in: launch, kind: kind).map { StillRowItem.Landing(title: $0, words: words) }
     }
   }
 
