@@ -69,6 +69,8 @@ final class MultiviewTests: MultiviewUITestCase {
     let offered = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-'")).firstMatch
     XCTAssertTrue(wait { offered.hasFocus }, "focus did not go to the first video to add")
     XCTAssertTrue(offered.label.hasPrefix("Add "), "the row reads \(offered.label)")
+    // A press within half a second of the last one that acted is dropped.
+    _ = Poll.until(upTo: 0.6) { false }
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait { tiles.count == 4 }, "the row did not add a picture")
 
