@@ -122,7 +122,7 @@ final class FindLaunchTests: XCTestCase {
     XCTAssertEqual(word("menu-year"), "Recent", "the year menu is not on Recent")
     XCTAssertEqual(word("menu-rocket"), "All Rockets", "the rocket menu is not on All Rockets")
     XCTAssertEqual(word("menu-site"), "All Landing Sites", "the site menu is not on All Landing Sites")
-    XCTAssertEqual(count, "\(recent) videos", "the count is not the recent videos")
+    XCTAssertEqual(count, "\(recent) recent videos", "the count is not the recent videos")
     XCTAssertTrue(still("sample-1").hasFocus, "the first still has no focus")
     XCTAssertEqual(item("allVideosTitle").frame.minX, 80, accuracy: 2, "the title is not at the left margin")
     XCTAssertEqual(item("menu-rocket").frame.minX, 80, accuracy: 2, "the menus do not start at the left margin")
