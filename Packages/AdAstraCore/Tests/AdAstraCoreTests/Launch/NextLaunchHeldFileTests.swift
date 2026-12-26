@@ -41,6 +41,36 @@ final class NextLaunchHeldFileTests: XCTestCase {
     XCTAssertEqual(state(next, at: 40), .clockOld(planned: at(600)))
   }
 
+  func testATimeTakenOutOfTheListStopsTheClockAtOnce() {
+    var next = NextFixture.tracking([NextFixture.entry("a", ahead: 7200)])
+    XCTAssertEqual(state(next, at: 0), .ticking(remaining: 7200, planned: at(7200)))
+    apply(&next, [NextFixture.entry("a", ahead: nil)], file: nil, at: 60)
+    XCTAssertEqual(state(next, at: 60), .none)
+    XCTAssertFalse(next.startsAutomatically(now: at(60)))
+  }
+
+  func testFarFromLiftoffTheNewerOfTheListAndTheFileSaysTheTimeOrThatThereIsNone() {
+    let entries = [NextFixture.entry("a", ahead: 4 * 3600)]
+    func shown(fileAge: Double, ahead: Double?) -> NextLaunch.State {
+      var file = NextFixture.scheduled(ahead: ahead ?? 0, generatedAge: fileAge, checkedAge: fileAge)
+      if ahead == nil { (file.plannedLiftoffAt, file.plannedPrecision) = (nil, nil) }
+      return state(NextFixture.tracking(entries, file: file), at: 0)
+    }
+    XCTAssertEqual(shown(fileAge: 7000, ahead: 7200), .ticking(remaining: 4 * 3600, planned: at(4 * 3600)))
+    XCTAssertEqual(shown(fileAge: 2, ahead: 7200), .ticking(remaining: 7200, planned: at(7200)))
+    XCTAssertEqual(shown(fileAge: 7000, ahead: nil), .ticking(remaining: 4 * 3600, planned: at(4 * 3600)))
+    XCTAssertEqual(shown(fileAge: 2, ahead: nil), .none)
+  }
+
+  func testAHoldIsRememberedWithoutItsFileUntilTheListHasANewTime() {
+    let entries = [NextFixture.entry("a", ahead: 7200)]
+    var next = NextFixture.tracking(entries, file: holding("a", at: now))
+    apply(&next, entries, file: nil, at: 3000)
+    XCTAssertEqual(state(next, at: 3000), .clockOld(planned: at(7200)))
+    apply(&next, [NextFixture.entry("a", ahead: 9000)], file: nil, at: 3060)
+    XCTAssertEqual(state(next, at: 3060), .ticking(remaining: 5940, planned: at(9000)))
+  }
+
   func testAFileHeldForOneItemIsNeverUsedForTheNextOne() {
     let entries = [NextFixture.entry("a", ahead: 600), NextFixture.entry("b", ahead: 3000)]
     let held = holding("a", at: now)
