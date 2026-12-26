@@ -61,10 +61,12 @@ extension MultiviewModel {
     switch event {
     case let .ended(videos):
       for tile in tiles where videos.contains(where: { $0.id == tile.id }) { tile.catalogEnded() }
+      clearLine(of: videos)
     case let .wentLive(videos):
       wentLive(videos)
     case let .removed(videos):
       for tile in tiles where videos.contains(where: { $0.id == tile.id }) { tile.apply(tile.playback.removed()) }
+      clearLine(of: videos)
     }
     refreshLive()
     refreshControls()
@@ -74,12 +76,18 @@ extension MultiviewModel {
     guard !isFullScreen, !isClosed else { return }
     let showing = Set(tiles.map(\.id))
     guard let newest = ControlRules.newest(videos.filter { !showing.contains($0.id) }) else { return }
-    let words = TileWords.liveLine(newest.shortName, canAdd: !together.isOn && tiles.count < TileLayout.maxPictures)
-    announce(words)
-    guard !controls.isOpen else { return }
-    liveLine = LiveLine(videoID: newest.id, words: words)
+    guard !controls.isOpen else { return announce(TileWords.isLive(newest.shortName)) }
+    liveLine = LiveLine(
+      videoID: newest.id, title: newest.shortName, canAdd: !together.isOn && tiles.count < TileLayout.maxPictures
+    )
+    if let liveWords { announce(liveWords) }
     lineTimer?.cancel()
     if !holdsTimers() { lineTimer = timer(ControlRules.lineSeconds) { $0.liveLine = nil } }
+  }
+
+  /// A line kept up for VoiceOver would go on offering a broadcast that is over.
+  private func clearLine(of videos: [Video]) {
+    if videos.contains(where: { $0.id == liveLine?.videoID }) { liveLine = nil }
   }
 
   private func refreshLive() {

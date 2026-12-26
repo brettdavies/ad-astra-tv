@@ -76,17 +76,12 @@ final class TileWordsTests: XCTestCase {
   }
 
   func testTheLineThatCountsTheOnesLeftOut() {
-    XCTAssertEqual(TileWords.moreLive(1), "1 more broadcast is live")
-    XCTAssertEqual(TileWords.moreLive(3), "3 more broadcasts are live")
+    XCTAssertEqual(TileWords.moreLive(1), "1 more broadcast is live. Press Down to see it.")
+    XCTAssertEqual(TileWords.moreLive(3), "3 more broadcasts are live. Press Down to see them.")
   }
 
   func testTheLineForANewBroadcastNamesItAndSaysWhatToPress() {
-    XCTAssertEqual(TileWords.liveLine("Sample Flight 16"), "Sample Flight 16 is live. Press Down to add it.")
-  }
-
-  func testTheLineSaysOnlyThatItIsLiveWhenTheVideoCannotBeAdded() {
-    XCTAssertEqual(TileWords.liveLine("Sample Flight 16", canAdd: false), "Sample Flight 16 is live.")
-    XCTAssertEqual(TileWords.liveLine("Sample Flight 16", canAdd: true), TileWords.liveLine("Sample Flight 16"))
+    XCTAssertEqual(TileWords.liveLine("Flight 16", canAdd: true), "Flight 16 is live. Press Down to add it.")
   }
 
   func testAFinishedVideoShowsItsPlaceAndLength() {

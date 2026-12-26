@@ -40,6 +40,7 @@ final class LaunchTogether {
   }
 
   var services: AppServices { multiview.services }
+  var usesTerms: Bool { services.preferences.spaceflightTerms }
   var tiles: [TileModel] { multiview.tiles }
   var active: [TileModel] {
     tiles.filter { !$0.playback.isOver && !$0.isLent && $0.phase != .reconnecting && zero(of: $0) != nil }

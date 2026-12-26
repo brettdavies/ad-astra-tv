@@ -23,8 +23,9 @@ final class MultiviewLiveLineTests: XCTestCase {
     let rig = try await started()
     let request = rig.model.focusRequest
     await goesLive(rig, [("new", 0.5)])
-    XCTAssertEqual(rig.model.liveLine, LiveLine(videoID: "new", words: TileWords.liveLine("Title new")))
-    XCTAssertEqual(rig.spoken.last, TileWords.liveLine("Title new"))
+    XCTAssertEqual(rig.model.liveLine?.videoID, "new")
+    XCTAssertEqual(rig.model.liveWords, TileWords.liveLine("Title new", canAdd: true))
+    XCTAssertEqual(rig.spoken.last, TileWords.liveLine("Title new", canAdd: true))
     XCTAssertEqual(rig.model.focusRequest, request)
     XCTAssertEqual(rig.model.soundID, "v1")
     XCTAssertEqual(rig.model.tiles.map(\.id), ["v1", "v2"])
@@ -46,6 +47,15 @@ final class MultiviewLiveLineTests: XCTestCase {
     await goesLive(rig, [("new", 0.5)])
     await rig.advance(60)
     XCTAssertNotNil(rig.model.liveLine)
+  }
+
+  func testALineThatStaysForVoiceOverLeavesWhenItsBroadcastEnds() async throws {
+    let rig = try await started()
+    rig.holdsTimers = true
+    await goesLive(rig, [("new", 0.5)])
+    XCTAssertNotNil(rig.model.liveLine)
+    await rig.publish([rig.ended("new", minutes: 0.5)] + rig.entries(live: 2))
+    XCTAssertNil(rig.model.liveLine)
   }
 
   func testSeveralGoingLiveTogetherNameTheNewest() async throws {
@@ -79,6 +89,7 @@ final class MultiviewLiveLineTests: XCTestCase {
     rig.model.downPressed(on: "v2")
     await goesLive(rig, [("new", 0.5)])
     XCTAssertNil(rig.model.liveLine)
+    XCTAssertEqual(rig.spoken.last, "Title new is live.")
     XCTAssertEqual(rig.model.controls.row.first?.id, "new")
   }
 
@@ -89,10 +100,16 @@ final class MultiviewLiveLineTests: XCTestCase {
     XCTAssertNil(rig.model.liveLine)
   }
 
-  func testWithFourPicturesALiveBroadcastIsOnlyAnnouncedAsLive() async throws {
+  func testWithFourPicturesTheLineCountsThePressesFromWhereFocusIs() async throws {
     let rig = try await started(4)
     await goesLive(rig, [("new", 0.5)], showing: 4)
-    XCTAssertEqual(rig.model.liveLine?.words, TileWords.liveLine("Title new", canAdd: false))
-    XCTAssertEqual(rig.spoken.last, "Title new is live.")
+    XCTAssertEqual(rig.model.liveWords, "Title new is live. Press Down twice to see it.")
+    XCTAssertEqual(rig.spoken.last, "Title new is live. Press Down twice to see it.")
+    rig.model.moved(to: "v3")
+    XCTAssertEqual(rig.model.liveWords, "Title new is live. Press Down to see it.")
+    rig.model.liveLine = nil
+    XCTAssertEqual(rig.model.moreLine, "1 more broadcast is live. Press Down to see it.")
+    rig.model.moved(to: "v1")
+    XCTAssertEqual(rig.model.moreLine, "1 more broadcast is live. Press Down twice to see it.")
   }
 }

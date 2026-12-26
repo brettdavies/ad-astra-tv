@@ -163,7 +163,7 @@ final class LaunchTogetherZeroTests: XCTestCase {
     }
     await rig.turnOn()
     XCTAssertTrue(once.fired)
-    XCTAssertEqual(once.seen, "T-0:30")
-    XCTAssertEqual(rig.together.readout.text, "T-0:30")
+    XCTAssertEqual(once.seen, "Liftoff in 0:30")
+    XCTAssertEqual(rig.together.readout.text, "Liftoff in 0:30")
   }
 }

@@ -13,7 +13,8 @@ struct RootView: View {
     .background(PressObserver(countsFocusMoves: true) { model.pressed() })
     .alert(
       model.alert?.title ?? "", isPresented: alertIsShown, presenting: model.alert,
-      actions: { alert in actions(for: alert) }, message: { alert in Text(alert.message) }
+      actions: { alert in actions(for: alert) },
+      message: { alert in if let words = alert.message ?? model.next(after: alert)?.message { Text(words) } }
     )
     .onOpenURL { model.handle(url: $0) }
     .onChange(of: scenePhase) { _, phase in model.scenePhaseChanged(phase) }
@@ -46,13 +47,8 @@ struct RootView: View {
   }
 
   @ViewBuilder private func actions(for alert: AppAlert) -> some View {
-    switch alert {
-    case let .couldNotReconnect(video):
-      Button("Try Again") { model.handle(.watch(video, WatchOptions())) }
-      Button("Not Now", role: .cancel) {}
-    case .cannotPlay, .linkIsGone:
-      Button("OK", role: .cancel) {}
-    }
+    if let next = model.next(after: alert) { Button(next.title) { model.handle(next.request) } }
+    Button(model.screen.leaveLabel, role: .cancel) {}
   }
 }
 

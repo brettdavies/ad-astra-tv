@@ -11,6 +11,13 @@ extension MultiviewModel {
     acted()
   }
 
+  /// What is live while a mode is on, the one a line has just named first. A mode takes no live picture.
+  var broadcast: Video? {
+    guard together.isOn, let catalog = services.catalog.state.catalog else { return nil }
+    let live = OpeningRules.liveVideos(in: catalog, now: services.time.now)
+    return live.first { $0.id == controlsLead } ?? ControlRules.newest(live)
+  }
+
   func rowVideos() -> [Video] {
     guard let catalog = services.catalog.state.catalog else { return [] }
     guard together.isOn else {

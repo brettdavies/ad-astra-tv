@@ -44,7 +44,8 @@ extension AppModel {
     retirePlayer()
     closeMultiview()
     guard !session.videos.isEmpty else { return goBack(to: origin, on: nil) }
-    let model = MultiviewModel(services: services, session: session) { [weak self] in self?.leaveSplit() }
+    let model = MultiviewModel(services: services, session: session) { [weak self] in self?.splitEnded() }
+    model.onWatch = { [weak self] in self?.handle(.watch($0, WatchOptions())) }
     model.openedFrom = origin
     model.cameFromPlayer = fromPlayer
     if case let .with(video) = start { model.openedWith = video.id }

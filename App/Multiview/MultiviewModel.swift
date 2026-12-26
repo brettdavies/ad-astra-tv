@@ -39,6 +39,8 @@ final class MultiviewModel {
   @ObservationIgnored lazy var together = LaunchTogether(multiview: self)
   @ObservationIgnored let holdsTimers: @MainActor () -> Bool
   @ObservationIgnored let onAllEnded: @MainActor () -> Void
+  @ObservationIgnored var onWatch: @MainActor (Video) -> Void = { _ in }
+  @ObservationIgnored private var lastOver: TileModel?
 
   init(
     services: AppServices, session: MultiviewSession,
@@ -55,7 +57,20 @@ final class MultiviewModel {
   var isFullScreen: Bool { fullScreenID != nil || isUnderPlayer }
   var moreLine: String? {
     let more = session.hiddenLive.count
-    return more > 0 && !together.isOn ? TileWords.moreLive(more) : nil
+    return more > 0 && !together.isOn ? TileWords.moreLive(more, presses: pressesToControls) : nil
+  }
+
+  var liveWords: String? {
+    liveLine.map { TileWords.liveLine($0.title, canAdd: $0.canAdd, presses: pressesToControls) }
+  }
+
+  private var pressesToControls: Int { showsControlsHint ? 1 : 2 }
+
+  /// What the viewer is told when nothing is left to play. A recording that has run out needs no words.
+  var endingAlert: AppAlert? {
+    guard let tile = lastOver else { return nil }
+    if tile.phase == .ended { return tile.video.isLive ? .hasEnded(tile.video) : nil }
+    return tile.video.isLive ? .couldNotReconnect(tile.video) : .cannotPlay(tile.video)
   }
 
   var holdsTitles: Bool { !isIdle || holdsTimers() }
@@ -173,6 +188,7 @@ final class MultiviewModel {
     case .recovered:
       if !tile.playback.isRelapsing { say(TileWords.back(title)) }
     case .ended, .cannotPlay:
+      lastOver = tile
       let moved = session.finish(tile.id)
       applyToAll()
       let other = moved.flatMap(self.tile)?.video.title

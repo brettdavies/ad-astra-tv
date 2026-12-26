@@ -7,7 +7,7 @@ final class TileLayoutHintTests: XCTestCase {
 
   private func narrowedTitles(_ count: Int, strip: Double, mode: TogetherMode?) -> [TileRect] {
     TileLayout.frames(forPictures: count, strip: strip).enumerated().map { index, frame in
-      let insets = TogetherRules.titleInsets(forPicture: index, ofPictures: count, mode: mode)
+      let insets = TogetherRules.titleInsets(forPicture: index, ofPictures: count, mode: mode, usesTerms: true)
       let title = frame.title
       return TileRect(
         x: title.x + insets.leading, y: title.y, width: title.width - insets.leading - insets.trailing, height: title.height
@@ -16,7 +16,7 @@ final class TileLayoutHintTests: XCTestCase {
   }
 
   private func clock(_ count: Int, strip: Double, mode: TogetherMode?) -> TileRect? {
-    mode.map { TogetherRules.clockFrame(forPictures: count, strip: strip, mode: $0) }
+    mode.map { TogetherRules.clockFrame(forPictures: count, strip: strip, mode: $0, usesTerms: true) }
   }
 
   func testFourSitsBetweenTheLowerTitlesInTheirOwnLineWith440FreeWhetherOrNotAClockIsOn() {

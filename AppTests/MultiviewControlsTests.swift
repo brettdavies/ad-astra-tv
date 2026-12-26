@@ -104,7 +104,7 @@ final class MultiviewControlsTests: XCTestCase {
     XCTAssertFalse(rig.model.pressed("v2"), "a press with the controls open went full screen")
     XCTAssertEqual(rig.spoken.last, TileWords.controlsFor("Title v2"))
     XCTAssertEqual(rig.model.focusRequest?.target, .button(.watchFromStart))
-    rig.model.perform(.remove)
+    rig.model.performLater(.remove)
     XCTAssertEqual(rig.model.tiles.map(\.id), ["v1", "v3", "v4"])
     XCTAssertTrue(removed.isClosed)
     XCTAssertEqual(rig.openPlayers, 3)

@@ -37,7 +37,7 @@ final class MultiviewHintStateTests: XCTestCase {
   func testTheHintIsNotThereWhileTheLiveLineShowsEvenWithFourPictures() async throws {
     let rig = try await started(4)
     XCTAssertTrue(rig.model.showsHint)
-    rig.model.liveLine = LiveLine(videoID: "v5", words: "Title v5 is live.")
+    rig.model.liveLine = LiveLine(videoID: "v5", title: "Title v5", canAdd: false)
     XCTAssertFalse(rig.model.showsHint)
     rig.model.liveLine = nil
     XCTAssertTrue(rig.model.showsHint)

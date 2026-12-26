@@ -41,10 +41,37 @@ extension AppModel {
     goBack(to: multiview.openedFrom, on: multiview.openedWith)
   }
 
+  func splitEnded() {
+    let alert = multiview?.endingAlert
+    leaveSplit()
+    show(alert)
+  }
+
+  private static let freshListSeconds: Double = 2
+
+  /// A stream can end before the list says so, and an alert keeps the buttons it opened with. So the list is read again
+  /// first, for the recording or what is live next, and the alert is dropped if the viewer has moved on.
+  private func show(_ alert: AppAlert?) {
+    guard case .hasEnded = alert else { return self.alert = alert }
+    let screens = history.count
+    let (catalog, time) = (services.catalog, services.time)
+    Task { [weak self] in
+      let read = Task { await catalog.refresh() }
+      let limit = Task {
+        try await time.sleep(for: Self.freshListSeconds)
+        read.cancel()
+      }
+      await read.value
+      limit.cancel()
+      guard let self, history.count == screens else { return }
+      self.alert = alert
+    }
+  }
+
   func leavePlayer(_ alert: AppAlert?) {
     guard case let .player(model, origin) = screen else { return }
     let isLent = model.isLent
     goBack(to: origin, on: model.video.id)
-    if !isLent { self.alert = alert }
+    if !isLent, let alert { show(alert) }
   }
 }

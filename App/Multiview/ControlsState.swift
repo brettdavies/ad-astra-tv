@@ -12,5 +12,6 @@ struct ControlsState: Equatable {
 
 struct LiveLine: Equatable {
   let videoID: String
-  let words: String
+  let title: String
+  let canAdd: Bool
 }

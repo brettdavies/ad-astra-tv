@@ -22,8 +22,9 @@ extension MultiviewModel {
     controls.isOpen = true
     refreshControls()
     noteActivity()
-    let first = how == .first ? firstControlFocus() : pressFocus()
-    requestFocus(first)
+    let leadsToBroadcast = controlsLead != nil && controls.buttons.contains(.watchBroadcast)
+    let first = leadsToBroadcast ? .button(.watchBroadcast) : firstControlFocus()
+    requestFocus(how == .first ? first : pressFocus())
     if how == .afterPress, let title = soundID.flatMap(tile)?.video.title { announce(TileWords.controlsFor(title)) }
   }
 
@@ -78,9 +79,10 @@ extension MultiviewModel {
       refreshControls()
       announce(TileWords.controlsFor(tile.video.title))
       requestFocus(pressFocus())
-      return false
+    } else {
+      openControls(.afterPress)
     }
-    openControls(.afterPress)
+    holdSelect(for: ControlRules.secondSelectSeconds)
     return false
   }
 
@@ -162,7 +164,7 @@ extension MultiviewModel {
       next.title = tile.video.title
       next.buttons = ControlRules.buttons(
         for: picture, at: index, of: tiles.count, together: together.controls, canLaunch: together.canLaunch,
-        canLand: together.canLand
+        canLand: together.canLand, hasBroadcast: broadcast != nil
       )
       next.replaces = replaces
       next.heading = ControlRules.heading(replacing: replaces ? tile.video.shortName : nil)

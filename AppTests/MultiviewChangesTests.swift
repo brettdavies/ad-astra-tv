@@ -51,7 +51,7 @@ final class MultiviewChangesTests: XCTestCase {
     let rig = try await started(3)
     await rig.publish(live: 3, ended: ["v2"])
     XCTAssertFalse(rig.model.pressed("v2"))
-    try rig.model.add(row(rig, "old1"))
+    try rig.model.addLater(row(rig, "old1"))
     XCTAssertEqual(rig.model.tiles.map(\.id), ["v1", "old1", "v3"])
     XCTAssertEqual(rig.openPlayers, 3)
   }

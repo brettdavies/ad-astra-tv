@@ -103,17 +103,19 @@ final class TogetherLandingTests: XCTestCase {
 
   func testTheClockReadsLikeALandingNeverLikeALaunch() {
     let mode = TogetherMode.land(.booster)
-    XCTAssertEqual(TogetherRules.clockText(-24, mode: mode), "Landing in 0:24")
-    XCTAssertEqual(TogetherRules.clockText(0, mode: mode), "Landing")
-    XCTAssertEqual(TogetherRules.clockText(12, mode: mode), "0:12 after landing")
-    XCTAssertEqual(TogetherRules.clockSpoken(-24, mode: mode), "Landing in 24 seconds")
-    XCTAssertEqual(TogetherRules.clockSpoken(12, mode: .land(.ship)), "12 seconds after landing")
-    XCTAssertEqual(TogetherRules.clockText(-24, mode: .launch), "T-0:24")
-    XCTAssertEqual(TogetherRules.clockSpoken(-30, mode: .launch), "30 seconds before liftoff")
+    XCTAssertEqual(TogetherRules.clockText(-24, mode: mode, usesTerms: true), "Landing in 0:24")
+    XCTAssertEqual(TogetherRules.clockText(0, mode: mode, usesTerms: true), "Landing")
+    XCTAssertEqual(TogetherRules.clockText(12, mode: mode, usesTerms: true), "0:12 after landing")
+    XCTAssertEqual(TogetherRules.clockSpoken(-24, mode: mode, usesTerms: true), "Landing in 24 seconds")
+    XCTAssertEqual(TogetherRules.clockSpoken(12, mode: .land(.ship), usesTerms: true), "12 seconds after landing")
+    XCTAssertEqual(TogetherRules.clockText(-24, mode: .launch, usesTerms: true), "T-0:24")
+    XCTAssertEqual(TogetherRules.clockSpoken(-30, mode: .launch, usesTerms: true), "30 seconds before liftoff")
+    XCTAssertEqual(TogetherRules.clockText(-17.5, mode: .launch, usesTerms: false), "Liftoff in 0:18")
+    XCTAssertEqual(TogetherRules.clockSpoken(-17.5, mode: .launch, usesTerms: false), "Liftoff in 18 seconds")
   }
 
   private func box(_ count: Int, mode: TogetherMode) -> TileRect {
-    TogetherRules.clockFrame(forPictures: count, strip: TileLayout.titleHeight, mode: mode)
+    TogetherRules.clockFrame(forPictures: count, strip: TileLayout.titleHeight, mode: mode, usesTerms: true)
   }
 
   func testTheLandingClockIs380WideAndSitsWhereTheLaunchClockDoes() {
@@ -133,15 +135,15 @@ final class TogetherLandingTests: XCTestCase {
 
   func testInFourTheUpperTitlesGive170BesideTheLandingClockAndTheLowerOnesGive200ForTheHint() {
     let mode = TogetherMode.land(.booster)
-    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 0, ofPictures: 4, mode: mode), TitleInsets(leading: 0, trailing: 170))
-    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 1, ofPictures: 4, mode: mode), TitleInsets(leading: 170, trailing: 0))
-    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 2, ofPictures: 4, mode: mode), TitleInsets(leading: 0, trailing: 200))
-    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 3, ofPictures: 4, mode: mode), TitleInsets(leading: 200, trailing: 0))
+    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 0, ofPictures: 4, mode: mode, usesTerms: true), TitleInsets(leading: 0, trailing: 170))
+    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 1, ofPictures: 4, mode: mode, usesTerms: true), TitleInsets(leading: 170, trailing: 0))
+    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 2, ofPictures: 4, mode: mode, usesTerms: true), TitleInsets(leading: 0, trailing: 200))
+    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 3, ofPictures: 4, mode: mode, usesTerms: true), TitleInsets(leading: 200, trailing: 0))
     for count in 2 ... 3 {
       for index in 0 ..< count {
-        XCTAssertEqual(TogetherRules.titleInsets(forPicture: index, ofPictures: count, mode: mode), TitleInsets(leading: 0, trailing: 0))
+        XCTAssertEqual(TogetherRules.titleInsets(forPicture: index, ofPictures: count, mode: mode, usesTerms: true), TitleInsets(leading: 0, trailing: 0))
       }
     }
-    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 0, ofPictures: 4, mode: .launch), TitleInsets(leading: 0, trailing: 80))
+    XCTAssertEqual(TogetherRules.titleInsets(forPicture: 0, ofPictures: 4, mode: .launch, usesTerms: true), TitleInsets(leading: 0, trailing: 80))
   }
 }

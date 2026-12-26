@@ -6,8 +6,8 @@ struct LiveLineView: View {
   let strip: CGFloat
 
   var body: some View {
-    if let line = multiview.liveLine {
-      text(line.words, identifier: "liveLine")
+    if let words = multiview.liveWords {
+      text(words, identifier: "liveLine")
     } else if let more = multiview.moreLine {
       text(more, identifier: "moreLive")
     }

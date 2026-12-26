@@ -26,7 +26,9 @@ struct ControlsHint: View {
     var lines: [TileRect] = []
     if multiview.moreLine != nil { lines.append(TileLayout.moreLine(forPictures: max(2, count), strip: strip)) }
     if clock {
-      lines.append(TogetherRules.clockFrame(forPictures: count, strip: strip, mode: multiview.together.mode))
+      lines.append(TogetherRules.clockFrame(
+        forPictures: count, strip: strip, mode: multiview.together.mode, usesTerms: multiview.together.usesTerms
+      ))
     }
     return TileLayout.hint(forPictures: count, strip: strip, avoiding: lines)
   }

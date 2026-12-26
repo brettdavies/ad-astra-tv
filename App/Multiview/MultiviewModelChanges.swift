@@ -13,6 +13,10 @@ extension MultiviewModel {
     case .remove:
       session.remove(tile.id)
       changed()
+    case .watchBroadcast:
+      guard let broadcast else { return }
+      closeControls()
+      onWatch(broadcast)
     case .launchTogether, .landTogether, .liftoff, .landing, .nextMoment: performTogether(button)
     case .tryAgain, .watchLive, .watchFromStart, .playFromStart: performOnPicture(button, tile)
     }

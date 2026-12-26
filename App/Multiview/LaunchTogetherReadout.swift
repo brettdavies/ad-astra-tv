@@ -13,6 +13,6 @@ extension LaunchTogether {
       if let own = clock(of: tile) { clocks[tile.id] = own }
     }
     if let seconds, let lead, !lead.isHeldByTogether { knownClock = seconds }
-    readout.update(seconds: seconds, names: names, clocks: clocks, mode: mode)
+    readout.update(seconds: seconds, names: names, clocks: clocks, mode: mode, usesTerms: usesTerms)
   }
 }

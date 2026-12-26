@@ -107,7 +107,7 @@ final class LaunchTogetherTroubleTests: XCTestCase {
     XCTAssertEqual(rig.tile("c").phase, .cannotPlay)
     XCTAssertFalse(rig.model.pressed("c"))
     XCTAssertEqual(rig.model.focusRequest?.target, .button(.tryAgain))
-    rig.model.perform(.tryAgain)
+    rig.model.performLater(.tryAgain)
     let candidate = await rig.rig.candidate(4)
     candidate.dateOrigin = Flights.c.origin
     candidate.duration = Double(Flights.c.duration)

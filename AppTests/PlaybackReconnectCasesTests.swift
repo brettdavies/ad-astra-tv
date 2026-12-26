@@ -20,8 +20,8 @@ final class PlaybackReconnectCasesTests: XCTestCase {
     return fixture
   }
 
-  private func leftWithoutAlert(_ fixture: PlaybackFixture) -> Bool {
-    guard case .leavePlayer(alert: nil) = fixture.requests.requests.last else { return false }
+  private func leftSayingItEnded(_ fixture: PlaybackFixture) -> Bool {
+    guard case .leavePlayer(alert: .hasEnded) = fixture.requests.requests.last else { return false }
     return fixture.requests.leaves == 1
   }
 
@@ -67,7 +67,7 @@ final class PlaybackReconnectCasesTests: XCTestCase {
     fixture.player.fail("down")
     _ = await waitUntil { fixture.requests.leaves > 0 }
     await fixture.tick(6)
-    XCTAssertTrue(leftWithoutAlert(fixture))
+    XCTAssertTrue(leftSayingItEnded(fixture))
     XCTAssertTrue(fixture.made.all.isEmpty)
   }
 
@@ -78,7 +78,7 @@ final class PlaybackReconnectCasesTests: XCTestCase {
     XCTAssertEqual(fixture.requests.leaves, 0)
     await fixture.publish([liveEntry("ended")], started: true)
     _ = await waitUntil { fixture.requests.leaves > 0 }
-    XCTAssertTrue(leftWithoutAlert(fixture))
+    XCTAssertTrue(leftSayingItEnded(fixture))
     XCTAssertTrue(first.isClosed)
     XCTAssertEqual(fixture.made.all.count, 1)
   }
@@ -121,7 +121,7 @@ final class PlaybackReconnectCasesTests: XCTestCase {
     XCTAssertEqual(fixture.requests.leaves, 0)
     fixture.player.state = .waiting
     await fixture.tick()
-    XCTAssertTrue(leftWithoutAlert(fixture))
+    XCTAssertTrue(leftSayingItEnded(fixture))
   }
 
   func testAViewerBehindPlaysOnToTheEndBeforeLeaving() async throws {
@@ -134,7 +134,7 @@ final class PlaybackReconnectCasesTests: XCTestCase {
     XCTAssertEqual(fixture.requests.leaves, 0)
     fixture.player.send(.ended)
     await settle()
-    XCTAssertTrue(leftWithoutAlert(fixture))
+    XCTAssertTrue(leftSayingItEnded(fixture))
   }
 
   func testReachingTheEndOfThePlaylistLeaves() async throws {
@@ -142,7 +142,7 @@ final class PlaybackReconnectCasesTests: XCTestCase {
     fixture.startAndAttach()
     fixture.player.send(.ended)
     await settle()
-    XCTAssertTrue(leftWithoutAlert(fixture))
+    guard case .leavePlayer(alert: nil)? = fixture.requests.requests.last else { return XCTFail("it did not just leave") }
   }
 
   func testABorrowedPlayerThatFailsReconnectsAndTheLenderIsToldOfTheSwap() async throws {

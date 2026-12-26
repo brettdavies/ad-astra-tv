@@ -17,17 +17,25 @@ public enum LaunchClock {
     return "\(units(total)) \(seconds < 0 ? "before" : "after") liftoff"
   }
 
+  public static func liftoffText(_ seconds: Double) -> String { text(seconds, around: "Liftoff") }
+
+  public static func landingText(_ seconds: Double) -> String { text(seconds, around: "Landing") }
+
   /// "Landing in 0:24" counting down, "Landing" for the first seconds, then "0:12 after landing".
-  public static func landingText(_ seconds: Double) -> String {
-    if seconds < 0 { return "Landing in \(clock(countdown(seconds)))" }
-    guard seconds >= LandingRules.wordSeconds else { return "Landing" }
-    return "\(clock(whole(seconds, .down))) after landing"
+  private static func text(_ seconds: Double, around event: String) -> String {
+    if seconds < 0 { return "\(event) in \(clock(countdown(seconds)))" }
+    guard seconds >= LandingRules.wordSeconds else { return event }
+    return "\(clock(whole(seconds, .down))) after \(event.lowercased())"
   }
 
-  public static func landingSpoken(_ seconds: Double) -> String {
-    if seconds < 0 { return "Landing in \(units(countdown(seconds)))" }
-    guard seconds >= LandingRules.wordSeconds else { return "Landing" }
-    return "\(units(whole(seconds, .down))) after landing"
+  public static func liftoffSpoken(_ seconds: Double) -> String { spoken(seconds, around: "Liftoff") }
+
+  public static func landingSpoken(_ seconds: Double) -> String { spoken(seconds, around: "Landing") }
+
+  private static func spoken(_ seconds: Double, around event: String) -> String {
+    if seconds < 0 { return "\(event) in \(units(countdown(seconds)))" }
+    guard seconds >= LandingRules.wordSeconds else { return event }
+    return "\(units(whole(seconds, .down))) after \(event.lowercased())"
   }
 
   public static func remaining(_ seconds: Double) -> String {

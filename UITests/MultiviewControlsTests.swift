@@ -18,6 +18,10 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     XCTAssertTrue(wait { focusIsInTheControls }, "focus did not return to the controls")
     let heading = element("addVideoHeading")
     XCTAssertTrue(heading.appears(within: 10), "the heading is missing")
+    let row = element("add-sample-2").exists ? element("add-sample-2") : element("add-sample-3")
+    XCTAssertLessThan(heading.frame.minX, 100, "the heading is not at the left margin")
+    XCTAssertGreaterThan(heading.frame.minY, element("controlsTitle").frame.maxY - 1, "the heading is beside the title")
+    XCTAssertLessThan(heading.frame.maxY, row.frame.minY + 1, "the heading is not above its row")
     let brightest = brightestGreen(in: heading.frame)
     XCTAssertGreaterThan(brightest, 225, "the heading is not full white with Increase Contrast: \(brightest)")
 

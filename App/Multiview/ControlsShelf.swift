@@ -12,19 +12,11 @@ struct ControlsShelf: View {
 
   var body: some View {
     let controls = multiview.controls
-    VStack(alignment: .leading, spacing: 8) {
+    VStack(alignment: .leading, spacing: 0) {
       HStack(alignment: .firstTextBaseline, spacing: 40) {
         ShelfTitle(multiview: multiview, id: controls.subjectID, title: controls.title)
         Spacer(minLength: 0)
-        Text(controls.heading)
-          .typeStyle(.small)
-          .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
-          .lineLimit(1)
-          .truncationMode(.tail)
-          .layoutPriority(1)
-          .accessibilityAddTraits(.isHeader)
-          .accessibilityIdentifier("addVideoHeading")
-        if let label = remoteLabel { RemoteLabelView(label: label).layoutPriority(2) }
+        if let label = remoteLabel { RemoteLabelView(label: label).layoutPriority(1) }
       }
       #if DEBUG
       .overlay(alignment: .topLeading) {
@@ -32,8 +24,16 @@ struct ControlsShelf: View {
       }
       #endif
       .padding(.horizontal, Self.margin)
+      Text(controls.heading)
+        .typeStyle(.small)
+        .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
+        .lineLimit(1)
+        .truncationMode(.tail)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("addVideoHeading")
+        .padding(.horizontal, Self.margin)
       ScrollView(.vertical) {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 0) {
           AddVideoRow(
             videos: controls.row, emptyWords: AddVideoRow.emptyWords(in: multiview), services: multiview.services,
             focus: focus, pending: $pending, backHint: multiview.backHintTarget,
@@ -45,7 +45,6 @@ struct ControlsShelf: View {
           )
         }
         .padding(.horizontal, Self.margin)
-        .padding(.top, 20)
       }
     }
     .frame(width: 1920, height: 1020 - Self.top, alignment: .topLeading)

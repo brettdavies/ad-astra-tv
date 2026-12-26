@@ -130,7 +130,7 @@ final class MultiviewTests: MultiviewUITestCase {
     try await DevServer.control(["golive": "sample-2"])
     let line = app.staticTexts["liveLine"]
     XCTAssertTrue(line.appears(within: 30), "no line for the broadcast that went live")
-    XCTAssertEqual(line.label, "Sample Flight 2 is live.", "the line names another broadcast")
+    XCTAssertTrue(line.label.hasPrefix("Sample Flight 2 is live. Press Down "), "the line reads \(line.label)")
     XCTAssertEqual(tiles.map(\.id), ids, "the line changed the pictures")
     for _ in 0 ..< 2 where !controlsAreOpen {
       XCUIRemote.shared.press(.down)
