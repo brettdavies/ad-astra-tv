@@ -88,6 +88,21 @@ final class LinkTests: XCTestCase {
     XCTAssertEqual(playing(fixture)?.id, "now", "an unknown id did what opening does")
   }
 
+  func testALinkToSomethingNoLongerListedSaysSo() async throws {
+    for (link, words) in [
+      ("adastratv://play/missing", "This video isn't available any more."),
+      ("adastratv://countdown/missing", "This countdown isn't available any more."),
+    ] {
+      let fixture = try await linked(link, [Feed.video("old")])
+      XCTAssertEqual(fixture.model.alert?.message, words)
+      XCTAssertEqual(fixture.model.screen.name, "gallery", link)
+    }
+    var fixture = try await linked("adastratv://play/old", [Feed.video("old")])
+    XCTAssertNil(fixture.model.alert)
+    fixture = try await linked("adastratv://play/missing", [Feed.live("now")])
+    XCTAssertNil(fixture.model.alert, "the alert is over the live video")
+  }
+
   func testALinkBeforeTheFirstAnswerWaitsForIt() async throws {
     let fixture = try AppFixture(test: self)
     try await fixture.startHanging(sleepers: 2)

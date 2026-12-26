@@ -146,6 +146,7 @@ extension AppModel {
       if waitsForFresh { return }
       pendingLink = nil
       perform(.rules(openingRules(in: catalog, now: now)))
+      if case .gallery = screen { alert = .linkIsGone(link) }
       return
     }
     switch screen {

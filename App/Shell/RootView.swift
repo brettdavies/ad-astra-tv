@@ -50,7 +50,7 @@ struct RootView: View {
     case let .couldNotReconnect(video):
       Button("Try Again") { model.handle(.watch(video, WatchOptions())) }
       Button("Not Now", role: .cancel) {}
-    case .cannotPlay:
+    case .cannotPlay, .linkIsGone:
       Button("OK", role: .cancel) {}
     }
   }
