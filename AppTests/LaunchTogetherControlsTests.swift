@@ -98,7 +98,7 @@ final class LaunchTogetherControlsTests: XCTestCase {
     await rig.turnOn()
     await rig.play(5)
     XCTAssertTrue(rig.together.readout.isVisible)
-    XCTAssertEqual(rig.together.readout.text, "T-0:25")
+    XCTAssertEqual(rig.together.readout.text, "Liftoff in 0:25")
     await rig.perform(.remove)
     XCTAssertFalse(rig.together.readout.isVisible)
   }

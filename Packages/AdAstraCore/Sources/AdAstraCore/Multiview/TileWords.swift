@@ -58,13 +58,20 @@ public enum TileWords {
 
   public static func cannotPlay(_ title: String) -> String { "\(title) can't play." }
 
-  public static func moreLive(_ count: Int) -> String {
-    count == 1 ? "1 more broadcast is live" : "\(count) more broadcasts are live"
+  public static func moreLive(_ count: Int, presses: Int = 1) -> String {
+    count == 1
+      ? "1 more broadcast is live. \(pressDown(presses)) to see it."
+      : "\(count) more broadcasts are live. \(pressDown(presses)) to see them."
   }
 
-  public static func liveLine(_ title: String, canAdd: Bool = true) -> String {
-    canAdd ? "\(title) is live. Press Down to add it." : "\(title) is live."
+  public static func isLive(_ title: String) -> String { "\(title) is live." }
+
+  /// From an upper picture the first press moves to the one below, and the second opens the controls.
+  public static func liveLine(_ title: String, canAdd: Bool, presses: Int = 1) -> String {
+    "\(isLive(title)) \(pressDown(presses)) to \(canAdd ? "add" : "see") it."
   }
+
+  private static func pressDown(_ times: Int) -> String { times == 1 ? "Press Down" : "Press Down twice" }
 
   public static func controlsFor(_ title: String) -> String { "Controls are for \(title)." }
 

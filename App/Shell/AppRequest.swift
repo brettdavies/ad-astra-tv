@@ -14,7 +14,7 @@ enum GalleryFocus: Sendable, Equatable {
 }
 
 enum AppAlert: Sendable {
-  case couldNotReconnect(Video), cannotPlay(Video), linkIsGone(DeepLink)
+  case couldNotReconnect(Video), cannotPlay(Video), hasEnded(Video), linkIsGone(DeepLink)
 }
 
 enum MultiviewStart: Sendable {

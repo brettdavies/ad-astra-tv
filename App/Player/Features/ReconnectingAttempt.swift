@@ -79,7 +79,7 @@ extension Reconnecting {
     }
     guard isCurrent(id) else { return }
     let video = newestVideo()
-    if context.video.isLive, video.state == .ended { return leave(nil) }
+    if context.video.isLive, video.state == .ended { return leaveEnded() }
     guard let url = address.url(for: video) else {
       if address.isClosed(for: video) { leave(.couldNotReconnect(context.video)) }
       return

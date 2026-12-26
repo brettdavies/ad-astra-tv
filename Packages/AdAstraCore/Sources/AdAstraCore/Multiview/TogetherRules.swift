@@ -98,12 +98,17 @@ public enum TogetherRules {
     return cut >= min(nameFloor, name) ? .cutName(to: cut) : .nameOnly
   }
 
-  public static func clockText(_ seconds: Double, mode: TogetherMode) -> String {
-    mode == .launch ? LaunchClock.text(seconds) : LaunchClock.landingText(seconds)
+  public static func clockText(_ seconds: Double, mode: TogetherMode, usesTerms: Bool) -> String {
+    guard mode == .launch else { return LaunchClock.landingText(seconds) }
+    return usesTerms ? LaunchClock.text(seconds) : LaunchClock.liftoffText(seconds)
   }
 
-  public static func clockSpoken(_ seconds: Double, mode: TogetherMode) -> String {
-    mode == .launch ? LaunchClock.spoken(seconds) : LaunchClock.landingSpoken(seconds)
+  /// "T-0:24" takes far less room than "Liftoff in 0:24" or "Landing in 0:24".
+  private static func isShort(_ mode: TogetherMode, _ usesTerms: Bool) -> Bool { mode == .launch && usesTerms }
+
+  public static func clockSpoken(_ seconds: Double, mode: TogetherMode, usesTerms: Bool) -> String {
+    guard mode == .launch else { return LaunchClock.landingSpoken(seconds) }
+    return usesTerms ? LaunchClock.spoken(seconds) : LaunchClock.liftoffSpoken(seconds)
   }
 
   public static func target(forMoment seconds: Double) -> Double {
@@ -133,8 +138,8 @@ public enum TogetherRules {
     return Array(past.prefix(ControlRules.rowLimit))
   }
 
-  public static func clockFrame(forPictures count: Int, strip: Double, mode: TogetherMode) -> TileRect {
-    let width = mode == .launch ? clockWidth : LandingRules.clockWidth
+  public static func clockFrame(forPictures count: Int, strip: Double, mode: TogetherMode, usesTerms: Bool) -> TileRect {
+    let width = isShort(mode, usesTerms) ? clockWidth : LandingRules.clockWidth
     let frames = TileLayout.frames(forPictures: max(2, count), strip: strip)
     guard let first = frames.first else { return TileRect(x: 0, y: 0, width: width, height: clockHeight) }
     let picture = first.picture
@@ -149,22 +154,24 @@ public enum TogetherRules {
   }
 
   /// Space kept clear on each side of the clock's text inside its frame.
-  public static func clockInset(mode: TogetherMode) -> Double {
-    mode == .launch ? 0 : LandingRules.clockInset
+  public static func clockInset(mode: TogetherMode, usesTerms: Bool) -> Double {
+    isShort(mode, usesTerms) ? 0 : LandingRules.clockInset
   }
 
   /// Space a title leaves free on the side facing the middle of a four-picture split. The upper row's clock sits
   /// between its titles; the lower row leaves room for the hint, clock or not.
   /// A nil `mode` means no clock is on.
-  public static func titleInsets(forPicture index: Int, ofPictures count: Int, mode: TogetherMode?) -> TitleInsets {
+  public static func titleInsets(
+    forPicture index: Int, ofPictures count: Int, mode: TogetherMode?, usesTerms: Bool
+  ) -> TitleInsets {
     guard count >= TileLayout.maxPictures else { return TitleInsets(leading: 0, trailing: 0) }
-    let gap = innerGap(isLower: index >= 2, mode: mode)
+    let gap = innerGap(isLower: index >= 2, mode: mode, usesTerms: usesTerms)
     return index % 2 == 0 ? TitleInsets(leading: 0, trailing: gap) : TitleInsets(leading: gap, trailing: 0)
   }
 
-  private static func innerGap(isLower: Bool, mode: TogetherMode?) -> Double {
+  private static func innerGap(isLower: Bool, mode: TogetherMode?, usesTerms: Bool) -> Double {
     if isLower { return hintGap }
     guard let mode else { return 0 }
-    return mode == .launch ? clockGap : LandingRules.clockGap
+    return isShort(mode, usesTerms) ? clockGap : LandingRules.clockGap
   }
 }

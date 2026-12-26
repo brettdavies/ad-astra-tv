@@ -83,7 +83,7 @@ struct TileView: View {
     guard let index = multiview.session.index(of: tile.id) else { return TitleInsets(leading: 0, trailing: 0) }
     return TogetherRules.titleInsets(
       forPicture: index, ofPictures: multiview.tiles.count,
-      mode: multiview.together.isOn ? multiview.together.mode : nil
+      mode: multiview.together.isOn ? multiview.together.mode : nil, usesTerms: multiview.together.usesTerms
     )
   }
 

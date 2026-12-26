@@ -27,6 +27,16 @@ enum Screen {
     }
   }
 
+  /// The button that leaves an alert for this screen, which is already behind it.
+  var leaveLabel: String {
+    switch self {
+    case .gallery: "Go to Gallery"
+    case .allVideos: "Go to All Videos"
+    case .multiview: "Back to Multiview"
+    default: "Go Back"
+    }
+  }
+
   var name: String {
     switch self {
     case .opening: "opening"

@@ -92,6 +92,10 @@ final class Reconnecting: PlayerFeature {
     context.request(.leavePlayer(alert: alert))
   }
 
+  func leaveEnded() {
+    leave(isLive ? .hasEnded(context.video) : nil)
+  }
+
   func recovered() {
     guard reconnector.isDown else { return }
     reconnector.returned()
@@ -140,7 +144,7 @@ final class Reconnecting: PlayerFeature {
     case .stalled, .state(.waiting):
       playbackStopped()
     case .ended:
-      leave(nil)
+      leaveEnded()
     case .ready, .resumed, .state(.paused):
       break
     }
@@ -153,7 +157,7 @@ final class Reconnecting: PlayerFeature {
     }
     guard isLive, case let .ended(videos) = event, videos.contains(where: { $0.id == context.video.id }) else { return }
     catalogEnded = true
-    if isStopped { leave(nil) }
+    if isStopped { leaveEnded() }
   }
 
   private func tick() {
@@ -213,7 +217,7 @@ final class Reconnecting: PlayerFeature {
 
   private func playbackStopped(failed: Bool = false) {
     guard isLive else { return }
-    if catalogEnded, failed || isStopped { return leave(nil) }
+    if catalogEnded, failed || isStopped { return leaveEnded() }
     guard lastRefresh.map({ clock - $0 >= Self.refreshGap }) ?? true else { return }
     lastRefresh = clock
     Task { [weak self] in await self?.refreshCatalog() }

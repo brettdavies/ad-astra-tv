@@ -39,7 +39,10 @@ private struct MultiviewStage: View {
         LiveLineView(multiview: multiview, strip: strip)
         SharedClockView(
           clock: multiview.together.readout,
-          frame: TogetherRules.clockFrame(forPictures: multiview.tiles.count, strip: strip, mode: multiview.together.mode)
+          frame: TogetherRules.clockFrame(
+            forPictures: multiview.tiles.count, strip: strip, mode: multiview.together.mode,
+            usesTerms: multiview.together.usesTerms
+          )
         )
       }
       ControlsHint(multiview: multiview, strip: strip)

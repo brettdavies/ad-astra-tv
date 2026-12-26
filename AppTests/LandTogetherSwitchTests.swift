@@ -34,7 +34,7 @@ final class LandTogetherSwitchTests: XCTestCase {
     XCTAssertEqual(rig.fake("a").starts.count, 2)
     XCTAssertEqual(rig.lastStart("a"), FakePlayer.Start(seconds: 2786, hostTime: 1101, waited: false))
     XCTAssertEqual(rig.lastStart("b"), FakePlayer.Start(seconds: 2942, hostTime: 1101, waited: false))
-    XCTAssertEqual(rig.together.readout.text, "T-0:30")
+    XCTAssertEqual(rig.together.readout.text, "Liftoff in 0:30")
     XCTAssertEqual(rig.together.readout.label, "Launch clock")
     rig.model.openControls(.first)
     XCTAssertEqual(rig.model.controls.buttons, [.landTogether, .liftoff, .nextMoment, .remove])

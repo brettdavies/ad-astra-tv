@@ -31,7 +31,7 @@ struct AddVideoRow: View {
   private static let layout = StillRowLayout.panel
 
   private var largeText: Bool { typeSize.isAccessibilitySize }
-  private var stillWidth: CGFloat { largeText ? 410 : 260 }
+  private var stillWidth: CGFloat { largeText ? 340 : 260 }
 
   var body: some View {
     if let emptyWords {

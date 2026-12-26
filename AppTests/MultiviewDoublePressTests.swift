@@ -109,6 +109,20 @@ final class MultiviewDoublePressTests: XCTestCase {
     }
   }
 
+  func testASecondSelectRightAfterOneOnAPictureActsOnNoButton() async throws {
+    let rig = try await live(3)
+    rig.model.moved(to: "v2")
+    XCTAssertFalse(rig.model.pressed("v2"))
+    XCTAssertEqual(rig.model.focusRequest?.target, .button(.watchFromStart))
+    await rig.advance(0.3)
+    let before = state(rig)
+    try select(rig)
+    XCTAssertEqual(state(rig), before)
+    await rig.advance(0.3)
+    try select(rig)
+    XCTAssertNotEqual(state(rig), before, "the hold did not end")
+  }
+
   func testASelectAfterHalfASecondWorksAgain() async throws {
     let rig = try await live(2)
     try select(rig)

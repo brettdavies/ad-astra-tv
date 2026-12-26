@@ -37,13 +37,13 @@ final class LandTogetherClockFitTests: XCTestCase {
 
   private func fitted(_ seconds: Double) throws -> CGRect {
     let clock = SharedClock()
-    clock.update(seconds: seconds, names: [:], clocks: [:], mode: mode)
+    clock.update(seconds: seconds, names: [:], clocks: [:], mode: mode, usesTerms: true)
     return try ink(SharedClockView(clock: clock, frame: frame))
   }
 
   private func natural(_ seconds: Double) throws -> CGRect {
     try ink(
-      Text(TogetherRules.clockText(seconds, mode: mode))
+      Text(TogetherRules.clockText(seconds, mode: mode, usesTerms: true))
         .typeStyle(.headline)
         .foregroundStyle(Palette.coolWhite)
         .fixedSize()
@@ -53,11 +53,11 @@ final class LandTogetherClockFitTests: XCTestCase {
 
   func testTheLongestClockShrinksToItsFrameAtTheLargestTextInsteadOfBeingCut() throws {
     let seconds = Double(23 * 3600 + 59 * 60 + 59)
-    XCTAssertEqual(TogetherRules.clockText(seconds, mode: mode), "23:59:59 after landing")
+    XCTAssertEqual(TogetherRules.clockText(seconds, mode: mode, usesTerms: true), "23:59:59 after landing")
     let whole = try natural(seconds)
     let shown = try fitted(seconds)
     XCTAssertGreaterThan(whole.width, frame.width, "the longest clock fits without shrinking, so this proves nothing")
-    let inset = TogetherRules.clockInset(mode: mode)
+    let inset = TogetherRules.clockInset(mode: mode, usesTerms: true)
     XCTAssertGreaterThanOrEqual(shown.minX, frame.x + inset - 1)
     XCTAssertLessThanOrEqual(shown.maxX, frame.x + frame.width - inset + 1)
     XCTAssertEqual(shown.height / whole.height, shown.width / whole.width, accuracy: 0.05, "the text is cut, not shrunk")
@@ -65,7 +65,7 @@ final class LandTogetherClockFitTests: XCTestCase {
 
   func testAClockThatFitsIsNotShrunk() throws {
     let seconds = 2.0
-    XCTAssertEqual(TogetherRules.clockText(seconds, mode: mode), "Landing")
+    XCTAssertEqual(TogetherRules.clockText(seconds, mode: mode, usesTerms: true), "Landing")
     let whole = try natural(seconds)
     XCTAssertLessThan(whole.width, frame.width)
     XCTAssertEqual(try fitted(seconds).height / whole.height, 1, accuracy: 0.05)

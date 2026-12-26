@@ -35,7 +35,7 @@ final class LaunchTogetherStartTests: XCTestCase {
     XCTAssertEqual(rig.clock("a"), -30, accuracy: 0.001)
     XCTAssertEqual(rig.clock("b"), -30, accuracy: 0.001)
     XCTAssertTrue(rig.together.readout.isVisible)
-    XCTAssertEqual(rig.together.readout.text, "T-0:30")
+    XCTAssertEqual(rig.together.readout.text, "Liftoff in 0:30")
   }
 
   func testLiftoffStartsEveryPictureAgainThirtySecondsBeforeLiftoff() async throws {

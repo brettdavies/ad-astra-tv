@@ -2,6 +2,8 @@ import Foundation
 
 /// Declaration order is the order on screen.
 public enum ControlButton: String, Sendable, Hashable, CaseIterable {
+  /// Opens a broadcast that isn't one of the pictures, where `watchLive` catches a picture up with its own.
+  case watchBroadcast
   case launchTogether, landTogether, liftoff, landing, nextMoment, tryAgain, watchLive, watchFromStart, playFromStart, makeLarge, remove
 
   public var title: String {
@@ -12,7 +14,7 @@ public enum ControlButton: String, Sendable, Hashable, CaseIterable {
     case .landing: "Landing"
     case .nextMoment: "Next Moment"
     case .tryAgain: "Try Again"
-    case .watchLive: "Watch Live"
+    case .watchBroadcast, .watchLive: "Watch Live"
     case .watchFromStart: "Watch from Start"
     case .playFromStart: "Play from Start"
     case .makeLarge: "Make Large"
@@ -23,7 +25,7 @@ public enum ControlButton: String, Sendable, Hashable, CaseIterable {
   public var actsOnPicture: Bool {
     switch self {
     case .tryAgain, .watchLive, .watchFromStart, .playFromStart, .makeLarge: true
-    case .remove, .launchTogether, .landTogether, .liftoff, .landing, .nextMoment: false
+    case .remove, .watchBroadcast, .launchTogether, .landTogether, .liftoff, .landing, .nextMoment: false
     }
   }
 }
@@ -76,7 +78,7 @@ public enum ControlRules {
 
   public static func buttons(
     for picture: SoundPicture, at index: Int, of count: Int, together: TogetherControls = .unavailable,
-    canLaunch: Bool = false, canLand: Bool = false
+    canLaunch: Bool = false, canLand: Bool = false, hasBroadcast: Bool = false
   ) -> [ControlButton] {
     var offered: Set<ControlButton> = []
     if count == 3, index != 0 { offered.insert(.makeLarge) }
@@ -84,6 +86,7 @@ public enum ControlRules {
       offered.formUnion([.remove, mode == .launch ? .liftoff : .landing])
       if mode == .launch, canLand { offered.insert(.landTogether) }
       if mode != .launch, canLaunch { offered.insert(.launchTogether) }
+      if hasBroadcast { offered.insert(.watchBroadcast) }
       if hasNextMoment { offered.insert(.nextMoment) }
       if picture == .cannotPlay { offered.insert(.tryAgain) }
     } else {

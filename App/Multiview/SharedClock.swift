@@ -9,17 +9,21 @@ final class SharedClock {
   private(set) var text = ""
   private(set) var spoken = ""
   private(set) var mode = TogetherMode.launch
+  private(set) var usesTerms = false
   private(set) var names: [String: String] = [:]
   private(set) var clocks: [String: Double] = [:]
 
-  func update(seconds: Double?, names: [String: String], clocks: [String: Double], mode: TogetherMode) {
+  func update(
+    seconds: Double?, names: [String: String], clocks: [String: Double], mode: TogetherMode, usesTerms: Bool
+  ) {
     let visible = seconds != nil
     if isVisible != visible { isVisible = visible }
-    let words = seconds.map { TogetherRules.clockText($0, mode: mode) } ?? ""
+    let words = seconds.map { TogetherRules.clockText($0, mode: mode, usesTerms: usesTerms) } ?? ""
     if text != words { text = words }
-    let said = seconds.map { TogetherRules.clockSpoken($0, mode: mode) } ?? ""
+    let said = seconds.map { TogetherRules.clockSpoken($0, mode: mode, usesTerms: usesTerms) } ?? ""
     if spoken != said { spoken = said }
     if self.mode != mode { self.mode = mode }
+    if self.usesTerms != usesTerms { self.usesTerms = usesTerms }
     if self.names != names { self.names = names }
     if self.clocks != clocks { self.clocks = clocks }
   }
@@ -27,7 +31,7 @@ final class SharedClock {
   var label: String { mode == .launch ? "Launch clock" : "Landing clock" }
 
   func hide() {
-    update(seconds: nil, names: [:], clocks: [:], mode: .launch)
+    update(seconds: nil, names: [:], clocks: [:], mode: .launch, usesTerms: false)
   }
 }
 
@@ -42,7 +46,7 @@ struct SharedClockView: View {
         .foregroundStyle(Palette.coolWhite)
         .lineLimit(1)
         .minimumScaleFactor(0.5)
-        .padding(.horizontal, TogetherRules.clockInset(mode: clock.mode))
+        .padding(.horizontal, TogetherRules.clockInset(mode: clock.mode, usesTerms: clock.usesTerms))
         .frame(width: frame.width)
         .fixedSize(horizontal: false, vertical: true)
         .frame(height: frame.height)

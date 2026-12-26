@@ -94,7 +94,9 @@ final class LinkTests: XCTestCase {
       ("adastratv://countdown/missing", "This countdown isn't available any more."),
     ] {
       let fixture = try await linked(link, [Feed.video("old")])
-      XCTAssertEqual(fixture.model.alert?.message, words)
+      let alert = try XCTUnwrap(fixture.model.alert)
+      XCTAssertEqual(alert.message, words)
+      XCTAssertEqual(fixture.model.next(after: alert)?.title, "All Videos")
       XCTAssertEqual(fixture.model.screen.name, "gallery", link)
     }
     var fixture = try await linked("adastratv://play/old", [Feed.video("old")])
