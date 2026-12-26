@@ -24,7 +24,7 @@ extension AppModel {
       guard let file = launches.launchFile(id) else { continue }
       next.update(catalog: catalog, file: file, now: now, calendar: calendar)
     }
-    adopt(nextLaunch: next, text: Self.buttonText(of: next, now: now, calendar: calendar))
+    adopt(nextLaunch: next, text: buttonText(of: next, now: now, calendar: calendar))
     launchFiles.sync(to: wantedFiles(for: next, in: catalog, now: now, calendar: calendar), store: launches)
     keepTickingWhileKnown()
   }
@@ -50,10 +50,10 @@ extension AppModel {
     nextLaunch.launchID != nil || !launchFiles.endedIDs.isEmpty
   }
 
-  private static func buttonText(of next: NextLaunch, now: Date, calendar: Calendar) -> String? {
+  private func buttonText(of next: NextLaunch, now: Date, calendar: Calendar) -> String? {
     switch next.state(now: now, calendar: calendar) {
     case .none, .passed: nil
-    default: next.buttonText(now: now, calendar: calendar)
+    default: next.buttonText(now: now, calendar: calendar, words: services.launchWords(for: next.launchID))
     }
   }
 

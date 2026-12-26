@@ -33,6 +33,9 @@ final class LaunchDateTextTests: XCTestCase {
         calendar: NextFixture.calendar()
       )
       XCTAssertEqual(changed.buttonText(now: NextFixture.now, calendar: NextFixture.calendar()), words)
+      guard status == .scrubbed else { continue }
+      let terms = changed.buttonText(now: NextFixture.now, calendar: NextFixture.calendar(), words: LaunchWords(usesTerms: true))
+      XCTAssertEqual(terms, "Next Launch, scrubbed")
     }
   }
 

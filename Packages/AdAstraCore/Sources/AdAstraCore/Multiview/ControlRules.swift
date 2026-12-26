@@ -148,8 +148,8 @@ public enum ControlRules {
 
   public static func firstFocus(rowIsEmpty: Bool, buttons: [ControlButton]) -> ControlTarget? {
     if !rowIsEmpty { return .row }
-    let harmless = buttons.first { $0 == .liftoff || $0 == .landing } ?? buttons.first { $0 != .remove }
-    return harmless.map(ControlTarget.button)
+    let keepsMode = buttons.first { $0 == .liftoff || $0 == .landing } ?? buttons.first { $0 != .remove }
+    return keepsMode.map(ControlTarget.button)
   }
 
   public static func newest(_ videos: [Video]) -> Video? {
