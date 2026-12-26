@@ -12,6 +12,7 @@ struct MomentsView: View {
 
   var body: some View {
     let size = MomentsLayout.card(for: assistive.textSize)
+    let watchingID = state.watchingID
     ScrollViewReader { proxy in
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: MomentsLayout.spacing) {
@@ -24,7 +25,7 @@ struct MomentsView: View {
             .focused($focused, equals: Self.shortVersionID)
           }
           ForEach(state.moments) { moment in
-            let isWatching = moment.id == state.watchingID
+            let isWatching = moment.id == watchingID
             MomentCard(
               title: moment.title, caption: isWatching ? "\(moment.clockText), watching" : moment.clockText,
               spoken: moment.spokenLabel(isWatching: isWatching), identifier: "moment-\(moment.id)", size: size
