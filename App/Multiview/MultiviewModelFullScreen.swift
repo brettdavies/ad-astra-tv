@@ -27,7 +27,7 @@ extension MultiviewModel: PlayerLender {
     if isInBackground { tile.wasPlayingBeforeBackground = tile.wasPlayingBeforeBackground || tile.player.wantsToPlay }
     applyToAll()
     together.returned(tile)
-    requestFocus(.tile(id))
+    requestFocus(.tile(soundID ?? id))
     noteActivity()
     DebugLog.write("multiview back from full screen \(id)")
   }

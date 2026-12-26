@@ -82,8 +82,10 @@ final class GalleryTopLineTests: XCTestCase, Polling {
     assertSame(line(first: watchLive), as: lineBefore, "the line moved when the broadcast ended")
 
     settle()
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(wait(until: { !self.watchLive.exists }, upTo: 5), "the first button did not change once focus left")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(wait(until: { !self.watchLive.exists }, upTo: 5), "a press with nothing live left changed nothing")
+    let line = [nextLaunch, app.buttons["galleryMultiview"]]
+    XCTAssertTrue(wait(until: { line.contains { $0.exists && $0.hasFocus } }, upTo: 5), "focus left the line")
   }
 
   private func assertGoingLiveWhileAStillHasFocusKeepsFocusOnIt() async throws {

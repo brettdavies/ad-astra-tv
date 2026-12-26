@@ -101,6 +101,7 @@ final class MultiviewHintDrawTests: XCTestCase {
   func testWithFourPicturesAtTheLargestTextFullScreenIsDrawnApartFromControlsOnlyWhileItIsTrue() async throws {
     let large: CGFloat = 47
     let rig = try await playingRig(pictures: 4)
+    for id in ["v1", "v3"] { rig.model.focusMoved(to: .tile(id)) }
     let split = try XCTUnwrap(TileLayout.fullScreenHint(forPictures: 4, strip: large, moreLineInUse: false))
     let apart = CGRect(x: split.x, y: split.y, width: split.width, height: split.height)
     let controls = place(pictures: 4, mode: nil, strip: large)
@@ -110,7 +111,7 @@ final class MultiviewHintDrawTests: XCTestCase {
     let beside = try XCTUnwrap(ink(of: rig.model, strip: large, within: controls))
     XCTAssertLessThan(beside.width, 200, "Full Screen was drawn in Controls' place as well: \(beside)")
 
-    rig.fake("v1").fail("down")
+    rig.fake("v3").fail("down")
     _ = await rig.candidate(5)
     XCTAssertNil(try ink(of: rig.model, strip: large, within: apart), "Full Screen stayed over a picture it cannot open")
     XCTAssertNotNil(try ink(of: rig.model, strip: large, within: controls), "Controls went away")
