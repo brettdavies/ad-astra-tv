@@ -7,6 +7,10 @@ public enum LaunchClock {
     "T\(seconds < 0 ? "-" : "+")\(clock(whole(abs(seconds), .down)))"
   }
 
+  static func sinceLiftoff(_ seconds: Int) -> String {
+    seconds == 0 ? "At liftoff" : "\(clock(seconds)) after liftoff"
+  }
+
   public static func spoken(_ seconds: Double) -> String {
     let total = whole(abs(seconds), .down)
     guard total > 0 else { return "at liftoff" }

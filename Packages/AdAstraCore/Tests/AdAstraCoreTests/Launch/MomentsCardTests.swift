@@ -7,12 +7,18 @@ final class MomentsCardTests: XCTestCase {
     Fixture.event("Payload Deploy", at: 3721),
   ]
 
-  private func list() -> [Moment] {
-    Moments.list(from: Fixture.lifted(writtenAfter: 4000, events: events), isLive: false, liveEdge: nil)
+  private func list(words: LaunchWords = LaunchWords()) -> [Moment] {
+    Moments.list(from: Fixture.lifted(writtenAfter: 4000, events: events), isLive: false, liveEdge: nil, words: words)
   }
 
-  func testTheCardTimeIsTheLaunchClockAndStartShowsZero() {
-    XCTAssertEqual(list().map(\.clockText), ["0:00", "T+0:00", "T+6:29", "T+1:02:01"])
+  func testTheCardSaysInPlainWordsHowLongAfterLiftoffAndStartHasNoTime() {
+    XCTAssertEqual(list().map(\.clockText), ["", "At liftoff", "6:29 after liftoff", "1:02:01 after liftoff"])
+  }
+
+  func testWithTermsOnTheCardShowsAndReadsTheLaunchClock() {
+    let list = list(words: LaunchWords(usesTerms: true))
+    XCTAssertEqual(list.map(\.clockText), ["", "T+0:00", "T+6:29", "T+1:02:01"])
+    XCTAssertEqual(list[2].spokenLabel(isWatching: false), "Booster Landing, T plus 6 minutes 29 seconds")
   }
 
   func testAListedMomentShowsItsPlaceInTheVideo() {
@@ -39,14 +45,14 @@ final class MomentsCardTests: XCTestCase {
     XCTAssertEqual(list.map(\.title), ["Start", "Liftoff", "Booster RUD", "SECO"])
     XCTAssertEqual(
       list[safe: 2]?.spokenLabel(isWatching: false),
-      "Booster rapid unscheduled disassembly, 6 minutes 29 seconds after liftoff"
+      "Booster rapid unscheduled disassembly, T plus 6 minutes 29 seconds"
     )
-    XCTAssertEqual(list[safe: 3]?.spokenLabel(isWatching: false), "second engine cutoff, 8 minutes 20 seconds after liftoff")
+    XCTAssertEqual(list[safe: 3]?.spokenLabel(isWatching: false), "second engine cutoff, T plus 8 minutes 20 seconds")
   }
 
-  func testStartAndLiftoffReadOnlyTheirNames() {
+  func testStartReadsOnlyItsNameAndLiftoffItsTimeToo() {
     XCTAssertEqual(list()[0].spokenLabel(isWatching: false), "Start")
-    XCTAssertEqual(list()[1].spokenLabel(isWatching: true), "Liftoff, watching")
+    XCTAssertEqual(list()[1].spokenLabel(isWatching: true), "Liftoff, at liftoff, watching")
   }
 
   func testAListedMomentReadsItsNameOnly() {
