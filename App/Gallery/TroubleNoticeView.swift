@@ -12,6 +12,7 @@ struct TroubleNoticeView: View {
 
   @FocusState private var buttonIsFocused: Bool
   @State private var isBusy = false
+  @State private var triedWords: String?
   private let assistive = AssistiveState.shared
 
   private var edge: Alignment { isCentered ? .center : .leading }
@@ -33,6 +34,7 @@ struct TroubleNoticeView: View {
         Button(button.title) {
           Task {
             isBusy = button == .tryAgain
+            triedWords = notice.afterFailedTry
             await onButton(button)
             isBusy = false
           }
@@ -41,11 +43,20 @@ struct TroubleNoticeView: View {
         .focused($buttonIsFocused)
         .accessibilityIdentifier(button == .tryAgain ? "tryAgain" : "showAll")
         .accessibilityValue(isBusy && button == .tryAgain ? "Loading" : "")
-        .overlay(alignment: .trailing) {
+        .overlay(alignment: isCentered ? .bottom : .trailing) {
           ZStack {
-            if isBusy, button == .tryAgain { ProgressView() }
+            if isBusy, button == .tryAgain {
+              ProgressView()
+            } else if let words = notice.afterFailedTry, words == triedWords {
+              Text(words)
+                .typeStyle(.callout)
+                .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
+                .fixedSize()
+                .onAppear { Announcer.post(words) }
+            }
           }
           .alignmentGuide(.trailing) { $0[.leading] - GlassMetrics.buttonSpacing }
+          .alignmentGuide(.bottom) { $0[.top] - GlassMetrics.buttonSpacing }
         }
         .padding(.top, 20)
       }
@@ -55,6 +66,7 @@ struct TroubleNoticeView: View {
     .focusSection()
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("troubleNotice")
+    .onChange(of: notice.afterFailedTry) { triedWords = nil }
     .task(id: wantsFocus) { if wantsFocus { buttonIsFocused = true } }
   }
 }

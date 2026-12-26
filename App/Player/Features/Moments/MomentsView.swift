@@ -27,7 +27,7 @@ struct MomentsView: View {
           ForEach(state.moments) { moment in
             let isWatching = moment.id == watchingID
             MomentCard(
-              title: moment.title, caption: isWatching ? "\(moment.clockText), watching" : moment.clockText,
+              title: moment.title, caption: isWatching ? "Watching" : moment.clockText,
               spoken: moment.spokenLabel(isWatching: isWatching), identifier: "moment-\(moment.id)", size: size
             ) { choose(moment) }
               .id(moment.id)

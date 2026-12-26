@@ -5,7 +5,6 @@ import Observation
 public final class Preferences {
   static let showsBroadcastsKey = "showsBroadcasts"
   static let showsVideosKey = "showsVideos"
-  static let videoDescriptionsKey = "videoDescriptions"
   static let spaceflightTermsKey = "spaceflightTerms"
 
   public var filters: VideoFilters {
@@ -13,10 +12,6 @@ public final class Preferences {
       defaults.set(filters.showsBroadcasts, forKey: Self.showsBroadcastsKey)
       defaults.set(filters.showsVideos, forKey: Self.showsVideosKey)
     }
-  }
-
-  public var videoDescriptions: Bool {
-    didSet { defaults.set(videoDescriptions, forKey: Self.videoDescriptionsKey) }
   }
 
   public var spaceflightTerms: Bool {
@@ -40,7 +35,6 @@ public final class Preferences {
       showsBroadcasts: Self.bool(defaults, Self.showsBroadcastsKey, fallback: VideoFilters.firstChoice.showsBroadcasts),
       showsVideos: Self.bool(defaults, Self.showsVideosKey, fallback: VideoFilters.firstChoice.showsVideos)
     ).normalized
-    videoDescriptions = Self.bool(defaults, Self.videoDescriptionsKey, fallback: false)
     spaceflightTerms = Self.bool(defaults, Self.spaceflightTermsKey, fallback: false)
   }
 

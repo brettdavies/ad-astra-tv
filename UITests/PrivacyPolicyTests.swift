@@ -31,9 +31,10 @@ final class PrivacyPolicyTests: XCTestCase {
   private func offset() -> Double { scroll()?.offset ?? 0 }
 
   private func openThePolicy() async throws {
-    try await screens.openSettings(arguments: ["-AATReset", "YES"])
+    try await screens.openSettings()
+    _ = screens.eventually(upTo: 1) { false }
     XCUIRemote.shared.press(.down)
-    XCTAssertTrue(screens.eventually(upTo: 5) { terms.hasFocus }, "Down did not reach the second switch")
+    XCTAssertTrue(screens.eventually(upTo: 5) { terms.hasFocus }, "Down did not reach Spaceflight Terms")
     XCUIRemote.shared.press(.down)
     XCTAssertTrue(screens.eventually(upTo: 5) { shelf.hasFocus }, "Down did not reach the Top Shelf row")
     XCUIRemote.shared.press(.down)

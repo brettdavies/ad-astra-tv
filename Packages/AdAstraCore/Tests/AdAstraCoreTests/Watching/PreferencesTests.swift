@@ -13,7 +13,6 @@ final class PreferencesTests: XCTestCase {
     let preferences = Preferences(defaults: makeDefaults())
     XCTAssertEqual(preferences.filters, VideoFilters(showsBroadcasts: true, showsVideos: false))
     XCTAssertEqual(preferences.filters, .firstChoice)
-    XCTAssertFalse(preferences.videoDescriptions)
     XCTAssertFalse(preferences.spaceflightTerms)
   }
 
@@ -21,22 +20,10 @@ final class PreferencesTests: XCTestCase {
     let defaults = makeDefaults()
     let first = Preferences(defaults: defaults)
     first.filters = VideoFilters(showsBroadcasts: false, showsVideos: true)
-    first.videoDescriptions = true
     first.spaceflightTerms = true
     let second = Preferences(defaults: defaults)
     XCTAssertEqual(second.filters, VideoFilters(showsBroadcasts: false, showsVideos: true))
-    XCTAssertTrue(second.videoDescriptions)
     XCTAssertTrue(second.spaceflightTerms)
-  }
-
-  func testSpaceflightTermsAreKeptApartFromVideoDescriptions() {
-    let defaults = makeDefaults()
-    let first = Preferences(defaults: defaults)
-    first.spaceflightTerms = true
-    XCTAssertFalse(Preferences(defaults: defaults).videoDescriptions)
-    first.spaceflightTerms = false
-    first.videoDescriptions = true
-    XCTAssertFalse(Preferences(defaults: defaults).spaceflightTerms)
   }
 
   func testAStoredSpaceflightTermsOfTheWrongKindReadsAsOff() {
@@ -86,15 +73,6 @@ final class PreferencesTests: XCTestCase {
     XCTAssertEqual(Preferences(defaults: defaults).filters, VideoFilters(showsBroadcasts: true, showsVideos: true))
   }
 
-  func testStoredValuesOfTheWrongKindFallBackToTheDefaults() {
-    let defaults = makeDefaults()
-    defaults.set("yes", forKey: Preferences.showsBroadcastsKey)
-    defaults.set(7, forKey: Preferences.videoDescriptionsKey)
-    let preferences = Preferences(defaults: defaults)
-    XCTAssertTrue(preferences.filters.showsBroadcasts)
-    XCTAssertFalse(preferences.videoDescriptions)
-  }
-
   func testTheShelfStyleIsKeptInTheSharedStoreAndNowhereElse() {
     let defaults = makeDefaults()
     let shared = makeDefaults()
@@ -113,13 +91,9 @@ final class PreferencesTests: XCTestCase {
     let shared = makeDefaults()
     let preferences = Preferences(defaults: defaults, shared: shared)
     preferences.filters = VideoFilters(showsBroadcasts: false, showsVideos: false)
-    preferences.videoDescriptions = true
     preferences.spaceflightTerms = true
     preferences.shelfStyle = .fullScreen
-    let others = [
-      Preferences.showsBroadcastsKey, Preferences.showsVideosKey, Preferences.videoDescriptionsKey,
-      Preferences.spaceflightTermsKey,
-    ]
+    let others = [Preferences.showsBroadcastsKey, Preferences.showsVideosKey, Preferences.spaceflightTermsKey]
     for key in others {
       XCTAssertNil(shared.object(forKey: key), "\(key) went to the shared store")
       XCTAssertNotNil(defaults.object(forKey: key), "\(key) did not stay in the main store")
@@ -144,8 +118,8 @@ final class PreferencesTests: XCTestCase {
   func testChangesAreObservable() {
     let preferences = Preferences(defaults: makeDefaults())
     let changed = Locked(false)
-    withObservationTracking { _ = preferences.videoDescriptions } onChange: { changed.set(true) }
-    preferences.videoDescriptions = true
+    withObservationTracking { _ = preferences.spaceflightTerms } onChange: { changed.set(true) }
+    preferences.spaceflightTerms = true
     XCTAssertTrue(changed.value)
   }
 }

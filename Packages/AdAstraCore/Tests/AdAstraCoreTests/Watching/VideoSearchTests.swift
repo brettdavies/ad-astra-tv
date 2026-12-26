@@ -2,8 +2,8 @@
 import XCTest
 
 final class VideoSearchTests: XCTestCase {
-  private func video(_ id: String, _ title: String, _ description: String) -> Video {
-    Video(id: id, kind: .broadcast, title: title, description: description, date: Date(timeIntervalSince1970: 0))
+  private func video(_ id: String, _ title: String, _ description: String, kind: VideoKind = .broadcast) -> Video {
+    Video(id: id, kind: kind, title: title, description: description, date: Date(timeIntervalSince1970: 0))
   }
 
   private static let drone = "A Falcon 9 launch from Vandenberg, California, carrying 27 Starlink satellites"
@@ -110,6 +110,14 @@ final class VideoSearchTests: XCTestCase {
     XCTAssertEqual(list.results(for: "11")?.map(\.id), ["e"])
     XCTAssertEqual(list.results(for: "12")?.map(\.id), ["t"])
     XCTAssertEqual(list.results(for: "2")?.map(\.id), [])
+  }
+
+  func testBroadcastsComeBeforePostedVideosAndEachKindKeepsItsOrder() {
+    let list = VideoSearch(videos: [
+      video("clip-text", "A Look Back", "Starship", kind: .postedVideo), video("clip-title", "Starship", "", kind: .postedVideo),
+      video("flight-text", "A Test Flight", "Starship"), video("flight-title", "Starship Flight 16", ""),
+    ])
+    XCTAssertEqual(list.results(for: "starship")?.map(\.id), ["flight-title", "flight-text", "clip-title", "clip-text"])
   }
 
   func testAVideoIsFoundOnceAndTheListKeepsTheOrderItWasGiven() {

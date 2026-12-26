@@ -74,8 +74,13 @@ final class TroubleTests: XCTestCase {
     XCTAssertTrue(app.activityIndicators.firstMatch.appears(within: 2), "Try Again showed no progress")
     XCTAssertTrue(tryAgain.hasFocus, "focus left Try Again while it was busy")
     let spinner = app.activityIndicators.firstMatch.frame
-    XCTAssertGreaterThan(spinner.minX, tryAgain.frame.maxX, "the progress is drawn on the button: \(spinner)")
-    XCTAssertTrue(app.activityIndicators.firstMatch.vanishes(within: 5), "the progress never ended")
+    XCTAssertGreaterThan(spinner.minY, tryAgain.frame.maxY, "the progress is drawn on the button: \(spinner)")
+    let outcome = app.staticTexts["Checked again. Still offline."]
+    XCTAssertTrue(outcome.appears(within: 5), "nothing says the try failed")
+    XCTAssertFalse(app.activityIndicators.firstMatch.exists, "the progress never ended")
+    XCTAssertTrue(tryAgain.hasFocus, "focus left Try Again after it failed")
+    XCTAssertEqual(outcome.frame.midX, tryAgain.frame.midX, accuracy: 3, "the outcome is not under the button")
+    assertInsideTheSafeArea([outcome], "the outcome")
   }
 
   func testAnEmptyLibrarySaysNothingYetAndFocusGoesToTheGear() async throws {
@@ -91,7 +96,7 @@ final class TroubleTests: XCTestCase {
 
   func testAChoiceThatHidesEverythingSaysSoInOneSentenceAndShowAllBringsTheStillsBack() async throws {
     let screens = LaunchScreens(app: app)
-    try await screens.openSettings(scenario: "past-launch", on: .videosToShow)
+    try await screens.openSettings(scenario: "past-launch")
     for _ in 0 ..< 2 { XCUIRemote.shared.press(.select) }
     XCTAssertTrue(eventually(5) { screens.any("videosToShow").value as? String == "Posted Videos" }, "the choice did not step")
     XCUIRemote.shared.press(.menu)
@@ -116,6 +121,9 @@ final class TroubleTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Videos aren't available right now."].appears(within: 20), "no message")
     XCTAssertTrue(eventually(5) { self.tryAgain.hasFocus }, "Try Again has no focus")
     assertCentered([app.staticTexts["Videos aren't available right now."], tryAgain], "the server message")
+
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(app.staticTexts["Checked again. Still unavailable."].appears(within: 10), "nothing says the try failed")
 
     try await DevServer.control(["down": "off"])
     XCUIRemote.shared.press(.select)

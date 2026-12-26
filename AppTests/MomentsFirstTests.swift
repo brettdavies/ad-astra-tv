@@ -14,6 +14,8 @@ private final class ChangeTally {
 final class MomentsFirstTests: XCTestCase {
   private let picture = Data([1, 2, 3])
 
+  private static func words(_ video: Video) -> String { "\(PlayerMetadata.facts(for: video))\n\(video.description)" }
+
   private func make(video: Video = .flown()) throws -> MomentsRig {
     let rig = try MomentsRig.make(video: video, test: self)
     rig.fixture.model.artwork = picture
@@ -54,22 +56,13 @@ final class MomentsFirstTests: XCTestCase {
 
   func testAVideoWithoutALaunchGivesBothAtOnce() throws {
     let rig = try make(video: .recorded)
-    XCTAssertEqual(rig.fixture.model.metadata.description, PlayerMetadata.facts(for: .recorded))
+    XCTAssertEqual(rig.fixture.model.metadata.description, Self.words(.recorded))
     rig.fixture.startAndAttach()
     XCTAssertEqual(rig.fixture.model.metadata.artwork, picture)
     XCTAssertEqual(
       identifiers(rig),
       [.commonIdentifierTitle, .commonIdentifierDescription, .commonIdentifierCreationDate, .commonIdentifierArtwork]
     )
-  }
-
-  func testVideoDescriptionsOnGiveTheWordsToAVideoWithMoments() async throws {
-    let rig = try make()
-    rig.fixture.startAndAttach()
-    rig.fixture.preferences.videoDescriptions = true
-    await rig.tick()
-    XCTAssertEqual(rig.fixture.model.metadata.description, PlayerMetadata.facts(for: .flown()) + "\nAbout the flight.")
-    XCTAssertEqual(rig.fixture.model.metadata.artwork, picture)
   }
 
   func testMomentsKeepTheDescriptionAndThePictureBack() async throws {
@@ -92,7 +85,7 @@ final class MomentsFirstTests: XCTestCase {
     await rig.waitForFile()
     await rig.tick()
     XCTAssertNil(rig.tab)
-    XCTAssertEqual(rig.fixture.model.metadata.description, PlayerMetadata.facts(for: .flown()))
+    XCTAssertEqual(rig.fixture.model.metadata.description, Self.words(.flown()))
     XCTAssertEqual(rig.fixture.model.metadata.artwork, picture)
   }
 
@@ -102,7 +95,7 @@ final class MomentsFirstTests: XCTestCase {
     await rig.tick(MomentsTab.answerSeconds - 1)
     XCTAssertNil(rig.fixture.model.metadata.description, "given before the time was up")
     await rig.tick()
-    XCTAssertEqual(rig.fixture.model.metadata.description, PlayerMetadata.facts(for: .flown()))
+    XCTAssertEqual(rig.fixture.model.metadata.description, Self.words(.flown()))
     XCTAssertEqual(rig.fixture.model.metadata.artwork, picture)
   }
 
@@ -112,7 +105,7 @@ final class MomentsFirstTests: XCTestCase {
     await rig.startCatalog()
     rig.fixture.startAndAttach()
     await rig.tick()
-    XCTAssertEqual(rig.fixture.model.metadata.description, PlayerMetadata.facts(for: .flown()))
+    XCTAssertEqual(rig.fixture.model.metadata.description, Self.words(.flown()))
   }
 
   func testAMomentsFileThatListsNothingIsAnAnswer() async throws {
@@ -123,7 +116,7 @@ final class MomentsFirstTests: XCTestCase {
     let loaded = await waitUntil { rig.fixture.services.launches.momentsFile("sample-3") != nil }
     XCTAssertTrue(loaded, "the Moments file did not load")
     await rig.tick()
-    XCTAssertEqual(rig.fixture.model.metadata.description, PlayerMetadata.facts(for: .listed(momentsURL: url)))
+    XCTAssertEqual(rig.fixture.model.metadata.description, Self.words(.listed(momentsURL: url)))
   }
 
   func testWhatIsGivenIsNeverTakenBackWhenMomentsArriveLater() async throws {
@@ -174,7 +167,7 @@ final class MomentsFirstTests: XCTestCase {
 
     rig.fixture.surface.isInfoPanelOpen = false
     await rig.tick()
-    XCTAssertEqual(rig.fixture.model.metadata.description, PlayerMetadata.facts(for: .flown()))
+    XCTAssertEqual(rig.fixture.model.metadata.description, Self.words(.flown()))
     XCTAssertEqual(changes.count, 1)
     watch(rig, changes)
     await rig.tick(5)

@@ -20,6 +20,7 @@ public struct Moment: Sendable, Equatable, Identifiable {
   public var clipBefore: Int
   public var clipAfter: Int
   public var plannedTitle: String?
+  public var usesTerms = false
 }
 
 public enum Moments {
@@ -87,6 +88,7 @@ public enum Moments {
     }
     var moment = launchMoment(id: id, title: title, kind: .event(event.kind), seconds: event.at, date: date)
     (moment.clipBefore, moment.clipAfter, moment.plannedTitle) = (event.clipBefore, event.clipAfter, planned)
+    moment.usesTerms = words.usesTerms
     return moment
   }
 

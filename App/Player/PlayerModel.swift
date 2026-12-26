@@ -67,11 +67,9 @@ final class PlayerModel: PlayerContext {
     let placeKeeper = PlaceKeeper(places: services.savedPlaces, videoID: video.id)
     if !options.savesPlace { placeKeeper.setPolicy(.never) }
     keeper = placeKeeper
-    let holds = !services.preferences.videoDescriptions && MomentsTab.mayHaveMoments(video)
+    let holds = MomentsTab.mayHaveMoments(video)
     holdsInfoBack = holds
-    metadata = PlayerMetadata(
-      video: video, subtitle: nil, showsExplanation: services.preferences.videoDescriptions, holdsBack: holds
-    )
+    metadata = PlayerMetadata(video: video, subtitle: nil, holdsBack: holds)
   }
 
   func start() {
@@ -200,8 +198,7 @@ extension PlayerModel {
     surfaceWriter.apply(merged) { [weak self] in self?.refresh() }
     releaseHeldMetadata()
     let next = PlayerMetadata(
-      video: video, subtitle: merged.chrome.subtitle, showsExplanation: services.preferences.videoDescriptions,
-      artwork: artwork, holdsBack: holdsInfoBack
+      video: video, subtitle: merged.chrome.subtitle, artwork: artwork, holdsBack: holdsInfoBack
     )
     if next != metadata { metadata = next }
     showViews(merged.chrome)
@@ -212,7 +209,7 @@ extension PlayerModel {
   /// leave it empty. An open panel changes nothing, so a release waits until it closes.
   private func releaseHeldMetadata() {
     guard holdsInfoBack, isStarted, !surfaceWriter.isPanelOpen else { return }
-    if services.preferences.videoDescriptions || feature(MomentsTab.self)?.mayOffer != true { holdsInfoBack = false }
+    if feature(MomentsTab.self)?.mayOffer != true { holdsInfoBack = false }
   }
 
   /// An offer or a cover is what Back removes before it leaves the picture.

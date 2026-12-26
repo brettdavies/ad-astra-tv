@@ -15,11 +15,13 @@ public struct TroubleNotice: Sendable, Equatable {
   public let title: String
   public let message: String?
   public let button: TroubleButton?
+  public let afterFailedTry: String?
 
-  public init(title: String, message: String?, button: TroubleButton?) {
+  public init(title: String, message: String?, button: TroubleButton?, afterFailedTry: String? = nil) {
     self.title = title
     self.message = message
     self.button = button
+    self.afterFailedTry = afterFailedTry
   }
 }
 
@@ -34,9 +36,14 @@ public enum TroubleRules {
         saved == nil
           ? "Videos will appear when this Apple TV is back online."
           : "Videos will be ready to play when this Apple TV is back online."
-      return TroubleNotice(title: "No Connection", message: words, button: .tryAgain)
+      return TroubleNotice(
+        title: "No Connection", message: words, button: .tryAgain, afterFailedTry: "Checked again. Still offline."
+      )
     case .unavailable:
-      return TroubleNotice(title: "Videos aren't available right now.", message: nil, button: .tryAgain)
+      return TroubleNotice(
+        title: "Videos aren't available right now.", message: nil, button: .tryAgain,
+        afterFailedTry: "Checked again. Still unavailable."
+      )
     case let .ready(catalog, _):
       return emptyNotice(in: catalog, filters: filters, now: now)
     }
