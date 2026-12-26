@@ -41,6 +41,17 @@ final class MultiviewFocusTests: XCTestCase {
     XCTAssertTrue(rig.model.controls.isOpen)
   }
 
+  func testTheOutlineGoesQuietWhileFocusIsInTheControlsAndReturnsWithIt() async throws {
+    let rig = try await started(4)
+    rig.model.focusMoved(to: .tile("v1"))
+    XCTAssertFalse(rig.model.quietsOutline)
+    rig.model.downPressed(on: "v4")
+    rig.model.focusMoved(to: .row("old1"))
+    XCTAssertTrue(rig.model.quietsOutline)
+    rig.model.focusMoved(to: .tile("v1"))
+    XCTAssertFalse(rig.model.quietsOutline)
+  }
+
   func testFocusLeavingAControlThatIsGoneForAPictureGoesBackToThePictureWithTheSoundAndLeavesTheSoundAlone() async throws {
     let rig = try await started(4)
     rig.model.focusMoved(to: .tile("v1"))

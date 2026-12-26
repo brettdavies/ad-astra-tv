@@ -28,6 +28,8 @@ extension MultiviewModel {
     if how == .afterPress, let title = soundID.flatMap(tile)?.video.title { announce(TileWords.controlsFor(title)) }
   }
 
+  var quietsOutline: Bool { (isIdle && !holdsTitles) || focus?.isInControls == true }
+
   var canCloseControls: Bool { controls.isOpen && tiles.count > 1 }
 
   func closeControls() {
