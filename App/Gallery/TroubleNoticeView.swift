@@ -12,6 +12,7 @@ struct TroubleNoticeView: View {
 
   @FocusState private var buttonIsFocused: Bool
   @State private var isBusy = false
+  @State private var hasTried = false
   private let assistive = AssistiveState.shared
 
   private var edge: Alignment { isCentered ? .center : .leading }
@@ -33,6 +34,7 @@ struct TroubleNoticeView: View {
         Button(button.title) {
           Task {
             isBusy = button == .tryAgain
+            hasTried = true
             await onButton(button)
             isBusy = false
           }
@@ -43,7 +45,15 @@ struct TroubleNoticeView: View {
         .accessibilityValue(isBusy && button == .tryAgain ? "Loading" : "")
         .overlay(alignment: .trailing) {
           ZStack {
-            if isBusy, button == .tryAgain { ProgressView() }
+            if isBusy, button == .tryAgain {
+              ProgressView()
+            } else if hasTried, let words = notice.afterFailedTry {
+              Text(words)
+                .typeStyle(.callout)
+                .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
+                .fixedSize()
+                .onAppear { Announcer.post(words) }
+            }
           }
           .alignmentGuide(.trailing) { $0[.leading] - GlassMetrics.buttonSpacing }
         }

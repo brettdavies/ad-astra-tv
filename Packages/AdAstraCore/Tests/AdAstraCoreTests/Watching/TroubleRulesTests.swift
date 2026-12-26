@@ -44,7 +44,9 @@ final class TroubleRulesTests: XCTestCase {
   func testServerTroubleWithNothingSavedSaysVideosArentAvailable() {
     let shown = notice(.unavailable)
 
-    XCTAssertEqual(shown, TroubleNotice(title: "Videos aren't available right now.", message: nil, button: .tryAgain))
+    XCTAssertEqual(shown?.title, "Videos aren't available right now.")
+    XCTAssertNil(shown?.message)
+    XCTAssertEqual(shown?.button, .tryAgain)
   }
 
   func testServerTroubleWithASavedCopyLooksAsUsual() {

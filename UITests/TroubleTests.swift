@@ -75,7 +75,11 @@ final class TroubleTests: XCTestCase {
     XCTAssertTrue(tryAgain.hasFocus, "focus left Try Again while it was busy")
     let spinner = app.activityIndicators.firstMatch.frame
     XCTAssertGreaterThan(spinner.minX, tryAgain.frame.maxX, "the progress is drawn on the button: \(spinner)")
-    XCTAssertTrue(app.activityIndicators.firstMatch.vanishes(within: 5), "the progress never ended")
+    let outcome = app.staticTexts["Checked again. Still offline."]
+    XCTAssertTrue(outcome.appears(within: 5), "nothing says the try failed")
+    XCTAssertFalse(app.activityIndicators.firstMatch.exists, "the progress never ended")
+    XCTAssertTrue(tryAgain.hasFocus, "focus left Try Again after it failed")
+    assertInsideTheSafeArea([outcome], "the outcome")
   }
 
   func testAnEmptyLibrarySaysNothingYetAndFocusGoesToTheGear() async throws {
@@ -116,6 +120,9 @@ final class TroubleTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Videos aren't available right now."].appears(within: 20), "no message")
     XCTAssertTrue(eventually(5) { self.tryAgain.hasFocus }, "Try Again has no focus")
     assertCentered([app.staticTexts["Videos aren't available right now."], tryAgain], "the server message")
+
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(app.staticTexts["Checked again. Still unavailable."].appears(within: 10), "nothing says the try failed")
 
     try await DevServer.control(["down": "off"])
     XCUIRemote.shared.press(.select)
