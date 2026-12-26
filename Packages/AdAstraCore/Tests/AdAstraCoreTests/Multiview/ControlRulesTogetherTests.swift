@@ -30,7 +30,7 @@ final class ControlRulesTogetherTests: XCTestCase {
   }
 
   func testWhileOnNoPictureOffersItsOwnButtons() {
-    for picture in [SoundPicture.live, .behind, .reconnecting, .ended(canPlayFromStart: true), .cannotPlay, .addressClosed] {
+    for picture in [SoundPicture.live, .behind, .reconnecting, .ended(canPlayFromStart: true), .addressClosed] {
       XCTAssertEqual(buttons(.on(hasNextMoment: true), picture: picture), [.liftoff, .nextMoment, .remove], "\(picture)")
     }
   }

@@ -85,6 +85,7 @@ public enum ControlRules {
       if mode == .launch, canLand { offered.insert(.landTogether) }
       if mode != .launch, canLaunch { offered.insert(.launchTogether) }
       if hasNextMoment { offered.insert(.nextMoment) }
+      if picture == .cannotPlay { offered.insert(.tryAgain) }
     } else {
       if count > 1 { offered.insert(.remove) }
       if together == .offered { offered.insert(.launchTogether) }
