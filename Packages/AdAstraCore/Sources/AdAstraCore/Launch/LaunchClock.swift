@@ -8,7 +8,7 @@ public enum LaunchClock {
   }
 
   static func sinceLiftoff(_ seconds: Int) -> String {
-    seconds == 0 ? "At liftoff" : "\(clock(seconds)) after liftoff"
+    "\(clock(seconds)) after liftoff"
   }
 
   public static func spoken(_ seconds: Double) -> String {

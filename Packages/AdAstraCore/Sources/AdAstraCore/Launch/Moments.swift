@@ -37,8 +37,7 @@ public enum Moments {
       id: "start", title: "Start", kind: .start, launchSeconds: nil, place: .position(0), startPlace: .position(0),
       clipBefore: LaunchEvent.defaultClipBefore, clipAfter: LaunchEvent.defaultClipAfter
     )
-    var takeoff = launchMoment(id: "liftoff", title: "Liftoff", kind: .liftoff, seconds: 0, date: liftoff)
-    takeoff.usesTerms = words.usesTerms
+    let takeoff = launchMoment(id: "liftoff", title: "Liftoff", kind: .liftoff, seconds: 0, date: liftoff)
     let events = zip(file.events, eventIDs(file.events)).compactMap { event, id -> Moment? in
       guard let date = file.date(of: event), isReached(event, at: date, in: file) else { return nil }
       return eventMoment(event, id: id, date: date, outcomesUntil: outcomesUntil, words: words)

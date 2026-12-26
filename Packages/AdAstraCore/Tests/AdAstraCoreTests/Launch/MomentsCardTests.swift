@@ -11,13 +11,13 @@ final class MomentsCardTests: XCTestCase {
     Moments.list(from: Fixture.lifted(writtenAfter: 4000, events: events), isLive: false, liveEdge: nil, words: words)
   }
 
-  func testTheCardSaysInPlainWordsHowLongAfterLiftoffAndStartHasNoTime() {
-    XCTAssertEqual(list().map(\.clockText), ["", "At liftoff", "6:29 after liftoff", "1:02:01 after liftoff"])
+  func testTheCardSaysInPlainWordsHowLongAfterLiftoffAndStartAndLiftoffHaveNoTime() {
+    XCTAssertEqual(list().map(\.clockText), ["", "", "6:29 after liftoff", "1:02:01 after liftoff"])
   }
 
   func testWithTermsOnTheCardShowsAndReadsTheLaunchClock() {
     let list = list(words: LaunchWords(usesTerms: true))
-    XCTAssertEqual(list.map(\.clockText), ["", "T+0:00", "T+6:29", "T+1:02:01"])
+    XCTAssertEqual(list.map(\.clockText), ["", "", "T+6:29", "T+1:02:01"])
     XCTAssertEqual(list[2].spokenLabel(isWatching: false), "Booster Landing, T plus 6 minutes 29 seconds")
   }
 
@@ -50,9 +50,13 @@ final class MomentsCardTests: XCTestCase {
     XCTAssertEqual(list[safe: 3]?.spokenLabel(isWatching: false), "second engine cutoff, T plus 8 minutes 20 seconds")
   }
 
-  func testStartReadsOnlyItsNameAndLiftoffItsTimeToo() {
+  func testStartAndLiftoffReadOnlyTheirNames() {
     XCTAssertEqual(list()[0].spokenLabel(isWatching: false), "Start")
-    XCTAssertEqual(list()[1].spokenLabel(isWatching: true), "Liftoff, at liftoff, watching")
+    for terms in [false, true] {
+      let liftoff = list(words: LaunchWords(usesTerms: terms))[1]
+      XCTAssertEqual(liftoff.spokenLabel(isWatching: false), "Liftoff")
+      XCTAssertEqual(liftoff.spokenLabel(isWatching: true), "Liftoff, watching")
+    }
   }
 
   func testAListedMomentReadsItsNameOnly() {
