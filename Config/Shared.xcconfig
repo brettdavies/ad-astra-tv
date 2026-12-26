@@ -5,6 +5,8 @@ ALWAYS_SEARCH_USER_PATHS = NO
 TVOS_DEPLOYMENT_TARGET = 26.0
 SWIFT_VERSION = 6.0
 SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
+// SwiftUI calls view closures from its drawing thread, and Swift 6's run-time isolation checks end the app there.
+OTHER_SWIFT_FLAGS = $(inherited) -disable-dynamic-actor-isolation
 GCC_TREAT_WARNINGS_AS_ERRORS = YES
 MARKETING_VERSION = 1.0
 CURRENT_PROJECT_VERSION = 1

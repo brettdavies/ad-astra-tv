@@ -45,4 +45,25 @@ final class MergedChromeTests: XCTestCase {
     XCTAssertEqual(merged.infoOrder, [.watchLive, .catchUp])
     XCTAssertEqual(Set(merged.chrome.infoActions.keys), [.watchLive, .catchUp])
   }
+
+  /// SwiftUI calls these closures from its drawing thread, where a run-time isolation check would end the app.
+  func testTheOverlaysCanBeBuiltOffTheMainThread() async throws {
+    var part = PlayerChrome()
+    part.overlay = AnyView(Text("x"))
+    let overlay = try XCTUnwrap(MergedChrome([part], isLive: false).chrome.overlay)
+    let loop = try XCTUnwrap(Self.loop(in: overlay), "the overlays are no longer built by a loop")
+    nonisolated(unsafe) let build = loop.content
+    let ranOffMain = await withCheckedContinuation { done in
+      DispatchQueue.global().async {
+        _ = build(0)
+        done.resume(returning: !Thread.isMainThread)
+      }
+    }
+    XCTAssertTrue(ranOffMain)
+  }
+
+  private static func loop(in value: Any) -> ForEach<Range<Int>, Int, AnyView>? {
+    if let found = value as? ForEach<Range<Int>, Int, AnyView> { return found }
+    return Mirror(reflecting: value).children.lazy.compactMap { loop(in: $0.value) }.first
+  }
 }
