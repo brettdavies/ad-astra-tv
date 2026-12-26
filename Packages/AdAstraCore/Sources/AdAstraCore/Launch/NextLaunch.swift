@@ -80,6 +80,11 @@ public struct NextLaunch: Sendable, Equatable {
   }
 
   public func buttonText(now: Date, calendar: Calendar) -> String? {
+    switch state(now: now, calendar: calendar) {
+    case .hold: return "Next Launch, on hold"
+    case .calledOff: return "Next Launch, called off"
+    default: break
+    }
     guard launchID != nil, let planned = plan?.time else { return nil }
     let when =
       plan?.precision == .day
