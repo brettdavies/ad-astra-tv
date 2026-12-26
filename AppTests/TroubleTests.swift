@@ -41,8 +41,9 @@ final class TroubleTests: XCTestCase {
       finished = true
     }
     await settle()
+    await fixture.advance(by: 0.9)
     XCTAssertFalse(finished, "it was done before a second had passed")
-    await fixture.advance(by: 1)
+    await fixture.advance(by: 0.1)
     await press.value
     XCTAssertTrue(finished)
   }
