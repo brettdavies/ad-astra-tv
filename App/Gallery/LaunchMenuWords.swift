@@ -15,7 +15,7 @@ extension LandingSite {
     switch self {
     case .droneShip: "Drone Ship"
     case .land: "On Land"
-    case .tower: "Launch Tower"
+    case .tower: "Catch Tower"
     }
   }
 }
