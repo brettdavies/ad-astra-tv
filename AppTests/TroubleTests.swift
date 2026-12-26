@@ -33,6 +33,31 @@ final class TroubleTests: XCTestCase {
     XCTAssertEqual(fixture.model.openingStill?.id, "now")
   }
 
+  func testTryAgainStaysBusyForASecondEvenOffline() async throws {
+    let fixture = try await offlineOnTheMessage()
+    var finished = false
+    let press = Task {
+      await fixture.model.services.perform(.tryAgain)
+      finished = true
+    }
+    await settle()
+    XCTAssertFalse(finished, "it was done before a second had passed")
+    await fixture.advance(by: 1)
+    await press.value
+    XCTAssertTrue(finished)
+  }
+
+  func testOnlyOneTryAgainCountsWhileItIsBusy() async throws {
+    let fixture = try AppFixture(test: self)
+    try await fixture.startHanging(sleepers: 2)
+    let before = catalogRequests(fixture)
+    for _ in 0 ..< 2 {
+      Task { await fixture.model.services.perform(.tryAgain) }
+      await settle()
+    }
+    XCTAssertEqual(catalogRequests(fixture), before + 1, "the second press asked again")
+  }
+
   func testTheSameReturnAfterAPressShowsTheListAndStartsNothing() async throws {
     let fixture = try await offlineOnTheMessage()
     await fixture.advance(by: 4)

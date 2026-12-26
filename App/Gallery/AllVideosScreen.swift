@@ -51,7 +51,7 @@ struct AllVideosScreen: View {
         AllVideosHeader(
           page: page, isDimmed: isDimmed, notice: TroubleRules.notice(for: state, filters: filters, now: now),
           focus: $focused, choose: { choose($0, now: now, calendar: calendar) },
-          onNoticeButton: { services.perform($0) }, onSearch: { model.handle(.search) }
+          onNoticeButton: { await services.perform($0) }, onSearch: { model.handle(.search) }
         )
         AllVideosGrid(
           groups: groups, isDimmed: isDimmed, now: now, calendar: calendar, places: services.savedPlaces,

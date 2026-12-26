@@ -2,8 +2,11 @@ import AdAstraCore
 import SwiftUI
 
 struct OpeningView: View {
+  let time: any TimeSource
+
   var body: some View {
     Palette.nearBlack
+      .modifier(LateSpinner(id: "", time: time))
       .ignoresSafeArea()
       .focusable()
       .focusEffectDisabled()
@@ -12,13 +15,33 @@ struct OpeningView: View {
   }
 }
 
-struct OpeningStill: View {
-  static let spinnerAfterSeconds: Double = 2
+private struct LateSpinner: ViewModifier {
+  static let afterSeconds: Double = 2
 
+  let id: String
+  let time: any TimeSource
+  @State private var isShowing = false
+
+  func body(content: Content) -> some View {
+    content
+      .overlay(alignment: .bottomTrailing) {
+        if isShowing {
+          ProgressView()
+            .padding(.trailing, 80)
+            .padding(.bottom, 60)
+        }
+      }
+      .task(id: id) {
+        do { try await time.sleep(for: Self.afterSeconds) } catch { return }
+        isShowing = true
+      }
+  }
+}
+
+struct OpeningStill: View {
   let video: Video
   let time: any TimeSource
   @State private var picture: UIImage?
-  @State private var showsSpinner = false
 
   var body: some View {
     ZStack(alignment: .bottomLeading) {
@@ -37,23 +60,13 @@ struct OpeningStill: View {
         .padding(.bottom, 60)
         .padding(.trailing, 240)
     }
-    .overlay(alignment: .bottomTrailing) {
-      if showsSpinner {
-        ProgressView()
-          .padding(.trailing, 80)
-          .padding(.bottom, 60)
-      }
-    }
+    .modifier(LateSpinner(id: video.id, time: time))
     .ignoresSafeArea()
     .focusable()
     .focusEffectDisabled()
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("\(video.title), loading")
     .task(id: video.id) { await loadPicture() }
-    .task(id: video.id) {
-      do { try await time.sleep(for: Self.spinnerAfterSeconds) } catch { return }
-      showsSpinner = true
-    }
   }
 
   private func loadPicture() async {

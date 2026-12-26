@@ -11,6 +11,7 @@ final class AppServices {
   let savedPlaces: SavedPlaces
   let preferences: Preferences
   let launches: LaunchStore
+  var retry: Task<Void, Never>?
 
   init(
     time: CorrectedTime,

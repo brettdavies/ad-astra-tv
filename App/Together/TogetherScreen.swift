@@ -92,7 +92,7 @@ struct TogetherScreen: View {
           page: page, isDimmed: isDimmed,
           notice: TroubleRules.notice(for: services.catalog.state, filters: services.preferences.filters, now: now),
           focus: $focused, choose: { choose($0, together, now: now, calendar: calendar) },
-          chooseKind: { choose(kind: $0, together) }, onNoticeButton: { services.perform($0) }
+          chooseKind: { choose(kind: $0, together) }, onNoticeButton: { await services.perform($0) }
         )
         AllVideosGrid(
           groups: MonthGroups.groups(from: page.videos, calendar: calendar, byYear: page.groupsByYear),

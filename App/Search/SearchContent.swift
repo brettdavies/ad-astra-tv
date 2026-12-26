@@ -18,7 +18,7 @@ struct SearchContent: View {
   @Binding var gridWidth: CGFloat
   let onAppearing: (String) -> Void
   let onSelect: (Video) -> Void
-  let onNoticeButton: (TroubleButton) -> Void
+  let onNoticeButton: (TroubleButton) async -> Void
 
   private let assistive = AssistiveState.shared
 

@@ -69,7 +69,7 @@ final class GlassContrastTests: XCTestCase {
   }
 }
 
-private struct Bitmap {
+struct Bitmap {
   struct Unreadable: Error {}
 
   let width: Int

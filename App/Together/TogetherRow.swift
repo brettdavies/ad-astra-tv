@@ -67,8 +67,12 @@ private struct TogetherRowLabel: View {
     .padding(.horizontal, 12)
     .togetherPlaceHeight()
     .background {
-      RoundedRectangle(cornerRadius: Self.corner)
-        .fill(isFocused ? Palette.focusWhite : Palette.coolWhite.opacity(assistive.increaseContrast ? 0.28 : 0.14))
+      let shape = RoundedRectangle(cornerRadius: Self.corner)
+      if assistive.increaseContrast {
+        Color.clear.glassSurface(in: shape, isFocused: isFocused)
+      } else {
+        shape.fill(isFocused ? Palette.focusWhite : Palette.coolWhite.opacity(0.14))
+      }
     }
   }
 }
