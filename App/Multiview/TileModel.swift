@@ -23,6 +23,8 @@ final class TileModel: Identifiable {
   private(set) var isAttached = true
   private(set) var swaps = 0
   private(set) var isBehind = false
+  /// The viewer's pause, not one that lines the pictures up.
+  private(set) var isPaused = false
   let readout = TileReadout()
 
   nonisolated var id: String { video.id }
@@ -143,9 +145,16 @@ final class TileModel: Identifiable {
   func togglePlayPause() {
     guard phase == .playing || phase == .opening else { return }
     if player.wantsToPlay { player.pause() } else { player.play() }
+    notePause()
+  }
+
+  private func notePause() {
+    let paused = TileWords.status(phase) == nil && !player.wantsToPlay && !isHeldByTogether
+    if isPaused != paused { isPaused = paused }
   }
 
   func tick(now: Date) {
+    defer { notePause() }
     guard !isClosed, !playback.isOver else { return }
     if !playback.isLent, playback.phase != .reconnecting, player.state != .waiting {
       spot = ResumeSpot(sampling: player, isLive: video.isLive)
@@ -204,6 +213,7 @@ final class TileModel: Identifiable {
 
   private func handle(_ event: PlaybackEvent, from watched: any PlayerControlling) {
     guard !isClosed, watched === player else { return }
+    defer { notePause() }
     switch event {
     case .firstFrame, .state(.playing):
       apply(playback.started())

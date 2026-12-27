@@ -17,7 +17,7 @@ enum LeftOpen {
 
 extension AppModel {
   /// Starts what is live after a return to the app. Back from it leads to what was open.
-  func startLive(_ opening: Opening) {
+  func startLive(_ opening: Opening, showsStill: Bool = true) {
     let recordings = recordingsInSplit
     if case let .player(video) = opening, !recordings.isEmpty {
       multiview?.resume()
@@ -26,9 +26,15 @@ extension AppModel {
     let origin = keepWhatIsOpen(recordings)
     switch opening {
     case .gallery: break
-    case let .player(video): open(video, options: WatchOptions(), origin: origin, showsStill: true)
+    case let .player(video): open(video, options: WatchOptions(), origin: origin, showsStill: showsStill)
     case let .multiview(videos): showMultiview(.live(soundOn: videos[0].id), from: origin)
     }
+  }
+
+  /// The Watch Live of a page, which Back leads to again.
+  func watchLive(_ live: [Video]) {
+    noteViewerActed()
+    startLive(live.count == 1 ? .player(live[0]) : .multiview(live), showsStill: false)
   }
 
   func reopenWhatWasOpen(on videoID: String?) {
@@ -63,10 +69,9 @@ extension AppModel {
         )
       )
     case let .player(model, origin) where !model.video.isLive: leftOpen = .video(playerReturn(of: model, to: origin))
-    case .gallery, .allVideos, .search:
+    case .gallery, .allVideos, .search, .settings:
       // A page on its way out can still report its focus.
       leftOpen = .page(placeOnPage.flatMap { $0.name == screen.name ? $0 : nil } ?? screen)
-    case .settings: leftOpen = .page(screen)
     case .player, .countdown, .launchTogether, .opening, .trouble: return currentOrigin
     }
     return .leftOpen

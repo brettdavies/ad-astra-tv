@@ -265,7 +265,7 @@ extension FindLaunchTests {
     app.launchArguments = ["-AATReset", "YES"]
     try await openAllVideos(scenario: "nothing-live")
     press(.down, times: 3)
-    press(.right, times: 3)
+    press(.right, times: 2)
     let before = count
     try await DevServer.control(["golive": "sample-2"])
     XCTAssertTrue(eventually(30) { self.count != before }, "the broadcast did not go live")
@@ -316,12 +316,24 @@ extension FindLaunchTests {
     XCTAssertFalse(still("sample-1").exists, "a broadcast is in the Gallery")
   }
 
-  func testBackAfterABroadcastWentLiveLandsAtTheTopAndWatchLiveIsUpAndRightOfTheMenus() async throws {
+  func testWatchLiveIsRightOfTheGridAndBackFromItKeepsTheStillThenBackLandsAtTheTopWithItUpAndRightOfTheMenus() async throws {
     try await openAllVideos()
     press(.down, times: 7)
     try await DevServer.control(["golive": "sample-2"])
     let watchLive = app.buttons["watchLive"]
     XCTAssertTrue(watchLive.appears(within: 30), "the notice did not come")
+    var held = ""
+    for _ in 0 ..< 4 where !watchLive.hasFocus {
+      held = focusedButtonID(in: app)
+      press(.right)
+      _ = eventually(1) { watchLive.hasFocus }
+    }
+    XCTAssertTrue(watchLive.hasFocus, "Right from the last still did not reach Watch Live")
+    press(.select)
+    XCTAssertTrue(app.otherElements["playerPosition"].appears(within: 15), "Watch Live did not open the broadcast")
+    pressBackUntil(allVideos, in: app)
+    XCTAssertTrue(eventually(5) { self.still(held).hasFocus }, "Back did not return to \(held)")
+
     _ = eventually(1) { false }
     press(.menu)
     XCTAssertTrue(eventually(10) { self.isFocused("menu-year") }, "Back did not reach the Year menu")

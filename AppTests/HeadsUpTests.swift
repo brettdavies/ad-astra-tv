@@ -72,6 +72,26 @@ final class HeadsUpTests: XCTestCase {
     XCTAssertNil(overlay.state.text)
   }
 
+  func testTheLabelLeavesWhileAPartsNameShows() async throws {
+    let rig = try MomentsRig.make(video: .flown(live: true), features: [ShortVersion.self, HeadsUpOverlay.self], test: self)
+    rig.serveCatalog()
+    serve(rig, status: "holding")
+    await rig.startCatalog()
+    rig.startAndAttach(at: 990)
+    rig.fixture.player.dateOrigin = rig.start.addingTimeInterval(-1000)
+    await rig.tick()
+    await rig.waitForFile()
+    rig.fixture.model.transportBar(visible: true)
+    let overlay = try XCTUnwrap(rig.fixture.model.feature(HeadsUpOverlay.self))
+    let part = try XCTUnwrap(rig.fixture.model.feature(ShortVersion.self)).state
+    XCTAssertEqual(overlay.state.text, "Countdown on hold")
+
+    part.show(name: "Stage Separation")
+    XCTAssertNil(overlay.state.text)
+    part.show(name: nil)
+    XCTAssertEqual(overlay.state.text, "Countdown on hold")
+  }
+
   func testALiveVideoGetsAnOverlayAndNeverACover() async throws {
     let (_, overlay) = try await make()
     XCTAssertNotNil(overlay.chrome.overlay)

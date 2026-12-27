@@ -4,11 +4,11 @@ import AdAstraCore
 /// the pictures leaves the sound where it is until then.
 extension MultiviewModel {
   var asksWhatToReplace: Bool {
-    tiles.count >= TileLayout.maxPictures && soundID.flatMap(tile)?.playback.isOver == false
+    tiles.count >= TileLayout.maxPictures && subject?.playback.isOver == false
   }
 
   var outlinedID: String? {
-    if incoming != nil, case let .tile(id) = focus { id } else { soundID }
+    if incoming != nil, case let .tile(id) = focus { id } else { subject?.id }
   }
 
   func chooseReplaced(for video: Video) {

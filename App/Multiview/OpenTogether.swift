@@ -10,7 +10,8 @@ extension MultiviewModel {
   /// as one whose file is missing. A start that holds its pictures turns on after `togetherLeaveOutSeconds` with the pictures that are
   /// ready, from two. The wait gives up after `togetherWaitSeconds`, when the pictures change, when one goes full
   /// screen, or, for pictures already playing, when the viewer pauses one. A held start plays its pictures then; a
-  /// start that plays already leaves them as they are. Nothing starts while the app is in the background.
+  /// start that plays already leaves them as they are. When only one held picture can still play, it starts by itself at
+  /// the mode's place. Nothing starts while the app is in the background.
   func turnOnTogetherWhenReady(mode: TogetherMode = .launch) {
     let pictures = Set(tiles.map(\.id))
     let polls = Int(Self.togetherWaitSeconds / Self.togetherPollSeconds)
@@ -29,15 +30,37 @@ extension MultiviewModel {
     )
   }
 
-  func releaseHold() {
+  func releaseHold(placed: String? = nil) {
     guard holdsStart, !isClosed else { return }
     holdsStart = false
-    for tile in tiles { tile.releaseHold() }
+    for tile in tiles { tile.releaseHold(startsOver: tile.id == placed) }
     guard !together.viewerWantsPlay else { return }
     together.viewerWantsPlay = true
     guard let heard = soundID.flatMap(tile) else { return }
     heard.togglePlayPause()
     heard.liftHeldStill()
+  }
+
+  private func startAlone(_ tile: TileModel, mode: TogetherMode) {
+    let placing = Task { [weak self] in
+      let isPlaced = await self?.together.placeAlone(tile, mode: mode) == true
+      await self?.release(tile, isPlaced: isPlaced)
+    }
+    let limit = Task { [weak self] in
+      do { try await self?.services.time.sleep(for: LaunchTogether.holdSeconds) } catch { return }
+      placing.cancel()
+      await self?.release(tile, isPlaced: false)
+    }
+    tasks += [placing, limit]
+  }
+
+  private func release(_ tile: TileModel, isPlaced: Bool) async {
+    while isInBackground, !isUnderPlayer {
+      do { try await services.time.sleep(for: Self.togetherPollSeconds) } catch { return }
+    }
+    guard holdsStart else { return }
+    if isPlaced { tile.setTogether(false) }
+    releaseHold(placed: isPlaced ? tile.id : nil)
   }
 
   private func togetherIsSettled(for pictures: Set<String>, mode: TogetherMode, mayLeaveOut: Bool) -> Bool {
@@ -48,12 +71,16 @@ extension MultiviewModel {
       return true
     }
     let waiting = holdsStart ? tiles.filter { !$0.playback.isOver } : tiles
-    guard waiting.count >= TogetherChoices.minimum || !holdsStart else {
-      releaseHold()
-      return true
-    }
     let ready = waiting.filter {
       TogetherRules.takesPart($0.video, file: together.file(of: $0.video), mode: mode) && $0.player.currentDate != nil
+    }
+    if holdsStart, waiting.count < TogetherChoices.minimum {
+      guard !waiting.isEmpty, !mayLeaveOut || !ready.isEmpty else {
+        releaseHold()
+        return true
+      }
+      if let left = ready.first { startAlone(left, mode: mode) }
+      return !ready.isEmpty
     }
     let isEveryone = ready.count == waiting.count
     guard ready.count >= TogetherChoices.minimum, isEveryone || (holdsStart && mayLeaveOut) else { return false }

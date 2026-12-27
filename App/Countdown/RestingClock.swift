@@ -12,7 +12,6 @@ struct RestingClock: View {
   let liveLine: String?
   let spot: Int
   let onWake: () -> Void
-  let onLeave: () -> Void
 
   @FocusState private var isFocused: Bool
   private let assistive = AssistiveState.shared
@@ -32,7 +31,7 @@ struct RestingClock: View {
     .focused($isFocused)
     .onMoveCommand { _ in onWake() }
     .onPlayPauseCommand(perform: onWake)
-    .onExitCommand(perform: onLeave)
+    .onExitCommand(perform: onWake)
     .onAppear { isFocused = true }
     .animation(.easeInOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.65), value: spot)
     .ignoresSafeArea()

@@ -81,6 +81,7 @@ extension AppModel {
         together?.change(to: kind, in: services.catalog.state.catalog)
       }
       if together?.choices.ids.contains(id) == false { together?.press(id) }
+      together?.placeToReturnTo = nil
       return show(.launchTogether)
     }
     together = TogetherModel(
@@ -106,6 +107,7 @@ extension AppModel {
   func startTogether() {
     guard let together, let plan = togetherPlan, plan.canStart else { return }
     together.hasStarted = true
+    together.placeToReturnTo = nil
     handle(.multiview(.together(plan.start, plan.mode)))
     multiview?.turnOnTogetherWhenReady(mode: plan.mode)
   }

@@ -1,17 +1,18 @@
 import AdAstraCore
 import SwiftUI
 
-struct SettingsScreen: View {
-  private enum Field {
-    case terms, shelf, help, policy
-  }
+enum SettingsRow {
+  case terms, shelf, help, policy
+}
 
+struct SettingsScreen: View {
   private enum Page {
     case help, policy
   }
 
   let model: AppModel
-  @FocusState private var focus: Field?
+  let start: SettingsRow?
+  @FocusState private var focus: SettingsRow?
   @State private var page: Page?
   private let assistive = AssistiveState.shared
 
@@ -31,7 +32,10 @@ struct SettingsScreen: View {
       }
       SettingsNotice(model: model)
     }
-    .defaultFocus($focus, .terms)
+    .defaultFocus($focus, start ?? .terms)
+    .onChange(of: focus) { _, new in
+      if let new { model.placeOnPage = .settings(focus: new) }
+    }
     .onExitCommand(perform: back)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("settings")
@@ -77,7 +81,7 @@ struct SettingsScreen: View {
     .scrollBounceBehavior(.basedOnSize)
   }
 
-  private func pageRow(_ title: String, page: Page, field: Field, identifier: String) -> some View {
+  private func pageRow(_ title: String, page: Page, field: SettingsRow, identifier: String) -> some View {
     Button { self.page = page } label: { SettingsRowLabel(title: title) }
       .buttonStyle(SettingsRowStyle())
       .focused($focus, equals: field)
@@ -86,7 +90,7 @@ struct SettingsScreen: View {
   }
 
   private func switchRow(
-    _ title: String, help: String, setting: ReferenceWritableKeyPath<Preferences, Bool>, field: Field,
+    _ title: String, help: String, setting: ReferenceWritableKeyPath<Preferences, Bool>, field: SettingsRow,
     identifier: String
   ) -> some View {
     let isOn = preferences[keyPath: setting]
@@ -125,7 +129,7 @@ struct SettingsScreen: View {
   }
 
   private func valueRow(
-    _ title: String, value: String, field: Field, identifier: String, action: @escaping () -> Void
+    _ title: String, value: String, field: SettingsRow, identifier: String, action: @escaping () -> Void
   ) -> some View {
     Button(action: action) { SettingsRowLabel(title: title, value: value) }
       .buttonStyle(SettingsRowStyle())

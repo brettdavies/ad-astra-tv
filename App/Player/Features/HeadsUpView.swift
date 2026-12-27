@@ -4,10 +4,14 @@ import SwiftUI
 
 @MainActor @Observable
 final class HeadsUpState {
-  private(set) var text: String?
+  /// The name of a part that has just started takes the label's place while it shows.
+  var part: ShortVersionState?
+  private var label: String?
 
-  func show(_ text: String?) {
-    if text != self.text { self.text = text }
+  var text: String? { part?.name == nil ? label : nil }
+
+  func show(_ label: String?) {
+    if label != self.label { self.label = label }
   }
 }
 

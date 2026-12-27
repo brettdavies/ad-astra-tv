@@ -9,10 +9,11 @@ public struct TileDescription: Sendable, Equatable {
   public var hasSound: Bool
   public var position: Int
   public var count: Int
+  public var isPaused: Bool
 
   public init(
     title: String, isLive: Bool, behind: String?, headsUp: String?, phase: TilePhase, hasSound: Bool,
-    position: Int, count: Int
+    position: Int, count: Int, isPaused: Bool = false
   ) {
     self.title = title
     self.isLive = isLive
@@ -22,6 +23,7 @@ public struct TileDescription: Sendable, Equatable {
     self.hasSound = hasSound
     self.position = position
     self.count = count
+    self.isPaused = isPaused
   }
 }
 
@@ -41,8 +43,12 @@ public enum TileWords {
 
   public static func spoken(_ tile: TileDescription) -> String {
     var parts = [LaunchWords.spoken(tile.title)]
-    if tile.isLive { parts.append(tile.behind == nil ? "live" : "livestream") }
-    parts.append(contentsOf: [tile.behind, tile.headsUp.map(LaunchWords.spoken), status(tile.phase)].compactMap(\.self))
+    if tile.isLive, tile.phase != .ended {
+      parts.append(tile.behind == nil ? "live" : "livestream")
+      parts.append(contentsOf: [tile.behind, tile.headsUp.map(LaunchWords.spoken)].compactMap(\.self))
+    }
+    if let status = status(tile.phase) { parts.append(status) }
+    if tile.isPaused { parts.append("paused") }
     if tile.hasSound { parts.append("sound on") }
     parts.append("\(tile.position) of \(tile.count)")
     return parts.joined(separator: ", ")

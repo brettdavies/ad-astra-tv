@@ -39,6 +39,15 @@ public final class LaunchStore {
   public func momentsFile(_ videoID: String) -> MomentsFile? { momentsFiles[videoID] }
 
   public func request(launch id: String, at url: URL) { request(.launch(id), at: url) }
+
+  /// Reads a requested file now instead of at its next refresh. The one already read stays until then.
+  public func readAgain(launch id: String, at url: URL) {
+    let key = Key.launch(id)
+    guard let loop = loops[key] else { return }
+    loop.cancel()
+    loops[key] = read(key, from: location.resolve(url))
+  }
+
   public func release(launch id: String) { release(.launch(id)) }
   public func request(moments videoID: String, at url: URL) { request(.moments(videoID), at: url) }
   public func release(moments videoID: String) { release(.moments(videoID)) }

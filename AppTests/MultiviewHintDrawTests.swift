@@ -10,9 +10,13 @@ final class MultiviewHintDrawTests: XCTestCase {
   private var rigs: [AnyObject] = []
 
   private func ink(of model: MultiviewModel, strip: CGFloat? = nil, within area: CGRect? = nil) throws -> CGRect? {
+    try ink(of: ControlsHint(multiview: model, strip: strip ?? self.strip), within: area)
+  }
+
+  private func ink(of drawn: some View, within area: CGRect? = nil) throws -> CGRect? {
     let view = ZStack(alignment: .topLeading) {
       Color.black
-      ControlsHint(multiview: model, strip: strip ?? self.strip)
+      drawn
     }
     .frame(width: 1920, height: 1080, alignment: .topLeading)
     let renderer = ImageRenderer(content: view)
@@ -43,12 +47,12 @@ final class MultiviewHintDrawTests: XCTestCase {
     return CGRect(x: rect.x, y: rect.y, width: rect.width, height: rect.height)
   }
 
-  private func playingRig(pictures: Int) async throws -> MultiviewRig {
+  private func playingRig(pictures: Int, shown: Int? = nil) async throws -> MultiviewRig {
     let rig = try MultiviewRig(live: MultiviewVideos.live(pictures), test: self)
     rigs.append(rig)
     rig.start()
     rig.show()
-    let allPlaying = await waitUntil { rig.model.tiles.count == pictures && rig.model.tiles.allSatisfy { $0.phase == .playing } }
+    let allPlaying = await waitUntil { rig.model.tiles.count == shown ?? pictures && rig.model.tiles.allSatisfy { $0.phase == .playing } }
     XCTAssertTrue(allPlaying, "\(pictures) pictures did not all reach playing")
     return rig
   }
@@ -80,6 +84,35 @@ final class MultiviewHintDrawTests: XCTestCase {
         model.openControls(.first)
         XCTAssertNil(try ink(of: model), "\(label): the hint stayed with the controls open")
       }
+    }
+  }
+
+  func testTheLineForAFifthLivestreamLeavesWithTheTitlesAndUpStillOpensTheControls() async throws {
+    let rig = try await playingRig(pictures: 5, shown: 4)
+    let line = LiveLineView(multiview: rig.model, strip: strip)
+    XCTAssertNotNil(try ink(of: line), "no line for the fifth")
+
+    await rig.advance(MultiviewModel.idleSeconds + 1)
+    XCTAssertFalse(rig.model.holdsTitles)
+    XCTAssertNil(try ink(of: line), "the line stayed after the titles left")
+    rig.model.upPressed(on: "v1")
+    XCTAssertTrue(rig.model.controls.isOpen)
+  }
+
+  func testANarrowTitleKeepsTheNameBesideAnEvent() async throws {
+    let rig = try await playingRig(pictures: 2)
+    func width(ofLabel label: String?, size: DynamicTypeSize = .large, room: CGFloat = 520) throws -> CGFloat {
+      let tile = try XCTUnwrap(rig.model.tile("v1"))
+      tile.readout.update(behind: nil, headsUp: label, holdsTitle: true, progress: nil)
+      let title = TileTitle(tile: tile, hasSound: false, width: room, height: 34).environment(\.dynamicTypeSize, size)
+      return try XCTUnwrap(ink(of: title)).width
+    }
+    XCTAssertGreaterThan(try width(ofLabel: "."), 160, "the name was not drawn beside the event")
+    let long = "Booster Landing in about 1 min"
+    XCTAssertGreaterThan(try width(ofLabel: long), 450, "the event left where half the name fits")
+    for size in [DynamicTypeSize.xxxLarge, .accessibility5] {
+      let alone = try width(ofLabel: nil, size: size, room: 460)
+      XCTAssertEqual(try width(ofLabel: long, size: size, room: 460), alone, "\(size): the event stayed")
     }
   }
 

@@ -65,6 +65,7 @@ public enum Moments {
   }
 
   public static func firstFocus(in moments: [Moment], date: Date?, position: Double) -> String? {
+    if let watching = watching(in: moments, date: date, position: position) { return watching }
     let passed = moments.last { moment in offset(of: moment, date: date, position: position).map { $0 >= 0 } ?? false }
     return (passed ?? moments.first)?.id
   }

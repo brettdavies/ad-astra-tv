@@ -33,6 +33,8 @@ final class AppModel {
   /// The page on screen, with what has focus on it.
   @ObservationIgnored var placeOnPage: Screen?
   @ObservationIgnored var leftOpen: LeftOpen?
+  /// The still the viewer was last on in the Gallery.
+  @ObservationIgnored var galleryStill: String?
   var multiview: MultiviewModel?
   /// The pictures as the viewer last arranged them.
   var keptSplit: MultiviewSession?
@@ -87,7 +89,7 @@ final class AppModel {
     case let .gallery(focus): show(.gallery(focus: focus))
     case let .multiview(start): showMultiview(start)
     case let .countdown(launchID): show(.countdown(launchID: launchID))
-    case .settings: show(.settings)
+    case .settings: show(.settings(focus: nil))
     case .search: openSearch()
     case .allVideos: show(.allVideos(focus: nil))
     case .launchTogether, .landTogether, .launchTogetherWith, .landTogetherWith: handleTogether(request)

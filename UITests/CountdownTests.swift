@@ -83,7 +83,7 @@ final class CountdownTests: XCTestCase {
     XCTAssertTrue(screens.gallery.appears(within: 10), "Back from the notice did not return to the Gallery")
   }
 
-  func testItRestsTheFirstPressOnlyWakesItAndAtRestAnotherBroadcastIsADimLineAndBackGoesToTheGallery() async throws {
+  func testItRestsTheFirstPressOnlyWakesItAndAtRestAnotherBroadcastIsADimLineAndBackOnlyWakesItToo() async throws {
     app.launchEnvironment["REST_AFTER"] = "4"
     try await screens.openCountdown()
 
@@ -101,6 +101,8 @@ final class CountdownTests: XCTestCase {
     XCTAssertFalse(screens.watchLive.exists, "the notice is on screen at rest")
 
     XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(screens.gallery.appears(within: 10), "Back at rest did not return to the Gallery")
+    XCTAssertTrue(screens.goToGallery.appears(within: 5), "Back at rest did not bring the picture back")
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(screens.gallery.appears(within: 10), "a second Back did not return to the Gallery")
   }
 }

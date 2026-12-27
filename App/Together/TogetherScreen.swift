@@ -73,20 +73,41 @@ struct TogetherScreen: View {
         lastMenu = new
       } else {
         lastMenu = nil
+        together.placeToReturnTo = new
         if !TogetherLayout.isList(new) { lastStill = new }
       }
     }
     .onChange(of: syncKey, initial: true) { model.syncTogetherFiles() }
-    .task {
-      await Task.yield()
-      let startsInList = together.hasStarted || (plan.canStart && !plan.chosen.isEmpty)
-      focused = startsInList ? listTarget ?? still : still
-      // Focus on a picture scrolls the large header away, once the focus has moved.
-      try? await Task.sleep(for: .milliseconds(100))
-      if !startsInList, lastStill == page.videos.first?.id { showHeader() }
-    }
+    .task { await takeFirstFocus(together, plan: plan, page: page, still: still, listTarget: listTarget) }
     .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty)
     .movesWithTime(services: services, clock: $clock)
+  }
+
+  private func takeFirstFocus(
+    _ together: TogetherModel, plan: TogetherPlan, page: LaunchPage, still: String?, listTarget: String?
+  ) async {
+    await Task.yield()
+    if let place = together.placeToReturnTo {
+      if still != nil, page.videos.contains(where: { $0.id == place }) {
+        // A still far down the lazy grid can take focus only once it is drawn.
+        position.scrollTo(id: place, anchor: .center)
+        try? await Task.sleep(for: .milliseconds(100))
+        focused = place
+      } else {
+        focused = TogetherLayout.isList(place) ? listPlace(place, plan: plan) ?? listTarget ?? still : still
+      }
+    } else {
+      let startsInList = together.hasStarted || (plan.canStart && !plan.chosen.isEmpty)
+      focused = startsInList ? listTarget ?? still : still
+    }
+    // Focus on a picture scrolls the large header away, once the focus has moved.
+    try? await Task.sleep(for: .milliseconds(100))
+    if let focused, !TogetherLayout.isList(focused), focused == page.videos.first?.id { showHeader() }
+  }
+
+  private func listPlace(_ place: String, plan: TogetherPlan) -> String? {
+    let places = (plan.canStart ? [TogetherLayout.startID] : []) + plan.chosen.map { TogetherLayout.rowID($0.id) }
+    return places.first { $0 == place }
   }
 
   private func pictures(_ together: TogetherModel, page: LaunchPage, isDimmed: Bool, still: String?) -> some View {
@@ -150,15 +171,20 @@ struct TogetherScreen: View {
 
   private func choose(kind: LandingKind, _ together: TogetherModel) {
     together.change(to: kind, in: services.catalog.state.catalog)
-    lastStill = nil
+    forgetPlace(together)
     if let words = together.removedLine { Announcer.post(words) }
   }
 
   private func choose(_ choice: LaunchChoice, _ together: TogetherModel, now: Date, calendar: Calendar) {
     let next = services.togetherPage(choice, mode: together.mode, at: now, calendar: calendar)
     together.choice = next.choice
-    lastStill = nil
+    forgetPlace(together)
     Announcer.post("\(next.countLabel).")
+  }
+
+  private func forgetPlace(_ together: TogetherModel) {
+    lastStill = nil
+    together.placeToReturnTo = nil
   }
 
   private func press(_ video: Video, _ together: TogetherModel) {
@@ -202,11 +228,13 @@ struct TogetherScreen: View {
     withTransaction(Transaction(animation: nil)) { position.scrollTo(id: Self.headerID, anchor: .top) }
   }
 
+  /// As wide as the page, so that Up from any menu reaches it.
   @ViewBuilder private func liveNotice(_ live: [Video]) -> some View {
     if !live.isEmpty, words.isShowing || atTop {
       WatchLiveNotice(live: live, showsWords: words.isShowing, model: model)
         .padding(.top, 60)
         .padding(.trailing, StillRow.margin)
+        .frame(maxWidth: .infinity, alignment: .trailing)
         .focusSection()
     }
   }

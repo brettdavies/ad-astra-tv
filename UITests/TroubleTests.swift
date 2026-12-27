@@ -83,6 +83,28 @@ final class TroubleTests: XCTestCase {
     assertInsideTheSafeArea([outcome], "the outcome")
   }
 
+  func testTheAlertAboutAnEndedBroadcastFollowsWhatIsLiveAndKeepsFocusOnItsButton() async throws {
+    try await DevServer.control(["scenario": "one-live"])
+    app.launch()
+    XCTAssertTrue(app.otherElements["playerPosition"].appears(within: 20), "the broadcast did not open")
+    try await DevServer.control(["golive": "sample-2"])
+    try await DevServer.control(["end": "sample-1"])
+    func isFocused(_ button: String) -> Bool {
+      app.alerts.buttons.matching(NSPredicate(format: "hasFocus == true AND label == %@", button)).firstMatch.exists
+    }
+    XCTAssertTrue(eventually(60) { isFocused("Watch Live") }, "no alert with Watch Live")
+    XCUIRemote.shared.press(.left)
+    XCTAssertTrue(eventually(5) { isFocused("OK") }, "Left did not reach OK")
+
+    try await DevServer.control(["end": "sample-2"])
+    let next = app.alerts.buttons["Watch Next Video"].firstMatch
+    XCTAssertTrue(next.appears(within: 30), "the alert still offers what has ended")
+    XCTAssertTrue(eventually(5) { isFocused("OK") }, "focus left OK")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(eventually(5) { !self.app.alerts.firstMatch.exists }, "OK did not close the alert")
+    XCTAssertTrue(gallery.exists, "OK left the Gallery")
+  }
+
   func testAnEmptyLibraryOffersTryAgainWhichHasFocusAndSaysWhenItIsStillEmpty() async throws {
     try await DevServer.control(["scenario": "empty"])
     app.launch()

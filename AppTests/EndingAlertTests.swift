@@ -1,6 +1,7 @@
 import AdAstraCore
 import AdAstraTestSupport
 @testable import AdAstraTV
+import SwiftUI
 import XCTest
 
 @MainActor
@@ -46,6 +47,42 @@ final class EndingAlertTests: XCTestCase {
       let shown = try await buttons(fixture)
       XCTAssertEqual(shown, ["Title v1 has ended"] + item.first)
       XCTAssertEqual(fixture.openPlayers, 0)
+    }
+  }
+
+  func testAnAlertThatChangesWhileItSlidesInOrOutIsReplacedAndNothingIsLeftOverTheApp() async throws {
+    for slidesOut in [false, true] {
+      let fixture = try AppFixture(test: self)
+      let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+      let window = UIWindow(windowScene: scene)
+      let root = UIHostingController(rootView: Color.black.modifier(RootAlert(model: fixture.model)))
+      window.rootViewController = root
+      window.makeKeyAndVisible()
+      let bare = window.subviews.count
+      func shownTitle() -> String? {
+        let alert = root.presentedViewController as? UIAlertController
+        return alert.flatMap { $0.isBeingPresented || $0.isBeingDismissed ? nil : $0.title }
+      }
+
+      fixture.model.alert = .linkIsGone(.countdown("a"))
+      let slidIn = await waitUntil { root.presentedViewController?.isBeingPresented == true }
+      XCTAssertTrue(slidIn, "it did not slide in")
+      if slidesOut {
+        let opened = await waitUntil { shownTitle() != nil }
+        XCTAssertTrue(opened, "it did not open")
+        fixture.model.alert = nil
+        let slidOut = await waitUntil { root.presentedViewController?.isBeingDismissed == true }
+        XCTAssertTrue(slidOut, "it did not slide out")
+      }
+      fixture.model.alert = .cannotPlay(.recorded)
+
+      let replaced = await waitUntil { shownTitle() == "This Video Can't Play" }
+      XCTAssertTrue(replaced, "slides out: \(slidesOut), on screen: \(root.presentedViewController?.title ?? "none")")
+      fixture.model.alert = nil
+      let closed = await waitUntil { root.presentedViewController == nil }
+      XCTAssertTrue(closed, "it did not close")
+      XCTAssertEqual(window.subviews.count, bare, "something was left over the app")
+      window.isHidden = true
     }
   }
 

@@ -4,6 +4,8 @@ public struct NextLaunch: Sendable, Equatable {
   public static let manifestLifetime: Double = 10800
   public static let daysFrom: Double = 86400
   public static let startsUntilAfter: Double = 3600
+  /// Long enough for a second read of the launch's file, which may be a minute apart.
+  private static let fileWaitSeconds: Double = 90
   private static let yieldsAfter: Double = 86400
 
   public enum State: Sendable, Equatable {
@@ -36,12 +38,16 @@ public struct NextLaunch: Sendable, Equatable {
   private var file: LaunchFile?
   private var heard: Heard?
   private var isOnHold = false
+  private var timeDroppedAt: Date?
   private var knownTimes: Set<Date> = []
   private var calledOffTimes: Set<Date>?
   private var manifestGeneratedAt: Date?
   private var dismissed = DismissedLaunches()
 
   public init() {}
+
+  /// The list has dropped the launch's time, and the launch's own file has not yet said why.
+  public var awaitsFile: Bool { timeDroppedAt != nil }
 
   public mutating func update(catalog: Catalog, file offered: LaunchFile?, now: Date, calendar: Calendar) {
     let launchFile = offered.map { StampFreshness.isFresh($0.generatedAt, within: .infinity, now: now) } == false ? file : offered
@@ -93,9 +99,12 @@ public struct NextLaunch: Sendable, Equatable {
   }
 
   /// `isShort` leaves out "Next Launch", for a button without the room, so that the time itself is never cut.
+  /// At the largest text it leaves out the time instead.
   public func buttonText(
-    now: Date, calendar: Calendar, words: LaunchWords = LaunchWords(), isShort: Bool = false
+    now: Date, calendar: Calendar, words: LaunchWords = LaunchWords(), isShort: Bool = false,
+    largestText: Bool = false
   ) -> String? {
+    if isShort, largestText, launchID != nil { return "Next Launch" }
     switch state(now: now, calendar: calendar) {
     case .hold: return isShort ? "Launch on hold" : "Next Launch, on hold"
     case .calledOff where isShort: return words.scrubbed
@@ -139,6 +148,7 @@ public struct NextLaunch: Sendable, Equatable {
   private mutating func clear() {
     (launchID, plan, movedFrom, file) = (nil, nil, nil, nil)
     (heard, isOnHold, knownTimes, calledOffTimes) = (nil, false, [], nil)
+    timeDroppedAt = nil
   }
 
   private mutating func yieldToSooner(catalog: Catalog, file incoming: LaunchFile?, now: Date, calendar: Calendar) {
@@ -212,7 +222,13 @@ public struct NextLaunch: Sendable, Equatable {
     isOnHold = word?.file.status == .holding
     let next = word.map(\.plan) ?? listed
     // The list drops a launch's time once it has flown, which takes nothing back while its broadcast may still start.
-    if next == nil, let plan, (0 ... Self.startsUntilAfter).contains(now.timeIntervalSince(plan.time)) { return }
+    if next == nil, timeDroppedAt == nil, let plan, (0 ... Self.startsUntilAfter).contains(now.timeIntervalSince(plan.time)) { return }
+    let isUnexplained = next == nil && plan != nil && word == nil && file?.isEnding != true && entry.url != nil
+    if isUnexplained, now.timeIntervalSince(timeDroppedAt ?? now) < Self.fileWaitSeconds {
+      timeDroppedAt = timeDroppedAt ?? now
+      return
+    }
+    timeDroppedAt = nil
     if let old = plan, let next, old.precision == .minute, next.precision == .minute, !Self.sameMinute(old.time, next.time) {
       movedFrom = old.time
     }

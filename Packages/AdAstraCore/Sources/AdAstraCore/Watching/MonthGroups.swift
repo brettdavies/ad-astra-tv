@@ -46,6 +46,15 @@ public enum MonthGroups {
     return rows[row + 1].last?.id
   }
 
+  /// The column of a video, and whether its row goes on to the right of it.
+  public static func place(of id: String, in groups: [MonthGroup], columns: Int) -> (column: Int, isLast: Bool)? {
+    for group in groups {
+      guard let index = group.videos.firstIndex(where: { $0.id == id }) else { continue }
+      return (index % columns, index % columns == columns - 1 || index == group.videos.count - 1)
+    }
+    return nil
+  }
+
   private static func groupID(of date: Date, calendar: Calendar, byYear: Bool) -> String {
     let parts = calendar.dateComponents([.year, .month], from: date)
     if byYear { return String(format: "%04d", parts.year ?? 0) }
