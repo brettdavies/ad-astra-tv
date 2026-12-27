@@ -58,9 +58,9 @@ final class TopLineContentTests: XCTestCase {
     let long = GalleryRules.topLine(live: [video("USSF-494")], nextLaunch: nil, hasVideos: true)
     XCTAssertEqual(long.first?.label, "Watch Live, USSF-494 Mission")
     let two = GalleryRules.topLine(live: [video("a"), video("b")], nextLaunch: nil, hasVideos: true)
-    XCTAssertEqual(two.first?.label, "Watch Live, 2 broadcasts")
+    XCTAssertEqual(two.first?.label, "Watch Live, 2 livestreams")
     let five = GalleryRules.topLine(live: (1 ... 5).map { video("v\($0)") }, nextLaunch: nil, hasVideos: true)
-    XCTAssertEqual(five.first?.label, "Watch Live, 5 broadcasts")
+    XCTAssertEqual(five.first?.label, "Watch Live, 5 livestreams")
   }
 
   func testSomethingLiveOutranksTheNextLaunchAndNeitherLeavesMultiviewFirst() {

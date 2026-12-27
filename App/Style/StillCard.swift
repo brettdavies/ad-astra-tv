@@ -30,7 +30,7 @@ struct StillCard: View {
     }
     .frame(width: width, alignment: .leading)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(kind.isEmpty && !isLive ? title : "\(title), \(isLive ? "live broadcast" : kind)")
+    .accessibilityLabel(kind.isEmpty && !isLive ? title : "\(title), \(isLive ? "live now" : kind)")
     .task(id: pictureURL) { await loadPicture() }
   }
 

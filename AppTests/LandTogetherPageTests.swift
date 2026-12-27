@@ -39,12 +39,12 @@ final class LandTogetherPageTests: XCTestCase {
 
   func testWithTwoLaunchesThatShareAKindTheGalleryHasThreeCards() async throws {
     let names = try await cardNames(makeRig())
-    XCTAssertEqual(names, ["Launch Together", "Land Together", "All Videos"])
+    XCTAssertEqual(names, ["Launch Together", "Land Together", "Browse Videos"])
   }
 
   func testOneBoosterAndOneShipShareNothingSoTheLandCardIsMissing() async throws {
     let names = try await cardNames(makeRig(["a", "b"], landings: ["a": ["Booster Catch"], "b": ["Ship Catch"]]))
-    XCTAssertEqual(names, ["Launch Together", "All Videos"])
+    XCTAssertEqual(names, ["Launch Together", "Browse Videos"])
   }
 
   func testTheCardOpensBoostersAndBackReturnsToTheCard() async throws {

@@ -93,7 +93,7 @@ final class LinkTests: XCTestCase {
       let fixture = try await linked(link, [Feed.video("old")])
       let alert = try XCTUnwrap(fixture.model.alert)
       XCTAssertEqual(alert.message, words)
-      XCTAssertEqual(fixture.model.next(after: alert)?.title, "All Videos")
+      XCTAssertEqual(fixture.model.next(after: alert)?.title, "Browse Videos")
     }
     let fixture = try await linked("adastratv://play/old", [Feed.video("old")])
     XCTAssertNil(fixture.model.alert)

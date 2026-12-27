@@ -60,7 +60,7 @@ public enum TroubleRules {
   /// One sentence for a choice that hides every video there is. Nil when something shows or nothing exists.
   public static func hiddenWords(shown: [Video], all: [Video], filters: VideoFilters) -> String? {
     guard shown.isEmpty, !all.isEmpty else { return nil }
-    return filters.showsBroadcasts ? "Posted videos are off in All Videos." : "Broadcasts are off in All Videos."
+    return filters.showsBroadcasts ? "Clips are off in Browse Videos." : "Livestreams are off in Browse Videos."
   }
 
   public static func hiddenWords(in catalog: Catalog, filters: VideoFilters, now: Date) -> String? {

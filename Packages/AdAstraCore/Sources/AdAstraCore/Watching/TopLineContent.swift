@@ -7,7 +7,7 @@ public struct TopLineContent: Sendable, Equatable {
   public enum First: Sendable, Equatable {
     /// `short` is for a button without room for `text`.
     case nextLaunch(launchID: String, text: String, short: String)
-    /// `name` is the broadcast's name, or "2 broadcasts" for two or more.
+    /// `name` is the broadcast's name, or "2 livestreams" for two or more.
     case watchLive(name: String)
 
     public var label: String {

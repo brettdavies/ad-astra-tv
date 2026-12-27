@@ -23,9 +23,9 @@ final class RemotePressFocusTests: XCTestCase, Polling {
     app.launchArguments += ["-AATTextSize", "largest"]
     app.launch()
     XCTAssertTrue(app.buttons["sample-1"].appears(within: 20), "the first still did not appear")
-    XCTAssertTrue(app.focusAllVideosCard(), "the All Videos card did not get focus")
+    XCTAssertTrue(app.focusAllVideosCard(), "the Browse Videos card did not get focus")
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open")
+    XCTAssertTrue(allVideos.appears(within: 10), "Browse Videos did not open")
     XCTAssertTrue(wait(upTo: 5) { app.buttons["sample-1"].hasFocus }, "the first still has no focus")
     XCUIRemote.shared.press(.up)
     let menus = ["menu-rocket", "menu-site", "menu-year"]

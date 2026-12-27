@@ -145,7 +145,7 @@ final class GalleryRulesTests: XCTestCase {
     XCTAssertEqual(GalleryRules.caption(for: video("cast", at: "2026-12-21T20:27:00Z"), now: now, calendar: calendar), "December 21")
     XCTAssertEqual(
       GalleryRules.caption(for: video("clip", .postedVideo, at: "2026-12-23T20:00:00Z"), now: now, calendar: calendar),
-      "Posted video, December 23"
+      "Clip, December 23"
     )
   }
 
@@ -155,7 +155,7 @@ final class GalleryRulesTests: XCTestCase {
     XCTAssertEqual(GalleryRules.caption(for: video("cast", at: lastYear), now: now, calendar: calendar), "December 21, 2025")
     XCTAssertEqual(
       GalleryRules.caption(for: video("clip", .postedVideo, at: lastYear), now: now, calendar: calendar),
-      "Posted video, December 21, 2025"
+      "Clip, December 21, 2025"
     )
     let newYearsEve = video("cast", at: "2026-01-01T03:00:00Z")
     XCTAssertEqual(
@@ -171,14 +171,14 @@ final class GalleryRulesTests: XCTestCase {
       GalleryRules.label(for: video, placeSeconds: place, now: now, calendar: calendar, when: when)
     }
 
-    XCTAssertEqual(label(live), "now, live broadcast")
+    XCTAssertEqual(label(live), "now, live now")
     XCTAssertEqual(label(cast, 60000), "cast, December 19, 6 hours 45 minutes left")
     XCTAssertEqual(label(cast), "cast, December 19")
     XCTAssertEqual(
-      label(video("clip", .postedVideo, at: "2026-12-23T20:00:00Z", duration: 124)), "clip, posted video, December 23"
+      label(video("clip", .postedVideo, at: "2026-12-23T20:00:00Z", duration: 124)), "clip, clip, December 23"
     )
     XCTAssertEqual(
-      label(video("clip", .postedVideo, at: "2025-12-23T20:00:00Z")), "clip, posted video, December 23, 2025"
+      label(video("clip", .postedVideo, at: "2025-12-23T20:00:00Z")), "clip, clip, December 23, 2025"
     )
   }
 

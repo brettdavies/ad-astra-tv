@@ -116,7 +116,7 @@ final class CountdownWordsTests: XCTestCase {
 
   func testThePromiseNeedsAKnownTime() {
     XCTAssertEqual(
-      CountdownWords.promises(startsAutomatically: true, hasBroadcast: true), ["The broadcast starts here automatically."]
+      CountdownWords.promises(startsAutomatically: true, hasBroadcast: true), ["The livestream starts here automatically."]
     )
     XCTAssertEqual(CountdownWords.promises(startsAutomatically: false, hasBroadcast: true), [])
     XCTAssertEqual(CountdownWords.promises(startsAutomatically: false, hasBroadcast: false), [])
@@ -125,7 +125,7 @@ final class CountdownWordsTests: XCTestCase {
   func testWithNoBroadcastKnownTheMissingBroadcastComesFirst() {
     XCTAssertEqual(
       CountdownWords.promises(startsAutomatically: true, hasBroadcast: false),
-      ["No broadcast announced yet.", "The broadcast starts here automatically."]
+      ["No livestream announced yet.", "The livestream starts here automatically."]
     )
   }
 }

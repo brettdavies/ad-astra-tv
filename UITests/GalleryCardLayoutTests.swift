@@ -50,7 +50,7 @@ final class GalleryCardLayoutTests: XCTestCase, Polling {
     try await reachTheGalleryWithLongTitles(extra: [])
     assertLayout(at: "normal text", titleTallerThan: 330, including: "allVideos")
     try await DevServer.control(["golive": "sample-4"])
-    XCTAssertTrue(wait(until: { self.watchLive.label == "Watch Live, 2 broadcasts" }, upTo: 30), "the line did not count two")
+    XCTAssertTrue(wait(until: { self.watchLive.label == "Watch Live, 2 livestreams" }, upTo: 30), "the line did not count two")
     assertLayout(at: "normal text with two live", titleTallerThan: 330, including: "allVideos")
     app.terminate()
 

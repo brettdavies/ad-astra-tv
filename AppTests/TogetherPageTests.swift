@@ -27,7 +27,7 @@ final class TogetherPageTests: XCTestCase {
       XCTAssertTrue(ready)
       XCTAssertEqual(rig.services.offersTogether, offered, "\(ids.count) launches")
       let cards = GalleryCards.shown(hasStills: true, isDimmed: false, offersTogether: rig.services.offersTogether)
-      XCTAssertEqual(cards.map(\.name), offered ? ["Launch Together", "All Videos"] : ["All Videos"])
+      XCTAssertEqual(cards.map(\.name), offered ? ["Launch Together", "Browse Videos"] : ["Browse Videos"])
     }
   }
 
@@ -35,8 +35,8 @@ final class TogetherPageTests: XCTestCase {
     let card = try XCTUnwrap(GalleryCards.shown(hasStills: true, isDimmed: false, offersTogether: true).first)
 
     XCTAssertEqual(card.focus, .launchTogether)
-    XCTAssertEqual(card.line, "2 to 4 launches, lifting off at once")
-    XCTAssertEqual(card.spoken, "Launch Together, 2 to 4 launches, lifting off at once")
+    XCTAssertEqual(card.line, "Watch up to 4 liftoffs at once")
+    XCTAssertEqual(card.spoken, "Launch Together, watch up to 4 liftoffs at once")
     guard case .launchTogether = card.action else { return XCTFail("the card does not ask for the page") }
     XCTAssertTrue(card.isDrawing)
     XCTAssertNotNil(UIImage(named: card.icon), "\(card.icon) is not in the asset catalog")

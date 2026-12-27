@@ -19,9 +19,9 @@ final class VideoFiltersChoiceTests: XCTestCase {
   }
 
   func testEachChoiceHasItsOwnTitle() {
-    XCTAssertEqual(broadcasts.title, "Broadcasts")
-    XCTAssertEqual(both.title, "Broadcasts and Posted Videos")
-    XCTAssertEqual(posted.title, "Posted Videos")
-    XCTAssertEqual(VideoFilters(showsBroadcasts: false, showsVideos: false).title, "Broadcasts")
+    XCTAssertEqual(broadcasts.title, "Livestreams")
+    XCTAssertEqual(both.title, "Livestreams and Clips")
+    XCTAssertEqual(posted.title, "Clips")
+    XCTAssertEqual(VideoFilters(showsBroadcasts: false, showsVideos: false).title, "Livestreams")
   }
 }

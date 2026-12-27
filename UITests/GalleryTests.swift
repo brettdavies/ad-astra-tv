@@ -34,7 +34,7 @@ final class GalleryTests: XCTestCase, Polling {
     let together = app.buttons["launchTogether"].frame
     let all = app.buttons["allVideos"].frame
     XCTAssertEqual(together.minX, 80, accuracy: 2, "Launch Together is not at the left margin")
-    XCTAssertGreaterThan(all.minX, together.maxX, "All Videos is not beside Launch Together")
+    XCTAssertGreaterThan(all.minX, together.maxX, "Browse Videos is not beside Launch Together")
     XCTAssertEqual(all.minY, together.minY, accuracy: 2, "the cards are not in one line")
     XCTAssertLessThan(still(3).frame.maxY, together.minY, "a still reaches the cards")
     XCTAssertLessThanOrEqual(all.maxY, 1020.5, "the cards are below the safe area")

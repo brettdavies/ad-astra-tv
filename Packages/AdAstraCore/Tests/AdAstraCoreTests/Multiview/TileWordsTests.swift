@@ -43,7 +43,7 @@ final class TileWordsTests: XCTestCase {
   func testBehindLiveSaysLiveBroadcastAndHowFarBehind() {
     XCTAssertEqual(
       TileWords.spoken(tile(behind: "12 min behind", hasSound: false)),
-      "Flight 16, live broadcast, 12 min behind, 2 of 4"
+      "Flight 16, livestream, 12 min behind, 2 of 4"
     )
   }
 
@@ -63,7 +63,7 @@ final class TileWordsTests: XCTestCase {
   func testAnnouncementsUseTheDesignedWords() {
     XCTAssertEqual(
       TileWords.opened(liveCount: 2, soundTitle: "Starlink Mission"),
-      "2 broadcasts are live. Sound is on Starlink Mission."
+      "2 livestreams are on. Sound is on Starlink Mission."
     )
     XCTAssertEqual(TileWords.dropped("Flight 16"), "Flight 16 stopped. Reconnecting.")
     XCTAssertEqual(TileWords.back("Flight 16"), "Flight 16 is back.")
@@ -76,8 +76,8 @@ final class TileWordsTests: XCTestCase {
   }
 
   func testTheLineThatCountsTheOnesLeftOut() {
-    XCTAssertEqual(TileWords.moreLive(1), "1 more broadcast is live. Press Down to see it.")
-    XCTAssertEqual(TileWords.moreLive(3), "3 more broadcasts are live. Press Down to see them.")
+    XCTAssertEqual(TileWords.moreLive(1), "1 more livestream is on. Press Down to see it.")
+    XCTAssertEqual(TileWords.moreLive(3), "3 more livestreams are on. Press Down to see them.")
   }
 
   func testTheLineForANewBroadcastNamesItAndSaysWhatToPress() {

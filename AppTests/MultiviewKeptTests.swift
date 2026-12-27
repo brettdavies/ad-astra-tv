@@ -44,7 +44,7 @@ final class MultiviewKeptTests: XCTestCase {
     try fixture.model.handle(.multiview(.with(video("new", in: fixture))))
     XCTAssertEqual(pictures(fixture), ["old", "v2", "v1"])
     XCTAssertEqual(fixture.model.multiview?.soundID, "old")
-    XCTAssertEqual(fixture.model.multiview?.moreLine, "1 more broadcast is live. Press Down to see it.")
+    XCTAssertEqual(fixture.model.multiview?.moreLine, "1 more livestream is on. Press Down to see it.")
   }
 
   func testABroadcastThatEndedMeanwhileDropsOutAndWithOneLeftMultiviewOpensAsNew() async throws {

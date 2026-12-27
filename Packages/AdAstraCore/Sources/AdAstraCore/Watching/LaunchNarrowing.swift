@@ -38,7 +38,7 @@ public enum LaunchNarrowing {
     let countsEveryLaunch: Bool
     var kinds: [LandingKind] = []
     var kind: LandingKind?
-    /// Set for All Videos, whose count line names what the choice shows.
+    /// Set for Browse Videos, whose count line names what the choice shows.
     var filters: VideoFilters?
 
     /// Every ship is a Starship and the landing sites are the boosters', so Ship Landings has no rocket or site menu

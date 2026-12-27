@@ -14,14 +14,14 @@ final class PlayerModelMetadataTests: XCTestCase {
     fixture.startAndAttach()
     let facts = PlayerMetadata.facts(for: .recorded)
     XCTAssertEqual(fixture.model.metadata.description, facts + "\nAbout the recording.")
-    XCTAssertTrue(facts.hasPrefix("Posted video, "))
+    XCTAssertTrue(facts.hasPrefix("Clip, "))
     XCTAssertFalse(facts.contains("ago"))
     XCTAssertEqual(fixture.model.metadata.date, Video.recorded.date)
     XCTAssertEqual(fixture.model.metadata.title, "A recording")
   }
 
   func testALiveVideoFactsLineSaysItStarted() {
-    XCTAssertTrue(PlayerMetadata.facts(for: .live).hasPrefix("Live broadcast, started "))
+    XCTAssertTrue(PlayerMetadata.facts(for: .live).hasPrefix("Live now, started "))
   }
 
   func testTitleAndDescriptionLoseControlAndDirectionCharactersAndAreCapped() {

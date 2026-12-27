@@ -185,11 +185,11 @@ final class TroubleTests: XCTestCase {
   func testLeavingAVideoOpenedFromAllVideosReturnsToThatVideosStill() async throws {
     let fixture = try await AppFixture.inTheList(test: self)
     fixture.model.handle(.allVideos)
-    guard case let .allVideos(first) = fixture.model.screen else { return XCTFail("not in All Videos") }
+    guard case let .allVideos(first) = fixture.model.screen else { return XCTFail("not in Browse Videos") }
     XCTAssertNil(first)
     fixture.model.handle(.watch(.recorded, WatchOptions()))
     fixture.model.handle(.leavePlayer(alert: nil))
-    guard case let .allVideos(focus) = fixture.model.screen else { return XCTFail("not back in All Videos") }
+    guard case let .allVideos(focus) = fixture.model.screen else { return XCTFail("not back in Browse Videos") }
     XCTAssertEqual(focus, Video.recorded.id)
   }
 }

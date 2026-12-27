@@ -5,7 +5,7 @@ extension XCUIApplication {
   private static let mostRightPresses = 4
   private static let menusBeforeYear = 2
 
-  /// Down from the stills, then Right along the cards until All Videos has focus.
+  /// Down from the stills, then Right along the cards until Browse Videos has focus.
   @discardableResult
   func focusAllVideosCard() -> Bool {
     let card = buttons["allVideos"]
@@ -17,7 +17,7 @@ extension XCUIApplication {
     return card.hasFocus
   }
 
-  /// Chooses All Years in the year menu of the All Videos page, while a still on the page has focus.
+  /// Chooses All Years in the year menu of the Browse Videos page, while a still on the page has focus.
   func chooseAllYears() -> Bool {
     let rocket = descendants(matching: .any)["menu-rocket"]
     let year = descendants(matching: .any)["menu-year"]

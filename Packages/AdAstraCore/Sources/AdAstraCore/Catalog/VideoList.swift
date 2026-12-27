@@ -12,7 +12,7 @@ public struct VideoFilters: Sendable, Hashable {
   /// What a new install shows. `Preferences` falls back to this when the viewer has stored no choice.
   public static let firstChoice = VideoFilters(showsBroadcasts: true, showsVideos: false)
 
-  /// What the menu on All Videos offers, in this order.
+  /// What the menu on Browse Videos offers, in this order.
   public static let choices = [
     firstChoice, VideoFilters(), VideoFilters(showsBroadcasts: false, showsVideos: true),
   ]
@@ -22,9 +22,9 @@ public struct VideoFilters: Sendable, Hashable {
 
   public var title: String {
     switch (normalized.showsBroadcasts, normalized.showsVideos) {
-    case (true, true): "Broadcasts and Posted Videos"
-    case (false, true): "Posted Videos"
-    default: "Broadcasts"
+    case (true, true): "Livestreams and Clips"
+    case (false, true): "Clips"
+    default: "Livestreams"
     }
   }
 }

@@ -102,7 +102,7 @@ final class TroubleTests: XCTestCase {
 
     XCTAssertTrue(app.staticTexts["Nothing to Show"].appears(within: 10), "no title")
     XCTAssertEqual(app.staticTexts["Nothing to Show"].frame.minX, 80, accuracy: 1, "the title is not at the left")
-    XCTAssertTrue(app.staticTexts["Broadcasts are off in All Videos."].exists, "no sentence")
+    XCTAssertTrue(app.staticTexts["Livestreams are off in Browse Videos."].exists, "no sentence")
     XCTAssertTrue(eventually(5) { self.showAll.exists })
     if !showAll.hasFocus { XCUIRemote.shared.press(.down) }
     XCTAssertTrue(eventually(5) { self.showAll.hasFocus }, "focus did not reach Show All")

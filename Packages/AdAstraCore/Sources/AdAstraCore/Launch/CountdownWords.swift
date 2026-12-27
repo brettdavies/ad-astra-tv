@@ -35,7 +35,7 @@ public struct CountdownWords: Sendable, Equatable {
 
   public static func promises(startsAutomatically: Bool, hasBroadcast: Bool) -> [String] {
     guard startsAutomatically else { return [] }
-    return (hasBroadcast ? [] : ["No broadcast announced yet."]) + ["The broadcast starts here automatically."]
+    return (hasBroadcast ? [] : ["No livestream announced yet."]) + ["The livestream starts here automatically."]
   }
 
   private static func daysAhead(_ count: Int, detail: String?, words: LaunchWords) -> CountdownWords {

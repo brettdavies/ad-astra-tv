@@ -54,7 +54,7 @@ final class CountdownModelTests: XCTestCase {
   func testTheTVStaysAwakeWhileTheStartIsPromisedAndNotAnHourAfterIt() async throws {
     let bed = try await open([("a", 3 * 86400)])
     XCTAssertTrue(bed.wake.reasons.contains(CountdownModel.wakeReason))
-    XCTAssertEqual(bed.countdown.promises, ["No broadcast announced yet.", "The broadcast starts here automatically."])
+    XCTAssertEqual(bed.countdown.promises, ["No livestream announced yet.", "The livestream starts here automatically."])
     bed.countdown.stop()
     XCTAssertTrue(bed.wake.reasons.isEmpty, "the screen left the TV awake")
 
@@ -77,7 +77,7 @@ final class CountdownModelTests: XCTestCase {
   func testABroadcastInTheListLeavesOnlyThePromiseOfAnAutomaticStart() async throws {
     let bed = try await open([("a", 3 * 86400)], videos: [Feed.broadcast("show", of: "a", state: "upcoming")])
 
-    XCTAssertEqual(bed.countdown.promises, ["The broadcast starts here automatically."])
+    XCTAssertEqual(bed.countdown.promises, ["The livestream starts here automatically."])
     XCTAssertEqual(bed.countdown.plainLine, "About show.")
   }
 
