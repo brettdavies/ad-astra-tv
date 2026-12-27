@@ -62,7 +62,7 @@ extension AppModel {
 
   /// A stream can end before the list says so. So the list is read again first, for the recording or what is live next,
   /// and the alert is dropped if the viewer has moved on.
-  private func show(_ alert: AppAlert?) {
+  func show(_ alert: AppAlert?) {
     guard case .hasEnded = alert else { return self.alert = alert }
     // The video that Back led to is already playing.
     if case .player = screen { return }
@@ -76,7 +76,7 @@ extension AppModel {
       }
       await read.value
       limit.cancel()
-      guard let self, history.count == screens else { return }
+      guard let self, history.count == screens, self.alert == nil else { return }
       self.alert = alert
     }
   }

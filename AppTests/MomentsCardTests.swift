@@ -1,6 +1,7 @@
 import AdAstraCore
 import AdAstraTestSupport
 @testable import AdAstraTV
+import SwiftUI
 import XCTest
 
 @MainActor
@@ -45,6 +46,25 @@ final class MomentsCardTests: XCTestCase {
     XCTAssertEqual(card.spoken, "Short Version, 3 parts, 2 minutes")
     XCTAssertEqual(rig.cards.first, "start")
     XCTAssertFalse(rig.cards.contains(MomentsView.shortVersionID), "the card is a Moment")
+  }
+
+  func testARowOpenedPartWayShowsTheEdgeOfTheCardBeforeTheFirstWholeOne() async throws {
+    let events = (1 ... 9).map { ["kind": "other", "title": "Event \($0)", "at": $0 * 100] as [String: Any] }
+    let offered = try await state(openPast(events: events))
+    let late = MomentsState()
+    late.update(moments: offered.moments, watching: nil, focus: offered.moments.last?.id, card: offered.card)
+    let view = MomentsView(state: late, choose: { _ in }, chooseShortVersion: {})
+    let window = try UIWindow(windowScene: XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
+    window.rootViewController = UIHostingController(rootView: view.background(.red).ignoresSafeArea())
+    window.isHidden = false
+    try await Task.sleep(for: .milliseconds(500))
+    let format = UIGraphicsImageRendererFormat()
+    format.preferredRange = .standard
+    let inTheEdge = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1), format: format).image { _ in
+      window.drawHierarchy(in: window.bounds.offsetBy(dx: -20, dy: -MomentsLayout.verticalInset - 80), afterScreenUpdates: true)
+    }
+    let bytes = try XCTUnwrap(inTheEdge.cgImage?.dataProvider?.data as Data?)
+    XCTAssertLessThan(bytes.prefix(4).sorted()[2], 150, "no card over the bright page left of the first whole one: \(Array(bytes.prefix(4)))")
   }
 
   func testOneMinuteIsSpokenInTheSingular() async throws {

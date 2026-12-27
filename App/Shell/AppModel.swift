@@ -19,6 +19,7 @@ final class AppModel {
   @ObservationIgnored var viewerActed = false
   @ObservationIgnored var pendingLink: DeepLink?
   @ObservationIgnored var wasInBackground = false
+  @ObservationIgnored var leftAt: Date?
   @ObservationIgnored var returning: Task<Void, Never>?
   @ObservationIgnored var actedWhileReturning = false
   @ObservationIgnored var isStarted = false
@@ -32,7 +33,7 @@ final class AppModel {
   @ObservationIgnored var openedAt = ContinuousClock.now
   /// The page on screen, with what has focus on it.
   @ObservationIgnored var placeOnPage: Screen?
-  @ObservationIgnored var leftOpen: LeftOpen?
+  @ObservationIgnored var leftOpen: [LeftOpen] = []
   /// The still the viewer was last on in the Gallery.
   @ObservationIgnored var galleryStill: String?
   var multiview: MultiviewModel?

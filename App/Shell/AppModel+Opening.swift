@@ -53,6 +53,7 @@ extension AppModel {
     switch scenePhase {
     case .background:
       wasInBackground = true
+      leftAt = services.time.now
       returning?.cancel()
       returning = nil
       multiview?.scenePhaseChanged(scenePhase)

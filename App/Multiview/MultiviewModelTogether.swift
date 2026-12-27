@@ -3,7 +3,9 @@ import AdAstraCore
 extension MultiviewModel {
   func performTogether(_ button: ControlButton) {
     switch button {
-    case .launchTogether, .landTogether: together.press(button)
+    case .launchTogether, .landTogether:
+      if !together.isOn, openedFrom != .launchTogether { beforeMode = LeftOpen.Pictures(self, showing: tiles) }
+      together.press(button)
     case .liftoff, .landing: together.startAgain()
     case .nextMoment: together.nextMoment()
     default: return

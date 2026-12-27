@@ -1,14 +1,15 @@
 import SwiftUI
 
 struct GalleryHero: View {
-  static let width: CGFloat = 1400
-
   let title: String
   let facts: [String]
   let isLive: Bool
   let guestLine: String?
 
+  @Environment(\.dynamicTypeSize) private var textSize
   private let assistive = AssistiveState.shared
+
+  static func width(for size: DynamicTypeSize) -> CGFloat { size.isAccessibilitySize ? 1760 : 1400 }
 
   var body: some View {
     ViewThatFits(in: .vertical) {
@@ -43,7 +44,7 @@ struct GalleryHero: View {
           .fixedSize(horizontal: false, vertical: true)
       }
     }
-    .frame(maxWidth: Self.width, alignment: .leading)
+    .frame(maxWidth: Self.width(for: textSize), alignment: .leading)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("galleryHero")
   }

@@ -1,4 +1,5 @@
 import AdAstraCore
+import Foundation
 
 extension AppModel {
   func finishReturning() {
@@ -50,7 +51,17 @@ extension AppModel {
 
   private var splitCanPlay: Bool { multiview.map { !$0.session.allFinished } ?? false }
 
+  /// The livestream on screen when the viewer left, unless that was longer ago than a player waits for a lost stream.
+  private var endedWhileAway: Video? {
+    guard case let .player(model, _) = screen, model.video.isLive, !model.isLent, let leftAt,
+          services.time.now.timeIntervalSince(leftAt) <= Reconnector.giveUpAfter
+    else { return nil }
+    return model.video
+  }
+
   private func leaveForGallery() {
+    let ended = endedWhileAway
+    defer { if let ended { show(.hasEnded(ended)) } }
     switch screen {
     case .player(_, .multiview) where splitCanPlay:
       returnToMultiview()

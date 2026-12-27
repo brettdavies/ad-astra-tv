@@ -80,7 +80,7 @@ extension AppModel {
   func exitPressedOnSplit() {
     if case .player(_, .multiview) = screen { return handle(.leavePlayer(alert: nil)) }
     if let multiview {
-      if multiview.closeControlsOnBack() { return }
+      if multiview.closeControlsOnBack() || leaveMode() { return }
       if let back = multiview.returnToPlayer() { return returnToVideo(back) }
     }
     noteViewerActed()
@@ -150,7 +150,9 @@ extension AppModel {
   /// is room, or plays full screen with the split kept under it.
   func watch(_ video: Video, _ options: WatchOptions) {
     let origin = currentOrigin
-    guard let split = multiview else { return open(video, options: options, origin: origin, showsStill: false) }
+    guard let split = multiview else {
+      return open(video, options: options, origin: originOfWatch(video), showsStill: false)
+    }
     let isPicture = split.tile(video.id) != nil
     let joins = video.isLive && split.tiles.count < TileLayout.maxPictures && !split.together.isOn && !split.holdsStart
     if !isPicture, !joins {

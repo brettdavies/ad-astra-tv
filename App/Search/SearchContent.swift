@@ -2,8 +2,6 @@ import AdAstraCore
 import SwiftUI
 
 struct SearchContent: View {
-  /// A card in focus grows past its frame, and a scroll view clips what leaves it.
-  static let focusRoom: CGFloat = 30
   static let noMatch = TroubleNotice(title: "No Videos Found", message: "Check the spelling, or try fewer words.", button: nil)
 
   let results: [Video]?
@@ -25,7 +23,8 @@ struct SearchContent: View {
   static func columnCount(for size: DynamicTypeSize, width: CGFloat) -> Int {
     let usual = AllVideosGrid.columnCount(for: size)
     guard width > 0 else { return usual }
-    return min(usual, max(1, Int((width + AllVideosGrid.spacing) / (AllVideosGrid.cellWidth + AllVideosGrid.spacing))))
+    let still = AllVideosGrid.cellWidth(for: size, columns: usual)
+    return min(usual, max(1, Int((width + AllVideosGrid.spacing) / (still + AllVideosGrid.spacing))))
   }
 
   static func countLine(_ count: Int) -> String {
@@ -36,11 +35,11 @@ struct SearchContent: View {
     ScrollView {
       content
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, Self.focusRoom)
         .padding(.bottom, 60)
     }
     .scrollPosition($position)
-    .padding(.leading, -Self.focusRoom)
+    // A card in focus grows past the edge. Widening the page for it instead gives it an inset it can scroll sideways into.
+    .scrollClipDisabled()
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
   }
 

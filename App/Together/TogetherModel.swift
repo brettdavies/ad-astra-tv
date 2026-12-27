@@ -11,6 +11,8 @@ struct TogetherPlan {
 
   var canStart: Bool { start.count >= TogetherChoices.minimum }
   var listed: [Video] { chosen.isEmpty ? pair : chosen }
+  var heading: String { TogetherWords.heading(chosen: chosen.count) }
+  var line: String { TogetherWords.line(chosen: chosen.count, hasPair: !pair.isEmpty) }
 }
 
 @MainActor @Observable

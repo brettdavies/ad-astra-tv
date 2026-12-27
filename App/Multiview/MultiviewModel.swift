@@ -24,6 +24,7 @@ final class MultiviewModel {
   @ObservationIgnored var openedFrom = Origin.gallery
   @ObservationIgnored var openedWith: String?
   @ObservationIgnored var cameFromPlayer = false
+  @ObservationIgnored var beforeMode: LeftOpen.Pictures?
   @ObservationIgnored var isUnderPlayer = false
   @ObservationIgnored var holdsStart = false
   @ObservationIgnored var isInBackground = false

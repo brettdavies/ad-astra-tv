@@ -13,6 +13,7 @@ struct ControlsShelf: View {
 
   var body: some View {
     let controls = multiview.controls
+    let emptyWords = AddVideoRow.emptyWords(in: multiview)
     VStack(alignment: .leading, spacing: 0) {
       HStack(alignment: .firstTextBaseline, spacing: 40) {
         ShelfTitle(multiview: multiview, id: controls.subjectID, title: controls.title)
@@ -28,18 +29,20 @@ struct ControlsShelf: View {
       }
       #endif
       .padding(.horizontal, Self.margin)
-      Text(controls.heading)
-        .typeStyle(.small)
-        .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
-        .lineLimit(1)
-        .truncationMode(.tail)
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityIdentifier("addVideoHeading")
-        .padding(.horizontal, Self.margin)
+      if !controls.row.isEmpty || emptyWords != nil {
+        Text(controls.heading)
+          .typeStyle(.small)
+          .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
+          .lineLimit(1)
+          .truncationMode(.tail)
+          .accessibilityAddTraits(.isHeader)
+          .accessibilityIdentifier("addVideoHeading")
+          .padding(.horizontal, Self.margin)
+      }
       ScrollView(.vertical) {
         VStack(alignment: .leading, spacing: 0) {
           AddVideoRow(
-            videos: controls.row, emptyWords: AddVideoRow.emptyWords(in: multiview), services: multiview.services,
+            videos: controls.row, emptyWords: emptyWords, services: multiview.services,
             focus: focus, pending: $pending, backHint: multiview.backHintTarget,
             isReplacing: controls.replaces, onChoose: { multiview.add($0) }
           )

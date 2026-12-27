@@ -2,7 +2,6 @@ import AdAstraCore
 import SwiftUI
 
 struct AllVideosGrid: View {
-  static let cellWidth: CGFloat = 410
   static let spacing: CGFloat = 40
 
   let groups: [MonthGroup]
@@ -24,11 +23,19 @@ struct AllVideosGrid: View {
 
   static func columnCount(for size: DynamicTypeSize) -> Int { size.isAccessibilitySize ? 3 : 4 }
 
+  /// At the largest text sizes the usual columns get wider stills, as wide as lets the first row of Browse Videos fit
+  /// under its header; a page that sets fewer keeps the usual still.
+  static func cellWidth(for size: DynamicTypeSize, columns: Int) -> CGFloat {
+    size.isAccessibilitySize && columns == columnCount(for: size) ? 500 : 410
+  }
+
+  private var cellWidth: CGFloat { Self.cellWidth(for: textSize, columns: count) }
+
   private var count: Int { columnCount ?? Self.columnCount(for: textSize) }
 
   private var columns: [GridItem] {
     Array(
-      repeating: GridItem(.fixed(Self.cellWidth), spacing: Self.spacing, alignment: .topLeading),
+      repeating: GridItem(.fixed(cellWidth), spacing: Self.spacing, alignment: .topLeading),
       count: count
     )
   }
@@ -59,7 +66,7 @@ struct AllVideosGrid: View {
         video: video, placeSeconds: places?.place(for: video.id), now: now, calendar: calendar,
         chosenPosition: position, landing: landing(video)
       ),
-      width: Self.cellWidth, isDimmed: isDimmed, looksDimmed: fadesUnchosen && position == nil
+      width: cellWidth, isDimmed: isDimmed, looksDimmed: fadesUnchosen && position == nil
     ) {
       onSelect(video)
     }

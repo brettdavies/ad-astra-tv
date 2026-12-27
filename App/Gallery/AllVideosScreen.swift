@@ -3,7 +3,7 @@ import SwiftUI
 
 struct AllVideosScreen: View {
   private static let headerID = "header"
-  private static let noticeID = LaunchMenus.idPrefix + "live"
+  static let noticeID = LaunchMenus.idPrefix + "live"
 
   let model: AppModel
 
@@ -64,7 +64,7 @@ struct AllVideosScreen: View {
         .id(Self.headerID)
         AllVideosGrid(
           groups: groups, isDimmed: isDimmed, now: now, calendar: calendar, places: services.savedPlaces,
-          returnTarget: target, focus: $focused, onAppearing: focusIfReturning, onSelect: { play($0) },
+          returnTarget: target, focus: $focused, onAppearing: { focusIfReturning($0) }, onSelect: { play($0) },
           onMove: { moveToNotice(from: $0, $1, groups: groups, live: live) }
         )
       }
@@ -155,10 +155,14 @@ struct AllVideosScreen: View {
       focused: focused, groups: groups, columns: AllVideosGrid.columnCount(for: textSize), hasYearMenu: hasYearMenu
     )
     guard destination == .top else { return model.handle(.gallery(focus: .allVideos)) }
-    // The lazy grid only estimates the height of what it has not drawn, so a jump to the top edge can stop above it.
-    withTransaction(Transaction(animation: nil)) { position.scrollTo(id: Self.headerID, anchor: .top) }
+    showHeader()
     lastStill = nil
     focused = LaunchMenus.yearID
+  }
+
+  /// The lazy grid only estimates the height of what it has not drawn, so a jump to the top edge can stop above it.
+  private func showHeader() {
+    withTransaction(Transaction(animation: nil)) { position.scrollTo(id: Self.headerID, anchor: .top) }
   }
 
   private func showsNotice(_ live: [Video]) -> Bool { !live.isEmpty && (words.isShowing || atTop || focused == Self.noticeID) }

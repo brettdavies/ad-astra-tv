@@ -73,7 +73,9 @@ private struct GalleryVeil: View {
   let tint: FootageTint
   let isLongTitle: Bool
 
-  private static let textEnd = (StillRow.margin + GalleryHero.width) / 1920
+  @Environment(\.dynamicTypeSize) private var textSize
+
+  private var textEnd: CGFloat { (StillRow.margin + GalleryHero.width(for: textSize)) / 1920 }
 
   var body: some View {
     let color = tint.color
@@ -107,7 +109,7 @@ private struct GalleryVeil: View {
     )
     .mask {
       LinearGradient(
-        stops: [.init(color: .black, location: Self.textEnd), .init(color: .clear, location: 1)],
+        stops: [.init(color: .black, location: textEnd), .init(color: .clear, location: 1)],
         startPoint: .leading, endPoint: .trailing
       )
     }

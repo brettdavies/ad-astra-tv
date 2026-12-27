@@ -8,6 +8,16 @@ enum LeftOpen {
     let places: [String: Double]
     let openedFrom: Origin
     let openedWith: String?
+    let cameFromPlayer: Bool
+
+    @MainActor init(_ split: MultiviewModel, showing tiles: [TileModel]) {
+      videos = tiles.map(\.video)
+      soundID = split.soundID
+      places = Dictionary(tiles.map { ($0.id, $0.player.position) }, uniquingKeysWith: { first, _ in first })
+      openedFrom = split.openedFrom
+      openedWith = split.openedWith
+      cameFromPlayer = split.cameFromPlayer
+    }
   }
 
   case page(Screen)
@@ -37,9 +47,18 @@ extension AppModel {
     startLive(live.count == 1 ? .player(live[0]) : .multiview(live), showsStill: false)
   }
 
+  /// A live broadcast chosen inside a recording leads back to it. A recording chosen inside that broadcast takes the
+  /// first one's place.
+  func originOfWatch(_ video: Video) -> Origin {
+    guard case let .player(model, origin) = screen else { return currentOrigin }
+    if video.isLive, !model.video.isLive { return keepWhatIsOpen([]) }
+    guard !video.isLive, origin == .leftOpen, case let .video(back)? = leftOpen.last else { return currentOrigin }
+    leftOpen.removeLast()
+    return back.origin
+  }
+
   func reopenWhatWasOpen(on videoID: String?) {
-    guard let open = leftOpen else { return goBack(to: .gallery, on: videoID) }
-    leftOpen = nil
+    guard let open = leftOpen.popLast() else { return goBack(to: .gallery, on: videoID) }
     switch open {
     case let .page(screen): show(screen)
     case let .video(back): returnToVideo(back)
@@ -61,27 +80,42 @@ extension AppModel {
     switch screen {
     case .multiview, .player(_, .multiview):
       guard let split = multiview, split.openedFrom != .launchTogether, !recordings.isEmpty else { return currentOrigin }
-      leftOpen = .pictures(
-        LeftOpen.Pictures(
-          videos: recordings.map(\.video), soundID: split.soundID,
-          places: Dictionary(recordings.map { ($0.id, $0.player.position) }, uniquingKeysWith: { first, _ in first }),
-          openedFrom: split.openedFrom, openedWith: split.openedWith
-        )
-      )
-    case let .player(model, origin) where !model.video.isLive: leftOpen = .video(playerReturn(of: model, to: origin))
+      keep(.pictures(LeftOpen.Pictures(split, showing: recordings)))
+    case let .player(model, origin) where !model.video.isLive: keep(.video(playerReturn(of: model, to: origin)))
     case .gallery, .allVideos, .search, .settings:
       // A page on its way out can still report its focus.
-      leftOpen = .page(placeOnPage.flatMap { $0.name == screen.name ? $0 : nil } ?? screen)
+      keep(.page(placeOnPage.flatMap { $0.name == screen.name ? $0 : nil } ?? screen))
     case .player, .countdown, .launchTogether, .opening, .trouble: return currentOrigin
     }
     return .leftOpen
   }
 
-  private func reopen(_ pictures: LeftOpen.Pictures) {
+  /// What is on screen can itself lead back to something kept before it.
+  private func keep(_ open: LeftOpen) {
+    leftOpen = (currentOrigin == .leftOpen ? leftOpen : []) + [open]
+  }
+
+  /// Back from a mode turned on in Multiview: the pictures as they were before it.
+  func leaveMode() -> Bool {
+    guard let multiview, multiview.together.isOn, let pictures = multiview.beforeMode else { return false }
+    noteViewerActed()
+    // What the viewer changed during the mode is not the arrangement that closing keeps.
+    multiview.session = session(of: pictures)
+    reopen(pictures)
+    return true
+  }
+
+  private func session(of pictures: LeftOpen.Pictures) -> MultiviewSession {
     var session = chosenSession(pictures.videos)
     if let id = pictures.soundID { session.hear(id) }
+    return session
+  }
+
+  private func reopen(_ pictures: LeftOpen.Pictures) {
+    let session = session(of: pictures)
     present(session, as: .live(soundOn: session.soundID), from: pictures.openedFrom)
     multiview?.openedWith = pictures.openedWith
+    multiview?.cameFromPlayer = pictures.cameFromPlayer
     for (id, place) in pictures.places where place > 0 { multiview?.tile(id)?.continueAt(place) }
   }
 }
