@@ -5,10 +5,10 @@ enum VideoCountLine {
   static func make(videos: [Video], filters: VideoFilters, hasPostedVideos: Bool, isRecent: Bool) -> String {
     let count = videos.count
     let kind = { (word: String) in noun(count, isRecent ? "recent \(word)" : word) }
-    guard hasPostedVideos else { return kind("broadcast") }
+    guard hasPostedVideos else { return kind("livestream") }
     if filters.showsBroadcasts, filters.showsVideos { return kind("video") }
-    if filters.showsBroadcasts { return kind("broadcast") }
-    return kind(videos.contains(where: \.isLive) ? "video" : "posted video")
+    if filters.showsBroadcasts { return kind("livestream") }
+    return kind(videos.contains(where: \.isLive) ? "video" : "clip")
   }
 
   private static func noun(_ count: Int, _ word: String) -> String {

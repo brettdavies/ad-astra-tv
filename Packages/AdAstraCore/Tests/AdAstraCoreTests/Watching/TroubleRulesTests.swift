@@ -70,7 +70,7 @@ final class TroubleRulesTests: XCTestCase {
     let postedOnly = VideoFilters(showsBroadcasts: false, showsVideos: true)
 
     XCTAssertEqual(notice(ready([video("cast")]), postedOnly)?.title, "Nothing to Show")
-    XCTAssertEqual(notice(ready([video("cast")]), postedOnly)?.message, "Broadcasts are off in All Videos.")
+    XCTAssertEqual(notice(ready([video("cast")]), postedOnly)?.message, "Livestreams are off in Browse Videos.")
     XCTAssertEqual(notice(ready([video("cast")]), postedOnly)?.button, .showAll)
     XCTAssertNil(notice(state, postedOnly), "a posted video is left to show")
   }
@@ -78,7 +78,7 @@ final class TroubleRulesTests: XCTestCase {
   func testNothingLeftWithPostedVideosOffSaysSoInOneSentenceAndOffersShowAll() {
     XCTAssertEqual(
       notice(ready([video("clip", .postedVideo)]), .firstChoice),
-      TroubleNotice(title: "Nothing to Show", message: "Posted videos are off in All Videos.", button: .showAll)
+      TroubleNotice(title: "Nothing to Show", message: "Clips are off in Browse Videos.", button: .showAll)
     )
   }
 
@@ -104,8 +104,8 @@ final class TroubleRulesTests: XCTestCase {
       TroubleRules.tabLine(catalog: catalog, filters: filters, now: now)
     }
 
-    XCTAssertEqual(line(postedOnly, .firstChoice), "Posted videos are off in All Videos.")
-    XCTAssertEqual(line(broadcastOnly, VideoFilters(showsBroadcasts: false)), "Broadcasts are off in All Videos.")
+    XCTAssertEqual(line(postedOnly, .firstChoice), "Clips are off in Browse Videos.")
+    XCTAssertEqual(line(broadcastOnly, VideoFilters(showsBroadcasts: false)), "Livestreams are off in Browse Videos.")
     XCTAssertEqual(line(catalog([]), .firstChoice), "Nothing to show yet.")
     XCTAssertEqual(line(catalog([]), VideoFilters(showsBroadcasts: false)), "Nothing to show yet.")
     XCTAssertEqual(line(nil, .firstChoice), "Nothing to show yet.")
@@ -117,11 +117,11 @@ final class TroubleRulesTests: XCTestCase {
     let clip = video("clip", .postedVideo)
 
     XCTAssertEqual(
-      TroubleRules.hiddenWords(shown: [], all: [clip], filters: .firstChoice), "Posted videos are off in All Videos."
+      TroubleRules.hiddenWords(shown: [], all: [clip], filters: .firstChoice), "Clips are off in Browse Videos."
     )
     XCTAssertEqual(
       TroubleRules.hiddenWords(shown: [], all: [cast], filters: VideoFilters(showsBroadcasts: false)),
-      "Broadcasts are off in All Videos."
+      "Livestreams are off in Browse Videos."
     )
     XCTAssertNil(TroubleRules.hiddenWords(shown: [], all: [], filters: .firstChoice))
     XCTAssertNil(TroubleRules.hiddenWords(shown: [cast], all: [cast, clip], filters: .firstChoice))

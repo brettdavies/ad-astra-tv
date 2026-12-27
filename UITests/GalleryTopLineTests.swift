@@ -70,7 +70,7 @@ final class GalleryTopLineTests: XCTestCase, Polling {
     move(.right, to: multiview)
     try await DevServer.control(["golive": "sample-2"])
     try await DevServer.control(["golive": "sample-3"])
-    XCTAssertTrue(wait(until: { self.watchLive.exists && self.watchLive.label == "Watch Live, 2 broadcasts" }, upTo: 30))
+    XCTAssertTrue(wait(until: { self.watchLive.exists && self.watchLive.label == "Watch Live, 2 livestreams" }, upTo: 30))
     XCTAssertTrue(multiview.hasFocus, "Multiview left with focus on it")
 
     move(.left, to: watchLive)

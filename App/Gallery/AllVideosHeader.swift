@@ -49,7 +49,7 @@ struct AllVideosHeader: View {
   }
 
   private var title: some View {
-    Text("All Videos")
+    Text("Browse Videos")
       .typeStyle(.title1)
       .foregroundStyle(Palette.coolWhite)
       .accessibilityAddTraits(.isHeader)

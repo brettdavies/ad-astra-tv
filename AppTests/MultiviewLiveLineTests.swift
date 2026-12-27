@@ -108,9 +108,9 @@ final class MultiviewLiveLineTests: XCTestCase {
     rig.model.moved(to: "v3")
     XCTAssertEqual(rig.model.liveWords, "Title new is live. Press Down to see it.")
     rig.model.liveLine = nil
-    XCTAssertEqual(rig.model.moreLine, "1 more broadcast is live. Press Down to see it.")
+    XCTAssertEqual(rig.model.moreLine, "1 more livestream is on. Press Down to see it.")
     rig.model.moved(to: "v1")
-    XCTAssertEqual(rig.model.moreLine, "1 more broadcast is live. Press Up to see it.")
+    XCTAssertEqual(rig.model.moreLine, "1 more livestream is on. Press Up to see it.")
   }
 
   func testUpFromAnUpperPictureOpensTheControlsOnTheBroadcastTheLineNamesAndLeavesTheSound() async throws {

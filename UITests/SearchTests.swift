@@ -94,11 +94,11 @@ final class SearchTests: XCTestCase, Polling {
     try await DevServer.control(["scenario": "years"])
     app.launch()
     XCTAssertTrue(still(1).appears(within: 20), "the first still did not appear")
-    XCTAssertTrue(app.focusAllVideosCard(), "the All Videos card did not get focus")
+    XCTAssertTrue(app.focusAllVideosCard(), "the Browse Videos card did not get focus")
     settleFocus()
     XCUIRemote.shared.press(.select)
     let allVideos = screens.any("allVideosScreen")
-    XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open")
+    XCTAssertTrue(allVideos.appears(within: 10), "Browse Videos did not open")
     assertFocus(still(1), "the first still has no focus")
     settleFocus()
 
@@ -146,7 +146,7 @@ final class SearchTests: XCTestCase, Polling {
     XCTAssertTrue(keyboard.hasFocus, "focus left the keyboard when the cards came back")
 
     press(.menu)
-    XCTAssertTrue(allVideos.appears(within: 10), "Back did not return to All Videos")
+    XCTAssertTrue(allVideos.appears(within: 10), "Back did not return to Browse Videos")
     assertFocus(button, "Back did not reach the Search button")
   }
 

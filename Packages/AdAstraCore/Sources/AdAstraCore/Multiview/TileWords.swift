@@ -41,7 +41,7 @@ public enum TileWords {
 
   public static func spoken(_ tile: TileDescription) -> String {
     var parts = [LaunchWords.spoken(tile.title)]
-    if tile.isLive { parts.append(tile.behind == nil ? "live" : "live broadcast") }
+    if tile.isLive { parts.append(tile.behind == nil ? "live" : "livestream") }
     parts.append(contentsOf: [tile.behind, tile.headsUp.map(LaunchWords.spoken), status(tile.phase)].compactMap(\.self))
     if tile.hasSound { parts.append("sound on") }
     parts.append("\(tile.position) of \(tile.count)")
@@ -49,7 +49,7 @@ public enum TileWords {
   }
 
   public static func opened(liveCount: Int, soundTitle: String) -> String {
-    "\(liveCount) broadcasts are live. Sound is on \(soundTitle)."
+    "\(liveCount) livestreams are on. Sound is on \(soundTitle)."
   }
 
   public static func dropped(_ title: String) -> String { "\(title) stopped. Reconnecting." }
@@ -64,8 +64,8 @@ public enum TileWords {
 
   public static func moreLive(_ count: Int, press: PressDirection = .down) -> String {
     count == 1
-      ? "1 more broadcast is live. Press \(press.rawValue) to see it."
-      : "\(count) more broadcasts are live. Press \(press.rawValue) to see them."
+      ? "1 more livestream is on. Press \(press.rawValue) to see it."
+      : "\(count) more livestreams are on. Press \(press.rawValue) to see them."
   }
 
   public static func isLive(_ title: String) -> String { "\(title) is live." }

@@ -89,19 +89,19 @@ final class LinkTests: XCTestCase {
 
     XCTAssertFalse(app.buttons["sample-6"].exists, "the posted video is in the row")
     open("video/sample-6")
-    XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open")
+    XCTAssertTrue(allVideos.appears(within: 10), "Browse Videos did not open")
     XCTAssertTrue(eventually(10) { app.buttons["sample-1"].hasFocus }, "focus is not on the first picture")
     XCTAssertFalse(app.buttons["sample-6"].exists, "the page shows the hidden video")
     let count = app.descendants(matching: .any)["launchCount"]
     XCTAssertTrue(count.exists, "the page has no count line")
-    XCTAssertTrue(count.label.hasSuffix("broadcasts"), count.label)
+    XCTAssertTrue(count.label.hasSuffix("livestreams"), count.label)
   }
 
   func testAVideoBeyondTheRowOpensAllVideosOnItAndBackReachesTheYearMenuThenTheGallery() async throws {
     try await openGallery(scenario: "years")
     XCTAssertFalse(app.buttons["sample-30"].exists, "the video is in the row")
     open("video/sample-30")
-    XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open")
+    XCTAssertTrue(allVideos.appears(within: 10), "Browse Videos did not open")
     XCTAssertTrue(eventually(10) { app.buttons["sample-30"].hasFocus }, "focus did not reach the video")
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(

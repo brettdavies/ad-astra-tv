@@ -18,16 +18,16 @@ enum GalleryCards {
 
   private static let launchTogether = GalleryCard(
     focus: .launchTogether, icon: launchTogetherIcon, name: "Launch Together",
-    line: "2 to 4 launches, lifting off at once", action: .launchTogether, isDrawing: true
+    line: "Watch up to 4 liftoffs at once", action: .launchTogether, isDrawing: true
   )
 
   private static let landTogether = GalleryCard(
     focus: .landTogether, icon: landTogetherIcon, name: "Land Together",
-    line: "2 to 4 launches, landing at once", action: .landTogether, isDrawing: true
+    line: "Watch up to 4 landings at once", action: .landTogether, isDrawing: true
   )
 
   private static let allVideos = GalleryCard(
-    focus: .allVideos, icon: "square.grid.2x2", name: "All Videos", line: "By rocket, landing site, and year",
+    focus: .allVideos, icon: "square.grid.2x2", name: "Browse Videos", line: "By rocket, landing site, and year",
     action: .allVideos
   )
 

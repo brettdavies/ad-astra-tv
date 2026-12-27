@@ -19,14 +19,14 @@ final class LargeLibraryTests: XCTestCase {
     XCTAssertTrue(gallery.appears(within: 20), "no list")
     try app.open(XCTUnwrap(URL(string: "adastratv://video/sample-601")))
 
-    XCTAssertTrue(allVideos.appears(within: 15), "All Videos did not open")
+    XCTAssertTrue(allVideos.appears(within: 15), "Browse Videos did not open")
     XCTAssertTrue(eventually(10) { self.still("sample-601").hasFocus }, "sample-601 has no focus")
     XCTAssertFalse(still("sample-1").exists, "the grid is at the top")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(position.appears(within: 20), "the video did not play")
     pressBackUntil(allVideos, in: app)
 
-    XCTAssertTrue(allVideos.exists, "Back did not return to All Videos")
+    XCTAssertTrue(allVideos.exists, "Back did not return to Browse Videos")
     XCTAssertTrue(eventually(10) { self.still("sample-601").hasFocus }, "focus is not on sample-601")
     XCTAssertFalse(still("sample-1").exists, "the grid is at the top, not at the still that was left")
   }

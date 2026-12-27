@@ -77,10 +77,10 @@ final class AllVideosTests: XCTestCase {
 
     XCTAssertEqual(item(ended).caption, day)
     XCTAssertEqual(item(ended).label, "Flight, \(day)")
-    XCTAssertEqual(item(posted).caption, "Posted video, \(day)")
-    XCTAssertEqual(item(posted).label, "Clip, posted video, \(day)")
+    XCTAssertEqual(item(posted).caption, "Clip, \(day)")
+    XCTAssertEqual(item(posted).label, "Clip, clip, \(day)")
     XCTAssertEqual(item(ended, isPlaying: true).label, "Flight, \(day), playing")
-    XCTAssertEqual(item(live).label, "Flight, live broadcast")
+    XCTAssertEqual(item(live).label, "Flight, live now")
     XCTAssertTrue(item(live).caption.hasPrefix("Started "), item(live).caption)
   }
 

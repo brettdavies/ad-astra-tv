@@ -23,9 +23,9 @@ final class FindLaunchTests: XCTestCase {
     app.launchArguments += extra
     app.launch()
     XCTAssertTrue(still("sample-1").appears(within: 20), "the first still did not appear")
-    XCTAssertTrue(app.focusAllVideosCard(), "the All Videos card did not get focus")
+    XCTAssertTrue(app.focusAllVideosCard(), "the Browse Videos card did not get focus")
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open")
+    XCTAssertTrue(allVideos.appears(within: 10), "Browse Videos did not open")
     XCTAssertTrue(eventually(5) { self.still("sample-1").hasFocus }, "the first still has no focus")
   }
 
@@ -193,9 +193,9 @@ final class FindLaunchTests: XCTestCase {
   private func assertBackReachesTheGalleryAndTheNextVisitStartsWide() {
     press(.menu)
     XCTAssertTrue(gallery.appears(within: 10), "Back did not reach the Gallery")
-    XCTAssertTrue(eventually(5) { self.app.buttons["allVideos"].hasFocus }, "focus is not on the All Videos card")
+    XCTAssertTrue(eventually(5) { self.app.buttons["allVideos"].hasFocus }, "focus is not on the Browse Videos card")
     press(.select)
-    XCTAssertTrue(allVideos.appears(within: 10), "All Videos did not open again")
+    XCTAssertTrue(allVideos.appears(within: 10), "Browse Videos did not open again")
     XCTAssertEqual(word("menu-rocket"), "All Rockets", "the rocket menu is not on All Rockets")
     XCTAssertEqual(word("menu-year"), "Recent", "the year menu is not on Recent")
   }
@@ -305,9 +305,9 @@ extension FindLaunchTests {
     try await openAllVideos()
     focusMenu("menu-rocket")
     choose("Falcon 9", in: "menu-rocket")
-    XCTAssertEqual(word("menu-videos"), "Broadcasts", "the menu names posted videos, which no rocket has")
+    XCTAssertEqual(word("menu-videos"), "Livestreams", "the menu names posted videos, which no rocket has")
     press(.right, times: 3)
-    choose("Posted Videos", in: "menu-videos")
+    choose("Clips", in: "menu-videos")
     XCTAssertEqual(word("menu-rocket"), "All Rockets", "the rocket stayed and left nothing to show")
     XCTAssertTrue(eventually(5) { self.still("sample-6").exists && !self.still("sample-1").exists }, "the page shows \(count)")
     press(.menu)

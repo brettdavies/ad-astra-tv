@@ -41,7 +41,7 @@ extension AppModel {
     case let .couldNotReconnect(video): tryAgain(video)
     case let .cannotPlay(video): tryAgain(video)
     case let .mayBeGone(video): nextVideo(after: video) ?? tryAgain(video)
-    case .linkIsGone: AlertAction(title: "All Videos", request: .allVideos)
+    case .linkIsGone: AlertAction(title: "Browse Videos", request: .allVideos)
     case let .hasEnded(video): next(afterTheEndOf: video)
     }
   }
@@ -57,7 +57,7 @@ extension AppModel {
     let hasPictures = if case .multiview = screen { true } else { false }
     let live = OpeningRules.liveVideos(in: catalog, now: services.time.now).filter { $0.id != video.id }
     if !(hasPictures && live.count > 1), let request = AppRequest.watchLive(live) {
-      let words = live.count == 1 ? "\(live[0].shortName) is live." : "\(live.count) broadcasts are live."
+      let words = live.count == 1 ? "\(live[0].shortName) is live." : "\(live.count) livestreams are on."
       return AlertAction(title: ControlButton.watchLive.title, message: words, request: request)
     }
     if let newest = catalog.videos.first(where: { $0.id == video.id }), newest.state == .ended, newest.streamURL != nil {

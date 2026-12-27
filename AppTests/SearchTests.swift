@@ -76,7 +76,7 @@ final class SearchTests: XCTestCase {
     try fixture.model.handle(.watch(video("recent", in: fixture), WatchOptions()))
     fixture.model.handle(.leavePlayer(alert: nil))
     fixture.model.leaveSearch()
-    guard case let .allVideos(focus) = fixture.model.screen else { return XCTFail("not on All Videos") }
+    guard case let .allVideos(focus) = fixture.model.screen else { return XCTFail("not on Browse Videos") }
     XCTAssertEqual(focus, LaunchMenus.searchID)
   }
 

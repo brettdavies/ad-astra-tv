@@ -9,6 +9,7 @@ struct LaunchMenus: View {
   static let yearID = idPrefix + "year"
   static let videosID = idPrefix + "videos"
   static let searchID = idPrefix + "search"
+  private static let largestTextSpacing: CGFloat = 20
 
   let page: LaunchPage
   let focus: FocusState<String?>.Binding
@@ -32,7 +33,7 @@ struct LaunchMenus: View {
 
   var body: some View {
     let shown = Self.shownIDs(on: page)
-    WrappedRow(spacing: GlassMetrics.buttonSpacing) {
+    WrappedRow(spacing: textSize.isAccessibilitySize ? Self.largestTextSpacing : GlassMetrics.buttonSpacing) {
       if shown.contains(Self.kindID) { kindMenu }
       if shown.contains(Self.rocketID) { rocketMenu }
       if shown.contains(Self.siteID) { siteMenu }

@@ -80,7 +80,7 @@ final class VideosTabTests: XCTestCase {
       TroubleRules.tabLine(
         catalog: services.catalog.state.catalog, filters: services.preferences.filters, now: services.time.now
       ),
-      "Broadcasts are off in All Videos."
+      "Livestreams are off in Browse Videos."
     )
   }
 

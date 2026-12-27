@@ -16,7 +16,7 @@ final class AddVideoEmptyTests: MultiviewUITestCase {
     let empty = element("addVideoEmpty")
     XCTAssertTrue(wait { controlsAreOpen }, "the controls did not open")
     XCTAssertTrue(empty.waitForExistence(timeout: 5), "the row has no words")
-    XCTAssertEqual(empty.label, "Posted videos are off in All Videos.", "the row says something else")
+    XCTAssertEqual(empty.label, "Clips are off in Browse Videos.", "the row says something else")
     XCTAssertFalse(empty.hasFocus, "the words took focus")
     XCTAssertTrue(wait { focusIsInTheControls }, "focus did not go to the buttons")
   }
