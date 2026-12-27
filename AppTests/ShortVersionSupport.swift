@@ -40,6 +40,7 @@ struct ShortVersionRig {
     let liftoff = live ? moments.start.addingTimeInterval(-1500) : moments.liftoff
     moments.serveLaunch(MomentsData.launch(now: moments.now, liftoff: liftoff, events: events))
     await moments.startCatalog()
+    moments.fixture.services.preferences.partsHints = ShortVersion.hintLimit
     let spy = PolicySpy(moments.fixture.model)
     let announced = Announced()
     ShortVersion.announce = { announced.words.append($0) }

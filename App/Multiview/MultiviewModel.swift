@@ -134,7 +134,6 @@ final class MultiviewModel {
     isIdle = false
     idle?.cancel()
     closing?.cancel()
-    guard !holdsTimers() else { return }
     if controls.isOpen {
       if tiles.count > 1 { closing = timer(ControlRules.closeSeconds) { $0.closeControlsByTimer() } }
     } else if hasShownPicture {
@@ -145,8 +144,10 @@ final class MultiviewModel {
   func timer(_ seconds: Double, then act: @escaping @MainActor (MultiviewModel) -> Void) -> Task<Void, Never> {
     Task { [weak self] in
       guard let time = self?.services.time else { return }
-      do { try await time.sleep(for: seconds) } catch { return }
-      guard let self, !holdsTimers() else { return }
+      repeat {
+        do { try await time.sleep(for: seconds) } catch { return }
+      } while self?.holdsTimers() == true
+      guard let self else { return }
       act(self)
     }
   }

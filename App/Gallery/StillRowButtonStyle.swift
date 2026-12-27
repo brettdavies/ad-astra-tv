@@ -31,7 +31,7 @@ private struct StillRowButtonBody: View {
 
   private var ring: some View {
     RoundedRectangle(cornerRadius: Self.cornerRadius)
-      .strokeBorder(Palette.focusWhite, lineWidth: 4)
+      .strokeBorder(Palette.focusWhite, lineWidth: assistive.reduceMotion ? 8 : 4)
       .frame(width: stillWidth, height: stillHeight)
       .opacity(isFocused ? 1 : 0)
   }

@@ -22,6 +22,7 @@ final class PlaybackReconnectTests: XCTestCase {
     fixture.player.fail("down")
     await settle()
     XCTAssertTrue(fixture.overlayShown)
+    XCTAssertTrue(fixture.model.hidesBar, "the bar showed the start of the video as the viewer's place")
     XCTAssertTrue(holdsWake)
 
     let candidate = await fixture.candidate()
@@ -37,11 +38,13 @@ final class PlaybackReconnectTests: XCTestCase {
     XCTAssertTrue(fixture.player.isClosed)
     XCTAssertTrue(candidate.wantsToPlay)
     XCTAssertTrue(fixture.overlayShown, "the drop ended at the swap, not at the first frame")
+    XCTAssertTrue(fixture.model.hidesBar)
     XCTAssertTrue(holdsWake)
 
     candidate.send(.firstFrame)
     await settle()
     XCTAssertFalse(fixture.overlayShown)
+    XCTAssertFalse(fixture.model.hidesBar)
     XCTAssertFalse(holdsWake)
     XCTAssertEqual(fixture.made.open, 1)
     assertNoPlayerLeaked(fixture)

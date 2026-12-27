@@ -6,6 +6,7 @@ public final class Preferences {
   static let showsBroadcastsKey = "showsBroadcasts"
   static let showsVideosKey = "showsVideos"
   static let spaceflightTermsKey = "spaceflightTerms"
+  static let partsHintsKey = "partsHints"
 
   public var filters: VideoFilters {
     didSet {
@@ -22,6 +23,11 @@ public final class Preferences {
     didSet { shared.set(shelfStyle.rawValue, forKey: ShelfStyle.key) }
   }
 
+  /// How many times the hint about changing parts has been shown.
+  public var partsHints: Int {
+    didSet { defaults.set(partsHints, forKey: Self.partsHintsKey) }
+  }
+
   @ObservationIgnored private let defaults: UserDefaults
   @ObservationIgnored private let shared: UserDefaults
 
@@ -36,6 +42,7 @@ public final class Preferences {
       showsVideos: Self.bool(defaults, Self.showsVideosKey, fallback: VideoFilters.firstChoice.showsVideos)
     ).normalized
     spaceflightTerms = Self.bool(defaults, Self.spaceflightTermsKey, fallback: false)
+    partsHints = defaults.integer(forKey: Self.partsHintsKey)
   }
 
   private static func bool(_ defaults: UserDefaults, _ key: String, fallback: Bool) -> Bool {

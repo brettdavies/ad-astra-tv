@@ -4,6 +4,8 @@ import XCTest
 
 @MainActor
 final class GalleryRulesNoticeWordsTests: XCTestCase {
+  private var isHeld = false
+
   private func words(time: ManualTime, holdsTimers: @escaping @MainActor () -> Bool = { false }) -> NoticeWords {
     NoticeWords(time: time, holdsTimers: holdsTimers)
   }
@@ -52,6 +54,20 @@ final class GalleryRulesNoticeWordsTests: XCTestCase {
     await time.advance(by: 600)
 
     XCTAssertTrue(words.isShowing)
+  }
+
+  func testTheWordsLeaveOnTheirOwnOnceTimersAreNoLongerHeld() async {
+    let time = ManualTime()
+    isHeld = true
+    let words = words(time: time, holdsTimers: { self.isHeld })
+    await shown(words, time: time)
+    await time.advance(by: 15)
+    isHeld = false
+    let isTiming = await waitUntil { time.pendingSleepers > 0 }
+
+    XCTAssertTrue(isTiming, "the 15 seconds did not start again")
+    await time.advance(by: 15)
+    XCTAssertFalse(words.isShowing)
   }
 
   func testNothingLiveAnyMoreRemovesTheWordsAtOnceEvenWhenTimersAreHeld() async {

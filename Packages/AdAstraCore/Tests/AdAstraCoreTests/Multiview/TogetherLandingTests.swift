@@ -129,7 +129,7 @@ final class TogetherLandingTests: XCTestCase {
       XCTAssertEqual(land.x + land.width / 2, launch.x + launch.width / 2, accuracy: 1e-9, "\(count)")
     }
     XCTAssertEqual(box(2, mode: .land(.ship)).x, 770, accuracy: 0.5)
-    XCTAssertEqual(box(3, mode: .land(.ship)).x, 490, accuracy: 0.5)
+    XCTAssertEqual(box(3, mode: .land(.ship)).x, 770, accuracy: 0.5)
     XCTAssertEqual(box(4, mode: .land(.ship)).x, 770, accuracy: 0.5)
   }
 

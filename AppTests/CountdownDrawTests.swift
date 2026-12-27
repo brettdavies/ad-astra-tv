@@ -32,10 +32,12 @@ final class CountdownDrawTests: ImageStoreTestCase {
     XCTAssertLessThan(try Double(XCTUnwrap(gaps.max())), try 1.6 * Double(XCTUnwrap(gaps.min())), "\(gaps)")
   }
 
-  private func draw(isResting: Bool, size: DynamicTypeSize = .large, remaining: Double = 18729) throws -> Drawing {
+  private func draw(
+    isResting: Bool, size: DynamicTypeSize = .large, remaining: Double = 18729, state: NextLaunch.State? = nil
+  ) throws -> Drawing {
     let now = Date(timeIntervalSince1970: 1_798_056_000)
     let words = CountdownWords.make(
-      for: .ticking(remaining: remaining, planned: now), plannedLine: "Planned", now: now, calendar: .autoupdatingCurrent
+      for: state ?? .ticking(remaining: remaining, planned: now), plannedLine: "Planned", now: now, calendar: .autoupdatingCurrent
     )
     let view = CountdownClock(words: words, isResting: isResting)
       .frame(width: 1300, height: 700, alignment: .leading).padding(.leading, 80).background(.black).dynamicTypeSize(size)
@@ -53,6 +55,11 @@ final class CountdownDrawTests: ImageStoreTestCase {
     let brightest = try Double(XCTUnwrap(draw(isResting: true).pixels.max())) / 255
     XCTAssertGreaterThan(brightest, 0.5, "nothing was drawn")
     XCTAssertLessThan(brightest, 0.8)
+  }
+
+  func testWordsInTheClocksPlaceAreAsBrightAsTheClock() throws {
+    let words = try XCTUnwrap(draw(isResting: false, state: .hold).pixels.max())
+    XCTAssertEqual(words, try XCTUnwrap(draw(isResting: false).pixels.max()))
   }
 
   func testThePictureOnScreenIsTheOneReportedWhileTheNextOneLoads() async throws {

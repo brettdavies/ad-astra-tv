@@ -30,6 +30,8 @@ final class Reconnecting: PlayerFeature {
   private var isDropping = false
   private var catalogEnded = false
   private var isRemoved = false
+  /// A failed item reports the start of the video as its place, and the bar would show that.
+  private var hasLostPlace = false
 
   private lazy var overlayView: AnyView = .init(ReconnectingOverlay(display: display))
   private lazy var coverView: AnyView = .init(ReconnectingCover(display: display) { [weak self] in self?.leave(nil) })
@@ -45,6 +47,7 @@ final class Reconnecting: PlayerFeature {
     case .longTrying: chrome.cover = coverView
     case .watching, .gaveUp: break
     }
+    chrome.hidesBar = hasLostPlace
     #if DEBUG
     if Self.showsReadout, chrome.overlay == nil { chrome.overlay = overlayView }
     #endif
@@ -97,6 +100,7 @@ final class Reconnecting: PlayerFeature {
   }
 
   func recovered() {
+    hasLostPlace = false
     guard reconnector.isDown else { return }
     reconnector.returned()
     cancelAttempt()
@@ -139,6 +143,7 @@ final class Reconnecting: PlayerFeature {
         on: opened, beforeStart: !hasStarted, closedByRedirect: message == StreamPlayer.redirectFailure
       )
       guard ownsFailures else { return }
+      hasLostPlace = true
       playbackStopped(failed: true)
       act(on: reconnector.itemFailed())
     case .stalled, .state(.waiting):

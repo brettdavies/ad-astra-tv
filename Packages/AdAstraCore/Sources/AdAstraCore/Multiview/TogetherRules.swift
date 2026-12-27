@@ -18,7 +18,8 @@ public enum TogetherRules {
   public static let clockWidth: Double = 200
   public static let clockHeight: Double = 46
   static let clockGap: Double = 80
-  public static let hintGap: Double = 200
+  static let hintGap: Double = 200
+  static let splitHintGap: Double = 130
 
   public static let leadSeconds: Double = 30
   public static let nameSeconds: Double = 20
@@ -142,15 +143,13 @@ public enum TogetherRules {
     let width = isShort(mode, usesTerms) ? clockWidth : LandingRules.clockWidth
     let frames = TileLayout.frames(forPictures: max(2, count), strip: strip)
     guard let first = frames.first else { return TileRect(x: 0, y: 0, width: width, height: clockHeight) }
-    let picture = first.picture
-    let centre = count == 3 ? picture.x + picture.width / 2 : 960
     let top: Double =
       switch count {
       case 3: first.title.maxY + 26
       case 4: first.title.y + first.strip / 2 - clockHeight / 2
       default: first.title.maxY + 40
       }
-    return TileRect(x: centre - width / 2, y: top, width: width, height: clockHeight)
+    return TileRect(x: 960 - width / 2, y: top, width: width, height: clockHeight)
   }
 
   /// Space kept clear on each side of the clock's text inside its frame.
@@ -162,15 +161,19 @@ public enum TogetherRules {
   /// between its titles; the lower row leaves room for the hint, clock or not.
   /// A nil `mode` means no clock is on.
   public static func titleInsets(
-    forPicture index: Int, ofPictures count: Int, mode: TogetherMode?, usesTerms: Bool
+    forPicture index: Int, ofPictures count: Int, strip: Double = TileLayout.titleHeight, mode: TogetherMode?, usesTerms: Bool
   ) -> TitleInsets {
     guard count >= TileLayout.maxPictures else { return TitleInsets(leading: 0, trailing: 0) }
-    let gap = innerGap(isLower: index >= 2, mode: mode, usesTerms: usesTerms)
+    let gap = index >= 2 ? hintGap(strip: strip) : clockGap(mode: mode, usesTerms: usesTerms)
     return index % 2 == 0 ? TitleInsets(leading: 0, trailing: gap) : TitleInsets(leading: gap, trailing: 0)
   }
 
-  private static func innerGap(isLower: Bool, mode: TogetherMode?, usesTerms: Bool) -> Double {
-    if isLower { return hintGap }
+  /// One label needs less room than the pair.
+  static func hintGap(strip: Double) -> Double {
+    TileLayout.splitsHint(forPictures: TileLayout.maxPictures, strip: strip) ? splitHintGap : hintGap
+  }
+
+  private static func clockGap(mode: TogetherMode?, usesTerms: Bool) -> Double {
     guard let mode else { return 0 }
     return isShort(mode, usesTerms) ? clockGap : LandingRules.clockGap
   }

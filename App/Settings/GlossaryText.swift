@@ -1,0 +1,31 @@
+enum GlossaryText {
+  struct Entry {
+    let term: String
+    let words: String
+  }
+
+  static let title = "Glossary"
+
+  static let entries = [
+    Entry(term: "Max Q", words: "The point in the climb when the air pushes hardest on the rocket."),
+    Entry(term: "Stage Separation", words: "The booster drops away, and the upper part of the rocket flies on."),
+    Entry(
+      term: "Hot-staging",
+      words: "Starship’s upper part, the ship, lights its engines before it leaves the booster."
+    ),
+    Entry(term: "Fairing Separation", words: "The nose cover splits open and falls away."),
+    Entry(term: "Entry Burn", words: "The booster fires its engines to slow down on its way back."),
+    Entry(term: "Booster Catch", words: "Arms on the launch tower catch the returning booster."),
+    Entry(term: "Drone Ship", words: "An unmanned vessel at sea where boosters land."),
+    Entry(term: "Payload Deploy", words: "The satellites or other cargo are released."),
+    Entry(term: "Deorbit Burn", words: "The ship fires an engine to slow down and leave orbit."),
+    Entry(term: "T-minus", words: "The time left until liftoff."),
+    Entry(term: "Scrub", words: "A launch is called off for now."),
+    Entry(term: "SECO", words: "Second engine cutoff: the upper engines shut down."),
+    Entry(term: "ASDS, RTLS", words: "Landing on a drone ship, or back near the launch site."),
+    Entry(term: "RUD", words: "Rapid unscheduled disassembly: the vehicle broke apart or was lost."),
+  ]
+
+  /// The page in the marks that `PolicyText` draws: the title, then each term as a heading over its line.
+  static let page = (["# \(title)"] + entries.map { "## \($0.term)\n\($0.words)" }).joined(separator: "\n\n")
+}

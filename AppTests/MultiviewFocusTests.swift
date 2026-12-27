@@ -103,6 +103,26 @@ final class MultiviewFocusTests: XCTestCase {
     XCTAssertEqual(rig.model.focusRequest?.target, .tile("v2"))
   }
 
+  func testDownOnAPictureThatIsOverGoesToTheButtonThatPlaysItAgain() async throws {
+    let rig = try await started(2)
+    await rig.publish(live: 2, ended: ["v2"])
+    rig.model.focusMoved(to: .tile("v1"))
+    rig.model.focusMoved(to: .tile("v2"))
+    rig.model.downPressed(on: "v2")
+    XCTAssertEqual(rig.model.focusRequest?.target, .button(.playFromStart))
+
+    let recording = MultiviewVideos.video("rec", minutesAgo: 600, live: false)
+    let failing = try MultiviewRig(live: MultiviewVideos.live(1), first: recording, test: self)
+    failing.start()
+    await failing.publish(live: 1)
+    failing.fake("rec").fail("bad")
+    await settle()
+    failing.model.focusMoved(to: .tile("v1"))
+    failing.model.focusMoved(to: .tile("rec"))
+    failing.model.downPressed(on: "rec")
+    XCTAssertEqual(failing.model.focusRequest?.target, .button(.tryAgain))
+  }
+
   func testClosingTheControlsWithFocusInThemSendsFocusBackToThePictureWithTheSound() async throws {
     let rig = try await started(2)
     rig.model.focusMoved(to: .tile("v1"))

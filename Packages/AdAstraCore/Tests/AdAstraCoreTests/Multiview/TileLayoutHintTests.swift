@@ -7,7 +7,7 @@ final class TileLayoutHintTests: XCTestCase {
 
   private func narrowedTitles(_ count: Int, strip: Double, mode: TogetherMode?) -> [TileRect] {
     TileLayout.frames(forPictures: count, strip: strip).enumerated().map { index, frame in
-      let insets = TogetherRules.titleInsets(forPicture: index, ofPictures: count, mode: mode, usesTerms: true)
+      let insets = TogetherRules.titleInsets(forPicture: index, ofPictures: count, strip: strip, mode: mode, usesTerms: true)
       let title = frame.title
       return TileRect(
         x: title.x + insets.leading, y: title.y, width: title.width - insets.leading - insets.trailing, height: title.height
@@ -19,7 +19,7 @@ final class TileLayoutHintTests: XCTestCase {
     mode.map { TogetherRules.clockFrame(forPictures: count, strip: strip, mode: $0, usesTerms: true) }
   }
 
-  func testFourSitsBetweenTheLowerTitlesInTheirOwnLineWith440FreeWhetherOrNotAClockIsOn() {
+  func testFourSitsBetweenTheLowerTitlesInTheirOwnLineWith440FreeOr300OnceSplitWhetherOrNotAClockIsOn() {
     for strip in strips {
       let frames = TileLayout.frames(forPictures: 4, strip: strip)
       for mode: TogetherMode? in [nil, .launch] {
@@ -27,7 +27,7 @@ final class TileLayoutHintTests: XCTestCase {
         let titles = narrowedTitles(4, strip: strip, mode: mode)
         XCTAssertEqual(place.y, frames[2].title.y, "strip \(strip)")
         XCTAssertEqual(place.height, strip)
-        XCTAssertEqual(place.width, 440, "strip \(strip), mode \(String(describing: mode))")
+        XCTAssertEqual(place.width, strip > 37 ? 300 : 440, "strip \(strip), mode \(String(describing: mode))")
         XCTAssertEqual(place.x + place.width / 2, 960, accuracy: 1e-9)
         XCTAssertEqual(place.x, titles[2].maxX, accuracy: 1e-9, "the place starts where the left title ends")
         XCTAssertEqual(place.maxX, titles[3].minX, accuracy: 1e-9, "the place ends where the right title starts")

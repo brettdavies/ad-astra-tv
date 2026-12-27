@@ -69,6 +69,18 @@ final class TogetherPageTests: XCTestCase {
     XCTAssertEqual(try plan(rig).listed.map(\.id), ["c", "b"])
   }
 
+  func testARocketWithOneLaunchAsksForAnotherRocketOnlyWhileStartHasNothingToPlay() async throws {
+    let rig = try makeRig(["a", "b", "c"], rockets: ["a": "starship", "b": "falcon-9", "c": "falcon-9"])
+    await rig.openPage()
+    XCTAssertEqual(try plan(rig).line, "", "other launches are there to choose")
+
+    rig.together.choice = LaunchChoice(rocket: .starship)
+    XCTAssertFalse(try plan(rig).canStart)
+    XCTAssertEqual(try plan(rig).line, "Choose another rocket to add more.")
+    rig.choose(["a"])
+    XCTAssertEqual(try plan(rig).line, "Choose at least 1 more")
+  }
+
   func testOneChosenLeavesStartOffAndAnIdThatLeftTheCatalogIsDropped() async throws {
     let rig = try makeRig()
     await rig.openPage()

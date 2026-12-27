@@ -11,12 +11,21 @@ extension MultiviewModel {
     if incoming != nil, case let .tile(id) = focus { id } else { subject?.id }
   }
 
+  var backLabel: RemoteLabel? {
+    guard canCloseControls else { return nil }
+    return incoming == nil ? .done : .cancel
+  }
+
+  /// Names both videos while the viewer chooses, and is nil the rest of the time.
+  func replaceQuestion(for tile: TileModel) -> String? {
+    incoming.map { ControlRules.replaceQuestion(tile.video.shortName, with: $0.shortName) }
+  }
+
   func chooseReplaced(for video: Video) {
     guard session.index(of: video.id) == nil else { return }
     holdSelect(for: ControlRules.secondSelectSeconds)
     incoming = video
     refreshControls()
-    announce(ControlRules.chooseReplaced)
     requestFocus(soundID.map(MultiviewFocus.tile))
   }
 

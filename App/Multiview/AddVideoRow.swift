@@ -54,7 +54,8 @@ struct AddVideoRow: View {
           calendar: .current
         )) }
       }
-      .padding(.vertical, 20)
+      .padding(.top, largeText ? 8 : 24)
+      .padding(.bottom, largeText ? 20 : 8)
     }
     .scrollClipDisabled()
     .focusSection()

@@ -2,10 +2,20 @@ import SwiftUI
 import UIKit
 
 struct PrivacyPolicyView: View {
+  var body: some View {
+    ScrollingTextPage(text: PrivacyPolicy.text, name: "privacyPolicy")
+  }
+}
+
+/// A page of text in the marks of `PolicyText`, scrolled with the remote.
+struct ScrollingTextPage: View {
   static let width: CGFloat = 1100
   static let narrowWidth: CGFloat = 900
   static let edgeInset: CGFloat = 60
   static let fadeHeight: CGFloat = 140
+
+  let text: String
+  let name: String
 
   @ScaledMetric(relativeTo: .body) private var size: CGFloat = 29
   @Environment(\.dynamicTypeSize) private var textSize
@@ -14,14 +24,14 @@ struct PrivacyPolicyView: View {
   private var width: CGFloat { textSize > .large ? Self.narrowWidth : Self.width }
 
   var body: some View {
-    PolicyTextRepresentable(size: size, scroll: $scroll)
+    PolicyTextRepresentable(text: text, size: size, scroll: $scroll)
       .frame(width: StillRow.margin + width)
-      .accessibilityIdentifier("privacyPolicyText")
+      .accessibilityIdentifier("\(name)Text")
       .overlay(alignment: .bottom) { fade }
       .ignoresSafeArea()
       #if DEBUG
       .overlay(alignment: .topLeading) {
-        DebugReadout(identifier: "privacyPolicyScroll", value: scroll.probe)
+        DebugReadout(identifier: "\(name)Scroll", value: scroll.probe)
       }
       #endif
   }
@@ -36,6 +46,7 @@ struct PrivacyPolicyView: View {
 }
 
 private struct PolicyTextRepresentable: UIViewRepresentable {
+  let text: String
   let size: CGFloat
   @Binding var scroll: PolicyScroll
 
@@ -46,11 +57,11 @@ private struct PolicyTextRepresentable: UIViewRepresentable {
   }
 
   func updateUIView(_ view: PolicyTextView, context: Context) {
-    view.show(size: size)
+    view.show(text, size: size)
   }
 }
 
-/// One focus item that holds the whole policy: a swipe on the remote scrolls it, and Down or Up moves it by a page.
+/// One focus item that holds the whole text: a swipe on the remote scrolls it, and Down or Up moves it by a page.
 final class PolicyTextView: UITextView, UITextViewDelegate {
   var onScroll: ((PolicyScroll) -> Void)?
 
@@ -79,7 +90,7 @@ final class PolicyTextView: UITextView, UITextViewDelegate {
     isUserInteractionEnabled = true
     contentInsetAdjustmentBehavior = .never
     textContainerInset = UIEdgeInsets(
-      top: PrivacyPolicyView.edgeInset, left: StillRow.margin, bottom: PrivacyPolicyView.edgeInset, right: 0
+      top: ScrollingTextPage.edgeInset, left: StillRow.margin, bottom: ScrollingTextPage.edgeInset, right: 0
     )
     textContainer.lineFragmentPadding = 0
     panGestureRecognizer.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirect.rawValue)]
@@ -91,10 +102,10 @@ final class PolicyTextView: UITextView, UITextViewDelegate {
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
 
-  func show(size: CGFloat) {
+  func show(_ text: String, size: CGFloat) {
     guard size != shownSize else { return }
     shownSize = size
-    attributedText = PolicyText.attributed(PrivacyPolicy.text, size: size, color: UIColor(Palette.coolWhite))
+    attributedText = PolicyText.attributed(text, size: size, color: UIColor(Palette.coolWhite))
   }
 
   override func didMoveToWindow() {

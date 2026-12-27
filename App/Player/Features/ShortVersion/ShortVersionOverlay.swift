@@ -12,7 +12,7 @@ struct ShortVersionOverlay: View {
         .ignoresSafeArea()
         .animation(.linear(duration: ReelPlayer.fadeSeconds), value: state.isBlack)
         .accessibilityHidden(true)
-      PartName(text: state.name)
+      PartName(text: state.name, hint: state.hint)
         .animation(.easeOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.25), value: state.name)
     }
     .assistiveSettings()

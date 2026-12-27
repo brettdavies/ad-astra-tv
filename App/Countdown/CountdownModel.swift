@@ -9,6 +9,8 @@ final class CountdownModel {
   #else
   static let restSeconds: Double = 20
   #endif
+  /// How long the screen stays lit once there is nothing left to count down to.
+  static let endedSeconds: Double = 300
   static let moveSeconds: Double = 30
   static let spotCount = 4
   static let wakeReason = "countdown"
@@ -20,8 +22,10 @@ final class CountdownModel {
   private(set) var isResting = false
   private(set) var spot = 0
   private(set) var liveElsewhere: [Video] = []
+  /// When the page first said that the launch had lifted off with no livestream.
+  private(set) var liftoffShownAt: Date?
 
-  @ObservationIgnored private let model: AppModel
+  @ObservationIgnored let model: AppModel
   @ObservationIgnored private let holdsTimers: @MainActor () -> Bool
   @ObservationIgnored private let announce: @MainActor (String) -> Void
   @ObservationIgnored private let wakeLock: WakeLock
@@ -30,6 +34,7 @@ final class CountdownModel {
   @ObservationIgnored private var restTimer: Task<Void, Never>?
   @ObservationIgnored private var mover: Task<Void, Never>?
   @ObservationIgnored private var holdsWake = false
+  @ObservationIgnored private var isCalledOff = false
   @ObservationIgnored private var isDone = false
 
   init(
@@ -43,41 +48,6 @@ final class CountdownModel {
     self.wakeLock = wakeLock
     now = model.services.time.now
     notice = NoticeWords(time: model.services.time, holdsTimers: holdsTimers)
-  }
-
-  private var services: AppServices { model.services }
-  private var calendar: Calendar { .autoupdatingCurrent }
-  private var catalog: Catalog? { services.catalog.state.catalog }
-  private var entry: LaunchEntry? { catalog?.launches.first { $0.id == launchID } }
-
-  private var launchWords: LaunchWords { services.launchWords(for: launchID) }
-
-  var title: String { entry?.title ?? "" }
-
-  /// What the launch is, in the plain words of its own broadcast.
-  var plainLine: String? {
-    let own = catalog?.videos.filter { $0.launchID == launchID && !$0.description.isEmpty } ?? []
-    return own.max { $0.date < $1.date }?.description
-  }
-
-  var state: NextLaunch.State { model.nextLaunch.state(now: now, calendar: calendar) }
-
-  var words: CountdownWords {
-    CountdownWords.make(
-      for: state, plannedLine: model.nextLaunch.plannedLine(now: now, calendar: calendar), now: now, calendar: calendar,
-      words: launchWords
-    )
-  }
-
-  var promises: [String] {
-    let hasBroadcast = catalog?.videos.contains { $0.launchID == launchID } == true
-    return CountdownWords.promises(startsAutomatically: model.nextLaunch.startsAutomatically(now: now), hasBroadcast: hasBroadcast)
-  }
-
-  var picture: Video? { catalog.flatMap { LaunchPicture.video(for: launchID, in: $0) } }
-
-  func pictureLine(for picture: Video) -> String? {
-    LaunchPicture.line(for: picture, launchID: launchID, now: now, calendar: calendar)
   }
 
   func start() {
@@ -121,9 +91,7 @@ final class CountdownModel {
 
   func wakeFromRest() {
     guard isResting else { return }
-    isResting = false
-    mover?.cancel()
-    restart()
+    light()
   }
 
   func leave() {
@@ -142,14 +110,29 @@ final class CountdownModel {
     model.refreshNextLaunch()
     now = services.time.now
     refreshLive(in: catalog)
-    setWake(model.nextLaunch.launchID == launchID && model.nextLaunch.startsAutomatically(now: now))
-    if model.nextLaunch.launchID == launchID, let words = announcements.words(for: state, name: title, words: launchWords) {
-      announce(words)
+    let isNext = model.nextLaunch.launchID == launchID
+    if isNext {
+      setWake(model.nextLaunch.startsAutomatically(now: now))
+      if let words = announcements.words(for: state, name: title, words: launchWords) { announce(words) }
     }
     if let own = OpeningRules.liveVideos(in: catalog, now: now).first(where: { $0.launchID == launchID }) {
       return begin(own)
     }
-    if model.nextLaunch.launchID != launchID { leave() }
+    guard isNext else { return hasLiftedOff && !livestreamHasEnded ? showLiftoff() : leave() }
+    liftoffShownAt = nil
+    let wasCalledOff = isCalledOff
+    isCalledOff = state == .calledOff
+    if isCalledOff, !wasCalledOff { light() }
+  }
+
+  private func showLiftoff() {
+    let shownAt = liftoffShownAt ?? now
+    if liftoffShownAt == nil {
+      liftoffShownAt = now
+      announce(CountdownWords.liftoffAloneAnnouncement)
+      light()
+    }
+    if now.timeIntervalSince(shownAt) >= Self.endedSeconds { setWake(false) }
   }
 
   private func received(_ event: CatalogEvent) {
@@ -179,17 +162,25 @@ final class CountdownModel {
     DebugLog.write("wake lock \(wanted ? "on" : "off"): \(Self.wakeReason)")
   }
 
+  private func light() {
+    isResting = false
+    mover?.cancel()
+    restart()
+  }
+
   private func restart() {
     restTimer?.cancel()
     let time = services.time
+    let seconds = isCalledOff || liftoffShownAt != nil ? Self.endedSeconds : Self.restSeconds
     restTimer = Task { [weak self] in
-      do { try await time.sleep(for: Self.restSeconds) } catch { return }
+      do { try await time.sleep(for: seconds) } catch { return }
       self?.rest()
     }
   }
 
   private func rest() {
-    guard !isDone, !isResting, !holdsTimers() else { return }
+    guard !isDone, !isResting else { return }
+    guard !holdsTimers() else { return restart() }
     isResting = true
     let time = services.time
     mover = Task { [weak self] in

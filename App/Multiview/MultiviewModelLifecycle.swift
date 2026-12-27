@@ -82,7 +82,7 @@ extension MultiviewModel {
     )
     if let liveWords { announce(liveWords) }
     lineTimer?.cancel()
-    if !holdsTimers() { lineTimer = timer(ControlRules.lineSeconds) { $0.liveLine = nil } }
+    lineTimer = timer(ControlRules.lineSeconds) { $0.liveLine = nil }
   }
 
   /// A line kept up for VoiceOver, or a choice of picture, would go on offering a broadcast that is over.
@@ -104,6 +104,9 @@ extension MultiviewModel {
     let now = services.time.now
     for tile in tiles { tile.tick(now: now) }
     together.tick()
-    if controls.isOpen { refreshControls() }
+    if controls.isOpen {
+      refreshControls()
+      leaveSpentNextMoment()
+    }
   }
 }

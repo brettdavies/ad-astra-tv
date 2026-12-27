@@ -10,7 +10,7 @@ final class AssistiveStateTests: XCTestCase {
     XCTAssertFalse(state.holdsTimers)
   }
 
-  func testTimersStayHeldAfterVoiceOverTurnsOff() {
+  func testTimersAreHeldOnlyWhileVoiceOverIsOn() {
     let defaults = UserDefaults.standard
     defaults.set("YES", forKey: "AATVoiceOver")
     addTeardownBlock { UserDefaults.standard.removeObject(forKey: "AATVoiceOver") }
@@ -23,7 +23,7 @@ final class AssistiveStateTests: XCTestCase {
     RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
 
     XCTAssertFalse(state.voiceOver)
-    XCTAssertTrue(state.holdsTimers)
+    XCTAssertFalse(state.holdsTimers, "the timers stayed off with VoiceOver off")
   }
 
   func testTheScreenStaysAwakeUntilEveryReasonIsRemoved() {

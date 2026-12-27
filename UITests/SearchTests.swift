@@ -156,6 +156,23 @@ final class SearchTests: XCTestCase, Polling {
     assertFocus(button, "Back did not reach the Search button")
   }
 
+  func testAtTheLargestTextBackAfterAReturnToALowRowReachesTheFirstCard() async throws {
+    app.launchArguments += ["-AATTextSize", "largest"]
+    _ = try await openSearchFromTheGallery()
+    type("sample")
+    XCTAssertTrue(still(1).appears(within: 5), "nothing was found")
+    press(.down, times: 8)
+    let deep = focusedButtonID(in: app)
+    press(.select)
+    XCTAssertTrue(app.otherElements["playerPosition"].appears(within: 15), "Select did not play the card")
+    pressBackUntil(search, in: app)
+    assertFocus(app.buttons[deep], "Back from the player did not return to the card")
+
+    press(.menu)
+    assertFocus(still(1), "Back from a lower row did not reach the first card")
+    XCTAssertTrue(isInView(still(1)), "the first card is out of view")
+  }
+
   /// Opens the panel over the playing video, goes to its Videos tab and chooses the still that has focus there.
   private func chooseTheVideoUnderFocusInTheVideosTab() -> String {
     let position = app.otherElements["playerPosition"]

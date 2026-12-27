@@ -118,13 +118,4 @@ final class TileLayoutStripTests: XCTestCase {
     XCTAssertFalse(TileLayout.isBottom(4, ofPictures: 4))
     XCTAssertFalse(TileLayout.isBottom(-1, ofPictures: 2))
   }
-
-  func testAPictureUnder700WideGivesItsWholeTitleLineToTheLabel() {
-    XCTAssertTrue(TileLayout.isNarrow(520))
-    XCTAssertTrue(TileLayout.isNarrow(699.9))
-    XCTAssertFalse(TileLayout.isNarrow(700))
-    XCTAssertFalse(TileLayout.isNarrow(frames(4)[0].picture.width))
-    XCTAssertTrue(TileLayout.isNarrow(frames(3)[1].picture.width))
-    XCTAssertTrue(TileLayout.isNarrow(frames(4, strip: 58.5)[0].picture.width))
-  }
 }

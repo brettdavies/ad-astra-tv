@@ -38,15 +38,29 @@ final class LaunchTogetherControlsTests: XCTestCase {
     XCTAssertEqual(rig.model.controls.buttons, [.liftoff, .nextMoment, .makeLarge, .remove])
   }
 
-  func testPressingLaunchTogetherLiftoffOrNextMomentClosesTheControls() async throws {
+  func testPressingLaunchTogetherOrLiftoffClosesTheControls() async throws {
     let rig = try await started()
-    for button in [ControlButton.launchTogether, .liftoff, .nextMoment] {
+    for button in [ControlButton.launchTogether, .liftoff] {
       rig.model.openControls(.first)
       XCTAssertTrue(rig.model.controls.isOpen)
       await rig.perform(button)
       XCTAssertFalse(rig.model.controls.isOpen, "\(button.title) left the controls open")
     }
     XCTAssertTrue(rig.together.isOn)
+  }
+
+  func testNextMomentKeepsTheControlsOpenAndGivesFocusToLiftoffOnceTheLastMomentIsSpent() async throws {
+    let rig = try await started()
+    await rig.turnOn()
+    rig.model.openControls(.first)
+    rig.model.focusMoved(to: .button(.nextMoment))
+    let before = rig.model.focusRequest
+    await rig.perform(.nextMoment)
+    XCTAssertTrue(rig.model.controls.isOpen)
+    XCTAssertEqual(rig.model.focusRequest, before, "focus was sent away from Next Moment")
+    for _ in 0 ..< 10 where rig.model.controls.buttons.contains(.nextMoment) { await rig.perform(.nextMoment) }
+    XCTAssertTrue(rig.model.controls.isOpen)
+    XCTAssertEqual(rig.model.focusRequest?.target, .button(.liftoff))
   }
 
   func testRemoveKeepsTheControlsOpenForTheNextAction() async throws {

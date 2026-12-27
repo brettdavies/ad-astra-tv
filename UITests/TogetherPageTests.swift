@@ -114,11 +114,12 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
     let before = try XCTUnwrap(clocks.values.min())
     let read = Date()
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait { !controlsAreOpen }, "Next Moment left the controls open")
     XCTAssertTrue(
       wait(upTo: 30) { clocks.count == 2 && clocks.values.allSatisfy { $0 - before > Date().timeIntervalSince(read) + 3 } },
       "Next Moment did not jump ahead of \(before) by more than the \(Date().timeIntervalSince(read)) s that passed: \(clocks)"
     )
+    XCTAssertTrue(controlsAreOpen, "Next Moment closed the controls")
+    XCTAssertTrue(wait { element("control-nextMoment").hasFocus }, "focus left Next Moment: \(focusedIDs)")
 
     liftoff()
     let after = largestSpread(over: 4, pictures: 2)

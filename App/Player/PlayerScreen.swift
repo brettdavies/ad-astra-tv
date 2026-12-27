@@ -24,7 +24,8 @@ private struct PlayerContent: View {
     ZStack {
       if let player = model.player as? StreamPlayer {
         SystemPlayer(
-          model: model, player: player, metadata: model.metadata, overlay: model.overlay, coverShown: model.cover != nil
+          model: model, player: player, metadata: model.metadata, overlay: model.overlay, coverShown: model.cover != nil,
+          hidesBar: model.hidesBar
         )
       }
       if let cover = model.cover { cover }

@@ -86,4 +86,36 @@ final class GalleryTests: XCTestCase, Polling {
     press(.menu)
     XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Back from the first still did not leave the app")
   }
+
+  func testBackFromEveryCardAndEveryButtonGoesToTheFirstStillAndTheNextBackLeaves() async throws {
+    try await openTheGallery(app, scenario: "landings")
+    press(.right, times: 3)
+    settle()
+    for card in ["launchTogether", "landTogether", "allVideos"] {
+      try await assertBackReachesTheFirstStill(from: card, by: .down)
+    }
+    try await DevServer.control(["scenario": "nothing-live"])
+    XCTAssertTrue(app.buttons["nextLaunchButton"].appears(within: 60), "no next launch")
+    for button in ["nextLaunchButton", "galleryMultiview", "gallerySearch", "settingsButton"] {
+      try await assertBackReachesTheFirstStill(from: button, by: .up)
+    }
+    press(.menu)
+    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Back from the first still did not leave the app")
+  }
+
+  private func assertBackReachesTheFirstStill(from id: String, by way: XCUIRemote.Button) async throws {
+    let target = app.buttons[id]
+    press(way)
+    settle()
+    for _ in 0 ..< 4 where !target.hasFocus {
+      let isRight = target.frame.minX > app.buttons[focusedButtonID(in: app)].frame.minX
+      press(isRight ? .right : .left)
+      settle()
+    }
+    XCTAssertTrue(target.hasFocus, "focus did not reach \(id)")
+    press(.menu)
+    assertFocus(app.buttons["sample-1"], "Back from \(id) did not reach the first still")
+    XCTAssertEqual(app.state, .runningForeground, "Back from \(id) left the app")
+    settle()
+  }
 }

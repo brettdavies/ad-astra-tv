@@ -2,12 +2,20 @@ import AdAstraCore
 import SwiftUI
 
 enum SettingsRow {
-  case terms, shelf, help, policy
+  case terms, shelf, help, glossary, policy
 }
 
 struct SettingsScreen: View {
   private enum Page {
-    case help, policy
+    case help, glossary, policy
+
+    var row: SettingsRow {
+      switch self {
+      case .help: .help
+      case .glossary: .glossary
+      case .policy: .policy
+      }
+    }
   }
 
   let model: AppModel
@@ -16,7 +24,7 @@ struct SettingsScreen: View {
   @State private var page: Page?
   private let assistive = AssistiveState.shared
 
-  private static let rowGap: CGFloat = 32
+  private static let rowGap: CGFloat = 16
 
   private var preferences: Preferences { model.services.preferences }
 
@@ -25,6 +33,7 @@ struct SettingsScreen: View {
       Palette.nearBlack.ignoresSafeArea()
       switch page {
       case .help: HelpPage()
+      case .glossary: ScrollingTextPage(text: GlossaryText.page, name: "glossary")
       case .policy: PrivacyPolicyView()
       case nil:
         CountdownPicture(video: backdrop, look: .settings)
@@ -59,20 +68,22 @@ struct SettingsScreen: View {
           field: .terms, identifier: "spaceflightTerms"
         )
         shelfRow
-        pageRow(SettingsText.help, page: .help, field: .help, identifier: "helpRow")
+        pageRow(SettingsText.help, page: .help, identifier: "helpRow")
+          .padding(.top, Self.rowGap)
+        pageRow(SettingsText.glossary, page: .glossary, identifier: "glossaryRow")
           .padding(.top, Self.rowGap)
         Text(SettingsText.statement)
           .typeStyle(.body)
           .foregroundStyle(supporting)
-          .padding(.top, 40)
+          .padding(.top, 24)
           .accessibilityIdentifier("settingsStatement")
         Text(SettingsText.maker)
           .typeStyle(.body)
           .foregroundStyle(supporting)
-          .padding(.top, 28)
+          .padding(.top, 12)
           .accessibilityIdentifier("settingsMaker")
-        pageRow(SettingsText.policy, page: .policy, field: .policy, identifier: "privacyPolicyRow")
-          .padding(.top, 56)
+        pageRow(SettingsText.policy, page: .policy, identifier: "privacyPolicyRow")
+          .padding(.top, 32)
       }
       .frame(maxWidth: SettingsRowStyle.width, alignment: .leading)
       .padding(.bottom, 60)
@@ -81,10 +92,10 @@ struct SettingsScreen: View {
     .scrollBounceBehavior(.basedOnSize)
   }
 
-  private func pageRow(_ title: String, page: Page, field: SettingsRow, identifier: String) -> some View {
+  private func pageRow(_ title: String, page: Page, identifier: String) -> some View {
     Button { self.page = page } label: { SettingsRowLabel(title: title) }
       .buttonStyle(SettingsRowStyle())
-      .focused($focus, equals: field)
+      .focused($focus, equals: page.row)
       .accessibilityLabel(title)
       .accessibilityIdentifier(identifier)
   }
@@ -145,6 +156,6 @@ struct SettingsScreen: View {
   private func back() {
     guard let page else { return model.handle(.gallery(focus: .settings)) }
     self.page = nil
-    focus = page == .help ? .help : .policy
+    focus = page.row
   }
 }

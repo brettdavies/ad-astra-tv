@@ -143,6 +143,9 @@ final class EndingAlertTests: XCTestCase {
     fixture.model.handle(.leavePlayer(alert: .cannotPlay(.recorded)))
     let shown = try await buttons(fixture)
     XCTAssertEqual(shown, ["This Video Can't Play", "Try Again"])
+    XCTAssertEqual(
+      fixture.model.alert.flatMap(fixture.model.message(of:)), "Try again, or choose another video."
+    )
     try fixture.model.handle(XCTUnwrap(fixture.model.next(after: XCTUnwrap(fixture.model.alert))).request)
     guard case let .player(model, _) = fixture.model.screen else { return XCTFail("it was not tried again") }
     XCTAssertEqual(model.video.id, Video.recorded.id)
