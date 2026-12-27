@@ -66,7 +66,10 @@ struct TroubleNoticeView: View {
     .focusSection()
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("troubleNotice")
-    .onChange(of: notice.afterFailedTry) { triedWords = nil }
+    .onChange(of: notice) { old, new in
+      guard old.afterFailedTry != new.afterFailedTry else { return }
+      triedWords = isBusy && old.title == new.title ? new.afterFailedTry : nil
+    }
     .task(id: wantsFocus) { if wantsFocus { buttonIsFocused = true } }
   }
 }

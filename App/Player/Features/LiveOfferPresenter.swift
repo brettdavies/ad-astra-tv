@@ -15,6 +15,7 @@ final class LiveOfferPresenter {
   private var announcement = ""
   private var hasAnnounced = false
   private var barVisible = false
+  private var isPanelOpen = false
   private var actionsAreFixed = false
   private var leftAt: Date?
   private var selectedAt: Date?
@@ -51,6 +52,7 @@ final class LiveOfferPresenter {
 
   func handle(_ signal: PlayerSignal, context: any PlayerContext) {
     let isPlaying = context.player.state == .playing
+    isPanelOpen = context.isPanelOpen
     let now = context.services.time.now
     switch signal {
     case let .transportBar(visible):
@@ -71,7 +73,7 @@ final class LiveOfferPresenter {
   }
 
   func update(isPlaying: Bool) {
-    let shows = isOpen && isPlaying && !barVisible
+    let shows = isOpen && isPlaying && !barVisible && !isPanelOpen
     if shows, !hasAnnounced {
       hasAnnounced = true
       Self.announce(announcement)

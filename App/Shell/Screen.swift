@@ -11,7 +11,8 @@ enum Screen {
   case player(PlayerModel, origin: Origin)
   case multiview(MultiviewStart)
   case countdown(launchID: String)
-  case settings(focus: SettingsRow?)
+  /// `readingAt` is how far down the row's page was scrolled. Without it the page is not open.
+  case settings(focus: SettingsRow?, readingAt: Double? = nil)
   case allVideos(focus: String?)
   case launchTogether
   case search(focus: String?)

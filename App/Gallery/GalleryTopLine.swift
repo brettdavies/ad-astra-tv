@@ -129,12 +129,20 @@ struct GalleryTopLine: View {
   }
 
   private var settings: some View {
-    Button(action: onSettings) {
+    GearButton(action: onSettings)
+      .focused(focus, equals: .settings)
+  }
+}
+
+struct GearButton: View {
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
       Image(systemName: "gearshape")
     }
     .buttonStyle(.capsuleGlass)
     .fixedSize()
-    .focused(focus, equals: .settings)
     .accessibilityLabel("Settings")
     .accessibilityIdentifier("settingsButton")
   }

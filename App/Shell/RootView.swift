@@ -31,7 +31,7 @@ struct RootView: View {
       )
     case .multiview: MultiviewScreen(model: model)
     case let .countdown(launchID): CountdownScreen(model: model, launchID: launchID)
-    case let .settings(focus): SettingsScreen(model: model, start: focus)
+    case let .settings(focus, readingAt): SettingsScreen(model: model, start: focus, readingAt: readingAt)
     case let .allVideos(focus): AllVideosScreen(model: model, focus: focus)
     case .launchTogether: TogetherScreen(model: model)
     case let .search(focus): SearchScreen(model: model, focus: focus)

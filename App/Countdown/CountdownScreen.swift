@@ -123,7 +123,7 @@ private struct CountdownContent: View {
           .padding(.top, 40)
           .accessibilityIdentifier("goToGallery")
       }
-      .frame(maxWidth: 1300, alignment: .leading)
+      .frame(maxWidth: CountdownPicture.textWidth, alignment: .leading)
       .padding(.top, 320 - Self.noticeBandHeight)
       .frame(maxWidth: .infinity, alignment: .leading)
     }

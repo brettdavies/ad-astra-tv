@@ -39,6 +39,7 @@ extension MultiviewModel {
     incoming = nil
     backHintTarget = nil
     controlsLead = nil
+    removed = nil
     refreshControls()
     noteActivity()
     if wasChoosing || focus?.isInControls ?? true { requestFocus(soundID.map(MultiviewFocus.tile)) }
@@ -154,6 +155,11 @@ extension MultiviewModel {
   func firstControlFocus() -> MultiviewFocus? {
     resolve(ControlRules.firstFocus(rowIsEmpty: controls.row.isEmpty, buttons: controls.buttons))
       ?? soundID.map(MultiviewFocus.tile)
+  }
+
+  /// Where Down from the row leads. With a mode on it is the mode's own button, never one that leaves the mode.
+  var firstButton: MultiviewFocus? {
+    resolve(ControlRules.firstFocus(rowIsEmpty: true, buttons: controls.buttons))
   }
 
   func pressFocus() -> MultiviewFocus? {

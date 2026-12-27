@@ -31,12 +31,14 @@ private struct SettingsRowBody: View {
 struct SettingsRowLabel: View {
   let title: String
   var value: String?
+  var opensPage = false
 
   var body: some View {
     HStack {
       Text(title)
       Spacer(minLength: 24)
       if let value { Text(value) }
+      if opensPage { Image(systemName: "chevron.forward") }
     }
   }
 }

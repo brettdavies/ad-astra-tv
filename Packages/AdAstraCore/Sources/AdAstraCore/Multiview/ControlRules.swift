@@ -56,6 +56,7 @@ public enum ControlRules {
   public static let controlsHint = "Controls"
   public static let fullScreenHint = "Full Screen"
   public static let doneHint = "Done"
+  public static let replaceHint = "Replace"
   public static let cancelHint = "Cancel"
   public static let multiviewHint = "Multiview"
   public static let opensFullScreen = "Opens full screen."

@@ -22,6 +22,15 @@ final class MomentsJumpTests: XCTestCase {
     XCTAssertEqual(rig.fixture.player.position, MomentsData.liftoffOffset - 10, accuracy: 0.001)
   }
 
+  func testChoosingAMomentWhilePausedPlaysFromIt() async throws {
+    let rig = try MomentsRig.make(test: self)
+    let tab = try await rig.openTab()
+    rig.fixture.player.pause()
+    tab.select("liftoff")
+    await finish(rig)
+    XCTAssertEqual(rig.fixture.player.state, .playing)
+  }
+
   func testStartOnARecordingGoesToZero() async throws {
     let rig = try MomentsRig.make(test: self)
     let tab = try await rig.openTab()

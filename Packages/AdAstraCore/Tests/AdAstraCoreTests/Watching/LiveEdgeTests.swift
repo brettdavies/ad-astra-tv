@@ -31,6 +31,12 @@ final class LiveEdgeTests: XCTestCase {
     XCTAssertEqual(LiveEdge.label(secondsBehind: 12 * 60 + 5), "12 min behind")
   }
 
+  func testAnHourOrMoreIsWordedAsLengthsAre() {
+    XCTAssertEqual(LiveEdge.label(secondsBehind: 3599), "59 min behind")
+    XCTAssertEqual(LiveEdge.label(secondsBehind: 7259), "2 h behind")
+    XCTAssertEqual(LiveEdge.label(secondsBehind: 69 * 60), "1 h 9 min behind")
+  }
+
   func testNonNumbersAreNotBehind() {
     XCTAssertNil(LiveEdge.label(secondsBehind: .nan))
     XCTAssertNil(LiveEdge.label(secondsBehind: .infinity))

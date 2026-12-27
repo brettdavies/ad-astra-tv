@@ -16,6 +16,7 @@ final class PolicyTextTests: XCTestCase {
     func attribute(_ key: NSAttributedString.Key, of words: String) -> Any? {
       text.attribute(key, at: (text.string as NSString).range(of: words).location, effectiveRange: nil)
     }
+    XCTAssertEqual((attribute(.font, of: "One") as? UIFont)?.familyName, "D-DIN", "the title is not in the font of page names")
     let sizes = try ["One", "Two", "Three"].map { try XCTUnwrap(attribute(.font, of: $0) as? UIFont).pointSize }
     XCTAssertEqual(sizes, sizes.sorted(by: >))
     XCTAssertEqual(attribute(.accessibilityTextHeadingLevel, of: "Two") as? Int, 2)

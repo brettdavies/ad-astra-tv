@@ -22,7 +22,7 @@ final class MultiviewButton: PlayerFeature {
   }
 
   static let title = "Multiview"
-  static let addTitle = "Add a Video"
+  static let addTitle = "Add Video"
   private static let identifier = "multiviewButton"
 
   private let context: any PlayerContext

@@ -81,6 +81,16 @@ final class TroubleTests: XCTestCase {
     XCTAssertTrue(tryAgain.hasFocus, "focus left Try Again after it failed")
     XCTAssertEqual(outcome.frame.midX, tryAgain.frame.midX, accuracy: 3, "the outcome is not under the button")
     assertInsideTheSafeArea([outcome], "the outcome")
+
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(eventually(5) { self.settingsButton.hasFocus }, "Up did not reach the gear")
+    // A Down sent within a second of a focus change is dropped.
+    _ = eventually(1) { false }
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(eventually(5) { self.tryAgain.hasFocus }, "Down did not return to Try Again")
+    XCUIRemote.shared.press(.up)
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(app.descendants(matching: .any)["settings"].appears(within: 10), "Settings did not open")
   }
 
   func testTheAlertAboutAnEndedBroadcastFollowsWhatIsLiveAndKeepsFocusOnItsButton() async throws {
@@ -115,6 +125,10 @@ final class TroubleTests: XCTestCase {
     assertCentered([title, tryAgain], "the empty library's message")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(app.staticTexts["Checked again. Still empty."].appears(within: 10), "nothing says the try found nothing")
+
+    try await DevServer.control(["down": "on"])
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(app.staticTexts["Couldn't check. Try again."].appears(within: 10), "nothing says the check failed")
   }
 
   func testAChoiceThatHidesEverythingSaysSoInOneSentenceAndShowAllBringsTheStillsBack() async throws {

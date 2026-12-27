@@ -55,7 +55,9 @@ final class PlaybackReconnectTests: XCTestCase {
     fixture.player.state = .waiting
     await fixture.tick(9)
     XCTAssertTrue(fixture.made.all.isEmpty)
+    XCTAssertFalse(fixture.model.hidesBar)
     await fixture.tick()
+    XCTAssertTrue(fixture.model.hidesBar, "the player's bar and spinner show over Reconnecting")
     _ = await waitUntil { fixture.made.all.count == 1 }
     XCTAssertEqual(fixture.made.all.count, 1)
     XCTAssertTrue(fixture.overlayShown)

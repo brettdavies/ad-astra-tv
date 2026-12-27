@@ -17,9 +17,9 @@ enum PolicyText {
   enum Kind: String, CaseIterable {
     case title = "# ", heading = "## ", bullet = "- ", body = ""
 
-    fileprivate func font(size: CGFloat) -> UIFont {
+    fileprivate func font(size: CGFloat, titleSize: CGFloat) -> UIFont {
       switch self {
-      case .title: .systemFont(ofSize: size * 1.9, weight: .bold)
+      case .title: UIFont(name: TypeScale.dDin, size: titleSize) ?? .systemFont(ofSize: titleSize)
       case .heading: .systemFont(ofSize: size * 1.25, weight: .bold)
       case .bullet, .body: .systemFont(ofSize: size, weight: .medium)
       }
@@ -50,7 +50,9 @@ enum PolicyText {
   }
 
   /// One paragraph per line, with the gap after it that the page puts before the next line.
-  static func attributed(_ text: String, size: CGFloat, color: UIColor) -> NSAttributedString {
+  static func attributed(
+    _ text: String, size: CGFloat, titleSize: CGFloat = TypeScale.title1.size, color: UIColor
+  ) -> NSAttributedString {
     let lines = lines(in: text)
     let result = NSMutableAttributedString()
     for (index, line) in lines.enumerated() {
@@ -63,7 +65,7 @@ enum PolicyText {
         style.tabStops = [NSTextTab(textAlignment: .left, location: size)]
       }
       var attributes: [NSAttributedString.Key: Any] = [
-        .font: line.kind.font(size: size), .foregroundColor: color, .paragraphStyle: style,
+        .font: line.kind.font(size: size, titleSize: titleSize), .foregroundColor: color, .paragraphStyle: style,
       ]
       attributes[.accessibilityTextHeadingLevel] = line.kind.headingLevel
       let words = (line.kind == .bullet ? "•\t" : "") + line.text

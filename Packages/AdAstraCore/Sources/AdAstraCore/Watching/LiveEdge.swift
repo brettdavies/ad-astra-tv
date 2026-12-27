@@ -12,7 +12,15 @@ public enum LiveEdge {
   public static func label(secondsBehind: Double?) -> String? {
     guard let secondsBehind, secondsBehind.isFinite, secondsBehind > slackSeconds else { return nil }
     guard secondsBehind >= 60 else { return "Less than a minute behind" }
-    return "\(Int(secondsBehind / 60)) min behind"
+    return Length(seconds: Int(secondsBehind / 60) * 60).text + " behind"
+  }
+
+  /// A label's hours in full, because VoiceOver reads "h" as a letter.
+  public static func spoken(_ label: String) -> String {
+    label.replacing(/\b([0-9]+) h(?: ([0-9]+) min)?\b/) { match in
+      let (hours, minutes) = (Int(match.1) ?? 0, match.2.flatMap { Int($0) } ?? 0)
+      return Length(seconds: (hours * 60 + minutes) * 60).spoken
+    }
   }
 
   public static func target(in range: ClosedRange<Double>) -> Double { range.upperBound }

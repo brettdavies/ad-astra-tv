@@ -61,8 +61,16 @@ public enum GalleryRules {
   public static func facts(for video: Video, placeSeconds: Double?, now: Date, calendar: Calendar) -> [String] {
     if video.isLive { return [started(video.date, now: now, calendar: calendar)] }
     let day = format(video.date, calendar: calendar) { $0.month(.wide).day().year() }
-    let length = video.durationSeconds.flatMap { $0 > 0 ? Length(seconds: $0).text : nil }
-    return [day, length, timeLeft(of: video, placeSeconds: placeSeconds)].compactMap(\.self)
+    return [day, length(of: video), timeLeft(of: video, placeSeconds: placeSeconds)].compactMap(\.self)
+  }
+
+  public static func length(of video: Video) -> String? { fullLength(of: video)?.text }
+
+  public static func spokenLength(of video: Video) -> String? { fullLength(of: video)?.spoken }
+
+  private static func fullLength(of video: Video) -> Length? {
+    guard !video.isLive, let seconds = video.durationSeconds, seconds > 0 else { return nil }
+    return Length(seconds: seconds)
   }
 
   private static func day(of video: Video, now: Date, calendar: Calendar) -> String {
@@ -96,7 +104,7 @@ public enum GalleryRules {
   }
 }
 
-private struct Length {
+struct Length {
   let seconds: Int
 
   private var minutes: Int { (seconds + 30) / 60 }

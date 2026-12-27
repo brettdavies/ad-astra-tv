@@ -5,7 +5,7 @@ enum TypeScale: CaseIterable {
   case clock, clockResting, display, title1, title2, title3, headline, callout
   case body, caption, captionSmall, small, label
 
-  private static let dDin = "D-DIN"
+  static let dDin = "D-DIN"
 
   private enum Face {
     case fixed

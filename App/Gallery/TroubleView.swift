@@ -10,6 +10,13 @@ struct TroubleView: View {
       onButton: model.map { model in { await model.services.perform($0) } }
     )
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .overlay(alignment: .topTrailing) {
+      if let model {
+        GearButton { model.handle(.settings) }
+          .frame(maxWidth: .infinity, alignment: .trailing)
+          .focusSection()
+      }
+    }
     .background(Palette.nearBlack)
   }
 

@@ -180,6 +180,7 @@ final class PolicySpy: PlayerContext {
   var services: AppServices { model.services }
   var fromMultiview: Bool { model.fromMultiview }
   var options: WatchOptions { model.options }
+  var isPanelOpen: Bool { model.isPanelOpen }
 
   init(_ model: PlayerModel) {
     self.model = model

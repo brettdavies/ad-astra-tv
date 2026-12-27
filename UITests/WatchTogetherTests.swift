@@ -44,7 +44,7 @@ final class WatchTogetherTests: LaunchTogetherUITestCase {
 
     pressTheBarButton()
     chooseInTheMenu()
-    XCTAssertTrue(readout.appears(within: 20), "Add a Video did not open Multiview")
+    XCTAssertTrue(readout.appears(within: 20), "Add Video did not open Multiview")
     XCTAssertTrue(wait { tiles.map(\.id) == ["sample-1"] }, "it did not open with this video: \(tiles.map(\.id))")
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(position.appears(within: 15), "Back did not return to the player")

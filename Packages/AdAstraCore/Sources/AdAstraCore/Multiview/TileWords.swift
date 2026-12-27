@@ -45,7 +45,7 @@ public enum TileWords {
     var parts = [LaunchWords.spoken(tile.title)]
     if tile.isLive, tile.phase != .ended {
       parts.append(tile.behind == nil ? "live" : "livestream")
-      parts.append(contentsOf: [tile.behind, tile.headsUp.map(LaunchWords.spoken)].compactMap(\.self))
+      parts.append(contentsOf: [tile.behind.map(LiveEdge.spoken), tile.headsUp.map(LaunchWords.spoken)].compactMap(\.self))
     }
     if let status = status(tile.phase) { parts.append(status) }
     if tile.isPaused { parts.append("paused") }

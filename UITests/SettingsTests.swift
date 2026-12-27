@@ -38,6 +38,9 @@ final class SettingsTests: XCTestCase {
 
   private func assertTheRowsStartAsTheyShould() {
     XCTAssertEqual(app.staticTexts["Settings"].frame.minX, 80, accuracy: 1, "the title is not at the left margin")
+    XCTAssertGreaterThanOrEqual(
+      terms.frame.minY - app.staticTexts["Settings"].frame.maxY, 32, "the first row almost touches the title"
+    )
     XCTAssertTrue(app.staticTexts["How the app looks at the top of the Home Screen."].exists, "Top Shelf has no help line")
     XCTAssertEqual(terms.value as? String, "off", "Spaceflight Terms does not start off")
     XCTAssertEqual(shelf.value as? String, "Cards", "the Top Shelf row does not start on Cards")

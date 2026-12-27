@@ -4,6 +4,7 @@ import SwiftUI
 struct ControlsShelf: View {
   static let top: CGFloat = 596
   static let margin: CGFloat = 80
+  private static let bottomMargin: CGFloat = 60
 
   let multiview: MultiviewModel
   var focus: FocusState<MultiviewFocus?>.Binding
@@ -22,7 +23,13 @@ struct ControlsShelf: View {
         if multiview.together.readout.isVisible {
           SharedClockText(clock: multiview.together.readout).fixedSize().layoutPriority(1)
         }
-        if let label = remoteLabel { RemoteLabelView(label: label).layoutPriority(1) }
+        if let label = remoteLabel {
+          HStack(spacing: 27) {
+            if multiview.incoming != nil { RemoteLabelView(label: .replace) }
+            RemoteLabelView(label: label)
+          }
+          .layoutPriority(1)
+        }
       }
       #if DEBUG
       .overlay(alignment: .topLeading) {
@@ -48,12 +55,13 @@ struct ControlsShelf: View {
             isReplacing: controls.replaces, onChoose: { multiview.add($0) }
           )
           ButtonsRow(
-            buttons: controls.buttons, focus: focus, pending: $pending,
+            buttons: controls.buttons, start: multiview.firstButton, focus: focus, pending: $pending,
             backHint: multiview.backHintTarget, onPress: { multiview.perform($0) }
           )
         }
         .padding(.horizontal, Self.margin)
       }
+      .contentMargins(.bottom, Self.bottomMargin, for: .scrollContent)
       .mask { TopFade(isOn: isScrolled) }
       .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 1 } action: { _, new in isScrolled = new }
       // The row can fill after the shelf opens, which would push a focused button off the screen.
@@ -62,7 +70,7 @@ struct ControlsShelf: View {
         if case .button = focus.wrappedValue { scroll.scrollTo(edge: .bottom) }
       }
     }
-    .frame(width: 1920, height: 1020 - Self.top, alignment: .topLeading)
+    .frame(width: 1920, height: 1080 - Self.top, alignment: .topLeading)
     .offset(y: Self.top)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("controlsShelf")
@@ -91,8 +99,10 @@ private struct TopFade: View {
 
 private struct ButtonsRow: View {
   private static let removeGap: CGFloat = 120
+  private static let topGap: CGFloat = 30
 
   let buttons: [ControlButton]
+  let start: MultiviewFocus?
   var focus: FocusState<MultiviewFocus?>.Binding
   @Binding var pending: MultiviewFocus?
   let backHint: MultiviewFocus?
@@ -110,11 +120,12 @@ private struct ButtonsRow: View {
             .multiviewFocus(.button(button), focus, pending: $pending)
         }
       }
-      .padding(.vertical, 8)
+      .padding(.top, Self.topGap)
       .frame(minWidth: 1920 - 2 * ControlsShelf.margin, alignment: .leading)
     }
     .scrollClipDisabled()
     .focusSection()
+    .defaultFocus(focus, start, priority: .userInitiated)
   }
 }
 
@@ -150,7 +161,7 @@ private struct ShelfStatus: View {
       if let words = TileWords.status(tile.phase) {
         Text(words)
       } else if tile.video.isLive {
-        if let behind = tile.behind { Text(behind) } else { LiveBadge() }
+        if let behind = tile.behind { Text(behind).accessibilityLabel(LiveEdge.spoken(behind)) } else { LiveBadge() }
       } else if showsProgress, let progress = tile.readout.progress {
         Text(progress)
       }

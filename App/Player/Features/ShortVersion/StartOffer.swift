@@ -43,6 +43,8 @@ final class StartOffer: PlayerFeature {
       firstFrameAt = context.services.time.now
     case let .catalog(.wentLive(videos)) where videos.contains(where: { $0.id != context.video.id }):
       spend()
+    case .backHidesBar:
+      spend()
     case .tick:
       openIfDue(reel)
     case .transportBar(visible: true) where presenter.isShowing && staysUntilAPress:
@@ -54,7 +56,7 @@ final class StartOffer: PlayerFeature {
   }
 
   func close() {
-    presenter.close()
+    spend()
   }
 
   private func openIfDue(_ reel: ShortVersion?) {

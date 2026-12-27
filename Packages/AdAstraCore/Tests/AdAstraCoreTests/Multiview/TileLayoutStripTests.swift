@@ -90,6 +90,18 @@ final class TileLayoutStripTests: XCTestCase {
     }
   }
 
+  func testTheLiftedTitlesStayAboveTheControlsAndOffTheOtherPictures() {
+    for count in 2 ... 4 {
+      for strip in [34, TileLayout.largeHintStrip] {
+        let lifted = TileLayout.lifted(frames(count, strip: strip))
+        for frame in lifted {
+          XCTAssertLessThanOrEqual(frame.title.maxY, 596, "\(count) at \(strip)")
+          XCTAssertFalse(lifted.contains { $0.outline.intersects(frame.title) }, "\(count) at \(strip)")
+        }
+      }
+    }
+  }
+
   func testLiftingNeverEnlargesAndKeepsSixteenByNine() {
     for count in 2 ... 4 {
       let original = frames(count)
@@ -104,10 +116,10 @@ final class TileLayoutStripTests: XCTestCase {
     let two = TileLayout.lifted(frames(2))
     XCTAssertEqual(two[0].picture, TileRect(x: 88, y: 68, width: 852, height: 479))
     let three = TileLayout.lifted(frames(3))
-    XCTAssertEqual(three[0].picture.width / 1184, 0.75, accuracy: 0.01)
+    XCTAssertEqual(three[0].picture.width / 1184, 0.719, accuracy: 0.005)
     let four = TileLayout.lifted(frames(4))
-    XCTAssertEqual(four[0].picture.width / 720, 0.554, accuracy: 0.005)
-    XCTAssertEqual(four[2].picture.y, 30.3 + 0.554 * 569, accuracy: 1)
+    XCTAssertEqual(four[0].picture.width / 720, 0.518, accuracy: 0.005)
+    XCTAssertEqual(four[2].picture.y, 42.8 + 0.518 * 569, accuracy: 1)
   }
 
   func testOnlyThePicturesWithNothingBelowThemOpenTheControlsOnDown() {

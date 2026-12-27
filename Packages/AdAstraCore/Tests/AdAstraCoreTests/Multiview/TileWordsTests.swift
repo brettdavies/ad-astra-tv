@@ -45,6 +45,10 @@ final class TileWordsTests: XCTestCase {
       TileWords.spoken(tile(behind: "12 min behind", hasSound: false)),
       "Flight 16, livestream, 12 min behind, 2 of 4"
     )
+    XCTAssertEqual(
+      TileWords.spoken(tile(behind: "1 h 9 min behind", hasSound: false)),
+      "Flight 16, livestream, 1 hour 9 minutes behind, 2 of 4"
+    )
   }
 
   func testARecordingNamesNoLiveWords() {

@@ -2,11 +2,11 @@ import AdAstraCore
 import SwiftUI
 
 enum RemoteLabel {
-  case fullScreen, controls, done, cancel, multiview
+  case fullScreen, controls, replace, done, cancel, multiview
 
   var symbol: String {
     switch self {
-    case .fullScreen: "circle.inset.filled"
+    case .fullScreen, .replace: "circle.inset.filled"
     case .controls: "chevron.down"
     case .done, .cancel, .multiview: "chevron.left.circle"
     }
@@ -16,6 +16,7 @@ enum RemoteLabel {
     switch self {
     case .fullScreen: ControlRules.fullScreenHint
     case .controls: ControlRules.controlsHint
+    case .replace: ControlRules.replaceHint
     case .done: ControlRules.doneHint
     case .cancel: ControlRules.cancelHint
     case .multiview: ControlRules.multiviewHint

@@ -27,6 +27,17 @@ final class ShortVersionTests: ShortVersionCase {
     XCTAssertTrue(subtitle(containing: "Short Version, 2 of 2").appears(within: 5), "the subtitle did not change")
   }
 
+  func testDownClosesALongRecordingsOfferAndASecondDownOpensThePanelWithTheShortVersion() async throws {
+    try await openRecordingWithItsOffer()
+    XCTAssertTrue(wait(until: { offerIsUp }, upTo: 15), "no offer")
+    app.waitForFocus()
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(wait(until: { !offerIsUp }, upTo: 3), "Down left the offer up")
+    app.waitForFocus()
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(app.buttons["shortVersionCard"].appears(within: 5), "a second Down did not open the panel on the Short Version")
+  }
+
   func testCatchUpWalksThePartsToTheLiveEdgeWherePlayPauseHoldsAndBackLeavesToTheList() async throws {
     try await openBroadcast()
     let started = Date()

@@ -33,6 +33,7 @@ final class MultiviewModel {
   var focus: MultiviewFocus?
   @ObservationIgnored var isArmed = false
   @ObservationIgnored var controlsLead: String?
+  @ObservationIgnored var removed: RemovedPicture?
   @ObservationIgnored var selectHold: (since: Date, seconds: Double)?
   @ObservationIgnored var lineTimer: Task<Void, Never>?
   @ObservationIgnored var focusSerial = 0

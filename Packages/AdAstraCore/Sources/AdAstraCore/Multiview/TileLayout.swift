@@ -68,6 +68,8 @@ public enum TileLayout {
 
   static let liftedTop = 68.0
   static let liftedHeight = 502.0
+  static let titledLiftedHeight = 479.0
+  static let titledRowGap = 10.0
 
   private static let two = [rect(88, 277, 852, 479), rect(980, 277, 852, 479)]
   private static let lineWidth = 900.0
@@ -119,14 +121,19 @@ public enum TileLayout {
     return pictures.map { TileFrame(picture: $0, strip: strip) }
   }
 
+  /// Larger titles would run into the controls below the lifted pictures.
+  public static func liftedKeepsTitles(strip: Double) -> Bool { strip <= largeHintStrip }
+
   public static func lifted(_ frames: [TileFrame]) -> [TileFrame] {
     guard let first = frames.first else { return [] }
     let group = frames.dropFirst().reduce(first.picture) { $0.union($1.picture) }
-    let scale = min(1, liftedHeight / group.height)
+    let keepsTitles = liftedKeepsTitles(strip: first.strip)
+    let gap = keepsTitles && frames.count >= maxPictures ? titledRowGap : 0
+    let scale = min(1, ((keepsTitles ? titledLiftedHeight : liftedHeight) - gap) / group.height)
     return frames.map { frame in
       let picture = frame.picture
       let moved = TileRect(
-        x: 960 + scale * (picture.x - 960), y: liftedTop + scale * (picture.y - group.y),
+        x: 960 + scale * (picture.x - 960), y: liftedTop + scale * (picture.y - group.y) + (picture.y > group.y ? gap : 0),
         width: scale * picture.width, height: scale * picture.height
       )
       return TileFrame(picture: moved, strip: frame.strip)

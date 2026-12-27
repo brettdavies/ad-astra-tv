@@ -61,7 +61,7 @@ struct BackGuard: UIViewRepresentable {
         focus: focus(), barShown: player.transportBarVisible, covered: player.cover != nil,
         fromMultiview: player.isLent, pictureShown: pictureShown()
       )
-      if verdict == .leave { player.backPressed() }
+      if verdict == .leave { player.backPressed() } else { player.backSeen() }
       return verdict != .pass
     }
 

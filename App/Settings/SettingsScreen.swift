@@ -6,7 +6,7 @@ enum SettingsRow {
 }
 
 struct SettingsScreen: View {
-  private enum Page {
+  private enum Page: CaseIterable {
     case help, glossary, policy
 
     var row: SettingsRow {
@@ -22,19 +22,27 @@ struct SettingsScreen: View {
   let start: SettingsRow?
   @FocusState private var focus: SettingsRow?
   @State private var page: Page?
+  @State private var readingAt: Double
   private let assistive = AssistiveState.shared
 
   private static let rowGap: CGFloat = 16
 
   private var preferences: Preferences { model.services.preferences }
 
+  init(model: AppModel, start: SettingsRow?, readingAt: Double?) {
+    self.model = model
+    self.start = start
+    _page = State(initialValue: readingAt == nil ? nil : Page.allCases.first { $0.row == start })
+    _readingAt = State(initialValue: readingAt ?? 0)
+  }
+
   var body: some View {
     ZStack(alignment: .topLeading) {
       Palette.nearBlack.ignoresSafeArea()
       switch page {
       case .help: HelpPage()
-      case .glossary: ScrollingTextPage(text: GlossaryText.page, name: "glossary")
-      case .policy: PrivacyPolicyView()
+      case .glossary: textPage(GlossaryText.page, name: "glossary", row: .glossary)
+      case .policy: textPage(PrivacyPolicy.text, name: "privacyPolicy", row: .policy)
       case nil:
         CountdownPicture(video: backdrop, look: .settings)
         column
@@ -44,6 +52,13 @@ struct SettingsScreen: View {
     .defaultFocus($focus, start ?? .terms)
     .onChange(of: focus) { _, new in
       if let new { model.placeOnPage = .settings(focus: new) }
+    }
+    .onChange(of: page, initial: true) { old, new in
+      if let new {
+        model.placeOnPage = .settings(focus: new.row, readingAt: readingAt)
+      } else if let old {
+        model.placeOnPage = .settings(focus: old.row)
+      }
     }
     .onExitCommand(perform: back)
     .accessibilityElement(children: .contain)
@@ -56,6 +71,12 @@ struct SettingsScreen: View {
     }
   }
 
+  private func textPage(_ text: String, name: String, row: SettingsRow) -> some View {
+    ScrollingTextPage(text: text, name: name, start: readingAt) {
+      model.placeOnPage = .settings(focus: row, readingAt: Double($0))
+    }
+  }
+
   private var column: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
@@ -63,6 +84,7 @@ struct SettingsScreen: View {
           .typeStyle(.display)
           .foregroundStyle(Palette.coolWhite)
           .accessibilityAddTraits(.isHeader)
+          .padding(.bottom, 24)
         switchRow(
           SettingsText.spaceflightTerms, help: SettingsText.spaceflightTermsHelp, setting: \.spaceflightTerms,
           field: .terms, identifier: "spaceflightTerms"
@@ -86,14 +108,14 @@ struct SettingsScreen: View {
           .padding(.top, 32)
       }
       .frame(maxWidth: SettingsRowStyle.width, alignment: .leading)
-      .padding(.bottom, 60)
+      .padding(.bottom, 36)
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .scrollBounceBehavior(.basedOnSize)
   }
 
   private func pageRow(_ title: String, page: Page, identifier: String) -> some View {
-    Button { self.page = page } label: { SettingsRowLabel(title: title) }
+    Button { self.page = page } label: { SettingsRowLabel(title: title, opensPage: true) }
       .buttonStyle(SettingsRowStyle())
       .focused($focus, equals: page.row)
       .accessibilityLabel(title)
@@ -156,6 +178,7 @@ struct SettingsScreen: View {
   private func back() {
     guard let page else { return model.handle(.gallery(focus: .settings)) }
     self.page = nil
+    readingAt = 0
     focus = page.row
   }
 }
