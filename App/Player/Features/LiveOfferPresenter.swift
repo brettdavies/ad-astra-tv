@@ -26,6 +26,7 @@ final class LiveOfferPresenter {
   init(lifetime: Double, actions: [UIAction]) {
     self.lifetime = lifetime
     self.actions = actions
+    title.buttonCount = actions.count
     timer = LiveOfferTimer(lifetime: lifetime)
   }
 
@@ -43,7 +44,9 @@ final class LiveOfferPresenter {
 
   /// The buttons may change until the first tick that finds the offer showing; after that they stay as they are.
   func setActions(_ new: @autoclosure () -> [UIAction]) {
-    if !actionsAreFixed { actions = new() }
+    guard !actionsAreFixed else { return }
+    actions = new()
+    if title.buttonCount != actions.count { title.buttonCount = actions.count }
   }
 
   func handle(_ signal: PlayerSignal, context: any PlayerContext) {
