@@ -44,8 +44,8 @@ public enum TroubleRules {
         title: "Videos aren't available right now.", message: nil, button: .tryAgain,
         afterFailedTry: "Checked again. Still unavailable."
       )
-    case let .ready(catalog, _):
-      return emptyNotice(in: catalog, filters: filters, now: now)
+    case let .ready(catalog, freshness):
+      return emptyNotice(in: catalog, isFresh: freshness == .fresh, filters: filters, now: now)
     }
   }
 
@@ -72,12 +72,14 @@ public enum TroubleRules {
 
   private static let nothingYet = "Nothing to show yet."
 
-  private static func emptyNotice(in catalog: Catalog, filters: VideoFilters, now: Date) -> TroubleNotice? {
+  private static func emptyNotice(
+    in catalog: Catalog, isFresh: Bool, filters: VideoFilters, now: Date
+  ) -> TroubleNotice? {
     guard VideoList.videos(in: catalog, filters: filters, now: now).isEmpty else { return nil }
     guard let words = hiddenWords(in: catalog, filters: filters, now: now) else {
       return TroubleNotice(
         title: "No Videos Yet", message: "The list is empty right now. Try again in a few minutes.", button: .tryAgain,
-        afterFailedTry: "Checked again. Still empty."
+        afterFailedTry: isFresh ? "Checked again. Still empty." : "Couldn't check. Try again."
       )
     }
     return TroubleNotice(title: "Nothing to Show", message: words, button: .showAll)

@@ -9,10 +9,11 @@ extension MultiviewModel {
   /// once. A picture whose file, once read, has no landing of the mode's kind with a signed-off time never takes part,
   /// as one whose file is missing. A start that holds its pictures turns on after `togetherLeaveOutSeconds` with the pictures that are
   /// ready, from two. The wait gives up after `togetherWaitSeconds`, when the pictures change, when one goes full
-  /// screen, or, for pictures already playing, when the viewer pauses one. A held start plays its pictures then; a
-  /// start that plays already leaves them as they are. When only one held picture can still play, it starts by itself at
+  /// screen, or, for pictures already playing without `resumes`, when the viewer pauses one. A held start plays its
+  /// pictures then; a start that plays already leaves them as they are. When only one held picture can still play, it starts by itself at
   /// the mode's place. Nothing starts while the app is in the background.
-  func turnOnTogetherWhenReady(mode: TogetherMode = .launch) {
+  /// `resumes` joins pictures already playing where the first one is, playing or paused as it is.
+  func turnOnTogetherWhenReady(mode: TogetherMode = .launch, resumes: Bool = false) {
     let pictures = Set(tiles.map(\.id))
     let polls = Int(Self.togetherWaitSeconds / Self.togetherPollSeconds)
     let leaveOutFrom = Int(Self.togetherLeaveOutSeconds / Self.togetherPollSeconds)
@@ -21,7 +22,7 @@ extension MultiviewModel {
       Task { [weak self] in
         defer { self?.isLiningUp = false }
         for poll in 0 ..< polls {
-          guard let self, !self.togetherIsSettled(for: pictures, mode: mode, mayLeaveOut: poll >= leaveOutFrom)
+          guard let self, !self.togetherIsSettled(for: pictures, mode: mode, mayLeaveOut: poll >= leaveOutFrom, resumes: resumes)
           else { return }
           do { try await services.time.sleep(for: Self.togetherPollSeconds) } catch { return }
         }
@@ -63,10 +64,10 @@ extension MultiviewModel {
     releaseHold(placed: isPlaced ? tile.id : nil)
   }
 
-  private func togetherIsSettled(for pictures: Set<String>, mode: TogetherMode, mayLeaveOut: Bool) -> Bool {
+  private func togetherIsSettled(for pictures: Set<String>, mode: TogetherMode, mayLeaveOut: Bool, resumes: Bool) -> Bool {
     if isClosed || together.isOn { return true }
     if isInBackground, !isUnderPlayer { return false }
-    guard !isFullScreen, !(hasPausedPicture && !holdsStart), Set(tiles.map(\.id)) == pictures else {
+    guard !isFullScreen, !(hasPausedPicture && !holdsStart && !resumes), Set(tiles.map(\.id)) == pictures else {
       releaseHold()
       return true
     }
@@ -84,8 +85,10 @@ extension MultiviewModel {
     }
     let isEveryone = ready.count == waiting.count
     guard ready.count >= TogetherChoices.minimum, isEveryone || (holdsStart && mayLeaveOut) else { return false }
-    together.turnOn(mode, leavingOut: Set(pictures).subtracting(ready.map(\.id)))
+    together.turnOn(mode, leavingOut: Set(pictures).subtracting(ready.map(\.id)), resuming: resumes)
     refreshControls()
+    // The row empties until the launch files are read, which can take the focused card away.
+    if controls.isOpen, focus?.isInControls == true, !stillThere(focus) { requestFocus(firstControlFocus()) }
     return true
   }
 

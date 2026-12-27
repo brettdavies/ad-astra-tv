@@ -20,6 +20,7 @@ final class PlayerModel: PlayerContext {
   private(set) var leaveRequests = 0
 
   var isLent: Bool { lender != nil }
+  var isPanelOpen: Bool { surfaceWriter.isPanelOpen }
   var fromMultiview: Bool { isLent || options.isOverSplit }
   var playerHandlesBack: Bool { transportBarVisible && cover == nil }
   var handlesPlayPause: Bool { video.isLive && cover == nil }
@@ -133,12 +134,20 @@ final class PlayerModel: PlayerContext {
   }
 
   func backPressed() {
-    guard cover != nil || !surfaceWriter.hasContextualActions else {
-      surfaceWriter.clearContextualActions()
-      send(.actionsDismissed)
-      return
-    }
-    request(.leavePlayer(alert: nil))
+    if !closeOffer() { request(.leavePlayer(alert: nil)) }
+  }
+
+  @discardableResult
+  func closeOffer() -> Bool {
+    guard cover == nil, surfaceWriter.hasContextualActions else { return false }
+    surfaceWriter.clearContextualActions()
+    send(.actionsDismissed)
+    return true
+  }
+
+  func backSeen() {
+    // A menu in the bar is presented as the panel is, and Back closes only the menu.
+    if transportBarVisible, !isPanelOpen { send(.backHidesBar) }
   }
 
   func transportBar(visible: Bool) {

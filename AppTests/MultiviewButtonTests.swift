@@ -44,13 +44,13 @@ final class MultiviewButtonTests: XCTestCase {
     let menu = try XCTUnwrap(rig.multiviewMenu)
     XCTAssertEqual(menu.title, "Multiview")
     XCTAssertNotNil(menu.image)
-    XCTAssertEqual(titles(rig), ["Add a Video", "Launch Together", "Land Together"])
+    XCTAssertEqual(titles(rig), ["Add Video", "Launch Together", "Land Together"])
   }
 
   func testAPastLaunchWithOneModeGetsAMenuOfTwo() async throws {
     let rig = try await opened()
     XCTAssertEqual(rig.barItems.count, 1)
-    XCTAssertEqual(titles(rig), ["Add a Video", "Launch Together"])
+    XCTAssertEqual(titles(rig), ["Add Video", "Launch Together"])
   }
 
   func testALiveVideoGetsTheButtonAndNoMenu() async throws {
@@ -112,7 +112,7 @@ final class MultiviewButtonTests: XCTestCase {
 
   func testAddAVideoOpensMultiviewWithThisVideo() async throws {
     let rig = try await opened(play: "b")
-    let add = try XCTUnwrap(rig.action("Add a Video"))
+    let add = try XCTUnwrap(rig.action("Add Video"))
 
     add.performWithSender(nil, target: nil)
     await settle()

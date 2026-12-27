@@ -8,6 +8,12 @@ struct CountdownPicture: View {
   }
 
   static let pictureSize = 1920
+  static let textWidth: CGFloat = 1300
+
+  private static let textEnd = (StillRow.margin + textWidth) / 1920
+
+  /// The least that leaves the small text 4.5:1 over white footage.
+  private static let textShade = 0.72
 
   let video: Video?
   let look: Look
@@ -47,8 +53,9 @@ struct CountdownPicture: View {
       ZStack {
         LinearGradient(
           stops: [
-            .init(color: shade.opacity(0.9), location: 0), .init(color: shade.opacity(0.62), location: 0.45),
-            .init(color: shade.opacity(0.1), location: 0.85),
+            .init(color: shade.opacity(0.9), location: 0), .init(color: shade.opacity(Self.textShade), location: 0.45),
+            .init(color: shade.opacity(Self.textShade), location: Self.textEnd),
+            .init(color: shade.opacity(0.1), location: 0.92),
           ],
           startPoint: .leading, endPoint: .trailing
         )

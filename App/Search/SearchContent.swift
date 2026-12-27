@@ -5,6 +5,7 @@ struct SearchContent: View {
   static let noMatch = TroubleNotice(title: "No Videos Found", message: "Check the spelling, or try fewer words.", button: nil)
 
   let results: [Video]?
+  let described: Video?
   let notice: TroubleNotice?
   let columns: Int
   let now: Date
@@ -33,7 +34,7 @@ struct SearchContent: View {
 
   var body: some View {
     ScrollView {
-      content
+      VStack(alignment: .leading, spacing: 0) { content }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.bottom, 60)
     }
@@ -49,6 +50,9 @@ struct SearchContent: View {
     } else if let results, results.isEmpty {
       TroubleNoticeView(notice: Self.noMatch, isCentered: true).padding(.top, 120)
     } else if let results {
+      FocusedVideoLine(video: described)
+        .padding(.bottom, 20)
+        .zIndex(1)
       AllVideosGrid(
         groups: [MonthGroups.single(title: Self.countLine(results.count), videos: results)], isDimmed: false, now: now,
         calendar: calendar, places: places, returnTarget: returnTarget, focus: focus, onAppearing: onAppearing,

@@ -6,7 +6,7 @@ enum PlayerSignal: Sendable {
   case playback(PlaybackEvent), catalog(CatalogEvent), tick
   case transportBar(visible: Bool), userMoved(to: Double), skip(forward: Bool)
   case covered(Bool)
-  case actionsDismissed, selectPressed
+  case actionsDismissed, backHidesBar, selectPressed
   case background, foreground
 }
 
@@ -16,6 +16,7 @@ enum PlayerSignal: Sendable {
   var services: AppServices { get }
   var fromMultiview: Bool { get }
   var options: WatchOptions { get }
+  var isPanelOpen: Bool { get }
   func makePlayer() -> any PlayerControlling
   func swapPlayer(to new: any PlayerControlling)
   func request(_ request: AppRequest)

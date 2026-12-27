@@ -35,16 +35,30 @@ extension MultiviewModel {
 
   func rowVideos() -> [Video] {
     guard let catalog = services.catalog.state.catalog else { return [] }
+    let back = removedVideo(in: catalog)
+    func leading(_ videos: [Video]) -> [Video] {
+      Array(((back.map { [$0] } ?? []) + videos.filter { $0.id != back?.id }).prefix(ControlRules.rowLimit))
+    }
     guard together.isOn else {
-      return ControlRules.row(
+      return leading(ControlRules.row(
         in: catalog, filters: services.preferences.filters, showing: tiles.map(\.id), lead: controlsLead,
         now: services.time.now
-      )
+      ))
     }
-    let candidates = TogetherRules.candidates(
+    let candidates = leading(TogetherRules.candidates(
       in: catalog, showing: tiles.map(\.id), now: services.time.now, mode: together.mode
-    )
+    ))
     together.syncRowFiles(candidates)
-    return candidates.filter { TogetherRules.takesPart($0, file: together.file(of: $0), mode: together.mode) }
+    return candidates.filter {
+      $0.id == back?.id || TogetherRules.takesPart($0, file: together.file(of: $0), mode: together.mode)
+    }
+  }
+
+  /// The removed picture's video, whatever the viewer's filters and its age, while it can still be played.
+  private func removedVideo(in catalog: Catalog) -> Video? {
+    guard let id = removed?.id else { return nil }
+    return ControlRules.row(
+      in: catalog, filters: VideoFilters(), showing: tiles.map(\.id), lead: id, now: services.time.now
+    ).first { $0.id == id }
   }
 }

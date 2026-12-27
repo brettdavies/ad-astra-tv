@@ -1,12 +1,6 @@
 import SwiftUI
 import UIKit
 
-struct PrivacyPolicyView: View {
-  var body: some View {
-    ScrollingTextPage(text: PrivacyPolicy.text, name: "privacyPolicy")
-  }
-}
-
 /// A page of text in the marks of `PolicyText`, scrolled with the remote.
 struct ScrollingTextPage: View {
   static let width: CGFloat = 1100
@@ -16,19 +10,24 @@ struct ScrollingTextPage: View {
 
   let text: String
   let name: String
+  let start: CGFloat
+  let onRead: (CGFloat) -> Void
 
   @ScaledMetric(relativeTo: .body) private var size: CGFloat = 29
+  @ScaledMetric(relativeTo: .largeTitle) private var titleSize: CGFloat = TypeScale.title1.size
   @Environment(\.dynamicTypeSize) private var textSize
   @State private var scroll = PolicyScroll()
 
   private var width: CGFloat { textSize > .large ? Self.narrowWidth : Self.width }
 
   var body: some View {
-    PolicyTextRepresentable(text: text, size: size, scroll: $scroll)
+    PolicyTextRepresentable(text: text, size: size, titleSize: titleSize, start: start, scroll: $scroll)
       .frame(width: StillRow.margin + width)
       .accessibilityIdentifier("\(name)Text")
-      .overlay(alignment: .bottom) { fade }
+      .overlay(alignment: .top) { fade(from: .bottom, to: .top).opacity(min(1, scroll.offset / Self.fadeHeight)) }
+      .overlay(alignment: .bottom) { fade(from: .top, to: .bottom).opacity(scroll.isAtEnd ? 0 : 1) }
       .ignoresSafeArea()
+      .onChange(of: scroll.offset) { _, new in onRead(new) }
       #if DEBUG
       .overlay(alignment: .topLeading) {
         DebugReadout(identifier: "\(name)Scroll", value: scroll.probe)
@@ -36,10 +35,9 @@ struct ScrollingTextPage: View {
       #endif
   }
 
-  private var fade: some View {
-    LinearGradient(colors: [Palette.nearBlack.opacity(0), Palette.nearBlack], startPoint: .top, endPoint: .bottom)
+  private func fade(from start: UnitPoint, to end: UnitPoint) -> some View {
+    LinearGradient(colors: [Palette.nearBlack.opacity(0), Palette.nearBlack], startPoint: start, endPoint: end)
       .frame(height: Self.fadeHeight)
-      .opacity(scroll.isAtEnd ? 0 : 1)
       .allowsHitTesting(false)
       .accessibilityHidden(true)
   }
@@ -48,16 +46,18 @@ struct ScrollingTextPage: View {
 private struct PolicyTextRepresentable: UIViewRepresentable {
   let text: String
   let size: CGFloat
+  let titleSize: CGFloat
+  let start: CGFloat
   @Binding var scroll: PolicyScroll
 
   func makeUIView(context: Context) -> PolicyTextView {
-    let view = PolicyTextView()
+    let view = PolicyTextView(start: start)
     view.onScroll = { scroll in DispatchQueue.main.async { self.scroll = scroll } }
     return view
   }
 
   func updateUIView(_ view: PolicyTextView, context: Context) {
-    view.show(text, size: size)
+    view.show(text, size: size, titleSize: titleSize)
   }
 }
 
@@ -65,6 +65,7 @@ private struct PolicyTextRepresentable: UIViewRepresentable {
 final class PolicyTextView: UITextView, UITextViewDelegate {
   var onScroll: ((PolicyScroll) -> Void)?
 
+  private var start: CGFloat?
   private var shownSize: CGFloat?
   private var pageTarget: CGFloat?
   private var held: Task<Void, Never>?
@@ -73,7 +74,8 @@ final class PolicyTextView: UITextView, UITextViewDelegate {
   override var contentOffset: CGPoint { didSet { report() } }
   override var contentSize: CGSize { didSet { report() } }
 
-  init() {
+  init(start: CGFloat) {
+    self.start = start
     // All the text is laid out at once, so `contentSize` is the real height from the start. With the default layout it
     // grows as the text scrolls into view, and a page step clamps to an end that is not there yet.
     let manager = NSLayoutManager()
@@ -102,10 +104,19 @@ final class PolicyTextView: UITextView, UITextViewDelegate {
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
 
-  func show(_ text: String, size: CGFloat) {
+  func show(_ text: String, size: CGFloat, titleSize: CGFloat) {
     guard size != shownSize else { return }
     shownSize = size
-    attributedText = PolicyText.attributed(text, size: size, color: UIColor(Palette.coolWhite))
+    attributedText = PolicyText.attributed(
+      text, size: size, titleSize: titleSize, color: UIColor(Palette.coolWhite)
+    )
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    guard let start, bounds.height > 0, contentSize.height > bounds.height else { return }
+    self.start = nil
+    contentOffset.y = min(start, contentSize.height - bounds.height)
   }
 
   override func didMoveToWindow() {

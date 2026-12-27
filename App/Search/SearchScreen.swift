@@ -31,6 +31,7 @@ struct SearchScreen: View {
   @State private var position = ScrollPosition()
   @State private var pendingFocus: String?
   @State private var returnTarget: String?
+  @State private var described: String?
   @State private var gridWidth: CGFloat = 0
   @State private var clock = 0
   @State private var rebuilds = 0
@@ -61,7 +62,7 @@ struct SearchScreen: View {
     let held = returnTarget.flatMap { id in results?.contains { $0.id == id } == true ? id : nil }
     NavigationStack {
       SearchContent(
-        results: results, notice: TroubleRules.notice(for: services.catalog.state, filters: VideoFilters(), now: now),
+        results: results, described: results?.first { $0.id == described }, notice: TroubleRules.notice(for: services.catalog.state, filters: VideoFilters(), now: now),
         columns: columns, now: now, calendar: .autoupdatingCurrent, places: services.savedPlaces,
         returnTarget: held ?? results?.first?.id, focus: $focused, position: $position, gridWidth: $gridWidth,
         onAppearing: focusIfReturning, onSelect: { play($0) }, onNoticeButton: { await services.perform($0) }
@@ -85,6 +86,11 @@ struct SearchScreen: View {
     .onChange(of: focused) { _, new in
       if new == pendingFocus { pendingFocus = nil }
       if let new { model.placeOnPage = .search(focus: new) }
+    }
+    .task(id: focused) {
+      // Focus can be nowhere for a moment on its way from one still to the next.
+      if focused == nil { try? await Task.sleep(for: .milliseconds(200)) }
+      if !Task.isCancelled { described = focused }
     }
     .task(id: model.searchText) { await announceCount(of: results) }
     .announcesGoingLive(services: services)

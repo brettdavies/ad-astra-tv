@@ -90,6 +90,23 @@ final class PlayerTests: XCTestCase, Polling {
     XCTAssertTrue(wait(until: { seconds() - start >= 2 }, upTo: 15), "the position did not advance")
   }
 
+  func testTheDarkReconnectingScreensButtonHasFocusKeepsItWhenTheTextMovesAndSelectLeaves() async throws {
+    app.launchEnvironment["RECONNECT_SPEED"] = "2"
+    try await DevServer.control(["scenario": "one-live"])
+    app.launch()
+    XCTAssertTrue(position.appears(within: 15), "no player position element")
+    XCTAssertTrue(wait(until: { seconds() >= 3 }, upTo: 20), "the stream did not play")
+    try await DevServer.control(["drop": "sample-1"])
+    let leave = app.buttons["reconnectLeave"]
+    XCTAssertTrue(leave.appears(within: 90), "the dark screen did not appear")
+    XCTAssertTrue(wait(until: { leave.hasFocus }, upTo: 3), "the only button has no focus")
+    let place = leave.frame
+    XCTAssertTrue(wait(until: { leave.frame.minX > place.minX + 200 }, upTo: 25), "the text did not move")
+    XCTAssertTrue(wait(until: { leave.hasFocus }, upTo: 3), "the button lost focus as it moved")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(gallery.appears(within: 5), "Select did not leave")
+  }
+
   private func seconds() -> Double {
     Double(position.value as? String ?? "") ?? 0
   }

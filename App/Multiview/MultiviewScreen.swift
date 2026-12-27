@@ -74,8 +74,9 @@ private struct MultiviewStage: View {
       ForEach(Array(multiview.tiles.enumerated()), id: \.element.id) { index, tile in
         if shown.indices.contains(index) {
           TileButton(
-            app: app, multiview: multiview, tile: tile, frame: shown[index], showsTitle: !isOpen, focus: $focus,
-            pending: $pending
+            app: app, multiview: multiview, tile: tile, frame: shown[index],
+            showsTitle: !isOpen || (TileLayout.liftedKeepsTitles(strip: strip) && tile.id != multiview.controls.subjectID),
+            focus: $focus, pending: $pending
           )
           .offset(x: shown[index].picture.x, y: shown[index].picture.y)
         }

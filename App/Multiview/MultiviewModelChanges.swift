@@ -1,16 +1,26 @@
 import AdAstraCore
 
+/// Stays first in the row until something else is added or the controls close, so one Select brings it back.
+struct RemovedPicture {
+  let id: String
+  /// The mode its leaving ended, which its return turns on again.
+  var endedMode: TogetherMode?
+}
+
 extension MultiviewModel {
   func perform(_ button: ControlButton) {
     viewerActed()
     guard !selectIsHeld, let tile = subject else { return }
     holdSelect(for: ControlRules.secondSelectSeconds)
+    removed?.endedMode = nil
     switch button {
     case .makeLarge:
       session.makeLarge(tile.id)
       syncTiles()
       requestFocus(.tile(soundID ?? tile.id))
     case .remove:
+      let endsMode = together.isOn && tiles.count <= TogetherChoices.minimum
+      removed = RemovedPicture(id: tile.id, endedMode: endsMode ? together.mode : nil)
       session.remove(tile.id)
       changed()
     case .watchBroadcast:
@@ -45,7 +55,10 @@ extension MultiviewModel {
     let over = subject.flatMap { $0.playback.isOver ? $0.id : nil }
     guard session.add(video, replacing: over) != .none else { return }
     holdSelect(for: ControlRules.secondSelectSeconds)
+    let mode = removed?.id == video.id ? removed?.endedMode : nil
+    removed = nil
     changed()
+    if let mode, tiles.count >= TogetherChoices.minimum { turnOnTogetherWhenReady(mode: mode, resumes: true) }
   }
 
   func syncTiles() {

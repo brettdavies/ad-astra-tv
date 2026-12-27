@@ -5,7 +5,7 @@ struct AddVideoRow: View {
   /// One sentence when the saved choice alone leaves nothing to add.
   static func emptyWords(in multiview: MultiviewModel) -> String? {
     let services = multiview.services
-    guard multiview.controls.isOpen, !multiview.together.isOn, let catalog = services.catalog.state.catalog else {
+    guard multiview.controls.isOpen, multiview.controls.row.isEmpty, !multiview.together.isOn, let catalog = services.catalog.state.catalog else {
       return nil
     }
     let showing = multiview.tiles.map(\.id)
@@ -54,8 +54,8 @@ struct AddVideoRow: View {
           calendar: .current
         )) }
       }
-      .padding(.top, largeText ? 8 : 24)
-      .padding(.bottom, largeText ? 20 : 8)
+      .padding(.top, largeText ? 8 : 14)
+      .padding(.bottom, 8)
     }
     .scrollClipDisabled()
     .focusSection()

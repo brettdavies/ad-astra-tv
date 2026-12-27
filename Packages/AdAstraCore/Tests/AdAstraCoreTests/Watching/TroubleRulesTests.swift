@@ -87,7 +87,8 @@ final class TroubleRulesTests: XCTestCase {
       let empty = notice(ready([]), filters)
       XCTAssertEqual(empty?.title, "No Videos Yet")
       XCTAssertEqual(empty?.button, .tryAgain)
-      XCTAssertNotNil(empty?.afterFailedTry)
+      XCTAssertEqual(empty?.afterFailedTry, "Checked again. Still empty.")
+      XCTAssertEqual(notice(.ready(catalog([]), .saved), filters)?.afterFailedTry, "Couldn't check. Try again.")
     }
   }
 

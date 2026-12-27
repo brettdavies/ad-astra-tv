@@ -40,7 +40,7 @@ final class WatchTogetherLandTests: XCTestCase {
   func testALaunchWithALandingGetsBothModesAndBothIconsLoad() async throws {
     let rig = try await opened(["a": ["Booster Catch"]])
 
-    XCTAssertEqual(titles(rig), ["Add a Video", "Launch Together", "Land Together"])
+    XCTAssertEqual(titles(rig), ["Add Video", "Launch Together", "Land Together"])
     let actions = try XCTUnwrap(rig.multiviewMenu?.children as? [UIAction])
     XCTAssertTrue(actions.allSatisfy { $0.image != nil }, "an icon did not load")
     XCTAssertNotNil(rig.multiviewMenu?.image)
@@ -64,7 +64,7 @@ final class WatchTogetherLandTests: XCTestCase {
 
   func testWhereOnlyTheShipsLandingCountsItOpensShips() async throws {
     let rig = try await opened(["a": ["Ship Splashdown"], "b": ["Booster Landing"]], play: "a")
-    XCTAssertEqual(titles(rig), ["Add a Video", "Launch Together", "Land Together"])
+    XCTAssertEqual(titles(rig), ["Add Video", "Launch Together", "Land Together"])
 
     try await openPage(rig, item: "Land Together")
 

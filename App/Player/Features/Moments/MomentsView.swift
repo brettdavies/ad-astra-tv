@@ -76,12 +76,14 @@ private struct MomentCard: View {
           .typeStyle(.callout)
           .lineLimit(2)
           .multilineTextAlignment(.leading)
-        Spacer(minLength: 0)
-        Text(caption)
-          .typeStyle(.captionSmall)
-          .lineLimit(1)
+        if !caption.isEmpty {
+          Spacer(minLength: 0)
+          Text(caption)
+            .typeStyle(.captionSmall)
+            .lineLimit(1)
+        }
       }
-      .frame(width: size.width - 2 * 24, height: size.height - 2 * 24, alignment: .topLeading)
+      .frame(width: size.width - 2 * 24, height: size.height - 2 * 24, alignment: caption.isEmpty ? .leading : .topLeading)
       .padding(24)
     }
     .buttonStyle(MomentCardStyle())

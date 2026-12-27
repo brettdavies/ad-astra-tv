@@ -66,6 +66,7 @@ struct ReconnectingCover: View {
   let onLeave: () -> Void
   @State private var shownSpot: Int
   @State private var opacity = 1.0
+  @FocusState private var leaveIsFocused: Bool
   private let assistive = AssistiveState.shared
 
   init(display: ReconnectingDisplay, onLeave: @escaping () -> Void) {
@@ -84,6 +85,7 @@ struct ReconnectingCover: View {
         .padding(spot.edge, spot.edge == .top ? 120 : 140)
         .opacity(opacity)
     }
+    .onAppear { leaveIsFocused = true }
     .onChange(of: display.spot) { _, next in move(to: next) }
   }
 
@@ -109,6 +111,7 @@ struct ReconnectingCover: View {
       .accessibilityElement(children: .combine)
       Button(display.leaveLabel, action: onLeave)
         .buttonStyle(.capsuleGlass)
+        .focused($leaveIsFocused)
         .accessibilityIdentifier("reconnectLeave")
     }
     .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))

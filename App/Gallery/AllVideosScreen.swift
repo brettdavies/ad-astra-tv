@@ -55,13 +55,16 @@ struct AllVideosScreen: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         AllVideosHeader(
-          page: page, isDimmed: isDimmed, notice: TroubleRules.notice(for: state, filters: filters, now: now),
+          page: page, described: lastMenu == nil ? list.first { $0.id == target } : nil,
+          isUnderNotice: showsNotice(live) && (!atTop || textSize.isAccessibilitySize), isDimmed: isDimmed,
+          notice: TroubleRules.notice(for: state, filters: filters, now: now),
           focus: $focused, choose: { choose($0, now: now, calendar: calendar) },
           chooseVideos: { choose(videos: $0, from: page.choice, now: now, calendar: calendar) },
           onNoticeButton: { await services.perform($0) }, onSearch: { model.handle(.search) },
           onRightOfSearch: { if showsNotice(live) { focused = Self.noticeID } }
         )
         .id(Self.headerID)
+        .zIndex(1)
         AllVideosGrid(
           groups: groups, isDimmed: isDimmed, now: now, calendar: calendar, places: services.savedPlaces,
           returnTarget: target, focus: $focused, onAppearing: { focusIfReturning($0) }, onSelect: { play($0) },

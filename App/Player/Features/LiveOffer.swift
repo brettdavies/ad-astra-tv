@@ -48,6 +48,7 @@ final class LiveOffer: PlayerFeature {
 
   func handle(_ signal: PlayerSignal) {
     if shortVersion?.isRunning == true { presenter.close() }
+    if case .backHidesBar = signal { presenter.close() }
     presenter.setActions(actions)
     presenter.handle(signal, context: context)
     if case let .catalog(.wentLive(videos)) = signal, videos.contains(where: { $0.id != context.video.id }) {

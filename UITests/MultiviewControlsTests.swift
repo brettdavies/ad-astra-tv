@@ -61,6 +61,39 @@ final class MultiviewControlsTests: MultiviewUITestCase {
     XCTAssertTrue(wait { only.hasFocus }, "Down skipped the one video in the row")
   }
 
+  func testDownFromTheThirdCardReachesTheFirstButtonAndNotRemove() async throws {
+    app.launchArguments += ["-AATTextSize", "largest"]
+    try await openSplit(scenario: "two-live")
+    pressDownForTheControls()
+    XCTAssertTrue(wait { focusIsInTheControls }, "focus did not settle in the controls")
+    let third = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-sample-'")).element(boundBy: 2)
+    moveFocus(to: third.identifier, pressing: .right, upTo: 3)
+    XCTAssertTrue(third.hasFocus, "focus did not reach the third video")
+    XCUIRemote.shared.press(.down)
+    let first = element("control-watchFromStart")
+    XCTAssertTrue(wait { first.exists && first.hasFocus }, "Down did not reach the first button")
+    moveFocus(to: "control-remove", pressing: .right, upTo: 3)
+    XCTAssertTrue(element("control-remove").hasFocus, "Right did not reach Remove")
+  }
+
+  func testWithAModeOnDownFromACardSkipsTheButtonThatSwitchesIt() async throws {
+    try await DevServer.control(["scenario": "landings"])
+    app.launch()
+    XCTAssertTrue(gallery.appears(within: 15), "the Gallery did not appear")
+    try app.open(XCTUnwrap(URL(string: "adastratv://together/sample-1/sample-3")))
+    XCTAssertTrue(element("sharedClock").appears(within: 40), "the mode did not start")
+    pressDownForTheControls()
+    let ownButton = element("control-liftoff")
+    XCTAssertTrue(wait { ownButton.exists && ownButton.hasFocus }, "the controls did not open on the mode's button")
+    let card = element("add-sample-4")
+    XCTAssertTrue(card.appears(within: 10), "the row did not fill")
+    moveFocus(to: "add-sample-4", pressing: .up, upTo: 1)
+    moveFocus(to: "add-sample-4", pressing: .left, upTo: 3)
+    XCTAssertTrue(card.hasFocus, "focus did not reach the first card")
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(wait(upTo: 3) { ownButton.exists && ownButton.hasFocus }, "Down from a card did not reach the mode's button")
+  }
+
   private func brightestGreen(in frame: CGRect) -> Int {
     guard let image = XCUIScreen.main.screenshot().image.cgImage, let data = image.dataProvider?.data,
           let bytes = CFDataGetBytePtr(data)

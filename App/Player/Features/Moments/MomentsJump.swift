@@ -42,5 +42,6 @@ final class MomentsJump {
     }
     guard landed, !isClosed, !Task.isCancelled, context.player === player else { return }
     context.setPlacePolicy(.after(seconds: Self.keepSeconds))
+    player.play()
   }
 }

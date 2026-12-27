@@ -14,7 +14,7 @@ final class MomentsTab: PlayerFeature {
   private var secondsWaited = 0
   private var hasAnswer = false
   private lazy var controller = MomentsTabController(
-    state: state, choose: { [weak self] in self?.jump.start($0) },
+    state: state, choose: { [weak self] in self?.choose($0) },
     chooseShortVersion: { [weak self] in self?.chooseShortVersion() }
   )
 
@@ -55,6 +55,12 @@ final class MomentsTab: PlayerFeature {
   func close() {
     jump.close()
     feed.release()
+  }
+
+  private func choose(_ moment: Moment) {
+    context.feature(StartOffer.self)?.close()
+    context.feature(LiveOffer.self)?.close()
+    jump.start(moment)
   }
 
   private func chooseShortVersion() {
