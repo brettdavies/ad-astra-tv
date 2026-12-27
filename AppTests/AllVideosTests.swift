@@ -9,6 +9,11 @@ final class AllVideosTests: XCTestCase {
     XCTAssertEqual(StillRowLayout.gallery.titleLines(largeText: true), 2)
   }
 
+  @MainActor func testAtTheLargestTextThreeStillsAreWiderAndTwoBesideAListKeepTheirWidth() {
+    XCTAssertEqual(AllVideosGrid.cellWidth(for: .accessibility5, columns: 3), 500)
+    XCTAssertEqual(AllVideosGrid.cellWidth(for: .accessibility5, columns: 2), 410)
+  }
+
   func testThePanelRowIsTwoSixtyWideWithTwoLinesAndTheLargestTextThreeTwentyFourWithOne() {
     XCTAssertEqual(StillRowLayout.panel.stillWidth(largeText: false), 260)
     XCTAssertEqual(StillRowLayout.panel.titleLines(largeText: false), 2)

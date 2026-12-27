@@ -63,12 +63,20 @@ final class ReturningTests: XCTestCase {
     XCTAssertTrue(player.seekTargets.isEmpty, "the video was moved from its place")
   }
 
-  func testReturningAfterTheLiveVideoEndedShowsTheListFocusedOnIt() async throws {
-    let fixture = try await AppFixture.inTheList(test: self)
-    fixture.model.handle(.watch(.live, WatchOptions()))
-    await fixture.awayAndBack()
-    guard case let .gallery(focus) = fixture.model.screen else { return XCTFail("not in the list") }
-    XCTAssertEqual(focus, .video(Video.live.id))
+  func testReturningAfterTheLiveVideoEndedShowsTheListFocusedOnItAndSaysSoWithinTheHour() async throws {
+    for (away, title) in [(60.0, "\(Video.live.shortName) has ended"), (3601, nil)] {
+      let fixture = try await AppFixture.inTheList(test: self)
+      fixture.model.handle(.watch(.live, WatchOptions()))
+      fixture.model.scenePhaseChanged(.background)
+      await fixture.advance(by: away)
+      fixture.model.scenePhaseChanged(.active)
+      let done = await waitUntil { !fixture.model.isReturning }
+      XCTAssertTrue(done, "the return did not finish")
+      await settle()
+      guard case let .gallery(focus) = fixture.model.screen else { return XCTFail("not in the list") }
+      XCTAssertEqual(focus, .video(Video.live.id))
+      XCTAssertEqual(fixture.model.alert?.title, title, "after \(away) s away")
+    }
   }
 
   func testReturningWithoutAConnectionLeavesTheScreenAlone() async throws {

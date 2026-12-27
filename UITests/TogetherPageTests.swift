@@ -17,6 +17,33 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
     try await backReturnsToThePageThenTheCard()
   }
 
+  func testBackFromFourPicturesStartedWithPlayPauseLandsOnStart() async throws {
+    try await openTogetherPage(scenario: "past-launch", card: "launchTogether")
+    for (index, next) in [XCUIRemote.Button.right, .right, .down, .playPause].enumerated() {
+      XCUIRemote.shared.press(.select)
+      XCTAssertTrue(wait(until: { self.chosenCount == index + 1 }, upTo: 5), "choice \(index + 1) did not show")
+      XCUIRemote.shared.press(next)
+      _ = wait(until: { false }, upTo: 1)
+    }
+    XCTAssertTrue(readout.appears(within: 20), "Play/Pause did not open the pictures")
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(page.appears(within: 10), "Back did not return to the page")
+    XCTAssertTrue(wait(until: { self.start.hasFocus }, upTo: 5), "focus is on '\(focusedButtonID(in: app))', not Start")
+  }
+
+  func testTheLiveNoticeStaysAfterItsWordsLeaveWhileItHasFocusFarDownThePage() async throws {
+    try await openTogetherPage(scenario: "years", card: "launchTogether")
+    for _ in 0 ..< 4 { XCUIRemote.shared.press(.down) }
+    try await DevServer.control(["golive": "sample-2"])
+    let watchLive = app.buttons["watchLive"]
+    XCTAssertTrue(watchLive.appears(within: 30), "the notice did not come")
+    focusStart()
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(wait(until: { watchLive.hasFocus }, upTo: 5), "Up did not reach Watch Live")
+    XCTAssertTrue(wait(until: { !app.staticTexts["Live now"].exists }, upTo: 25), "the words stayed")
+    XCTAssertFalse(wait(until: { !watchLive.exists || !watchLive.hasFocus }, upTo: 2), "the notice left while it had focus")
+  }
+
   func testWithIncreaseContrastStartAndTheListAreSolidWithAnOutlineAndSupportingTextIsFull() async throws {
     app.launchArguments += ["-AATContrast", "YES"]
     try await openTogetherPage(scenario: "years", card: "launchTogether")

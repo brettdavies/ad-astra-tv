@@ -14,7 +14,7 @@ struct GalleryScreen: View {
   init(model: AppModel, focus: GalleryFocus?) {
     self.model = model
     self.focus = focus
-    guard focus == .settings || focus == .nextLaunch else { return }
+    guard focus == .settings || focus == .nextLaunch || focus == .search else { return }
     let row = model.services.galleryRow(at: model.services.time.now)
     guard row.first?.isLive == false, let last = model.galleryStill, row.contains(where: { $0.id == last }) else { return }
     _shownID = State(initialValue: last)

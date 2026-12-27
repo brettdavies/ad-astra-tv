@@ -11,13 +11,17 @@ struct TogetherScreen: View {
   @State private var lastStill: String?
   @State private var lastMenu: String?
   @State private var atTop = true
+  @State private var nudges = 0
   @State private var clock = 0
   @State private var words: NoticeWords
+  /// Read before the page shows: the focus engine's first choice, a still, would take its place.
+  @State private var placeToReturnTo: String?
   @Environment(\.dynamicTypeSize) private var textSize
 
   init(model: AppModel) {
     self.model = model
     _words = State(initialValue: NoticeWords(time: model.services.time))
+    _placeToReturnTo = State(initialValue: model.together?.placeToReturnTo)
   }
 
   private var services: AppServices { model.services }
@@ -49,7 +53,8 @@ struct TogetherScreen: View {
     return HStack(alignment: .top, spacing: 0) {
       pictures(together, page: page, isDimmed: isDimmed, still: still)
       TogetherList(
-        plan: plan, removedLine: together.removedLine, apartLine: model.togetherApartLine, focus: $focused, defaultTarget: listTarget,
+        plan: plan, removedLine: together.removedLine, apartLine: model.togetherApartLine, nudges: nudges,
+        focus: $focused, defaultTarget: listTarget,
         top: TogetherLayout.listTop(for: textSize, hasNotice: !live.isEmpty),
         onRemove: { remove($0, plan: plan, together) }, onStart: { model.startTogether() }
       )
@@ -60,7 +65,7 @@ struct TogetherScreen: View {
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("togetherScreen")
     .onBack { back(page: page, isDimmed: isDimmed) }
-    .onPlayPauseCommand { model.startTogether() }
+    .onPlayPauseCommand { if plan.canStart || isDimmed { model.startTogether() } else { askForMore(together, plan: plan) } }
     .onChange(of: isDimmed) { _, dimmed in
       if dimmed { position.scrollTo(edge: .top) }
     }
@@ -87,7 +92,7 @@ struct TogetherScreen: View {
     _ together: TogetherModel, plan: TogetherPlan, page: LaunchPage, still: String?, listTarget: String?
   ) async {
     await Task.yield()
-    if let place = together.placeToReturnTo {
+    if let place = placeToReturnTo {
       if still != nil, page.videos.contains(where: { $0.id == place }) {
         // A still far down the lazy grid can take focus only once it is drawn.
         position.scrollTo(id: place, anchor: .center)
@@ -213,6 +218,11 @@ struct TogetherScreen: View {
     TogetherWords.announcement(chosen: together.choices.ids.count)
   }
 
+  private func askForMore(_ together: TogetherModel, plan: TogetherPlan) {
+    nudges += 1
+    Announcer.post(plan.line.isEmpty ? plan.heading : plan.line)
+  }
+
   private func back(page: LaunchPage, isDimmed: Bool) {
     let destination = AllVideosBack.destination(
       focused: focused, groups: MonthGroups.groups(from: page.videos, calendar: .autoupdatingCurrent, byYear: page.groupsByYear),
@@ -230,8 +240,9 @@ struct TogetherScreen: View {
 
   /// As wide as the page, so that Up from any menu reaches it.
   @ViewBuilder private func liveNotice(_ live: [Video]) -> some View {
-    if !live.isEmpty, words.isShowing || atTop {
+    if !live.isEmpty, words.isShowing || atTop || focused == AllVideosScreen.noticeID {
       WatchLiveNotice(live: live, showsWords: words.isShowing, model: model)
+        .focused($focused, equals: AllVideosScreen.noticeID)
         .padding(.top, 60)
         .padding(.trailing, StillRow.margin)
         .frame(maxWidth: .infinity, alignment: .trailing)

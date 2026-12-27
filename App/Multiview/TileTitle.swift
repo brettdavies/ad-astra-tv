@@ -22,7 +22,7 @@ struct TileTitle: View {
         MomentLine(largestText: textSize.isAccessibilitySize) {
           Text(tile.video.shortName).typeStyle(.caption).lineLimit(1).truncationMode(.tail)
           momentSpeaker.fixedSize()
-          Text(moment).typeStyle(.label).fixedSize().frame(minWidth: 0, maxWidth: .infinity, alignment: .leading).clipped()
+          Text(moment).typeStyle(.caption).fixedSize().frame(minWidth: 0, maxWidth: .infinity, alignment: .leading).clipped()
         }
       } else if let headsUp, TileLayout.isNarrow(usable) {
         ViewThatFits(in: .horizontal) {
@@ -60,7 +60,7 @@ struct TileTitle: View {
     HStack(spacing: 12) {
       speaker
       if isLiveNow, tile.behind == nil { LiveBadge() }
-      if let words = label ?? (isLiveNow ? tile.behind : nil) { Text(words).typeStyle(.label) }
+      if let words = label ?? (isLiveNow ? tile.behind : nil) { Text(words).typeStyle(.caption) }
     }
   }
 }
@@ -82,7 +82,7 @@ private struct HalfWidth: Layout {
 private struct MomentLine: Layout {
   let largestText: Bool
 
-  private let gap: CGFloat = 12
+  private let gap: CGFloat = 20
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let sizes = subviews.map { $0.sizeThatFits(.unspecified) }

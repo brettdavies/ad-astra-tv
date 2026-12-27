@@ -5,6 +5,8 @@ struct TogetherList: View {
   let plan: TogetherPlan
   let removedLine: String?
   let apartLine: String?
+  /// Counts the presses of Play/Pause while Start is off. Each one lights up the words that say how many to choose.
+  let nudges: Int
   let focus: FocusState<String?>.Binding
   let defaultTarget: String?
   let top: CGFloat
@@ -12,6 +14,7 @@ struct TogetherList: View {
   let onStart: () -> Void
 
   @Environment(\.dynamicTypeSize) private var textSize
+  @State private var nudgeOpacity: Double?
   private let assistive = AssistiveState.shared
 
   private var isLarge: Bool { textSize.isAccessibilitySize }
@@ -27,7 +30,22 @@ struct TogetherList: View {
     .focusSection()
     .defaultFocus(focus, defaultTarget, priority: .userInitiated)
     .padding(.trailing, StillRow.margin)
+    .task(id: nudges) { await lightUp() }
   }
+
+  /// Dims first, so that the light also shows on text that is at full white already.
+  private func lightUp() async {
+    guard nudges > 0 else { return }
+    nudgeOpacity = 0.3
+    do {
+      try await Task.sleep(for: .milliseconds(120))
+      withAnimation(.easeOut(duration: 0.3)) { nudgeOpacity = 1 }
+      try await Task.sleep(for: .seconds(1.5))
+      withAnimation(.easeOut(duration: 0.3)) { nudgeOpacity = nil }
+    } catch {}
+  }
+
+  private var nudged: Color? { nudgeOpacity.map { Palette.coolWhite.opacity($0) } }
 
   private func panel(scrolls: Bool) -> some View {
     VStack(alignment: .leading, spacing: 16) {
@@ -49,12 +67,12 @@ struct TogetherList: View {
   private var places: some View {
     let rows = plan.listed
     return VStack(alignment: .leading, spacing: 12) {
-      Text(TogetherWords.heading(chosen: plan.chosen.count))
+      Text(plan.heading)
         .typeStyle(.callout)
-        .foregroundStyle(Palette.coolWhite)
-      Text(TogetherWords.line(chosen: plan.chosen.count, hasPair: !plan.pair.isEmpty))
+        .foregroundStyle(plan.line.isEmpty ? nudged ?? Palette.coolWhite : Palette.coolWhite)
+      Text(plan.line)
         .typeStyle(.captionSmall)
-        .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
+        .foregroundStyle(nudged ?? Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
         .padding(.bottom, 4)
       if let removedLine {
         Text(removedLine)

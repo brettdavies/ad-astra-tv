@@ -82,18 +82,22 @@ final class GalleryTopLineTests: XCTestCase, Polling {
     XCTAssertTrue(watchLive.hasFocus, "focus was lost when Multiview came back")
   }
 
-  func testTheStillTheViewerWasOnIsKeptAcrossSettingsAndStaysInPlaceWhenABroadcastEnds() async throws {
+  func testTheStillTheViewerWasOnIsKeptAcrossSettingsAndSearchAndStaysInPlaceWhenABroadcastEnds() async throws {
     continueAfterFailure = true
     try await openTheGallery(app, scenario: "nothing-live")
     for _ in 0 ..< 7 { XCUIRemote.shared.press(.right) }
     settle()
     let still = app.buttons[focusedButtonID(in: app)]
-    XCTAssertTrue(LaunchScreens(app: app).moveFocusAcrossTheTopBand(to: settings), "focus did not reach the gear")
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(app.descendants(matching: .any)["settings"].appears(within: 10), "Settings did not open")
-    XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(wait(until: { self.settings.exists && self.settings.hasFocus }, upTo: 10), "Back did not return to the gear")
-    move(.down, to: still)
+    for (button, screen) in [(settings, "settings"), (app.buttons["gallerySearch"], "searchScreen")] {
+      XCTAssertTrue(LaunchScreens(app: app).moveFocusAcrossTheTopBand(to: settings), "focus did not reach the gear")
+      if screen != "settings" { move(.left, to: button) }
+      XCUIRemote.shared.press(.select)
+      XCTAssertTrue(app.descendants(matching: .any)[screen].appears(within: 10), "\(screen) did not open")
+      settle()
+      XCUIRemote.shared.press(.menu)
+      XCTAssertTrue(wait(until: { button.exists && button.hasFocus }, upTo: 10), "Back did not return to \(button)")
+      move(.down, to: still)
+    }
 
     try await DevServer.control(["golive": "sample-2"])
     XCTAssertTrue(watchLive.appears(within: 30), "nothing went live")

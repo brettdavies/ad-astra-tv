@@ -210,6 +210,7 @@ final class FindLaunchTests: XCTestCase {
       XCTAssertGreaterThanOrEqual(frame.minY, 59.5, "\(what) \(frame)")
       XCTAssertLessThanOrEqual(frame.maxY, 1020.5, "\(what) \(frame)")
     }
+    XCTAssertEqual(item("allVideosTitle").frame.minY, 24, accuracy: 1, "focus on the first still scrolled the page")
     for id in ["menu-rocket", "menu-site", "menu-year", "menu-videos"] {
       XCTAssertTrue(item(id).exists, "\(id) is missing")
       XCTAssertGreaterThan(item(id).frame.minY, item("launchCount").frame.maxY - 1, "\(id) is not under the title")

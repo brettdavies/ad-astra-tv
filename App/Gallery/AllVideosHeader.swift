@@ -14,9 +14,11 @@ struct AllVideosHeader: View {
 
   @Environment(\.dynamicTypeSize) private var textSize
   private let assistive = AssistiveState.shared
+  private var isLarge: Bool { textSize.isAccessibilitySize }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: TogetherLayout.menusGap) {
+    // Focus scrolls the page unless a still ends 180 points above the bottom edge, so large text gets smaller gaps.
+    VStack(alignment: .leading, spacing: isLarge ? 12 : TogetherLayout.menusGap) {
       titleLine
       if !isDimmed {
         LaunchMenus(
@@ -30,13 +32,13 @@ struct AllVideosHeader: View {
         TroubleNoticeView(notice: notice, wantsFocus: notice.button == .tryAgain, onButton: onNoticeButton)
       }
     }
-    .padding(.top, TogetherLayout.titleTop)
-    .padding(.bottom, 40)
+    .padding(.top, isLarge ? 24 : TogetherLayout.titleTop)
+    .padding(.bottom, isLarge ? 20 : 40)
   }
 
   @ViewBuilder private var titleLine: some View {
-    if textSize.isAccessibilitySize {
-      VStack(alignment: .leading, spacing: 8) {
+    if isLarge {
+      VStack(alignment: .leading, spacing: 0) {
         title
         count
       }

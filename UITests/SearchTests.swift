@@ -90,6 +90,17 @@ final class SearchTests: XCTestCase, Polling {
     assertFocus(button, "Back did not reach the Search button")
   }
 
+  private func typeWhatFindsNothingAndTakeItBack() {
+    press(.up)
+    type("zz")
+    XCTAssertTrue(app.staticTexts["No Videos Found"].appears(within: 5), "No Videos Found is missing")
+    XCTAssertFalse(still(1).exists, "a card stayed under No Videos Found")
+    app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 2))
+    XCTAssertTrue(still(1).appears(within: 5), "the cards did not come back")
+    settleFocus()
+    XCTAssertTrue(keyboard.hasFocus, "focus left the keyboard when the cards came back")
+  }
+
   func testAllVideosButtonOpensSearchDownFindsTheFirstCardBackClimbsAndThenLeavesToItsButton() async throws {
     try await DevServer.control(["scenario": "years"])
     app.launch()
@@ -115,6 +126,7 @@ final class SearchTests: XCTestCase, Polling {
     press(.right, times: 15)
     press(.down)
     assertFocus(still(1), "Down from a key far to the right did not reach the first result")
+    let left = still(1).frame.minX
 
     press(.down, times: 5)
     let deep = focusedButtonID(in: app)
@@ -129,6 +141,7 @@ final class SearchTests: XCTestCase, Polling {
     press(.menu)
     assertFocus(still(1), "Back from a lower row did not reach the first card")
     XCTAssertTrue(search.exists, "Back left Search from a lower row")
+    XCTAssertEqual(still(1).frame.minX, left, accuracy: 1, "the cards moved sideways")
 
     press(.down)
     XCTAssertFalse(still(1).hasFocus, "Down did not leave the first card")
@@ -136,14 +149,7 @@ final class SearchTests: XCTestCase, Polling {
     assertFocus(still(1), "Back from the second row did not reach the first card")
     XCTAssertTrue(search.exists, "Back left Search from the second row")
 
-    press(.up)
-    type("zz")
-    XCTAssertTrue(app.staticTexts["No Videos Found"].appears(within: 5), "No Videos Found is missing")
-    XCTAssertFalse(still(1).exists, "a card stayed under No Videos Found")
-    app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 2))
-    XCTAssertTrue(still(1).appears(within: 5), "the cards did not come back")
-    settleFocus()
-    XCTAssertTrue(keyboard.hasFocus, "focus left the keyboard when the cards came back")
+    typeWhatFindsNothingAndTakeItBack()
 
     press(.menu)
     XCTAssertTrue(allVideos.appears(within: 10), "Back did not return to Browse Videos")

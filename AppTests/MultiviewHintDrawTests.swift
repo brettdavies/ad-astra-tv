@@ -99,6 +99,26 @@ final class MultiviewHintDrawTests: XCTestCase {
     XCTAssertTrue(rig.model.controls.isOpen)
   }
 
+  func testAnEventStandsOnTheNamesLineInTheNamesStyle() async throws {
+    let rig = try await playingRig(pictures: 2)
+    let tile = try XCTUnwrap(rig.model.tile("v1"))
+    let words = tile.video.shortName
+    func drawn(moment: String? = nil, headsUp: String? = nil, within area: CGRect? = nil) throws -> CGRect {
+      tile.readout.update(behind: headsUp, headsUp: headsUp, holdsTitle: true, progress: nil)
+      let title = TileTitle(tile: tile, hasSound: false, width: 900, height: 34, moment: moment)
+      return try XCTUnwrap(ink(of: title, within: area))
+    }
+    let area = CGRect(x: 0, y: 0, width: 900, height: 40)
+    for (moment, headsUp) in [(words, nil), (nil, words)] as [(String?, String?)] {
+      let whole = try drawn(moment: moment, headsUp: headsUp)
+      let name = try drawn(moment: moment, headsUp: headsUp, within: CGRect(x: 0, y: 0, width: whole.width / 2 - 2, height: 40))
+      let event = try drawn(moment: moment, headsUp: headsUp, within: area.offsetBy(dx: name.maxX + 4, dy: 0))
+      XCTAssertEqual(event.minY, name.minY, accuracy: 1, "\(name) \(event)")
+      XCTAssertEqual(event.maxY, name.maxY, accuracy: 1, "\(name) \(event)")
+      XCTAssertEqual(event.width, name.width, accuracy: 2, "\(name) \(event)")
+    }
+  }
+
   func testANarrowTitleKeepsTheNameBesideAnEvent() async throws {
     let rig = try await playingRig(pictures: 2)
     func width(ofLabel label: String?, size: DynamicTypeSize = .large, room: CGFloat = 520) throws -> CGFloat {

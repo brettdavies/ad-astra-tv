@@ -66,8 +66,10 @@ struct AddVideoRow: View {
       onChoose(item.video)
     } label: {
       StillCard(
-        title: item.video.title, kind: "", pictureURL: item.pictureURL, isLive: item.isLive,
-        progress: item.progress, width: stillWidth, titleLines: Self.layout.titleLines(largeText: largeText)
+        // A date in large text would push the focused still out of the shelf.
+        title: item.video.title, kind: largeText ? "" : item.caption, pictureURL: item.pictureURL,
+        isLive: item.isLive, progress: item.progress, width: stillWidth,
+        titleLines: Self.layout.titleLines(largeText: largeText), kindLines: 2
       )
       .fixedSize(horizontal: false, vertical: Self.layout.fixesHeight)
     }
