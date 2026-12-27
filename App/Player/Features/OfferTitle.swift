@@ -5,6 +5,7 @@ import SwiftUI
 final class OfferTitleState {
   var title = ""
   var showsLiveBadge = false
+  var buttonCount = 2
   var isVisible = false
 }
 
@@ -16,6 +17,8 @@ struct OfferTitle: View {
     ZStack(alignment: .bottomTrailing) {
       Color.clear
       if state.isVisible {
+        OfferShade(buttonCount: state.buttonCount)
+          .transition(.opacity)
         FittedTitle(state.title, limit: 820) {
           if state.showsLiveBadge { LiveBadge() }
         }
