@@ -24,6 +24,9 @@ extension AppModel {
       guard let file = launches.launchFile(id) else { continue }
       next.update(catalog: catalog, file: file, now: now, calendar: calendar)
     }
+    if next.awaitsFile, !nextLaunch.awaitsFile, let id = next.launchID, let address = launchFiles.address(of: id) {
+      launches.readAgain(launch: id, at: address)
+    }
     adopt(nextLaunch: next, text: buttonText(of: next, now: now, calendar: calendar))
     launchFiles.sync(to: wantedFiles(for: next, in: catalog, now: now, calendar: calendar), store: launches)
     keepTickingWhileKnown()

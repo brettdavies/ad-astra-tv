@@ -40,7 +40,7 @@ private struct CountdownContent: View {
       if countdown.isResting {
         RestingClock(
           title: countdown.title, words: countdown.words, liveLine: liveLine, spot: countdown.spot,
-          onWake: countdown.wakeFromRest, onLeave: leave
+          onWake: countdown.wakeFromRest
         )
       } else {
         VStack(spacing: 0) {

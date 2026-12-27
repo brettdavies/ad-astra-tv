@@ -11,6 +11,15 @@ struct GalleryScreen: View {
   @State private var clock = 0
   private let assistive = AssistiveState.shared
 
+  init(model: AppModel, focus: GalleryFocus?) {
+    self.model = model
+    self.focus = focus
+    guard focus == .settings || focus == .nextLaunch else { return }
+    let row = model.services.galleryRow(at: model.services.time.now)
+    guard row.first?.isLive == false, let last = model.galleryStill, row.contains(where: { $0.id == last }) else { return }
+    _shownID = State(initialValue: last)
+  }
+
   private var services: AppServices { model.services }
 
   private var now: Date {
@@ -75,6 +84,7 @@ struct GalleryScreen: View {
     .animation(assistive.reduceMotion ? nil : .easeInOut(duration: 0.3), value: onCard)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("gallery")
+    .onChange(of: shownID, initial: true) { _, new in model.galleryStill = new }
     .onChange(of: focused) { _, new in
       if let id = Self.videoID(new) { shownID = id }
       if let new { model.placeOnPage = .gallery(focus: new) }
@@ -108,7 +118,8 @@ struct GalleryScreen: View {
   private var nextLaunch: TopLineContent.First? {
     guard let text = model.nextLaunchText, let id = model.nextLaunch.launchID else { return nil }
     let short = model.nextLaunch.buttonText(
-      now: now, calendar: .autoupdatingCurrent, words: services.launchWords(for: id), isShort: true
+      now: now, calendar: .autoupdatingCurrent, words: services.launchWords(for: id), isShort: true,
+      largestText: textSize.isAccessibilitySize
     )
     return .nextLaunch(launchID: id, text: text, short: short ?? text)
   }
@@ -142,7 +153,7 @@ struct GalleryScreen: View {
   private func startTarget(in row: [Video], cards: [GalleryCard]) -> GalleryFocus? {
     if case let .video(id)? = focus, row.contains(where: { $0.id == id }) { return focus }
     if let focus, cards.contains(where: { $0.focus == focus }) { return focus }
-    return row.first.map { .video($0.id) }
+    return Self.refocus(on: shownID, in: row, fallback: row.first.map { .video($0.id) })
   }
 
   static func refocus(on last: String?, in row: [Video], fallback: GalleryFocus?) -> GalleryFocus? {

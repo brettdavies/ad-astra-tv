@@ -13,6 +13,11 @@ enum HelpText {
   static let lines = [
     Line(symbol: RemoteLabel.controls.symbol, words: "While a launch plays, press Down to see its Moments. Select one to go there."),
     Line(
+      symbol: "forward.fill",
+      words: "Catch Up plays the key moments so far, then joins the livestream. "
+        + "Short Version plays only the key moments of a past launch."
+    ),
+    Line(
       symbol: "arrow.left.and.right",
       words: "In Catch Up and the Short Version, press the left or right edge of the remote to change parts."
     ),
@@ -36,7 +41,7 @@ struct HelpPage: View {
   @FocusState private var isFocused: Bool
 
   var body: some View {
-    VStack(alignment: .leading, spacing: textSize.isAccessibilitySize ? 20 : 36) {
+    VStack(alignment: .leading, spacing: textSize.isAccessibilitySize ? 6 : 36) {
       Text(HelpText.title)
         .typeStyle(.title1)
         .accessibilityAddTraits(.isHeader)

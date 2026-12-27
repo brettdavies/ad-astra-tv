@@ -225,6 +225,28 @@ final class CountdownModelTests: XCTestCase {
     XCTAssertFalse(bed.fixture.model.actedWhileReturning)
   }
 
+  func testATimeDroppedFromTheListKeepsTheLastLinesUntilTheLaunchsOwnFileReadAtOnceSaysWhy() async throws {
+    let bed = try await open([("a", 7200)])
+    let fixture = bed.fixture
+    let address = Feed.fileAddress("a")
+    let planned = fixture.clock.addingTimeInterval(7200)
+    fixture.fetcher.reply(.file(Feed.launchFile("a", "scheduled", at: fixture.clock, planned: planned, refresh: 60)), for: address)
+    await fixture.pass(90, every: 1)
+    fixture.fetcher.reply(.failure(URLError(.timedOut)), for: address)
+    let reads = fixture.fetcher.requests.count { $0 == address }
+
+    fixture.publish(launches: [Feed.plannedLaunch("a", at: nil)])
+    await fixture.refreshCatalog()
+    await fixture.pass(1)
+
+    XCTAssertEqual(fixture.fetcher.requests.count { $0 == address }, reads + 1, "the file was not read at once")
+    XCTAssertEqual(bed.countdown.words.heading, "Liftoff in", "the clock left before the file had answered")
+
+    fixture.serveFile("a", "scrubbed")
+    await fixture.pass(6)
+    XCTAssertEqual(bed.countdown.words.main, "Launch called off")
+  }
+
   func testNothingIsJudgedBeforeTheFirstListArrives() async throws {
     let fixture = try AppFixture(test: self)
     fixture.fetcher.reply(.hang)

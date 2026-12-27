@@ -41,7 +41,20 @@ final class NextLaunchHeldFileTests: XCTestCase {
     XCTAssertEqual(state(next, at: 40), .clockOld(planned: at(600)))
   }
 
-  func testATimeTakenOutOfTheListStopsTheClockAtOnce() {
+  func testATimeTakenOutOfTheListIsKeptForNinetySecondsWhenTheLaunchHasAFileEvenIfItPassesMeanwhile() {
+    for ahead in [7200.0, 60] {
+      var entry = NextFixture.entry("a", ahead: ahead)
+      entry.url = URL(string: "https://catalog.example/a.json")
+      var next = NextFixture.tracking([entry])
+      (entry.plannedLiftoffAt, entry.plannedPrecision) = (nil, nil)
+      for seconds in [0.0, 61, 89] { apply(&next, [entry], file: nil, at: seconds) }
+      XCTAssertTrue(next.startsAutomatically(now: at(89)), "\(ahead) s ahead, gone early")
+      apply(&next, [entry], file: nil, at: 90)
+      XCTAssertFalse(next.startsAutomatically(now: at(90)), "\(ahead) s ahead, kept too long")
+    }
+  }
+
+  func testATimeTakenOutOfTheListStopsTheClockAtOnceForALaunchWithoutAFile() {
     var next = NextFixture.tracking([NextFixture.entry("a", ahead: 7200)])
     XCTAssertEqual(state(next, at: 0), .ticking(remaining: 7200, planned: at(7200)))
     apply(&next, [NextFixture.entry("a", ahead: nil)], file: nil, at: 60)

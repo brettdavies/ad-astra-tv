@@ -38,6 +38,13 @@ struct TileView: View {
       stillImage
       if tile.showsSpinner, tile.phase != .reconnecting { ProgressView() }
       trouble
+      if tile.isPaused {
+        Image(systemName: "pause.fill")
+          .typeStyle(.title2)
+          .foregroundStyle(Palette.coolWhite)
+          .padding(28)
+          .background(Palette.nearBlack.opacity(0.72), in: Circle())
+      }
     }
     .task(id: tile.id) { await loadStill() }
   }
@@ -90,11 +97,12 @@ struct TileView: View {
 
   private var title: some View {
     let moment = multiview.together.readout.names[tile.id]
+    let isHeld = multiview.holdsTitles || tile.holdsTitle || moment != nil || tile.phase == .cannotPlay
     return TileTitle(
       tile: tile, hasSound: hasSound, width: frame.picture.width, height: frame.strip, moment: moment, insets: insets
     )
     .offset(y: frame.picture.height + TileLayout.titleGap)
-    .opacity(showsTitle && (multiview.holdsTitles || tile.holdsTitle || moment != nil) ? 1 : 0)
+    .opacity(showsTitle && isHeld ? 1 : 0)
     .animation(fade, value: multiview.holdsTitles)
     .animation(fade, value: showsTitle)
   }

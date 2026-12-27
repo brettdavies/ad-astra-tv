@@ -88,7 +88,7 @@ final class TogetherPageFilesTests: XCTestCase {
     await rig.sync()
     let live = try XCTUnwrap(rig.services.catalog.state.catalog?.videos.first { $0.id == "now" })
 
-    rig.model.handle(.watch(live, WatchOptions()))
+    rig.model.watchLive([live])
 
     XCTAssertEqual(rig.model.screen.name, "player")
     XCTAssertNotNil(rig.model.together, "the live player dropped the page")

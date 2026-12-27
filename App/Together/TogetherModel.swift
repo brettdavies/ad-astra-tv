@@ -25,6 +25,8 @@ final class TogetherModel {
   /// What the last change of kind took out of the list, until the list changes again.
   private(set) var removedLine: String?
   @ObservationIgnored var hasStarted = false
+  /// The still or the place in the list that last had focus, for Back from a live broadcast.
+  @ObservationIgnored var placeToReturnTo: String?
   let playerReturn: MultiviewModel.PlayerReturn?
   @ObservationIgnored private var files = LaunchFileRequests()
 

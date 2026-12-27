@@ -114,9 +114,16 @@ extension MultiviewModel {
     openControls(.first)
   }
 
+  /// The picture the controls act on. While focus is in them it stays the one they were opened for: when that one ends,
+  /// the sound moves on by itself, and a press on Remove would take out a picture the viewer never chose.
+  var subject: TileModel? {
+    if controls.isOpen, focus?.isInControls == true, let kept = controls.subjectID.flatMap(tile) { return kept }
+    return soundID.flatMap(tile)
+  }
+
   func refreshControls() {
     var next = ControlsState(isOpen: controls.isOpen)
-    if let tile = soundID.flatMap(tile), let index = session.index(of: tile.id) {
+    if let tile = subject, let index = session.index(of: tile.id) {
       let picture = tile.soundPicture(canPlayFromStart: canPlayFromStart(tile))
       let replaces = ControlRules.replaces(picture, ofPictures: tiles.count)
       next.subjectID = incoming == nil ? tile.id : nil

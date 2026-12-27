@@ -11,7 +11,7 @@ enum Screen {
   case player(PlayerModel, origin: Origin)
   case multiview(MultiviewStart)
   case countdown(launchID: String)
-  case settings
+  case settings(focus: SettingsRow?)
   case allVideos(focus: String?)
   case launchTogether
   case search(focus: String?)

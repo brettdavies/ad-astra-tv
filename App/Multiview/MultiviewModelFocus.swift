@@ -22,8 +22,8 @@ extension MultiviewModel {
   func moved(to id: String) {
     guard !isFullScreen else { return }
     noteActivity()
-    guard incoming == nil, session.hear(id) else { return }
-    applyToAll()
+    guard incoming == nil else { return }
+    if session.hear(id) { applyToAll() }
     refreshControls()
   }
 
@@ -47,7 +47,7 @@ extension MultiviewModel {
     }
   }
 
-  private func stillThere(_ focus: MultiviewFocus?) -> Bool {
+  func stillThere(_ focus: MultiviewFocus?) -> Bool {
     guard controls.isOpen else { return false }
     switch focus {
     case let .row(id)?: return controls.row.contains { $0.id == id }

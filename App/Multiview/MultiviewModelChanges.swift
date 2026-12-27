@@ -3,13 +3,13 @@ import AdAstraCore
 extension MultiviewModel {
   func perform(_ button: ControlButton) {
     viewerActed()
-    guard !selectIsHeld, let tile = soundID.flatMap(tile) else { return }
+    guard !selectIsHeld, let tile = subject else { return }
     holdSelect(for: ControlRules.secondSelectSeconds)
     switch button {
     case .makeLarge:
       session.makeLarge(tile.id)
       syncTiles()
-      requestFocus(.tile(tile.id))
+      requestFocus(.tile(soundID ?? tile.id))
     case .remove:
       session.remove(tile.id)
       changed()
@@ -23,6 +23,7 @@ extension MultiviewModel {
   }
 
   private func performOnPicture(_ button: ControlButton, _ tile: TileModel) {
+    session.hear(tile.id)
     switch button {
     case .tryAgain:
       session.reopen(tile.id)
@@ -40,7 +41,8 @@ extension MultiviewModel {
     viewerActed()
     guard !selectIsHeld else { return }
     if asksWhatToReplace { return chooseReplaced(for: video) }
-    guard session.add(video) != .none else { return }
+    let over = subject.flatMap { $0.playback.isOver ? $0.id : nil }
+    guard session.add(video, replacing: over) != .none else { return }
     holdSelect(for: ControlRules.secondSelectSeconds)
     changed()
   }

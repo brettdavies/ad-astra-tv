@@ -53,6 +53,7 @@ struct GalleryTopLine: View {
 
   private func firstButton(_ first: TopLineContent.First) -> some View {
     let widest = textSize.isAccessibilitySize ? Self.largestTextFirstWidth : Self.firstWidth
+    let room = GlassMetrics.contentWidth(buttonWidth: widest)
     let held = focused == nil ? nil : firstWidth.map(GlassMetrics.contentWidth)
     return Button {
       switch first {
@@ -60,15 +61,17 @@ struct GalleryTopLine: View {
       case .watchLive: onWatchLive()
       }
     } label: {
-      HStack(spacing: 14) {
-        switch first {
-        case let .nextLaunch(_, text, short):
-          Image(systemName: "clock")
-          nextLaunchWords(text, short: short)
-        case let .watchLive(name): watchLiveWords(name)
+      WidthCap(limit: textSize.isAccessibilitySize ? room : .infinity) {
+        HStack(spacing: 14) {
+          switch first {
+          case let .nextLaunch(_, text, short):
+            Image(systemName: "clock")
+            nextLaunchWords(text, short: short)
+          case let .watchLive(name): watchLiveWords(name)
+          }
         }
       }
-      .frame(maxWidth: GlassMetrics.contentWidth(buttonWidth: widest))
+      .frame(maxWidth: room)
       .frame(width: held)
     }
     .buttonStyle(.capsuleGlass)
@@ -82,7 +85,7 @@ struct GalleryTopLine: View {
 
   private func nextLaunchWords(_ text: String, short: String) -> some View {
     ViewThatFits(in: .horizontal) {
-      if !textSize.isAccessibilitySize { Text(text) }
+      Text(text)
       Text(short).minimumScaleFactor(0.7)
     }
     .lineLimit(1)

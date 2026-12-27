@@ -14,6 +14,7 @@ struct AllVideosScreen: View {
   @State private var heldStill: String?
   @State private var wholeStills: [String] = []
   @State private var lastStill: String?
+  @State private var stillBeforeNotice: String?
   @State private var lastMenu: String?
   @State private var atTop = true
   @State private var clock = 0
@@ -63,7 +64,8 @@ struct AllVideosScreen: View {
         .id(Self.headerID)
         AllVideosGrid(
           groups: groups, isDimmed: isDimmed, now: now, calendar: calendar, places: services.savedPlaces,
-          returnTarget: target, focus: $focused, onAppearing: focusIfReturning, onSelect: { play($0) }
+          returnTarget: target, focus: $focused, onAppearing: focusIfReturning, onSelect: { play($0) },
+          onMove: { moveToNotice(from: $0, $1, groups: groups, live: live) }
         )
       }
       .padding(.horizontal, StillRow.margin)
@@ -111,6 +113,12 @@ struct AllVideosScreen: View {
       guard let new else { return }
       if new.hasPrefix(LaunchMenus.idPrefix) {
         lastMenu = new
+        if new == Self.noticeID, let left = stillBeforeNotice {
+          // The focus engine can pass over another still on its way to the notice.
+          lastStill = left
+          stillBeforeNotice = nil
+          model.placeOnPage = .allVideos(focus: left)
+        }
       } else {
         lastStill = new
         lastMenu = nil
@@ -153,7 +161,18 @@ struct AllVideosScreen: View {
     focused = LaunchMenus.yearID
   }
 
-  private func showsNotice(_ live: [Video]) -> Bool { !live.isEmpty && (words.isShowing || atTop) }
+  private func showsNotice(_ live: [Video]) -> Bool { !live.isEmpty && (words.isShowing || atTop || focused == Self.noticeID) }
+
+  /// The notice lies over the grid, where the focus engine finds a still behind it, or nothing at all.
+  private func moveToNotice(from id: String, _ direction: MoveCommandDirection, groups: [MonthGroup], live: [Video]) {
+    let columns = AllVideosGrid.columnCount(for: textSize)
+    func isInLastColumn(_ id: String) -> Bool { MonthGroups.place(of: id, in: groups, columns: columns)?.column == columns - 1 }
+    guard showsNotice(live), let place = MonthGroups.place(of: id, in: groups, columns: columns) else { return }
+    let isUnderIt = !atTop && id == groups.lazy.flatMap(\.videos).map(\.id).first { wholeStills.contains($0) && isInLastColumn($0) }
+    guard direction == .right ? place.isLast : direction == .up && isUnderIt else { return }
+    stillBeforeNotice = id
+    focused = Self.noticeID
+  }
 
   /// As wide as the page, so that Up from any menu reaches it.
   @ViewBuilder private func liveNotice(_ live: [Video]) -> some View {

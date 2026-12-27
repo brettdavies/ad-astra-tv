@@ -62,7 +62,7 @@ struct WatchLiveNotice: View {
   var body: some View {
     if let newest = live.first {
       LiveNotice(name: newest.shortName, showsWords: showsWords) {
-        if let request = AppRequest.watchLive(live) { model.handle(request) }
+        model.watchLive(live)
       }
     }
   }

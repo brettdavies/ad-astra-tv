@@ -25,14 +25,13 @@ struct TileTitle: View {
           Text(moment).typeStyle(.label).fixedSize().frame(minWidth: 0, maxWidth: .infinity, alignment: .leading).clipped()
         }
       } else if let headsUp, TileLayout.isNarrow(usable) {
-        HStack(spacing: 12) {
-          speaker
-          if tile.behind == nil { LiveBadge().fixedSize() }
-          ViewThatFits(in: .horizontal) {
-            Text(headsUp)
-            Text(TileWords.short(headsUp)).minimumScaleFactor(0.8)
+        ViewThatFits(in: .horizontal) {
+          FittedTitle(tile.video.shortName, limit: .infinity, scale: .caption) { accessories(headsUp) }
+          HStack(spacing: 14) {
+            HalfWidth { Text(tile.video.shortName).typeStyle(.caption).lineLimit(1) }
+            accessories(TileWords.short(headsUp)).fixedSize().layoutPriority(1)
           }
-          .typeStyle(.caption).lineLimit(1).truncationMode(.tail)
+          FittedTitle(tile.video.shortName, limit: usable, scale: .caption) { accessories(nil) }
         }
       } else {
         FittedTitle(tile.video.shortName, limit: usable - speakerWidth, scale: .caption) {
@@ -63,6 +62,19 @@ struct TileTitle: View {
       if isLiveNow, tile.behind == nil { LiveBadge() }
       if let words = label ?? (isLiveNow ? tile.behind : nil) { Text(words).typeStyle(.label) }
     }
+  }
+}
+
+/// Asks for half its text's width and takes up to all of it, so `ViewThatFits` passes over a line that would cut the
+/// name to less than half.
+private struct HalfWidth: Layout {
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let full = subviews[0].sizeThatFits(.unspecified)
+    return CGSize(width: min(proposal.width ?? full.width / 2, full.width), height: full.height)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
   }
 }
 

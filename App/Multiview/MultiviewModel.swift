@@ -155,7 +155,7 @@ final class MultiviewModel {
       TileDescription(
         title: tile.video.title, isLive: tile.video.isLive, behind: tile.behind, headsUp: tile.headsUp,
         phase: tile.phase, hasSound: tile.id == soundID, position: (session.index(of: tile.id) ?? 0) + 1,
-        count: tiles.count
+        count: tiles.count, isPaused: tile.isPaused
       )
     )
   }
@@ -205,6 +205,7 @@ final class MultiviewModel {
       if case .tile = focus, let sound = soundID, focus != .tile(sound) { requestFocus(.tile(sound)) }
     }
     refreshControls()
+    if focus?.isInControls == true, !stillThere(focus) { requestFocus(pressFocus()) }
   }
 
   private func say(_ words: String) {

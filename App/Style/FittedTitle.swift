@@ -33,7 +33,7 @@ struct FittedTitle<Fixed: View>: View {
   }
 }
 
-private struct WidthCap: Layout {
+struct WidthCap: Layout {
   let limit: CGFloat
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

@@ -47,10 +47,17 @@ final class MultiviewModelTests: XCTestCase {
     XCTAssertEqual(rig.model.soundID, "v3")
   }
 
-  func testTheTileSpeaksItsTitleStateAndPlace() throws {
+  func testTheTileSpeaksItsTitleStateAndPlace() async throws {
     let rig = try rig(2)
     XCTAssertEqual(rig.model.spoken(rig.tile("v1")), "Title v1, live, sound on, 1 of 2")
     XCTAssertEqual(rig.model.spoken(rig.tile("v2")), "Title v2, live, 2 of 2")
+    rig.show()
+    await settle()
+    rig.model.togglePlayPause()
+    XCTAssertEqual(rig.model.spoken(rig.tile("v1")), "Title v1, live, paused, sound on, 1 of 2")
+    rig.fake("v1").send(.ended)
+    await settle()
+    XCTAssertEqual(rig.model.spoken(rig.tile("v1")), "Title v1, Ended, 1 of 2")
   }
 
   func testFullScreenDetachesEveryTileLendsOneWithNoLimitsAndTheOthersKeepPlayingMuted() throws {

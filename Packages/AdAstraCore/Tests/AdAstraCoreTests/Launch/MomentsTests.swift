@@ -129,15 +129,14 @@ final class MomentsTests: XCTestCase {
     XCTAssertNil(Moments.firstFocus(in: [], date: date, position: 0))
   }
 
-  func testWatchingNamesTheComingMomentWhileFirstFocusStaysOnTheLastOnePassed() {
+  func testFirstFocusGoesToTheMomentBeingWatchedEvenJustBeforeItComes() {
     let list = Moments.list(from: Fixture.lifted(writtenAfter: 400, events: events), liveEdge: nil)
     func at(_ seconds: Double) -> (watching: String?, focus: String?) {
       let date = Fixture.liftoff.addingTimeInterval(seconds)
       return (Moments.watching(in: list, date: date, position: 1000), Moments.firstFocus(in: list, date: date, position: 1000))
     }
     XCTAssertEqual(at(135).watching, "event-stage-separation-140")
-    XCTAssertEqual(at(135).focus, "event-other-58")
-    XCTAssertEqual(at(140).focus, "event-stage-separation-140")
+    XCTAssertEqual(at(135).focus, "event-stage-separation-140")
   }
 
   func testAnIdDoesNotChangeWhenAnEarlierEventIsAdded() {

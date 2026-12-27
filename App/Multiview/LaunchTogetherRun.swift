@@ -56,6 +56,13 @@ extension LaunchTogether {
     jobs.append(deadline(mine) { $0.finish(mine) })
   }
 
+  /// Moves one picture to where the mode would start it, without turning the mode on.
+  func placeAlone(_ tile: TileModel, mode wanted: TogetherMode) async -> Bool {
+    mode = wanted
+    let target = TogetherRules.startClock(leadIns: [leadIn(of: tile)].compactMap(\.self), mode: wanted)
+    return await placeAfterJump(of: tile, at: target) != nil
+  }
+
   private func revive(_ tile: TileModel) {
     tile.revive()
     multiview.session.reopen(tile.id)

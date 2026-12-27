@@ -8,6 +8,7 @@ struct ControlsShelf: View {
   let multiview: MultiviewModel
   var focus: FocusState<MultiviewFocus?>.Binding
   @Binding var pending: MultiviewFocus?
+  @State private var scroll = ScrollPosition()
   private let assistive = AssistiveState.shared
 
   var body: some View {
@@ -48,6 +49,11 @@ struct ControlsShelf: View {
           )
         }
         .padding(.horizontal, Self.margin)
+      }
+      // The row can fill after the shelf opens, which would push a focused button off the screen.
+      .scrollPosition($scroll)
+      .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { _, _ in
+        if case .button = focus.wrappedValue { scroll.scrollTo(edge: .bottom) }
       }
     }
     .frame(width: 1920, height: 1020 - Self.top, alignment: .topLeading)

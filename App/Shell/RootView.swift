@@ -11,11 +11,7 @@ struct RootView: View {
       content
     }
     .background(PressObserver(countsFocusMoves: true) { model.pressed() })
-    .alert(
-      model.alert?.title ?? "", isPresented: alertIsShown, presenting: model.alert,
-      actions: { alert in actions(for: alert) },
-      message: { alert in if let words = model.message(of: alert) { Text(words) } }
-    )
+    .modifier(RootAlert(model: model))
     .onOpenURL { model.handle(url: $0) }
     .onChange(of: scenePhase) { _, phase in model.scenePhaseChanged(phase) }
     .onAppear { model.start() }
@@ -35,20 +31,11 @@ struct RootView: View {
       )
     case .multiview: MultiviewScreen(model: model)
     case let .countdown(launchID): CountdownScreen(model: model, launchID: launchID)
-    case .settings: SettingsScreen(model: model)
+    case let .settings(focus): SettingsScreen(model: model, start: focus)
     case let .allVideos(focus): AllVideosScreen(model: model, focus: focus)
     case .launchTogether: TogetherScreen(model: model)
     case let .search(focus): SearchScreen(model: model, focus: focus)
     }
-  }
-
-  private var alertIsShown: Binding<Bool> {
-    Binding(get: { model.alert != nil }, set: { if !$0 { model.dismissAlert() } })
-  }
-
-  @ViewBuilder private func actions(for alert: AppAlert) -> some View {
-    if let next = model.next(after: alert) { Button(next.title) { model.handle(next.request) } }
-    Button("OK", role: .cancel) {}
   }
 }
 

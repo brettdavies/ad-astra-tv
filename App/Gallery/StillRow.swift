@@ -26,7 +26,8 @@ struct StillRow: View {
     self.isDimmed = isDimmed
     self.onSelect = onSelect
     _lastStill = State(initialValue: start)
-    _position = State(initialValue: ScrollPosition(edge: .leading))
+    let held = items.dropFirst().first { start == .video($0.id) }
+    _position = State(initialValue: held.map { ScrollPosition(id: $0.id, anchor: .center) } ?? ScrollPosition(edge: .leading))
   }
 
   private var largeText: Bool { textSize.isAccessibilitySize }
@@ -82,9 +83,11 @@ struct StillRow: View {
   }
 
   private func keepInPlace(old: [String], new: [String]) {
-    guard let first = old.first, let added = new.firstIndex(of: first), added > 0 else { return }
+    let held = old.first { lastStill == .video($0) } ?? old.first
+    guard let held, let before = old.firstIndex(of: held), let after = new.firstIndex(of: held), after != before
+    else { return }
     withTransaction(Transaction(animation: nil)) {
-      position.scrollTo(x: offset + CGFloat(added) * (stillWidth + Self.spacing))
+      position.scrollTo(x: max(0, offset + CGFloat(after - before) * (stillWidth + Self.spacing)))
     }
   }
 

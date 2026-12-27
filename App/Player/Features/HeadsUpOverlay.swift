@@ -53,6 +53,7 @@ final class HeadsUpOverlay: PlayerFeature {
     let label = context.player.currentDate.flatMap {
       HeadsUp.label(file: file, pictureDate: $0, now: context.services.time.now, words: launchWords)
     }
+    if state.part == nil { state.part = context.feature(ShortVersion.self)?.state }
     state.show(barVisible ? label : nil)
   }
 }

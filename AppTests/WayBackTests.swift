@@ -157,7 +157,7 @@ final class WayBackTests: XCTestCase {
     rig.choose(["a", "b", "c"])
     let live = try XCTUnwrap(rig.services.catalog.state.catalog?.videos.first { $0.id == "now" })
 
-    rig.model.handle(.watch(live, WatchOptions()))
+    rig.model.watchLive([live])
 
     XCTAssertEqual(rig.model.screen.name, "player")
     rig.model.handle(.leavePlayer(alert: nil))
@@ -170,9 +170,8 @@ final class WayBackTests: XCTestCase {
     await rig.openPage()
     rig.choose(["a", "b", "c"])
     let live = try XCTUnwrap(rig.services.catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: rig.services.time.now) })
-    let request = try XCTUnwrap(AppRequest.watchLive(live))
 
-    rig.model.handle(request)
+    rig.model.watchLive(live)
 
     XCTAssertEqual(rig.model.screen.name, "multiview")
     backFromTheSplit(rig.model)

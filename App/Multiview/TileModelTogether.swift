@@ -20,10 +20,10 @@ extension TileModel {
     cover(false)
   }
 
-  func releaseHold() {
+  func releaseHold(startsOver: Bool) {
     isHeldByTogether = false
     guard !playback.isOver, !isLent else { return }
-    play()
+    play(startsOver: startsOver)
   }
 
   func handOver() {
