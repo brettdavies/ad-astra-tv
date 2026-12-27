@@ -20,6 +20,7 @@ struct MergedChrome {
       if chrome.cover == nil { chrome.cover = part.cover }
       if chrome.subtitle == nil { chrome.subtitle = part.subtitle }
       chrome.ownsSkips = chrome.ownsSkips || part.ownsSkips
+      chrome.hidesBar = chrome.hidesBar || part.hidesBar
     }
     infoOrder = InfoActions.picked(from: offered.keys, isLive: isLive)
     chrome.infoActions = offered.filter { infoOrder.contains($0.key) }

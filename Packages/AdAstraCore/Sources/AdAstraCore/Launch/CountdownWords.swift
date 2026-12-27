@@ -33,6 +33,11 @@ public struct CountdownWords: Sendable, Equatable {
     }
   }
 
+  /// The launch has lifted off, and nothing of its own is live.
+  public static let liftoffAlone = message("Liftoff.", detail: "No livestream has started.")
+  public static let liftoffAloneAnnouncement =
+    [liftoffAlone.main, liftoffAlone.detail].compactMap(\.self).joined(separator: " ")
+
   public static func promises(startsAutomatically: Bool, hasBroadcast: Bool) -> [String] {
     guard startsAutomatically else { return [] }
     return (hasBroadcast ? [] : ["No livestream announced yet."]) + ["The livestream starts here automatically."]

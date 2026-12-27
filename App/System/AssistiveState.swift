@@ -13,7 +13,8 @@ final class AssistiveState {
   private(set) var increaseContrast = false
   private(set) var reduceTransparency = false
   private(set) var reduceMotion = false
-  private(set) var holdsTimers = false
+
+  var holdsTimers: Bool { voiceOver || switchControl }
 
   init() {
     refresh()
@@ -43,7 +44,6 @@ final class AssistiveState {
     increaseContrast = overrides.contrast ?? UIAccessibility.isDarkerSystemColorsEnabled
     reduceTransparency = overrides.solid ?? UIAccessibility.isReduceTransparencyEnabled
     reduceMotion = overrides.reduceMotion ?? UIAccessibility.isReduceMotionEnabled
-    if voiceOver || switchControl { holdsTimers = true }
   }
 }
 

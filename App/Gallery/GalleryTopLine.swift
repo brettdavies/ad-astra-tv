@@ -15,7 +15,8 @@ struct GalleryTopLine: View {
 
   @Environment(\.dynamicTypeSize) private var textSize
   @State private var kept: TopLineContent?
-  /// The first button's width when focus came to the line, held until focus leaves so that no button moves.
+  /// The first button's width when focus came to the line, held until focus leaves so that no button moves. Words that
+  /// need more room widen the button only while it has focus itself.
   @State private var firstWidth: CGFloat?
 
   private var focused: TopLineContent.Button? {
@@ -72,11 +73,11 @@ struct GalleryTopLine: View {
         }
       }
       .frame(maxWidth: room)
-      .frame(width: held)
+      .frame(minWidth: held, maxWidth: focused == .first ? room : held)
     }
     .buttonStyle(.capsuleGlass)
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-      if focused == nil { firstWidth = width }
+      if focused == nil || focused == .first { firstWidth = width }
     }
     .focused(focus, equals: .nextLaunch)
     .accessibilityLabel(first.label)

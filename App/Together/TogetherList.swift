@@ -5,7 +5,8 @@ struct TogetherList: View {
   let plan: TogetherPlan
   let removedLine: String?
   let apartLine: String?
-  /// Counts the presses of Play/Pause while Start is off. Each one lights up the words that say how many to choose.
+  /// Counts the presses that can do nothing: Play/Pause while Start is off, and a fifth launch. Each one lights up the
+  /// words that say how many to choose.
   let nudges: Int
   let focus: FocusState<String?>.Binding
   let defaultTarget: String?

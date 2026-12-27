@@ -8,6 +8,7 @@ struct TileTitle: View {
   let height: CGFloat
   var moment: String?
   var insets = TitleInsets(leading: 0, trailing: 0)
+  var alignment = Alignment.leading
 
   @Environment(\.dynamicTypeSize) private var textSize
   private let assistive = AssistiveState.shared
@@ -24,28 +25,27 @@ struct TileTitle: View {
           momentSpeaker.fixedSize()
           Text(moment).typeStyle(.caption).fixedSize().frame(minWidth: 0, maxWidth: .infinity, alignment: .leading).clipped()
         }
-      } else if let headsUp, TileLayout.isNarrow(usable) {
+      } else {
         ViewThatFits(in: .horizontal) {
-          FittedTitle(tile.video.shortName, limit: .infinity, scale: .caption) { accessories(headsUp) }
-          HStack(spacing: 14) {
-            HalfWidth { Text(tile.video.shortName).typeStyle(.caption).lineLimit(1) }
-            accessories(TileWords.short(headsUp)).fixedSize().layoutPriority(1)
+          if let headsUp {
+            FittedTitle(tile.video.shortName, limit: .infinity, scale: .caption) { accessories(headsUp) }
+            FittedTitle(tile.video.shortName, limit: .infinity, scale: .caption) { accessories(TileWords.short(headsUp)) }
+            if !hasSound {
+              HStack(spacing: 14) {
+                HalfWidth { Text(tile.video.shortName).typeStyle(.caption).lineLimit(1) }
+                accessories(TileWords.short(headsUp)).fixedSize().layoutPriority(1)
+              }
+            }
           }
           FittedTitle(tile.video.shortName, limit: usable, scale: .caption) { accessories(nil) }
-        }
-      } else {
-        FittedTitle(tile.video.shortName, limit: usable - speakerWidth, scale: .caption) {
-          accessories(headsUp)
         }
       }
     }
     .foregroundStyle(Palette.text(hasSound ? .primary : .unheard, increaseContrast: assistive.increaseContrast))
-    .frame(width: usable, height: height, alignment: .leading)
+    .frame(width: usable, height: height, alignment: alignment)
     .padding(.leading, insets.leading)
     .frame(width: width, alignment: .leading)
   }
-
-  private var speakerWidth: CGFloat { hasSound ? 44 : 0 }
 
   @ViewBuilder private var speaker: some View {
     if hasSound { Image(systemName: "speaker.wave.2.fill").imageScale(.small) }
@@ -86,28 +86,30 @@ private struct MomentLine: Layout {
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-    let natural = sizes.map(\.width).reduce(0, +) + gap * 2
-    return CGSize(width: proposal.width ?? natural, height: sizes.map(\.height).max() ?? 0)
+    let widths = widths(of: sizes, room: proposal.width ?? .infinity)
+    return CGSize(width: widths.reduce(0, +) + gap * Double(widths.count { $0 > 0 } - 1), height: sizes.map(\.height).max() ?? 0)
   }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-    let speaker = sizes[1].width > 0 ? sizes[1].width + gap : 0
-    let fit = TogetherRules.momentFit(
-      name: sizes[0].width, event: sizes[2].width, room: bounds.width - speaker, gap: gap, largestText: largestText
-    )
-    let widths: (name: CGFloat, event: CGFloat) =
-      switch fit {
-      case .whole: (sizes[0].width, sizes[2].width)
-      case let .cutName(width): (width, sizes[2].width)
-      case .nameOnly: (min(sizes[0].width, bounds.width - speaker), 0)
-      }
     var x = bounds.minX
-    for (index, width) in [widths.name, sizes[1].width, widths.event].enumerated() {
+    for (index, width) in widths(of: sizes, room: proposal.width ?? bounds.width).enumerated() {
       subviews[index].place(
         at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(width: width, height: bounds.height)
       )
       x += width + (width > 0 || index == 0 ? gap : 0)
+    }
+  }
+
+  private func widths(of sizes: [CGSize], room: CGFloat) -> [CGFloat] {
+    let speaker = sizes[1].width > 0 ? sizes[1].width + gap : 0
+    let fit = TogetherRules.momentFit(
+      name: sizes[0].width, event: sizes[2].width, room: room - speaker, gap: gap, largestText: largestText
+    )
+    return switch fit {
+    case .whole: sizes.map(\.width)
+    case let .cutName(width): [width, sizes[1].width, sizes[2].width]
+    case .nameOnly: [min(sizes[0].width, room - speaker), sizes[1].width, 0]
     }
   }
 }

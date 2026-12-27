@@ -8,9 +8,10 @@ public enum TogetherWords {
     chosen < 1 ? "Choose \(TogetherChoices.minimum) to \(TogetherChoices.limit)" : "\(chosen) chosen"
   }
 
-  public static func line(chosen: Int, hasPair: Bool) -> String {
+  public static func line(chosen: Int, hasPair: Bool, needsAnotherRocket: Bool = false) -> String {
     switch chosen {
-    case ..<1: hasPair ? "Or start with these two" : ""
+    case ..<1 where hasPair: "Or start with these two"
+    case ..<1: needsAnotherRocket ? "Choose another rocket to add more." : ""
     case ..<TogetherChoices.minimum: "Choose at least \(TogetherChoices.minimum - chosen) more"
     case ..<TogetherChoices.limit: "Up to \(TogetherChoices.limit - chosen) more"
     default: "That is the most"

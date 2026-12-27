@@ -56,12 +56,11 @@ public enum ControlRules {
   public static let controlsHint = "Controls"
   public static let fullScreenHint = "Full Screen"
   public static let doneHint = "Done"
+  public static let cancelHint = "Cancel"
   public static let multiviewHint = "Multiview"
   public static let opensFullScreen = "Opens full screen."
   public static let pressDownForControls = "Press down for controls."
   public static let pressBackWhenDone = "Press Back when done."
-  public static let chooseReplaced = "Choose the picture to replace."
-  public static let replacesThis = "Replaces this picture."
   public static let pressBackForMultiview = "Press Back for Multiview."
   public static let lineSeconds: Double = 15
   public static let rowLimit = GalleryRules.rowLimit
@@ -72,9 +71,8 @@ public enum ControlRules {
     phase.canGoFullScreen && (!controlsOpen || pictures == 1)
   }
 
-  public static func tileHint(opensFullScreen: Bool, opensControlsOnDown: Bool, isChoosing: Bool = false) -> String {
-    if isChoosing { return replacesThis }
-    return [opensFullScreen ? Self.opensFullScreen : nil, opensControlsOnDown ? pressDownForControls : nil]
+  public static func tileHint(opensFullScreen: Bool, opensControlsOnDown: Bool) -> String {
+    [opensFullScreen ? Self.opensFullScreen : nil, opensControlsOnDown ? pressDownForControls : nil]
       .compactMap(\.self).joined(separator: " ")
   }
 
@@ -117,6 +115,10 @@ public enum ControlRules {
 
   public static func heading(replacing title: String?, isFull: Bool = false) -> String {
     title.map { "Replace \($0)" } ?? (isFull ? "Replace a Picture" : "Add Video")
+  }
+
+  public static func replaceQuestion(_ shown: String, with incoming: String) -> String {
+    "Replace \(shown) with \(incoming)?"
   }
 
   public static func targetAfterPress(on buttons: [ControlButton]) -> ControlTarget {

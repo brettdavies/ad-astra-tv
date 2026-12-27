@@ -14,7 +14,7 @@ extension AppAlert {
   var message: String? {
     switch self {
     case let .couldNotReconnect(video): "\(video.title) isn't coming back yet."
-    case let .cannotPlay(video): "\(video.title) can't be played right now."
+    case .cannotPlay: "Try again, or choose another video."
     case let .mayBeGone(video): "\(video.title) may have been taken down."
     case .linkIsGone(.countdown): "This countdown isn't available any more."
     case .linkIsGone: "This video isn't available any more."

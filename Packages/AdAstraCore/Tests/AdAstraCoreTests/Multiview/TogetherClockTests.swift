@@ -12,9 +12,9 @@ final class TogetherClockTests: XCTestCase {
     XCTAssertEqual(frame.y, 840, accuracy: 1)
   }
 
-  func testTheClockSitsUnderTheLargePictureInThree() {
+  func testTheClockSitsBelowTheLargePictureInThreeCentredLikeTheLabels() {
     let frame = box(3)
-    XCTAssertEqual(frame.x + frame.width / 2, 680, accuracy: 0.5)
+    XCTAssertEqual(frame.x + frame.width / 2, 960, accuracy: 0.5)
     XCTAssertEqual(frame.y, 920, accuracy: 1)
   }
 
@@ -64,6 +64,7 @@ final class TogetherClockTests: XCTestCase {
     let none = TitleInsets(leading: 0, trailing: 0)
     let expected = [none, none, TitleInsets(leading: 0, trailing: 200), TitleInsets(leading: 200, trailing: 0)]
     XCTAssertEqual((0 ... 3).map { TogetherRules.titleInsets(forPicture: $0, ofPictures: 4, mode: nil, usesTerms: true) }, expected)
+    XCTAssertEqual((0 ... 3).map { TileLayout.titleEndsAtTheRight($0, ofPictures: 4) }, [false, true, false, true])
     for count in 1 ... 3 {
       for index in 0 ..< count {
         XCTAssertEqual(TogetherRules.titleInsets(forPicture: index, ofPictures: count, mode: nil, usesTerms: true), none)

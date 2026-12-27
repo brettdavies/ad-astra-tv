@@ -17,7 +17,8 @@ extension MultiviewModel {
       guard let broadcast else { return }
       closeControls()
       onWatch(broadcast)
-    case .launchTogether, .landTogether, .liftoff, .landing, .nextMoment: performTogether(button)
+    case .nextMoment: stepToNextMoment()
+    case .launchTogether, .landTogether, .liftoff, .landing: performTogether(button)
     case .tryAgain, .watchLive, .watchFromStart, .playFromStart: performOnPicture(button, tile)
     }
   }

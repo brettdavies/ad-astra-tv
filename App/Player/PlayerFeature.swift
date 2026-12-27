@@ -37,6 +37,7 @@ struct PlayerChrome {
   var cover: AnyView?
   var subtitle: String?
   var ownsSkips = false
+  var hidesBar = false
 }
 
 @MainActor protocol PlayerFeature: AnyObject {

@@ -41,6 +41,17 @@ public enum TogetherLibrary {
     return nil
   }
 
+  /// Whether the page has one launch and another rocket has some for the same landing site and year.
+  public static func needsAnotherRocket(on page: LaunchPage, in catalog: Catalog, calendar: Calendar) -> Bool {
+    guard let rocket = page.choice.rocket, page.videos.count == 1 else { return false }
+    let lookup = LaunchNarrowing.Lookup(catalog.launches)
+    return videos(in: catalog, mode: page.kind.map(TogetherMode.land) ?? .launch).contains { video in
+      guard let launch = lookup.launch(of: video), let other = launch.rocket, other != rocket else { return false }
+      if case let .year(year) = page.window, calendar.component(.year, from: video.date) != year { return false }
+      return page.choice.site == nil || launch.landingSite == page.choice.site
+    }
+  }
+
   /// The chosen videos from two up, the ready-made pair when none is chosen, and nothing for one. Choices are
   /// looked up in the Catalog, not on the page, because a menu change keeps them.
   public static func start(choices: TogetherChoices, on page: LaunchPage, in catalog: Catalog) -> [Video] {

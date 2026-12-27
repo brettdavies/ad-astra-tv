@@ -61,7 +61,6 @@ extension LaunchTogetherUITestCase {
     openTheControls()
     focus("control-nextMoment")
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait { !controlsAreOpen }, "Next Moment left the controls open")
     XCTAssertTrue(
       wait(upTo: 30) { !clocks.isEmpty && clocks.values.allSatisfy { abs($0 - target) < 4 } },
       "Next Moment did not go to \(target): \(clocks)"

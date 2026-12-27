@@ -64,6 +64,24 @@ final class GalleryTopLineTests: XCTestCase, Polling {
     XCTAssertTrue(app.otherElements["playerPosition"].appears(within: 15), "Select did not open the broadcast")
   }
 
+  func testTheFocusedFirstButtonWidensForLongerWordsAndKeepsThatWidth() async throws {
+    try await openTheGallery(app, scenario: "hold")
+    move(.up, to: nextLaunch)
+    settle()
+    let before = multiview.frame.midX
+    let label = nextLaunch.label
+
+    try await DevServer.control(["scenario": "day-only"])
+    XCTAssertTrue(wait(until: { self.nextLaunch.label != label }, upTo: 30), "the words did not change under focus")
+    settle()
+    let after = multiview.frame.midX
+    XCTAssertGreaterThan(after, before + 20, "the longer words got no more room")
+
+    move(.right, to: multiview)
+    settle()
+    XCTAssertEqual(multiview.frame.midX, after, accuracy: 1, "Multiview moved as it took the focus")
+  }
+
   func testMultiviewLeavesWithTwoLiveOnlyOnceFocusHasLeftItAndComesBack() async throws {
     try await openTheGallery(app, scenario: "nothing-live")
     move(.up, to: nextLaunch)

@@ -4,12 +4,15 @@ import SwiftUI
 @MainActor
 final class ShortVersion: PlayerFeature {
   static let nameSeconds: Double = 5
+  static let hint = "Press left or right to change parts."
+  static let hintLimit = 3
   static var announce: @MainActor (String) -> Void = { Announcer.post($0) }
 
   private let context: any PlayerContext
   let state = ShortVersionState()
   private var offer: ShortVersionOffer
   private var reel: ReelPlayer?
+  private var hasNamedAPart = false
   private var nameTimer = LiveOfferTimer(lifetime: nameSeconds)
   private lazy var overlay = AnyView(ShortVersionOverlay(state: state))
 
@@ -86,6 +89,7 @@ final class ShortVersion: PlayerFeature {
       time: context.services.time, callbacks: callbacks()
     )
     reel = started
+    hasNamedAPart = false
     started.start()
   }
 
@@ -102,8 +106,19 @@ final class ShortVersion: PlayerFeature {
     guard let reel else { return }
     let title = reel.reel.parts[index].title
     nameTimer = LiveOfferTimer(lifetime: Self.nameSeconds)
-    state.show(name: title)
-    Self.announce("\(LaunchWords.spoken(title)), \(index + 1) of \(reel.reel.parts.count).")
+    let hint = hintForThisPart()
+    state.show(name: title, hint: hint)
+    let place = "\(LaunchWords.spoken(title)), \(index + 1) of \(reel.reel.parts.count)."
+    Self.announce([place, hint].compactMap(\.self).joined(separator: " "))
+  }
+
+  private func hintForThisPart() -> String? {
+    let preferences = context.services.preferences
+    guard !hasNamedAPart else { return nil }
+    hasNamedAPart = true
+    guard preferences.partsHints < Self.hintLimit else { return nil }
+    preferences.partsHints += 1
+    return Self.hint
   }
 
   private func ended(_ ending: ReelPlayer.Ending) {

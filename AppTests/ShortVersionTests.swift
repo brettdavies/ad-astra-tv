@@ -95,6 +95,26 @@ final class ShortVersionTests: XCTestCase {
     XCTAssertEqual(rig.nameShown, "Booster Landing")
   }
 
+  func testTheFirstPartOfTheFirstThreeStartsCarriesTheHintUntilItsNameLeaves() async throws {
+    let rig = try await ShortVersionRig.make(test: self)
+    rig.moments.fixture.services.preferences.partsHints = 0
+    for start in 1 ... 4 {
+      rig.announced.words = []
+      await rig.press(.shortVersion)
+      let hint = start <= 3 ? "Press left or right to change parts." : nil
+      XCTAssertEqual(rig.feature.state.hint, hint, "start \(start)")
+      XCTAssertEqual(rig.announced.words, ["Liftoff, 1 of 2." + (hint.map { " \($0)" } ?? "")], "start \(start)")
+      await rig.tick(5)
+      XCTAssertNil(rig.feature.state.hint, "start \(start): the hint outlived the name")
+      await rig.skip(forward: true)
+      await rig.skip(forward: false)
+      XCTAssertEqual(rig.nameShown, "Liftoff")
+      XCTAssertNil(rig.feature.state.hint, "start \(start): the hint came back with the first part")
+      await rig.press(.stopShortVersion)
+      rig.feature.handle(.tick)
+    }
+  }
+
   func testAReelMadeOnceIsNotChangedByALandingConfirmedLaterButTheNextOneIs() async throws {
     let rig = try await ShortVersionRig.make(events: [ShortVersionRig.separation], test: self)
     await rig.press(.shortVersion)

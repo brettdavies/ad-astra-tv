@@ -23,7 +23,7 @@ extension MultiviewModel {
     refreshControls()
     noteActivity()
     let leadsToBroadcast = controlsLead != nil && controls.buttons.contains(.watchBroadcast)
-    let first = leadsToBroadcast ? .button(.watchBroadcast) : firstControlFocus()
+    let first = leadsToBroadcast ? .button(.watchBroadcast) : remedyFocus ?? firstControlFocus()
     requestFocus(how == .first ? first : pressFocus())
     if how == .afterPress, let title = soundID.flatMap(tile)?.video.title { announce(TileWords.controlsFor(title)) }
   }
@@ -127,7 +127,7 @@ extension MultiviewModel {
       let picture = tile.soundPicture(canPlayFromStart: canPlayFromStart(tile))
       let replaces = ControlRules.replaces(picture, ofPictures: tiles.count)
       next.subjectID = incoming == nil ? tile.id : nil
-      next.title = incoming == nil ? tile.video.title : ControlRules.chooseReplaced
+      next.title = outlinedID.flatMap(self.tile).flatMap(replaceQuestion) ?? tile.video.title
       next.buttons = ControlRules.buttons(
         for: picture, at: index, of: tiles.count, together: together.controls, canLaunch: together.canLaunch,
         canLand: together.canLand, hasBroadcast: broadcast != nil
@@ -143,6 +143,12 @@ extension MultiviewModel {
 
   var initialFocus: MultiviewFocus? {
     controls.isOpen ? firstControlFocus() : soundID.map(MultiviewFocus.tile)
+  }
+
+  /// The button that plays a picture that has ended or can't play.
+  private var remedyFocus: MultiviewFocus? {
+    guard subject?.playback.isOver == true else { return nil }
+    return controls.buttons.first { $0 == .tryAgain || $0 == .playFromStart }.map(MultiviewFocus.button)
   }
 
   func firstControlFocus() -> MultiviewFocus? {

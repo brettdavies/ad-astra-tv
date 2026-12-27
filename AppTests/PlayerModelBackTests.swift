@@ -118,6 +118,17 @@ final class PlayerModelBackTests: XCTestCase {
     XCTAssertTrue(fixture.model.playerHandlesBack, "a callback during a cover was not kept for when it went away")
   }
 
+  func testABarTheAppTookAwayIsNotTakenForShowingOnceItMayShowAgain() async throws {
+    let fixture = try PlayerFixture.make(test: self)
+    fixture.startAndAttach()
+    fixture.model.transportBar(visible: true)
+    ProbeFeature.offer.hidesBar = true
+    await fixture.tick()
+    ProbeFeature.offer.hidesBar = false
+    await fixture.tick()
+    XCTAssertFalse(fixture.model.playerHandlesBack, "Back is left to a bar that is not there")
+  }
+
   func testWhatAFeatureOffersWhenTheBarIsHiddenForACoverIsNotOverwritten() async throws {
     let fixture = try PlayerFixture.make(test: self)
     fixture.startAndAttach()

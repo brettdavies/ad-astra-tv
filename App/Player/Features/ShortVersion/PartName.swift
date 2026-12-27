@@ -5,6 +5,7 @@ struct PartName: View {
   private static let spacing: CGFloat = 12
 
   let text: String?
+  let hint: String?
   private let assistive = AssistiveState.shared
 
   var body: some View {
@@ -18,6 +19,13 @@ struct PartName: View {
           .accessibilityElement(children: .ignore)
           .accessibilityLabel(LaunchWords.spoken(text))
           .accessibilityIdentifier("partName")
+        if let hint {
+          line(hint)
+            .foregroundStyle(Palette.text(.primary, increaseContrast: assistive.increaseContrast))
+            .glassSurface(in: Capsule())
+            .transition(.opacity)
+            .accessibilityIdentifier("partsHint")
+        }
       }
     }
     .padding(.top, HeadsUpPlacement.top)

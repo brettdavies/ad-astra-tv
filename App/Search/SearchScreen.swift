@@ -33,6 +33,7 @@ struct SearchScreen: View {
   @State private var returnTarget: String?
   @State private var gridWidth: CGFloat = 0
   @State private var clock = 0
+  @State private var rebuilds = 0
   @State private var isFirstRun = true
   @Environment(\.dynamicTypeSize) private var textSize
 
@@ -65,6 +66,7 @@ struct SearchScreen: View {
         returnTarget: held ?? results?.first?.id, focus: $focused, position: $position, gridWidth: $gridWidth,
         onAppearing: focusIfReturning, onSelect: { play($0) }, onNoticeButton: { await services.perform($0) }
       )
+      .id(rebuilds)
       .searchable(text: $model.searchText, prompt: "Titles and descriptions")
     }
     .accessibilityElement(children: .contain)
@@ -105,8 +107,18 @@ struct SearchScreen: View {
       return model.leaveSearch()
     }
     withTransaction(Transaction(animation: nil)) { position.scrollTo(edge: .top) }
-    pendingFocus = results?.first?.id
-    focused = pendingFocus
+    let first = results?.first?.id
+    pendingFocus = first
+    focused = first
+    Task {
+      // After a return from the player, the focus engine can hold on to a card that the jump took off the screen, and
+      // then refuses every other. Only a new grid frees it.
+      try? await Task.sleep(for: .milliseconds(100))
+      guard focused == nil else { return }
+      pendingFocus = first
+      position = ScrollPosition()
+      rebuilds += 1
+    }
   }
 
   private func focusIfReturning(_ id: String) {

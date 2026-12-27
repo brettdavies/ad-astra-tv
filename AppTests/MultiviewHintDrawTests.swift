@@ -136,6 +136,23 @@ final class MultiviewHintDrawTests: XCTestCase {
     }
   }
 
+  func testTheHeardPicturesEventShortensAndThenLeavesBeforeItsNameIsCut() async throws {
+    let rig = try await playingRig(pictures: 2)
+    let tile = try XCTUnwrap(rig.model.tile("v1"))
+    let event = "Stage Separation in about 1 min"
+    for size in [DynamicTypeSize.large, .accessibility5] {
+      func width(_ label: String?, room: CGFloat = 1800) throws -> CGFloat {
+        tile.readout.update(behind: nil, headsUp: label, holdsTitle: true, progress: nil)
+        let title = TileTitle(tile: tile, hasSound: true, width: room, height: 34).environment(\.dynamicTypeSize, size)
+        return try XCTUnwrap(ink(of: title)).width
+      }
+      let (whole, short, alone) = try (width(event), width(TileWords.short(event)), width(nil))
+      XCTAssertEqual(try width(event, room: whole + 10), whole, accuracy: 1, "\(size): cut though it fits")
+      XCTAssertEqual(try width(event, room: whole - 10), short, accuracy: 1, "\(size): the short event did not take over")
+      XCTAssertEqual(try width(event, room: short - 10), alone, accuracy: 1, "\(size): the event did not leave")
+    }
+  }
+
   func testFullScreenIsDrawnBesideControlsOnlyWhileSelectOnTheSoundPictureGoesFullScreen() async throws {
     for pictures in 2 ... 3 {
       let rig = try await playingRig(pictures: pictures)

@@ -194,6 +194,7 @@ struct TogetherScreen: View {
 
   private func press(_ video: Video, _ together: TogetherModel) {
     let answer = together.press(video.id)
+    if answer == .full { nudges += 1 }
     Announcer.post(answer == .full ? TogetherWords.fullAnnouncement : countWords(together))
   }
 

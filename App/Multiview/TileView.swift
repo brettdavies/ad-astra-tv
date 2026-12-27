@@ -22,9 +22,8 @@ struct TileView: View {
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(multiview.spoken(tile))
       .accessibilityHint(
-        ControlRules.tileHint(
-          opensFullScreen: multiview.promisesFullScreen(tile), opensControlsOnDown: multiview.opensControlsOnDown(tile.id),
-          isChoosing: multiview.incoming != nil
+        multiview.replaceQuestion(for: tile).map(LaunchWords.spoken) ?? ControlRules.tileHint(
+          opensFullScreen: multiview.promisesFullScreen(tile), opensControlsOnDown: multiview.opensControlsOnDown(tile.id)
         )
       )
       .accessibilityIdentifier("tile-\(tile.id)")
@@ -90,7 +89,7 @@ struct TileView: View {
   private var insets: TitleInsets {
     guard let index = multiview.session.index(of: tile.id) else { return TitleInsets(leading: 0, trailing: 0) }
     return TogetherRules.titleInsets(
-      forPicture: index, ofPictures: multiview.tiles.count,
+      forPicture: index, ofPictures: multiview.tiles.count, strip: frame.strip,
       mode: multiview.together.isOn ? multiview.together.mode : nil, usesTerms: multiview.together.usesTerms
     )
   }
@@ -98,8 +97,10 @@ struct TileView: View {
   private var title: some View {
     let moment = multiview.together.readout.names[tile.id]
     let isHeld = multiview.holdsTitles || tile.holdsTitle || moment != nil || tile.phase == .cannotPlay
+    let index = multiview.session.index(of: tile.id) ?? 0
     return TileTitle(
-      tile: tile, hasSound: hasSound, width: frame.picture.width, height: frame.strip, moment: moment, insets: insets
+      tile: tile, hasSound: hasSound, width: frame.picture.width, height: frame.strip, moment: moment, insets: insets,
+      alignment: TileLayout.titleEndsAtTheRight(index, ofPictures: multiview.tiles.count) ? .trailing : .leading
     )
     .offset(y: frame.picture.height + TileLayout.titleGap)
     .opacity(showsTitle && isHeld ? 1 : 0)

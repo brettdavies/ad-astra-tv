@@ -7,10 +7,23 @@ extension MultiviewModel {
       if !together.isOn, openedFrom != .launchTogether { beforeMode = LeftOpen.Pictures(self, showing: tiles) }
       together.press(button)
     case .liftoff, .landing: together.startAgain()
-    case .nextMoment: together.nextMoment()
     default: return
     }
     acted()
+  }
+
+  /// One press follows another here, so the controls stay open for the next.
+  func stepToNextMoment() {
+    together.nextMoment()
+    refreshControls()
+    leaveSpentNextMoment()
+  }
+
+  /// The button leaves with the last moment. Focus would go to the nearest control, where the next press could add or
+  /// remove a video.
+  func leaveSpentNextMoment() {
+    guard controls.isOpen, together.isOn, focus == .button(.nextMoment), !stillThere(focus) else { return }
+    requestFocus(.button(together.mode == .launch ? .liftoff : .landing))
   }
 
   /// What is live while a mode is on, the one a line has just named first. A mode takes no live picture.

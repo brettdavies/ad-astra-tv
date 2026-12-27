@@ -44,6 +44,10 @@ struct CountdownClock: View {
     Palette.text(isResting ? .unheard : .supporting, increaseContrast: assistive.increaseContrast)
   }
 
+  private var mainColor: Color {
+    Palette.text(isResting ? .unheard : .primary, increaseContrast: assistive.increaseContrast)
+  }
+
   @ViewBuilder private var main: some View {
     if let main = words.main {
       if words.showsClock {
@@ -51,6 +55,7 @@ struct CountdownClock: View {
       } else {
         Text(main)
           .typeStyle(isResting ? .title2 : .display)
+          .foregroundStyle(mainColor)
           .padding(.vertical, 8)
       }
     }
@@ -65,7 +70,7 @@ struct CountdownClock: View {
       }
     }
     .typeStyle(scale)
-    .foregroundStyle(Palette.text(isResting ? .unheard : .primary, increaseContrast: assistive.increaseContrast))
+    .foregroundStyle(mainColor)
     .fixedSize()
     .offset(x: -Self.leftBearing * scale.size, y: -Self.rise * scale.size)
   }

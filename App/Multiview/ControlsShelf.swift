@@ -9,6 +9,7 @@ struct ControlsShelf: View {
   var focus: FocusState<MultiviewFocus?>.Binding
   @Binding var pending: MultiviewFocus?
   @State private var scroll = ScrollPosition()
+  @State private var isScrolled = false
   private let assistive = AssistiveState.shared
 
   var body: some View {
@@ -16,7 +17,7 @@ struct ControlsShelf: View {
     let emptyWords = AddVideoRow.emptyWords(in: multiview)
     VStack(alignment: .leading, spacing: 0) {
       HStack(alignment: .firstTextBaseline, spacing: 40) {
-        ShelfTitle(multiview: multiview, id: controls.subjectID, title: controls.title)
+        ShelfTitle(multiview: multiview, id: controls.subjectID, title: controls.title, asks: multiview.incoming != nil)
         Spacer(minLength: 0)
         if multiview.together.readout.isVisible {
           SharedClockText(clock: multiview.together.readout).fixedSize().layoutPriority(1)
@@ -53,6 +54,8 @@ struct ControlsShelf: View {
         }
         .padding(.horizontal, Self.margin)
       }
+      .mask { TopFade(isOn: isScrolled) }
+      .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 1 } action: { _, new in isScrolled = new }
       // The row can fill after the shelf opens, which would push a focused button off the screen.
       .scrollPosition($scroll)
       .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { _, _ in
@@ -67,9 +70,22 @@ struct ControlsShelf: View {
 
   /// With one picture Back leaves Multiview, so Done would lie; Select on that picture is what the remote offers.
   private var remoteLabel: RemoteLabel? {
-    if multiview.canCloseControls { return .done }
+    if let back = multiview.backLabel { return back }
     guard case .tile = focus.wrappedValue, multiview.showsFullScreenHint else { return nil }
     return .fullScreen
+  }
+}
+
+/// Keeps what scrolls away from ending in a hard line against the heading.
+private struct TopFade: View {
+  let isOn: Bool
+
+  var body: some View {
+    VStack(spacing: 0) {
+      LinearGradient(colors: [.black.opacity(isOn ? 0 : 1), .black], startPoint: .top, endPoint: .bottom)
+        .frame(height: 40)
+      Color.black
+    }
   }
 }
 
@@ -94,7 +110,7 @@ private struct ButtonsRow: View {
             .multiviewFocus(.button(button), focus, pending: $pending)
         }
       }
-      .padding(.vertical, 16)
+      .padding(.vertical, 8)
       .frame(minWidth: 1920 - 2 * ControlsShelf.margin, alignment: .leading)
     }
     .scrollClipDisabled()
@@ -106,14 +122,16 @@ private struct ShelfTitle: View {
   let multiview: MultiviewModel
   let id: String?
   let title: String
+  let asks: Bool
 
   var body: some View {
     HStack(spacing: 20) {
       Text(title)
         .typeStyle(.headline)
         .foregroundStyle(Palette.coolWhite)
-        .lineLimit(1)
-        .truncationMode(.tail)
+        .lineLimit(asks ? 2 : 1)
+        .minimumScaleFactor(asks ? 0.6 : 1)
+        .truncationMode(asks ? .middle : .tail)
       if let tile = id.flatMap(multiview.tile) { ShelfStatus(tile: tile, showsProgress: !multiview.together.isOn) }
     }
     .accessibilityElement(children: .combine)

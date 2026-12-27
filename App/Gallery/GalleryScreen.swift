@@ -84,6 +84,7 @@ struct GalleryScreen: View {
     .animation(assistive.reduceMotion ? nil : .easeInOut(duration: 0.3), value: onCard)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("gallery")
+    .onExitCommand(perform: backToFirst(in: row, isDimmed: isDimmed))
     .onChange(of: shownID, initial: true) { _, new in model.galleryStill = new }
     .onChange(of: focused) { _, new in
       if let id = Self.videoID(new) { shownID = id }
@@ -159,6 +160,13 @@ struct GalleryScreen: View {
   static func refocus(on last: String?, in row: [Video], fallback: GalleryFocus?) -> GalleryFocus? {
     guard let last, row.contains(where: { $0.id == last }) else { return fallback }
     return .video(last)
+  }
+
+  /// Back from a card or a button goes to the first still. The row answers for its own stills, and the system takes a
+  /// Back that nothing answers.
+  private func backToFirst(in row: [Video], isDimmed: Bool) -> (() -> Void)? {
+    guard let focused, Self.videoID(focused) == nil, !isDimmed, let first = row.first else { return nil }
+    return { self.focused = .video(first.id) }
   }
 
   private static func videoID(_ target: GalleryFocus?) -> String? {

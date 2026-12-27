@@ -16,6 +16,7 @@ final class PlayerModel: PlayerContext {
   private(set) var overlay: AnyView?
   private(set) var cover: AnyView?
   private(set) var transportBarVisible = false
+  private(set) var hidesBar = false
   private(set) var leaveRequests = 0
 
   var isLent: Bool { lender != nil }
@@ -147,7 +148,7 @@ final class PlayerModel: PlayerContext {
   }
 
   private func updateBar() {
-    let shown = reportedBar && cover == nil
+    let shown = reportedBar && cover == nil && !hidesBar
     guard shown != transportBarVisible else { return }
     transportBarVisible = shown
     send(.transportBar(visible: shown))
@@ -201,6 +202,7 @@ extension PlayerModel {
       video: video, subtitle: merged.chrome.subtitle, artwork: artwork, holdsBack: holdsInfoBack
     )
     if next != metadata { metadata = next }
+    hideBar(merged.chrome.hidesBar && !surfaceWriter.isPanelOpen)
     showViews(merged.chrome)
     reportCovered(by: merged.chrome)
   }
@@ -218,6 +220,14 @@ extension PlayerModel {
     guard covered != reportedCovered else { return }
     reportedCovered = covered
     send(.covered(covered))
+  }
+
+  private func hideBar(_ hides: Bool) {
+    guard hides != hidesBar else { return }
+    hidesBar = hides
+    // AVKit sends no callback for a bar that goes with its controls, and does not bring that bar back.
+    if hides { reportedBar = false }
+    updateBar()
   }
 
   private func showViews(_ chrome: PlayerChrome) {

@@ -65,7 +65,6 @@ public enum TileLayout {
   public static let titleGap = 10.0
   public static let titleHeight = 34.0
   public static let maxStrip = 60.0
-  public static let narrowTitleWidth = 700.0
 
   static let liftedTop = 68.0
   static let liftedHeight = 502.0
@@ -79,7 +78,10 @@ public enum TileLayout {
   public static let largeHintWidth = 680.0
   public static let largeHintStrip = 37.0
 
-  public static func isNarrow(_ width: Double) -> Bool { width < narrowTitleWidth }
+  /// In the right column of four, a title gives up room on its left, so it stands at the picture's right edge.
+  public static func titleEndsAtTheRight(_ index: Int, ofPictures count: Int) -> Bool {
+    count >= maxPictures && !index.isMultiple(of: 2)
+  }
 
   /// With four pictures at large text the pair is too wide for the lower titles' line: Controls stays there and Full
   /// Screen moves between the rows.
@@ -150,7 +152,7 @@ public enum TileLayout {
     let strip = min(max(strip, titleHeight), maxStrip)
     let all = frames(forPictures: max(2, count), strip: strip)
     if count >= maxPictures, all.count >= maxPictures {
-      let gap = TogetherRules.hintGap
+      let gap = TogetherRules.hintGap(strip: strip)
       let left = all[2].picture.maxX - gap
       return TileRect(x: left, y: all[2].title.y, width: all[3].picture.x + gap - left, height: strip)
     }

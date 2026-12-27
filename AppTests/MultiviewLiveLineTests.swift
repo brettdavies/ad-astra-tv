@@ -49,6 +49,18 @@ final class MultiviewLiveLineTests: XCTestCase {
     XCTAssertNotNil(rig.model.liveLine)
   }
 
+  func testTheLineAndTheTitlesLeaveOnTheirOwnOnceVoiceOverIsOff() async throws {
+    let rig = try await started()
+    rig.holdsTimers = true
+    rig.model.viewerActed()
+    await goesLive(rig, [("new", 0.5)])
+    await rig.advance(20)
+    rig.holdsTimers = false
+    await rig.advance(15.1)
+    XCTAssertNil(rig.model.liveLine)
+    XCTAssertFalse(rig.model.holdsTitles)
+  }
+
   func testALineThatStaysForVoiceOverLeavesWhenItsBroadcastEnds() async throws {
     let rig = try await started()
     rig.holdsTimers = true

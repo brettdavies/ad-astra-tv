@@ -7,6 +7,7 @@ final class SettingsTests: XCTestCase {
   private var terms: XCUIElement { screens.any("spaceflightTerms") }
   private var shelf: XCUIElement { screens.any("topShelfStyle") }
   private var helpRow: XCUIElement { app.buttons["helpRow"] }
+  private var glossaryRow: XCUIElement { app.buttons["glossaryRow"] }
   private var policyRow: XCUIElement { app.buttons["privacyPolicyRow"] }
 
   override func setUp() async throws {
@@ -30,6 +31,8 @@ final class SettingsTests: XCTestCase {
     assertTheRowsStartAsTheyShould()
     walkTheRowsAndSwitchTwo()
     openHelpAndComeBack()
+    openTheGlossaryAndComeBack()
+    backToTheGallery()
     assertTheChoicesAreKeptAfterARelaunch()
   }
 
@@ -59,11 +62,14 @@ final class SettingsTests: XCTestCase {
     press(.down)
     assertFocus(helpRow, "Down did not reach the Help row")
     press(.down)
+    assertFocus(glossaryRow, "Down did not reach the Glossary row")
+    press(.down)
     assertFocus(policyRow, "Down did not reach the Privacy Policy row")
     press(.down)
     XCTAssertTrue(policyRow.hasFocus, "focus left the last row for something else")
+    XCTAssertGreaterThanOrEqual(app.staticTexts["Settings"].frame.minY, 50, "the last row scrolled the title away")
     _ = screens.eventually(upTo: 1) { false }
-    for (name, element) in [("Help", helpRow), ("Top Shelf", shelf), ("Spaceflight Terms", terms)] {
+    for (name, element) in [("Glossary", glossaryRow), ("Help", helpRow), ("Top Shelf", shelf), ("Spaceflight Terms", terms)] {
       press(.up)
       assertFocus(element, "Up did not return to \(name)")
     }
@@ -80,7 +86,18 @@ final class SettingsTests: XCTestCase {
     XCTAssertTrue(page.label.hasPrefix("Help") && page.label.hasSuffix("to start."), "VoiceOver reads only \(page.label)")
     press(.menu)
     assertFocus(helpRow, "Back did not return to the Help row")
-    backToTheGallery()
+  }
+
+  private func openTheGlossaryAndComeBack() {
+    press(.down)
+    assertFocus(glossaryRow, "Down did not reach the Glossary row")
+    press(.select)
+    let page = screens.any("glossaryText")
+    XCTAssertTrue(page.appears(within: 5), "the Glossary did not open")
+    let words = page.value as? String ?? ""
+    XCTAssertTrue(words.hasPrefix("Glossary") && words.hasSuffix("apart or was lost."), "VoiceOver reads only \(words)")
+    press(.menu)
+    assertFocus(glossaryRow, "Back did not return to the Glossary row")
   }
 
   private func assertTheChoicesAreKeptAfterARelaunch() {

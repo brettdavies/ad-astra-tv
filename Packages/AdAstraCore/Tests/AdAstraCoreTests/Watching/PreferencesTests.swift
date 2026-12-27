@@ -21,9 +21,11 @@ final class PreferencesTests: XCTestCase {
     let first = Preferences(defaults: defaults)
     first.filters = VideoFilters(showsBroadcasts: false, showsVideos: true)
     first.spaceflightTerms = true
+    first.partsHints = 2
     let second = Preferences(defaults: defaults)
     XCTAssertEqual(second.filters, VideoFilters(showsBroadcasts: false, showsVideos: true))
     XCTAssertTrue(second.spaceflightTerms)
+    XCTAssertEqual(second.partsHints, 2)
   }
 
   func testAStoredSpaceflightTermsOfTheWrongKindReadsAsOff() {

@@ -22,8 +22,7 @@ extension MultiviewModel {
   func moved(to id: String) {
     guard !isFullScreen else { return }
     noteActivity()
-    guard incoming == nil else { return }
-    if session.hear(id) { applyToAll() }
+    if incoming == nil, session.hear(id) { applyToAll() }
     refreshControls()
   }
 

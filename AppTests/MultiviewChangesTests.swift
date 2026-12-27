@@ -40,9 +40,10 @@ final class MultiviewChangesTests: XCTestCase {
     try rig.model.add(row(rig, "old1"))
     XCTAssertEqual(rig.model.tiles.map(\.id), ["v1", "v2", "v3", "v4"], "it replaced a picture before one was chosen")
     XCTAssertEqual(rig.model.focusRequest?.target, .tile("v1"))
-    XCTAssertEqual(rig.model.controls.title, "Choose the picture to replace.")
     rig.model.focusMoved(to: .tile("v1"))
+    XCTAssertEqual(rig.model.controls.title, "Replace Title v1 with Title old1?")
     rig.model.focusMoved(to: .tile("v2"))
+    XCTAssertEqual(rig.model.controls.title, "Replace Title v2 with Title old1?")
     XCTAssertEqual(rig.model.soundID, "v1", "choosing moved the sound")
     rig.model.selectHold = nil
     XCTAssertFalse(rig.model.pressed("v2"))
@@ -154,8 +155,11 @@ final class MultiviewChangesTests: XCTestCase {
   func testBackWhileChoosingWhatToReplaceReturnsToTheVideoAndChangesNothing() async throws {
     let rig = try await started(4)
     rig.model.downPressed(on: "v4")
+    XCTAssertEqual(rig.model.backLabel?.words, "Done")
     try rig.model.add(row(rig, "old1"))
+    XCTAssertEqual(rig.model.backLabel?.words, "Cancel")
     XCTAssertTrue(rig.model.closeControlsOnBack())
+    XCTAssertEqual(rig.model.backLabel?.words, "Done")
     XCTAssertTrue(rig.model.controls.isOpen, "Back closed the controls")
     XCTAssertEqual(rig.model.focusRequest?.target, .row("old1"))
     XCTAssertEqual(rig.model.tiles.map(\.id), ["v1", "v2", "v3", "v4"])

@@ -8,11 +8,14 @@ struct TogetherPlan {
   let chosen: [Video]
   let pair: [Video]
   let start: [Video]
+  var needsAnotherRocket = false
 
   var canStart: Bool { start.count >= TogetherChoices.minimum }
   var listed: [Video] { chosen.isEmpty ? pair : chosen }
   var heading: String { TogetherWords.heading(chosen: chosen.count) }
-  var line: String { TogetherWords.line(chosen: chosen.count, hasPair: !pair.isEmpty) }
+  var line: String {
+    TogetherWords.line(chosen: chosen.count, hasPair: !pair.isEmpty, needsAnotherRocket: needsAnotherRocket)
+  }
 }
 
 @MainActor @Observable
@@ -54,7 +57,8 @@ final class TogetherModel {
     let chosen = choices.ids.compactMap { byID[$0] }
     let pair = TogetherLibrary.readyPair(on: page, in: catalog).map { [$0.first, $0.second] } ?? []
     let start = isDimmed ? [] : TogetherLibrary.start(choices: choices, on: page, in: catalog)
-    return TogetherPlan(mode: mode, chosen: chosen, pair: pair, start: start)
+    let needsAnotherRocket = TogetherLibrary.needsAnotherRocket(on: page, in: catalog, calendar: .autoupdatingCurrent)
+    return TogetherPlan(mode: mode, chosen: chosen, pair: pair, start: start, needsAnotherRocket: needsAnotherRocket)
   }
 
   /// Lines Land Together up on `kind`, and keeps the chosen launches that have it.

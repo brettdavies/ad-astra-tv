@@ -20,20 +20,17 @@ public final class NoticeWords {
     isShowing = true
     timer?.cancel()
     timer = Task { [weak self, time] in
-      do { try await time.sleep(for: Self.seconds) } catch { return }
+      repeat {
+        do { try await time.sleep(for: Self.seconds) } catch { return }
+      } while self?.holdsTimers() == true
       guard !Task.isCancelled else { return }
-      self?.leave()
+      self?.isShowing = false
     }
   }
 
   public func hide() {
     timer?.cancel()
     timer = nil
-    isShowing = false
-  }
-
-  private func leave() {
-    guard !holdsTimers() else { return }
     isShowing = false
   }
 }
