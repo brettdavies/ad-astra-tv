@@ -46,7 +46,8 @@ extension CountdownModel {
 
   /// The turns left until liftoff, counted as the launch's clip counts them, so that both show the same photo.
   var clockTurn: Int? {
-    switch state {
+    guard model.nextLaunch.launchID == launchID else { return nil }
+    return switch state {
     case let .days(_, planned), let .ticking(_, planned), let .comingUp(planned):
       Int(planned.timeIntervalSince(now) / CountdownTurns.seconds)
     default: nil

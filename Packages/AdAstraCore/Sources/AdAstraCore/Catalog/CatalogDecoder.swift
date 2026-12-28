@@ -102,8 +102,13 @@ public struct CatalogDecoder: Sendable {
       landings: Array((raw.landings?.value ?? []).prefix(Self.maxLandings)),
       isLiftoffSignedOff: raw.liftoffSignedOff?.value == true,
       countdownClipURL: Self.url(raw.countdownClipUrl?.value, allowedBy: hosts.allowsCatalogFile),
-      photoIDs: Array((raw.photos?.value ?? []).compactMap(\.value).prefix(Self.maxLaunchPhotos))
+      photoIDs: Self.photoIDs(raw.photos?.value ?? [])
     )
+  }
+
+  private static func photoIDs(_ raw: [Lossy<String>]) -> [String] {
+    var seen = Set<String>()
+    return Array(raw.compactMap(\.value).filter { seen.insert($0).inserted }.prefix(maxLaunchPhotos))
   }
 
   func firstOfEachID<Item: Identifiable>(_ items: [Item]) -> [Item] where Item.ID == String {

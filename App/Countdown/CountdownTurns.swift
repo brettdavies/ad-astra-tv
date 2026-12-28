@@ -56,7 +56,7 @@ struct CountdownTurns {
       return
     }
     let current = shown ?? picture
-    if let current, isAvailable(current.id) { return }
+    if let current, isAvailable(current.id), picture.map({ isAvailable($0.id) }) != false { return }
     take(picture?.id == current?.id ? stills.first : still(after: picture), at: now)
   }
 
