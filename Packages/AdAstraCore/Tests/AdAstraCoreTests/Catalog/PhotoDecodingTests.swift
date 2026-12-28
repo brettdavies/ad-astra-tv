@@ -58,7 +58,7 @@ final class PhotoDecodingTests: XCTestCase {
     let ids = (1 ... 41).map { "p\($0)" }
     let data = Build.manifest(
       launches: [
-        ["id": "many", "title": "Many", "photos": [7] + ids],
+        ["id": "many", "title": "Many", "photos": [7, "p1"] + ids],
         ["id": "wrong", "title": "Wrong", "photos": "p1"],
       ],
       top: ["photos": "https://other.example/v1/photos.json"]

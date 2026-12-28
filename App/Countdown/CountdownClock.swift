@@ -10,6 +10,7 @@ struct CountdownClock: View {
   private static let rise: CGFloat = 0.15
 
   let words: CountdownWords
+  var detailWidth: CGFloat = .infinity
 
   private let assistive = AssistiveState.shared
 
@@ -33,6 +34,7 @@ struct CountdownClock: View {
         Text(detail)
           .typeStyle(.callout)
           .foregroundStyle(color)
+          .frame(maxWidth: detailWidth, alignment: .leading)
           .accessibilityIdentifier("countdownDetail")
       }
     }

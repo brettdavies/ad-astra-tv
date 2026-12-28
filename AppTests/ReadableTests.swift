@@ -26,16 +26,18 @@ final class ReadableTests: ImageStoreTestCase {
     func value(x: Int, y: Int) -> Double { Double(pixels[y * width + x]) / 255 }
   }
 
-  func testTheCountdownsTextReadsOverWhiteFootageToTheEndOfItsLongestLine() async throws {
+  func testTheCountdownsTextReadsOverAWhitePhotoToTheEndOfItsLongestLine() async throws {
     let server = try await PictureServer(serving: png(.white))
     defer { server.stop() }
-    let video = Video(id: "white", kind: .broadcast, title: "", description: "", date: .now, images: VideoImages(wide: server.url))
-    var shown: Video?
-    let binding = Binding(get: { shown }, set: { shown = $0 })
-    let drawing = try await drawing(of: CountdownPicture(video: video, shown: binding)) { shown != nil }
-    for x in [90, 700, 1100, 1375] {
-      let back = drawing.value(x: x, y: 450)
-      for tone in [TextTone.supporting, .unheard] { assertReads(tone, over: back, "\(tone) text \(x) points in") }
+    for (size, end) in [(DynamicTypeSize.large, 780), (.accessibility5, 980)] {
+      var shown: CountdownImage?
+      let binding = Binding(get: { shown }, set: { shown = $0 })
+      let page = CountdownPicture(picture: .photo(Photo(id: "white", url: server.url, credit: "")), shown: binding)
+      let drawing = try await drawing(of: page.dynamicTypeSize(size)) { shown != nil }
+      for x in [90, 500, end - 1] {
+        assertReads(.unheard, over: drawing.value(x: x, y: 1010), "text \(x) points in, \(size)")
+      }
+      XCTAssertGreaterThan(drawing.value(x: end + 340, y: 1010), 0.95, "the shade does not end, \(size)")
     }
   }
 

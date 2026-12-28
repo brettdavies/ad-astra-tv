@@ -4,9 +4,6 @@ import Observation
 
 @MainActor @Observable
 final class CountdownModel {
-  /// How long each picture stays.
-  static let pictureSeconds: Double = 90
-
   /// How long the TV stays awake once the page says that the launch has lifted off with no livestream.
   static let endedSeconds: Double = 300
   static let wakeReason = "countdown"
@@ -15,14 +12,9 @@ final class CountdownModel {
   let launchID: String
   let notice: NoticeWords
   private(set) var now: Date
-  /// The pictures the page shows one after the other.
-  private(set) var pictures: [Video] = []
-  /// The one whose turn it is.
-  private(set) var picture: Video?
-  /// Counts the turns, so that a lone picture that failed to load is tried again.
-  private(set) var pictureTurn = 0
-  /// The one on screen, which trails `picture` while the next one loads.
-  var shownPicture: Video?
+  private(set) var turns = CountdownTurns()
+  /// The picture on screen, which trails the one whose turn it is while that one loads.
+  var shownPicture: CountdownImage?
   private(set) var liveElsewhere: [Video] = []
   /// When the page first said that the launch had lifted off with no livestream.
   private(set) var liftoffShownAt: Date?
@@ -53,7 +45,7 @@ final class CountdownModel {
     let source = services.catalog
     tasks.append(
       Task { [weak self] in
-        for await _ in Observations({ source.state }) {
+        for await _ in Observations({ (source.state, source.photos.photos) }) {
           self?.updatePictures()
           self?.judge()
         }
@@ -69,14 +61,6 @@ final class CountdownModel {
         while !Task.isCancelled {
           do { try await time.sleep(for: 1) } catch { return }
           self?.tick()
-        }
-      }
-    )
-    tasks.append(
-      Task { [weak self] in
-        while !Task.isCancelled {
-          do { try await time.sleep(for: Self.pictureSeconds) } catch { return }
-          self?.showNextPicture()
         }
       }
     )
@@ -104,6 +88,7 @@ final class CountdownModel {
     guard !isDone, case .countdown(launchID) = model.screen, let catalog else { return }
     model.refreshNextLaunch()
     now = services.time.now
+    turns.pass(to: now, clockTurn: clockTurn)
     refreshLive(in: catalog)
     let isNext = model.nextLaunch.launchID == launchID
     if isNext {
@@ -153,18 +138,15 @@ final class CountdownModel {
     DebugLog.write("wake lock \(wanted ? "on" : "off"): \(Self.wakeReason)")
   }
 
-  /// A newer list leaves the picture on screen alone, unless that picture is no longer in it.
-  private func updatePictures() {
-    guard let catalog else { return }
-    pictures = LaunchPicture.turn(for: launchID, in: catalog)
-    let current = shownPicture ?? picture
-    if let current, LaunchPicture.isAvailable(current.id, for: launchID, in: catalog) { return }
-    if picture?.id == current?.id { picture = pictures.first } else { showNextPicture() }
+  func loadFailed(_ picture: CountdownImage) {
+    turns.loadFailed(picture, shown: shownPicture)
   }
 
-  private func showNextPicture() {
-    let place = pictures.firstIndex { $0.id == picture?.id }
-    picture = place.map { pictures[($0 + 1) % pictures.count] } ?? pictures.first
-    pictureTurn += 1
+  private func updatePictures() {
+    guard let catalog else { return }
+    turns.refresh(
+      photos: entry.map(services.catalog.photos.photos) ?? [], stills: LaunchPicture.turn(for: launchID, in: catalog),
+      shown: shownPicture, at: now, isAvailable: { LaunchPicture.isAvailable($0, for: launchID, in: catalog) }
+    )
   }
 }

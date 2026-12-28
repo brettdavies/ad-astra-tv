@@ -54,9 +54,9 @@ extension ManifestFeed {
 extension AppFixture {
   var clock: Date { time.now }
 
-  func publish(_ videos: [[String: Any]] = [], launches: [[String: Any]]) {
+  func publish(_ videos: [[String: Any]] = [], launches: [[String: Any]], photos: String? = nil) {
     let stamp = clock.addingTimeInterval(-30).formatted(.iso8601)
-    serve(ManifestFeed.data(videos, launches: launches, generatedAt: stamp))
+    serve(ManifestFeed.data(videos, launches: launches, photos: photos, generatedAt: stamp))
   }
 
   func serveFile(_ id: String, _ status: String, planned: Date? = nil, clockAge: Double = 0) {

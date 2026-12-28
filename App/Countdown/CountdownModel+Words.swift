@@ -44,15 +44,36 @@ extension CountdownModel {
     return CountdownWords.promises(startsAutomatically: model.nextLaunch.startsAutomatically(now: now), hasBroadcast: hasBroadcast)
   }
 
-  func pictureLine(for picture: Video) -> String? {
-    LaunchPicture.line(for: picture, launchID: launchID, now: now, calendar: calendar)
+  /// The turns left until liftoff, counted as the launch's clip counts them, so that both show the same photo.
+  var clockTurn: Int? {
+    guard model.nextLaunch.launchID == launchID else { return nil }
+    return switch state {
+    case let .days(_, planned), let .ticking(_, planned), let .comingUp(planned):
+      Int(planned.timeIntervalSince(now) / CountdownTurns.seconds)
+    default: nil
+    }
+  }
+
+  func pictureLine(for picture: CountdownImage) -> String? {
+    switch picture {
+    case let .photo(photo): photo.pictured == nil ? nil : photo.caption.map { "Pictured: \($0)" }
+    case let .still(video): LaunchPicture.line(for: video, launchID: launchID, now: now, calendar: calendar)
+    }
   }
 
   /// A line for each picture that may be on screen and is not the launch's own.
   var pictureLines: [(id: String, line: String)] {
-    let kept = shownPicture.map { shown in pictures.contains { $0.id == shown.id } ? [] : [shown] } ?? []
-    return (pictures + kept).compactMap { picture in pictureLine(for: picture).map { (picture.id, $0) } }
+    let showsPhotos = shownPicture?.isPhoto ?? !turns.photos.isEmpty
+    return withShown(showsPhotos ? turns.photos : turns.stills)
+      .compactMap { picture in pictureLine(for: picture).map { (picture.id, $0) } }
   }
 
-  var shownLine: String? { shownPicture.flatMap(pictureLine) }
+  var credits: [(id: String, line: String)] {
+    withShown(turns.photos).compactMap { picture in picture.credit.map { (picture.id, $0) } }
+  }
+
+  /// The picture on screen may have left the list.
+  private func withShown(_ pictures: [CountdownImage]) -> [CountdownImage] {
+    pictures + [shownPicture].compactMap(\.self).filter { shown in !pictures.contains { $0.id == shown.id } }
+  }
 }

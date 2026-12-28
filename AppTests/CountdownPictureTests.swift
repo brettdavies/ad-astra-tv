@@ -6,14 +6,6 @@ import XCTest
 
 @MainActor
 final class CountdownPictureTests: CountdownTestCase {
-  private struct Page: View {
-    @Bindable var countdown: CountdownModel
-
-    var body: some View {
-      CountdownPicture(video: countdown.picture, turn: countdown.pictureTurn, shown: $countdown.shownPicture)
-    }
-  }
-
   /// How bright the clear part of the screen is, right of the words.
   private func light(in window: UIWindow) throws -> Double {
     let format = UIGraphicsImageRendererFormat()
@@ -30,25 +22,6 @@ final class CountdownPictureTests: CountdownTestCase {
     context.draw(spot, in: CGRect(x: 0, y: 0, width: 1, height: 1))
     return Double(pixel) / 255
   }
-
-  private func show(_ view: some View) throws -> UIWindow {
-    let window = try UIWindow(windowScene: XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
-    window.rootViewController = UIHostingController(rootView: view)
-    window.isHidden = false
-    addTeardownBlock { @MainActor in window.isHidden = true }
-    return window
-  }
-
-  /// The address of a picture that loads without a server.
-  private func saved(_ color: UIColor, at address: String = "\(Feed.root)/\(UUID().uuidString).png") throws -> String {
-    let url = try XCTUnwrap(URL(string: address))
-    let response = try XCTUnwrap(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Cache-Control": "max-age=86400"]))
-    ImageStore.shared.cache.storeCachedResponse(CachedURLResponse(response: response, data: png(color)), for: URLRequest(url: url))
-    return url.absoluteString
-  }
-
-  /// Longer than a fade.
-  private func waitForTheFade() async throws { try await Task.sleep(for: .milliseconds(1500)) }
 
   func testThePageStaysLitHoweverLongNobodyPressesAnything() async throws {
     let fixture = try AppFixture(test: self)
@@ -87,30 +60,30 @@ final class CountdownPictureTests: CountdownTestCase {
     ]
     let bed = try await open([("a", 86000)], videos: videos)
     var planned = Feed.plannedLaunch("a", at: bed.fixture.clock.addingTimeInterval(86000))
-    XCTAssertNil(bed.countdown.picture, "a picture with no rocket known")
+    XCTAssertNil(bed.countdown.turns.picture, "a picture with no rocket known")
 
     planned["rocket"] = "falcon-9"
     bed.fixture.publish(videos, launches: [planned] + past)
     await bed.fixture.refreshCatalog()
-    XCTAssertEqual(bed.countdown.picture?.id, "newer")
-    XCTAssertEqual(bed.countdown.picture.flatMap(bed.countdown.pictureLine), "Pictured: Title newer, December 18")
+    XCTAssertEqual(bed.countdown.turns.picture?.id, "newer")
+    XCTAssertEqual(bed.countdown.turns.picture.flatMap(bed.countdown.pictureLine), "Pictured: Title newer, December 18")
 
     let own = video("a", daysAgo: -1, state: "upcoming")
     bed.fixture.publish([own] + videos.dropFirst(), launches: [planned] + past)
     await bed.fixture.refreshCatalog()
-    XCTAssertEqual(bed.countdown.picture?.id, "newer", "a newer list changed the picture")
+    XCTAssertEqual(bed.countdown.turns.picture?.id, "newer", "a newer list changed the picture")
 
     var turns: [String?] = []
     for _ in 0 ..< 3 {
-      await bed.fixture.pass(CountdownModel.pictureSeconds)
-      turns.append(bed.countdown.picture?.id)
+      await passATurn(in: bed)
+      turns.append(bed.countdown.turns.picture?.id)
     }
     XCTAssertEqual(turns, ["older", "a", "newer"])
 
     bed.fixture.publish([own], launches: [planned] + past)
     await bed.fixture.refreshCatalog()
-    XCTAssertEqual(bed.countdown.picture?.id, "a", "a picture that left the list stayed")
-    XCTAssertNil(bed.countdown.picture.flatMap(bed.countdown.pictureLine))
+    XCTAssertEqual(bed.countdown.turns.picture?.id, "a", "a picture that left the list stayed")
+    XCTAssertNil(bed.countdown.turns.picture.flatMap(bed.countdown.pictureLine))
   }
 
   /// A page of launch "a" with its own white picture, then "b" and "c", each with the picture at its address.
@@ -133,7 +106,7 @@ final class CountdownPictureTests: CountdownTestCase {
   func testThePictureAndItsLineChangeTogether() async throws {
     let (bed, window) = try await openPage(b: saved(.gray), c: saved(.black))
 
-    await bed.fixture.pass(CountdownModel.pictureSeconds)
+    await passATurn(in: bed)
     try await waitForTheFade()
 
     XCTAssertTrue(try (0.3 ..< 0.7).contains(light(in: window)), "the picture did not change")
@@ -143,13 +116,13 @@ final class CountdownPictureTests: CountdownTestCase {
   func testAPictureThatFailsToLoadLeavesTheOneOnScreenAndItsLineUntilTheNextChange() async throws {
     let (bed, window) = try await openPage(b: "\(Feed.root)/missing.png", c: saved(.gray))
 
-    await bed.fixture.pass(CountdownModel.pictureSeconds)
+    await passATurn(in: bed)
     try await waitForTheFade()
-    XCTAssertEqual(bed.countdown.picture?.id, "b")
+    XCTAssertEqual(bed.countdown.turns.picture?.id, "b")
     XCTAssertGreaterThan(try light(in: window), 0.7, "the picture on screen left")
     XCTAssertNil(bed.countdown.shownLine, "a picture was named that is not on screen")
 
-    await bed.fixture.pass(CountdownModel.pictureSeconds)
+    await passATurn(in: bed)
     try await waitForTheFade()
     XCTAssertEqual(bed.countdown.shownPicture?.id, "c", "the pictures stopped at the one that failed")
   }
@@ -158,7 +131,7 @@ final class CountdownPictureTests: CountdownTestCase {
     let missing = "\(Feed.root)/missing.png"
     let c = try saved(.gray)
     let (bed, _) = try await openPage(b: missing, c: c)
-    await bed.fixture.pass(CountdownModel.pictureSeconds)
+    await passATurn(in: bed)
     try await waitForTheFade()
     XCTAssertEqual(bed.countdown.shownPicture?.id, "a")
 
@@ -182,7 +155,7 @@ final class CountdownPictureTests: CountdownTestCase {
     XCTAssertNil(bed.countdown.shownPicture)
 
     _ = try saved(.white, at: address)
-    await bed.fixture.pass(CountdownModel.pictureSeconds)
+    await passATurn(in: bed)
     try await waitForTheFade()
     XCTAssertEqual(bed.countdown.shownPicture?.id, "show")
   }
