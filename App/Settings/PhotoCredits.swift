@@ -3,17 +3,18 @@ import Foundation
 
 enum PhotoCredits {
   static let title = "Photo Credits"
+  static let changes = "Some photos are cropped, darkened, or shown with a title."
 
   @MainActor
   static func page(in catalog: CatalogStore) -> String {
     page(catalog.photos.photos ?? [], isMissing: catalog.lacksPhotos)
   }
 
-  /// The page in the marks that `PolicyText` draws: the title, then each photo as a heading over its lines.
+  /// The page in the marks that `PolicyText` draws: the title, a word on changes, then each photo as a heading over its lines.
   static func page(_ photos: [Photo], isMissing: Bool) -> String {
     let own = SettingsPicture.photo
     let all = [own] + photos.filter { $0.id != own.id }
-    return (["# \(title)"] + (isMissing ? [TroubleRules.couldNotCheck] : []) + all.map(row)).joined(separator: "\n\n")
+    return (["# \(title)", changes] + (isMissing ? [TroubleRules.couldNotCheck] : []) + all.map(row)).joined(separator: "\n\n")
   }
 
   static func row(_ photo: Photo) -> String {

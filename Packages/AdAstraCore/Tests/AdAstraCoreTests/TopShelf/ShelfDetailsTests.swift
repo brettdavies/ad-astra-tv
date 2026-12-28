@@ -60,12 +60,12 @@ final class ShelfDetailsTests: XCTestCase {
     let catalog = Shelf.catalog([broadcast], launches: [Shelf.launch("next", at: "2026-12-23T20:02:00Z")])
     let item = try card("launch-next", in: catalog)
     XCTAssertEqual(item.creationDate, Fixture.date("2026-12-23T20:02:00Z"))
-    XCTAssertEqual(item.summary, "About up.")
+    XCTAssertEqual(item.summary, "Planned for December 23 at 2:02 PM\nAbout up.")
     XCTAssertNil(item.duration)
   }
 
-  func testTheNextLaunchWithoutABroadcastHasNoSummary() throws {
-    let catalog = Shelf.catalog(launches: [Shelf.launch("next", at: "2026-12-23T20:02:00Z")])
+  func testADayOnlyLaunchWithoutABroadcastHasNoSummary() throws {
+    let catalog = Shelf.catalog(launches: [Shelf.launch("next", at: "2026-12-23T20:02:00Z", precision: .day)])
     let item = try card("launch-next", in: catalog)
     XCTAssertNil(item.summary)
     XCTAssertNil(item.duration)

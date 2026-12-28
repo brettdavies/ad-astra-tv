@@ -6,7 +6,7 @@ final class ContentProvider: TVTopShelfContentProvider {
   override func loadTopShelfContent(completionHandler: @escaping ((any TVTopShelfContent)?) -> Void) {
     nonisolated(unsafe) let done = completionHandler
     let style = ShelfStyle.read(from: ShelfStyle.sharedDefaults())
-    Task {
+    Task { @MainActor in
       let items = await Self.shelfItems()
       done(ShelfItems.content(for: items, style: style))
     }

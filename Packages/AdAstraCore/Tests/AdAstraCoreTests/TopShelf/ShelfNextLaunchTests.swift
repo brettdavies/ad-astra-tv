@@ -22,9 +22,9 @@ final class ShelfNextLaunchTests: XCTestCase {
     past.launches[0].rocket = .starship
     past.launches[1].rocket = .falcon9
     let item = try card(in: Shelf.catalog(past.videos, launches: past.launches + [next()]))
-    XCTAssertEqual(item.borrowedImageURL, Shelf.link("\(Shelf.root)/b2-wide.jpg"))
+    XCTAssertEqual(item.fullImageURL, Shelf.link("\(Shelf.root)/b2-wide.jpg"))
     XCTAssertEqual(item.summary, "Pictured: Title b2, December 21")
-    XCTAssertNil(item.imageURL)
+    XCTAssertNil(item.cardImageURL)
   }
 
   func testTheClipShowsOnlyForALaunchTheAppWouldCountDownTo() throws {

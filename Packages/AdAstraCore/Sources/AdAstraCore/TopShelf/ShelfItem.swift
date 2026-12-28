@@ -5,7 +5,10 @@ public struct ShelfItem: Sendable, Equatable {
   public let section: String
   public let contextTitle: String
   public let title: String
-  public let imageURL: URL?
+  /// What VoiceOver says in the full-screen style, whose words can be part of the picture.
+  public let label: String
+  public let fullImageURL: URL?
+  public let cardImageURL: URL?
   public private(set) var expiration: Date?
   public let playLink: URL?
   public let moreInfoLink: URL
@@ -14,8 +17,8 @@ public struct ShelfItem: Sendable, Equatable {
   public let creationDate: Date?
   /// Seconds; nil for anything that has no fixed length.
   public let duration: Double?
-  /// An earlier launch's picture, for the full-screen style only: a card has nowhere to say whose it is.
-  public internal(set) var borrowedImageURL: URL?
+  /// Stands in for the title in the full-screen style when a clip plays, because the clip draws the title itself.
+  public internal(set) var clipTitle: String?
   /// Plays after the picture in the full-screen style.
   public internal(set) var clipURL: URL?
 

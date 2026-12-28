@@ -16,7 +16,7 @@ final class ShelfTogetherTests: XCTestCase {
     XCTAssertEqual(card.identifier, "together-b1-b2")
     XCTAssertEqual(card.contextTitle, "Launch Together")
     XCTAssertEqual(card.title, "Launch p1 and Launch p2")
-    XCTAssertEqual(card.imageURL, Shelf.link("\(Shelf.root)/b2-wide.jpg"))
+    XCTAssertEqual(card.fullImageURL, Shelf.link("\(Shelf.root)/b2-wide.jpg"))
     XCTAssertEqual(card.playLink, Shelf.link("adastratv://together/b1/b2"))
     XCTAssertEqual(card.moreInfoLink, Shelf.link("adastratv://together/b1/b2"))
     XCTAssertEqual(card.selectLink, card.playLink)

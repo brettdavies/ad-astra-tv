@@ -142,10 +142,12 @@ public struct Catalog: Sendable, Equatable {
   public var launches: [LaunchEntry]
   public var history: URL?
   public var photoList: URL?
+  /// The Top Shelf's titled pictures in the app's language, by the keys `ShelfPictures` builds.
+  public var shelf: [String: URL]
 
   public init(
     generatedAt: Date, refreshSeconds: Int, videos: [Video], launches: [LaunchEntry], history: URL? = nil,
-    photoList: URL? = nil
+    photoList: URL? = nil, shelf: [String: URL] = [:]
   ) {
     self.generatedAt = generatedAt
     self.refreshSeconds = refreshSeconds
@@ -153,6 +155,7 @@ public struct Catalog: Sendable, Equatable {
     self.launches = launches
     self.history = history
     self.photoList = photoList
+    self.shelf = shelf
   }
 
   public func launchFileURL(of video: Video) -> URL? {

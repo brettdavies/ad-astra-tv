@@ -21,7 +21,7 @@ final class ShelfLiveTests: XCTestCase {
     XCTAssertEqual(items[0].playLink, Shelf.link("adastratv://play/live1"))
     XCTAssertEqual(items[0].moreInfoLink, Shelf.link("adastratv://video/live1"))
     XCTAssertEqual(items[0].expiration, catalog.generatedAt.addingTimeInterval(600))
-    XCTAssertEqual(items[0].imageURL, Shelf.link("\(Shelf.root)/live1-wide.jpg"))
+    XCTAssertEqual(items[0].fullImageURL, Shelf.link("\(Shelf.root)/live1-wide.jpg"))
   }
 
   func testEveryLiveBroadcastGetsAnItemNewestFirstUpToFive() {

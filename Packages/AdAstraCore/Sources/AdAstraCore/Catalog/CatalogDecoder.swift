@@ -16,6 +16,7 @@ public struct CatalogDecoder: Sendable {
   public static let maxLaunchPhotos = 40
   public static let maxTitleScalars = 200
   public static let maxDurationSeconds = 2_592_000
+  static let shelfLanguage = "en"
 
   let hosts: StreamHosts
 
@@ -47,7 +48,10 @@ public struct CatalogDecoder: Sendable {
       history: Self.url(raw.history, allowedBy: hosts.allowsCatalogFile).flatMap {
         Self.historyFileName(of: $0) == nil ? nil : $0
       },
-      photoList: Self.url(raw.photos, allowedBy: hosts.allowsCatalogFile)
+      photoList: Self.url(raw.photos, allowedBy: hosts.allowsCatalogFile),
+      shelf: (raw.shelf[Self.shelfLanguage]?.value ?? [:]).compactMapValues {
+        Self.url($0.value, allowedBy: hosts.allowsCatalogFile)
+      }
     )
   }
 
