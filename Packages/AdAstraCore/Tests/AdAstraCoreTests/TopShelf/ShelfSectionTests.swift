@@ -82,7 +82,7 @@ final class ShelfSectionTests: XCTestCase {
   func testGroupingKeepsTheOrderAndSplitsOnlyWhereTheTitleChanges() {
     func item(_ id: String, _ section: String) -> ShelfItem {
       ShelfItem(
-        identifier: id, section: section, contextTitle: "", title: id, imageURL: nil, expiration: nil, playLink: nil,
+        identifier: id, section: section, contextTitle: "", title: id, label: id, fullImageURL: nil, cardImageURL: nil, expiration: nil, playLink: nil,
         moreInfoLink: Shelf.link("adastratv://video/\(id)"), summary: nil, creationDate: nil, duration: nil
       )
     }

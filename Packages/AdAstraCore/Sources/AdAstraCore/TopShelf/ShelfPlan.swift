@@ -10,6 +10,7 @@ public enum ShelfPlan {
 
   static let sharedLimit = itemLimit - 1
   static let liveTitle = "Live Now"
+  static let nextTitle = "Next Launch"
   static let togetherTitle = "Launch Together"
   static let togetherSummary = "Two past launches, lined up so they lift off at the same instant."
   static let recentLaunchesTitle = "Recent Launches"
@@ -23,20 +24,29 @@ public enum ShelfPlan {
     in catalog: Catalog, now: Date, calendar: Calendar, clockOffset: Double = 0
   ) -> [ShelfItem] {
     let live = liveVideos(in: catalog, now: now)
+    let pictures = ShelfPictures(addresses: catalog.shelf, now: now, calendar: calendar)
     let expiry = catalog.generatedAt.addingTimeInterval(VideoList.liveEntryLifetime - clockOffset)
-    let liveItems = live.compactMap {
-      item(for: $0, prefix: "live", section: liveTitle, context: liveTitle, expiration: expiry)
+    let liveItems = live.compactMap { video in
+      let identifier = "live-\(video.id)"
+      return item(
+        for: video, identifier: identifier, section: liveTitle, context: liveTitle,
+        picture: pictures.full(identifier), card: pictures.card(identifier),
+        firstLine: catalog.launches.first { $0.id == video.launchID }.flatMap {
+          plannedLine(for: $0, now: now, calendar: calendar)
+        },
+        expiration: expiry
+      )
     }
     let launch = liveItems.count < sharedLimit
       ? launchItem(
-        in: catalog, now: now, calendar: calendar, clockOffset: clockOffset, skipping: Set(live.compactMap(\.launchID))
+        in: catalog, pictures: pictures, clockOffset: clockOffset, skipping: Set(live.compactMap(\.launchID))
       ) : nil
     let slots = sharedLimit - liveItems.count - (launch == nil ? 0 : 1)
     let recent = recentVideos(in: catalog, slots: slots, skipping: launch?.id)
-    let together = TogetherPair.newest(in: catalog).flatMap(togetherItem)
+    let together = TogetherPair.newest(in: catalog).flatMap { togetherItem($0, pictures: pictures) }
     return liveItems + [launch?.item, together].compactMap(\.self)
-      + recent.launches.compactMap { recentItem($0, section: recentLaunchesTitle, calendar: calendar) }
-      + recent.others.compactMap { recentItem($0, section: recentVideosTitle, calendar: calendar) }
+      + recent.launches.compactMap { recentItem($0, section: recentLaunchesTitle, pictures: pictures) }
+      + recent.others.compactMap { recentItem($0, section: recentVideosTitle, pictures: pictures) }
   }
 
   /// A finished video that plays, by the same rule as `VideoList`.
@@ -68,47 +78,68 @@ public enum ShelfPlan {
     return (launches.videos, Array(others.videos.prefix(slots - launches.videos.count)))
   }
 
-  private static func recentItem(_ video: Video, section: String, calendar: Calendar) -> ShelfItem? {
-    item(
-      for: video, prefix: "video", section: section, context: LaunchDateText.day(video.date, calendar: calendar),
-      expiration: nil
+  private static func recentItem(_ video: Video, section: String, pictures: ShelfPictures) -> ShelfItem? {
+    let identifier = "video-\(video.id)"
+    let day = GalleryRules.day(of: video, now: pictures.now, calendar: pictures.calendar)
+    return item(
+      for: video, identifier: identifier, section: section, context: day,
+      picture: pictures.full(identifier, recorded: video.date)
     )
   }
 
   private static func item(
-    for video: Video, prefix: String, section: String, context: String, expiration: Date?
+    for video: Video, identifier: String, section: String, context: String, picture: URL?,
+    card: URL? = nil, firstLine: String? = nil, expiration: Date? = nil
   ) -> ShelfItem? {
     guard let more = link("video", video.id), let play = link("play", video.id) else { return nil }
+    let title = String(video.title.prefix(titleLimit))
     return ShelfItem(
-      identifier: "\(prefix)-\(video.id)", section: section, contextTitle: context,
-      title: String(video.title.prefix(titleLimit)), imageURL: video.images.wide, expiration: expiration,
-      playLink: play, moreInfoLink: more, summary: summary(of: video), creationDate: video.date,
+      identifier: identifier, section: section, contextTitle: context, title: title,
+      label: video.isLive ? "\(context), \(title)" : "\(title), \(context)",
+      fullImageURL: picture ?? video.images.wide, cardImageURL: card ?? video.images.wide, expiration: expiration,
+      playLink: play, moreInfoLink: more, summary: summary([firstLine, about(video)]), creationDate: video.date,
       duration: isRecording(video) ? length(of: video) : nil
     )
   }
 
-  private static func summary(of video: Video) -> String? {
-    let text = video.description.trimmingCharacters(in: .whitespacesAndNewlines)
+  private static func about(_ video: Video) -> String {
+    video.description.trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
+  private static func summary(_ lines: [String?]) -> String? {
+    let text = lines.compactMap(\.self).filter { !$0.isEmpty }.joined(separator: "\n")
     return text.isEmpty ? nil : text
+  }
+
+  /// Never "today": the system decides when the shelf is drawn again.
+  private static func plannedLine(for launch: LaunchEntry, now: Date, calendar: Calendar) -> String? {
+    guard launch.plannedPrecision == .minute, let planned = launch.plannedLiftoffAt, planned > now else { return nil }
+    let day = LaunchDateText.day(planned, calendar: calendar)
+    return "Planned for \(day) at \(LaunchDateText.time(planned, calendar: calendar))"
   }
 
   private static func length(of video: Video) -> Double? {
     video.durationSeconds.flatMap { $0 > 0 ? Double($0) : nil }
   }
 
-  private static func togetherItem(_ pair: TogetherPair) -> ShelfItem? {
+  private static func togetherItem(_ pair: TogetherPair, pictures: ShelfPictures) -> ShelfItem? {
     guard let link = link("together", pair.first.id, pair.second.id) else { return nil }
     let names = [pair.firstLaunch, pair.secondLaunch].map { String(($0.shortTitle ?? $0.title).prefix(togetherNameLimit)) }
+    let title = names.joined(separator: " and ")
+    let identifier = "together-\(pair.first.id)-\(pair.second.id)"
+    let still = pair.second.images.wide
     return ShelfItem(
-      identifier: "together-\(pair.first.id)-\(pair.second.id)", section: togetherTitle, contextTitle: togetherTitle,
-      title: names.joined(separator: " and "), imageURL: pair.second.images.wide, expiration: nil, playLink: link,
-      moreInfoLink: link, summary: togetherSummary, creationDate: nil, duration: nil
+      identifier: identifier, section: togetherTitle, contextTitle: togetherTitle, title: title,
+      label: "\(togetherTitle), \(title)", fullImageURL: pictures.full(identifier) ?? still,
+      cardImageURL: pictures.card(identifier) ?? still, expiration: nil, playLink: link, moreInfoLink: link,
+      summary: togetherSummary, creationDate: nil, duration: nil
     )
   }
 
   private static func launchItem(
-    in catalog: Catalog, now: Date, calendar: Calendar, clockOffset: Double, skipping liveLaunches: Set<String>
+    in catalog: Catalog, pictures: ShelfPictures, clockOffset: Double, skipping liveLaunches: Set<String>
   ) -> (id: String, item: ShelfItem)? {
+    let (now, calendar) = (pictures.now, pictures.calendar)
     var narrowed = catalog
     narrowed.launches = catalog.launches.filter { entry in
       !liveLaunches.contains(entry.id) && (entry.plannedLiftoffAt?.timeIntervalSince(now) ?? 0) <= launchHorizon
@@ -123,18 +154,24 @@ public enum ShelfPlan {
     let when = isDay ? day : "\(day), \(LaunchDateText.time(planned, calendar: calendar))"
     let end = isDay ? calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: planned)) : planned
     let broadcast = catalog.videos.filter { $0.launchID == id }.max { $0.date < $1.date }
-    let heading = "Next Launch, \(when)"
+    let heading = "\(nextTitle), \(when)"
+    let identifier = "launch-\(id)"
+    let title = String(entry.title.prefix(titleLimit))
+    let clip = countsDown(next.state(now: now, calendar: calendar), in: catalog, now: now) ? entry.countdownClipURL : nil
+    let titled = pictures.full(identifier, planned: planned)
     let picture = LaunchPicture.video(for: id, in: catalog)
     let borrowed = picture.flatMap { LaunchPicture.line(for: $0, launchID: id, now: now, calendar: calendar) }
-    let about = [broadcast.flatMap(summary(of:)), borrowed].compactMap(\.self).joined(separator: "\n")
+    let plannedLine = clip == nil ? plannedLine(for: entry, now: now, calendar: calendar) : nil
     var item = ShelfItem(
-      identifier: "launch-\(id)", section: heading, contextTitle: heading, title: String(entry.title.prefix(titleLimit)),
-      imageURL: borrowed == nil ? picture?.images.wideOrSmall : nil, expiration: (end ?? planned).addingTimeInterval(-clockOffset),
-      playLink: nil, moreInfoLink: more, summary: about.isEmpty ? nil : about, creationDate: planned,
+      identifier: identifier, section: heading, contextTitle: clip == nil ? heading : nextTitle, title: title,
+      label: "\(nextTitle), \(title), \(when)", fullImageURL: titled ?? picture?.images.wideOrSmall,
+      cardImageURL: pictures.card(identifier) ?? (borrowed == nil ? picture?.images.wideOrSmall : nil),
+      expiration: (end ?? planned).addingTimeInterval(-clockOffset), playLink: nil, moreInfoLink: more,
+      summary: summary([plannedLine, broadcast.map(about), titled == nil ? borrowed : nil]), creationDate: planned,
       duration: nil
     )
-    item.borrowedImageURL = borrowed == nil ? nil : picture?.images.wideOrSmall
-    item.clipURL = countsDown(next.state(now: now, calendar: calendar), in: catalog, now: now) ? entry.countdownClipURL : nil
+    item.clipURL = clip
+    item.clipTitle = clip == nil ? nil : when
     return (id, item)
   }
 
@@ -155,22 +192,5 @@ public enum ShelfPlan {
     parts.host = host
     parts.path = ids.map { "/" + $0 }.joined()
     return parts.url
-  }
-}
-
-/// The newest few videos of a stream of them, kept in `VideoList`'s order without sorting the whole library.
-struct NewestVideos {
-  let limit: Int
-  private(set) var videos: [Video] = []
-
-  mutating func offer(_ video: Video) {
-    let index = videos.firstIndex { Self.isNewer(video, than: $0) } ?? videos.count
-    guard index < limit else { return }
-    videos.insert(video, at: index)
-    if videos.count > limit { videos.removeLast() }
-  }
-
-  static func isNewer(_ lhs: Video, than rhs: Video) -> Bool {
-    lhs.date != rhs.date ? lhs.date > rhs.date : lhs.id < rhs.id
   }
 }

@@ -73,7 +73,7 @@ public enum GalleryRules {
     return Length(seconds: seconds)
   }
 
-  private static func day(of video: Video, now: Date, calendar: Calendar) -> String {
+  static func day(of video: Video, now: Date, calendar: Calendar) -> String {
     let isThisYear = calendar.isDate(video.date, equalTo: now, toGranularity: .year)
     return format(video.date, calendar: calendar) { isThisYear ? $0.month(.wide).day() : $0.month(.wide).day().year() }
   }

@@ -14,7 +14,7 @@ final class ShelfPlanTests: XCTestCase {
     XCTAssertEqual(items.map(\.identifier), ["video-v1", "video-v2", "video-v3", "video-v4", "video-v5"])
     XCTAssertEqual(items.map(\.contextTitle), ["December 22", "December 21", "December 20", "December 19", "December 18"])
     XCTAssertEqual(items[0].title, "Title v1")
-    XCTAssertEqual(items[0].imageURL, Shelf.link("\(Shelf.root)/v1-wide.jpg"))
+    XCTAssertEqual(items[0].fullImageURL, Shelf.link("\(Shelf.root)/v1-wide.jpg"))
     XCTAssertEqual(items[0].playLink, Shelf.link("adastratv://play/v1"))
     XCTAssertEqual(items[0].moreInfoLink, Shelf.link("adastratv://video/v1"))
     XCTAssertNil(items[0].expiration, "a recording does not expire")
@@ -76,13 +76,13 @@ final class ShelfPlanTests: XCTestCase {
       ],
       launches: [Shelf.launch("next", at: "2026-12-23T20:02:00Z")]
     )
-    XCTAssertEqual(Shelf.items(catalog)[0].imageURL, Shelf.link("\(Shelf.root)/coming-wide.jpg"))
+    XCTAssertEqual(Shelf.items(catalog)[0].fullImageURL, Shelf.link("\(Shelf.root)/coming-wide.jpg"))
   }
 
   func testAVideoWithoutPicturesStillShowsWithNone() {
     let items = Shelf.items(Shelf.catalog([Shelf.video("a", pictures: false)]))
     XCTAssertEqual(items.map(\.identifier), ["video-a"])
-    XCTAssertNil(items[0].imageURL)
+    XCTAssertNil(items[0].fullImageURL)
   }
 
   func testAPostedVideoShowsAsARecording() {

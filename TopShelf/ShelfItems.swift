@@ -1,6 +1,7 @@
 import AdAstraCore
 import Foundation
 import TVServices
+import UIKit
 
 enum ShelfItems {
   static func content(for items: [ShelfItem], style: ShelfStyle) -> (any TVTopShelfContent)? {
@@ -27,14 +28,15 @@ enum ShelfItems {
     // No expirationDate: the system captions a focused card that has one "N minutes Left" in place of its title.
     card.playAction = item.playLink.map { TVTopShelfAction(url: $0) }
     card.displayAction = TVTopShelfAction(url: item.selectLink)
-    setPicture(item.imageURL, on: card)
+    setPicture(item.cardImageURL, on: card)
     return card
   }
 
   private static func carouselItem(for item: ShelfItem) -> TVTopShelfCarouselItem {
     let carousel = TVTopShelfCarouselItem(identifier: item.identifier)
     carousel.contextTitle = item.contextTitle
-    carousel.title = item.title
+    carousel.title = item.clipTitle ?? item.title
+    carousel.accessibilityLabel = item.label
     carousel.summary = item.summary
     carousel.creationDate = item.creationDate
     carousel.duration = item.duration ?? 0
@@ -42,7 +44,7 @@ enum ShelfItems {
     carousel.playAction = item.playLink.map { TVTopShelfAction(url: $0) }
     carousel.displayAction = item.moreInfoLink == item.playLink ? nil : TVTopShelfAction(url: item.moreInfoLink)
     carousel.previewVideoURL = item.clipURL
-    setPicture(item.imageURL ?? item.borrowedImageURL, on: carousel)
+    setPicture(item.fullImageURL, on: carousel)
     return carousel
   }
 
