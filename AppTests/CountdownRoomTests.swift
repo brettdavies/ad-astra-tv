@@ -17,19 +17,23 @@ final class CountdownRoomTests: CountdownTestCase {
     let contentHeight: CGFloat
   }
 
-  /// The page with a description, and with every other part at its longest if `isFull`.
-  private func draw(description: String, isFull: Bool = false, size: DynamicTypeSize = .large) async throws -> Drawn {
+  /// The page with a description, or with no livestream listed if there is none, and with every other part at its longest if `isFull`.
+  private func draw(description: String?, isFull: Bool = false, size: DynamicTypeSize = .large) async throws -> Drawn {
+    // Here the moved launch time has a date in both parts, and so takes two lines.
+    let zone = NSTimeZone.default
+    NSTimeZone.default = try XCTUnwrap(TimeZone(identifier: "Asia/Tokyo"))
+    defer { NSTimeZone.default = zone }
     let credit = isFull ? Self.twoLines + " with a photographer and a licence" : "Short"
     let bed = try await open([("a", 86000)])
     let list = "\(Feed.root)/v1/photos.json"
     let photo = try ["id": "p", "url": saved(.black), "credit": credit, "pictured": isFull ? Self.twoLines : "Short", "takenMonth": "2024-09"]
     let photos = try JSONSerialization.data(withJSONObject: ["schemaVersion": 1, "photos": [photo]] as [String: Any])
     try bed.fixture.fetcher.reply(.file(photos), for: XCTUnwrap(URL(string: list)))
-    let own = Feed.broadcast("show", of: "a", state: "upcoming").merging(["description": description]) { $1 }
+    let own = description.map { Feed.broadcast("show", of: "a", state: "upcoming").merging(["description": $0]) { $1 } }
     let planned = bed.fixture.clock.addingTimeInterval(isFull ? 40000 : 86000)
     let launch = Feed.plannedLaunch("a", at: planned)
       .merging(["title": isFull ? Self.twoLines : "Name", "photos": ["p"]]) { $1 }
-    bed.fixture.publish([own], launches: [launch], photos: list)
+    bed.fixture.publish([own].compactMap(\.self), launches: [launch], photos: list)
     bed.fixture.serveFile("a", "scheduled", planned: planned)
     await bed.fixture.refreshCatalog()
     await bed.fixture.pass(60)
@@ -77,11 +81,19 @@ final class CountdownRoomTests: CountdownTestCase {
     XCTAssertTrue(try Self.safeRows.contains(XCTUnwrap(full.first).lowerBound), "the page starts at \(full[0])")
     XCTAssertEqual(full.prefix(2).map(\.count), one.prefix(2).map(\.count), "the name lost a line")
     XCTAssertEqual(one.count, 13, "a line is missing beside a short description")
+    XCTAssertGreaterThan(full.count, one.count, "the description fell to one line")
     XCTAssertEqual(full.suffix(10), one.suffix(10), "a line under the description was cut or moved")
   }
 
-  func testAtTheLargestTextTheScrollViewKnowsThatThePageIsTaller() async throws {
+  func testAtTheLargestTextTheClockShrinksUntilThePageFits() async throws {
     let page = try await draw(description: Self.long, isFull: true, size: .accessibility5)
+    XCTAssertEqual(page.contentHeight, CGFloat(Self.safeRows.count))
+    XCTAssertTrue(try Self.safeRows.contains(XCTUnwrap(page.lines.first).lowerBound), "the page starts at \(page.lines[0])")
+    XCTAssertEqual(page.lines.count, 12, "a line is missing")
+  }
+
+  func testWhereTheClockStopsAtTheNamesSizeTheScrollViewKnowsThatThePageIsTaller() async throws {
+    let page = try await draw(description: nil, isFull: true, size: .accessibility5)
     XCTAssertGreaterThan(page.contentHeight, CGFloat(Self.safeRows.count))
   }
 }

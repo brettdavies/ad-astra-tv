@@ -77,7 +77,8 @@ private struct CountdownContent: View {
           heading.frame(maxWidth: textWidth, alignment: .leading)
           CountdownClock(words: countdown.words, detailWidth: textWidth)
             .frame(maxWidth: isLargestText ? textWidth : CountdownPicture.largeWordsWidth, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
+            // The description gives up its lines before the clock gives up its size.
+            .layoutPriority(1)
           // Below the notice, so that Down leads from its button to this one.
           footing
             .frame(maxWidth: textWidth, alignment: .leading)
