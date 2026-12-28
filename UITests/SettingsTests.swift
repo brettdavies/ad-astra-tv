@@ -102,6 +102,7 @@ final class SettingsTests: XCTestCase {
   }
 
   private func openHelpAndComeBack() {
+    _ = screens.eventually(upTo: 1) { false }
     for element in [shelf, helpRow] {
       press(.down)
       assertFocus(element, "Down did not reach \(element)")
