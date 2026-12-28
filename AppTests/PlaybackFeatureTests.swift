@@ -144,13 +144,14 @@ final class PlaybackFeatureTests: XCTestCase {
     XCTAssertEqual(fixture.player.seekTargets, [100])
   }
 
-  func testBehindTheEndTheSubtitleSaysSoAndWatchLiveAppearsInTwoPlaces() async throws {
+  func testBehindTheEndThePanelSaysSoUnderTheTitleAndWatchLiveAppearsInTwoPlaces() async throws {
     let fixture = try openingFixture(options: WatchOptions(showsOffer: false))
     fixture.player.seekableRange = 0 ... 720
     fixture.player.position = 0
     fixture.startAndAttach()
     await fixture.tick()
-    XCTAssertEqual(fixture.subtitle, "12 min behind")
+    XCTAssertEqual(fixture.panelLines.first, "12 min behind")
+    XCTAssertNil(fixture.subtitle, "the panel shows a subtitle in place of the title")
     XCTAssertEqual(fixture.infoTitles, ["Watch Live", "Watch from Start"])
     XCTAssertEqual(fixture.surface.transportBarCustomMenuItems.count, 1)
 
@@ -160,7 +161,7 @@ final class PlaybackFeatureTests: XCTestCase {
 
     fixture.player.position = 715
     await fixture.tick()
-    XCTAssertNil(fixture.subtitle)
+    XCTAssertFalse(fixture.panelLines.contains { $0.hasSuffix("behind") })
     XCTAssertEqual(fixture.infoTitles, ["Watch from Start"])
     XCTAssertTrue(fixture.surface.transportBarCustomMenuItems.isEmpty)
   }

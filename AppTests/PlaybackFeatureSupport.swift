@@ -170,6 +170,7 @@ struct PlaybackFixture {
   var overlayShown: Bool { model.overlay != nil }
   var coverShown: Bool { model.cover != nil }
   var subtitle: String? { model.metadata.subtitle }
+  var panelLines: [String] { model.metadata.panelLines }
 }
 
 @MainActor
@@ -186,6 +187,10 @@ extension XCTestCase {
       XCTAssertTrue(fixture.player === fixture.model.player, "the first player is open and not on screen", file: file, line: line)
     }
   }
+}
+
+extension PlayerMetadata {
+  var panelLines: [String] { description?.components(separatedBy: "\n") ?? [] }
 }
 
 extension Video {
