@@ -11,7 +11,6 @@ struct LaunchScreens {
   var goToGallery: XCUIElement { app.buttons["goToGallery"] }
   var clock: XCUIElement { any("countdownClock") }
   var detail: XCUIElement { any("countdownDetail") }
-  var rest: XCUIElement { any("countdownRest") }
   var settings: XCUIElement { any("settings") }
   var watchLive: XCUIElement { app.buttons["watchLive"] }
 

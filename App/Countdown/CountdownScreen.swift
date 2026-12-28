@@ -18,10 +18,8 @@ private enum Field {
 private struct CountdownContent: View {
   let model: AppModel
   @State private var countdown: CountdownModel
-  @State private var shownPicture: Video?
   @FocusState private var focus: Field?
   @Environment(\.dynamicTypeSize) private var textSize
-  @Environment(\.scenePhase) private var scenePhase
   private let assistive = AssistiveState.shared
 
   init(model: AppModel, launchID: String) {
@@ -35,35 +33,18 @@ private struct CountdownContent: View {
 
   var body: some View {
     ZStack {
-      CountdownPicture(
-        video: countdown.picture, look: .countdown, isHidden: countdown.isResting, shown: $shownPicture
-      )
-      if countdown.isResting {
-        RestingClock(
-          title: countdown.title, words: countdown.words, liveLine: liveLine, spot: countdown.spot,
-          onWake: countdown.wakeFromRest
-        )
-      } else {
-        VStack(spacing: 0) {
-          if hasNotice || !textSize.isAccessibilitySize { notice }
-          awake
-        }
+      CountdownPicture(video: countdown.picture, look: .countdown, shown: $countdown.shownPicture)
+      VStack(spacing: 0) {
+        if hasNotice || !textSize.isAccessibilitySize { notice }
+        page
       }
     }
     .defaultFocus($focus, .gallery)
     .onExitCommand(perform: leave)
-    .background(PressObserver { countdown.pressedWhileAwake() })
-    .onChange(of: scenePhase) { old, _ in
-      if old == .background { countdown.light() }
-    }
     .task { countdown.start() }
     .onDisappear { countdown.stop() }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("countdown")
-  }
-
-  private var liveLine: String? {
-    countdown.liveElsewhere.first.map { "\($0.shortName) is live." }
   }
 
   private var hasNotice: Bool { !countdown.liveElsewhere.isEmpty }
@@ -88,7 +69,7 @@ private struct CountdownContent: View {
     .focusSection()
   }
 
-  private var awake: some View {
+  private var page: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         Text(countdown.title)
@@ -106,21 +87,14 @@ private struct CountdownContent: View {
             .padding(.bottom, 24)
             .accessibilityIdentifier("countdownPlainLine")
         }
-        CountdownClock(words: countdown.words, isResting: false)
+        CountdownClock(words: countdown.words)
         ForEach(countdown.promises, id: \.self) { line in
           Text(line)
             .typeStyle(.callout)
             .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
             .accessibilityIdentifier("countdownPromise")
         }
-        if let picture = shownPicture ?? countdown.picture, let line = countdown.pictureLine(for: picture) {
-          Text(line)
-            .typeStyle(.captionSmall)
-            .foregroundStyle(Palette.text(.unheard, increaseContrast: assistive.increaseContrast))
-            .opacity(shownPicture == nil ? 0 : 1)
-            .padding(.top, 16)
-            .accessibilityIdentifier("countdownPictureLine")
-        }
+        pictureLine
         Button("Go to Gallery", action: leave)
           .buttonStyle(.capsuleGlass)
           .focused($focus, equals: .gallery)
@@ -133,6 +107,25 @@ private struct CountdownContent: View {
     }
     .scrollBounceBehavior(.basedOnSize)
     .focusSection()
+  }
+
+  /// Every line keeps its place while another one shows, so that a change of picture moves nothing on the page.
+  @ViewBuilder private var pictureLine: some View {
+    let lines = countdown.pictureLines
+    if !lines.isEmpty {
+      ZStack(alignment: .topLeading) {
+        ForEach(lines, id: \.id) { id, line in
+          Text(line).opacity(id == countdown.shownPicture?.id ? 1 : 0)
+        }
+      }
+      .typeStyle(.captionSmall)
+      .foregroundStyle(Palette.text(.unheard, increaseContrast: assistive.increaseContrast))
+      .padding(.top, 16)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(countdown.shownLine ?? "")
+      .accessibilityHidden(countdown.shownLine == nil)
+      .accessibilityIdentifier("countdownPictureLine")
+    }
   }
 
   private func leave() {

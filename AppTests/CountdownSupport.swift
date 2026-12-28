@@ -4,7 +4,7 @@ import AdAstraTestSupport
 import XCTest
 
 @MainActor
-class CountdownTestCase: XCTestCase {
+class CountdownTestCase: ImageStoreTestCase {
   typealias Feed = ManifestFeed
 
   final class Spoken {
@@ -19,8 +19,7 @@ class CountdownTestCase: XCTestCase {
   }
 
   func open(
-    _ launches: [(String, Double)], precision: String = "minute", videos: [[String: Any]] = [], on id: String = "a",
-    holdsTimers: Bool = false
+    _ launches: [(String, Double)], precision: String = "minute", videos: [[String: Any]] = [], on id: String = "a"
   ) async throws -> Bed {
     let fixture = try AppFixture(test: self)
     let entries = launches.map {
@@ -38,7 +37,7 @@ class CountdownTestCase: XCTestCase {
     let spoken = Spoken()
     let wake = WakeLock()
     let countdown = CountdownModel(
-      launchID: id, model: fixture.model, holdsTimers: { holdsTimers }, announce: { spoken.words.append($0) },
+      launchID: id, model: fixture.model, holdsTimers: { false }, announce: { spoken.words.append($0) },
       wakeLock: wake
     )
     countdown.start()

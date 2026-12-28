@@ -26,20 +26,20 @@ final class CountdownDrawTests: ImageStoreTestCase {
   }
 
   func testTheSpaceAfterANarrowDigitIsNoWiderThanBetweenTheOthers() throws {
-    let drawing = try draw(isResting: false, remaining: 5425)
+    let drawing = try draw(remaining: 5425)
     let gaps = gaps(in: drawing, rows: drawing.lines[1].rows)
     XCTAssertEqual(gaps.count, 6, "1:30:25 is seven glyphs")
     XCTAssertLessThan(try Double(XCTUnwrap(gaps.max())), try 1.6 * Double(XCTUnwrap(gaps.min())), "\(gaps)")
   }
 
   private func draw(
-    isResting: Bool, size: DynamicTypeSize = .large, remaining: Double = 18729, state: NextLaunch.State? = nil
+    size: DynamicTypeSize = .large, remaining: Double = 18729, state: NextLaunch.State? = nil
   ) throws -> Drawing {
     let now = Date(timeIntervalSince1970: 1_798_056_000)
     let words = CountdownWords.make(
       for: state ?? .ticking(remaining: remaining, planned: now), plannedLine: "Planned", now: now, calendar: .autoupdatingCurrent
     )
-    let view = CountdownClock(words: words, isResting: isResting)
+    let view = CountdownClock(words: words)
       .frame(width: 1300, height: 700, alignment: .leading).padding(.leading, 80).background(.black).dynamicTypeSize(size)
     let image = try XCTUnwrap(ImageRenderer(content: view).cgImage)
     var pixels = [UInt8](repeating: 0, count: image.width * image.height)
@@ -51,47 +51,18 @@ final class CountdownDrawTests: ImageStoreTestCase {
     return Drawing(width: image.width, pixels: pixels)
   }
 
-  func testAtRestNoWordIsBrighterThanTheRestingColor() throws {
-    let brightest = try Double(XCTUnwrap(draw(isResting: true).pixels.max())) / 255
-    XCTAssertGreaterThan(brightest, 0.5, "nothing was drawn")
-    XCTAssertLessThan(brightest, 0.8)
-  }
-
   func testWordsInTheClocksPlaceAreAsBrightAsTheClock() throws {
-    let words = try XCTUnwrap(draw(isResting: false, state: .hold).pixels.max())
-    XCTAssertEqual(words, try XCTUnwrap(draw(isResting: false).pixels.max()))
-  }
-
-  func testThePictureOnScreenIsTheOneReportedWhileTheNextOneLoads() async throws {
-    let first = try await PictureServer(serving: png(.red))
-    let next = try await PictureServer(serving: png(.blue), answers: false)
-    defer { first.stop(); next.stop() }
-    func video(_ id: String, _ url: URL) -> Video {
-      Video(id: id, kind: .broadcast, title: id, description: "", date: .now, images: VideoImages(wide: url))
-    }
-    var shown: Video?
-    let binding = Binding(get: { shown }, set: { shown = $0 })
-    let host = UIHostingController(rootView: CountdownPicture(video: video("first", first.url), look: .countdown, shown: binding))
-    let window = try UIWindow(windowScene: XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
-    window.rootViewController = host
-    window.isHidden = false
-    let isLoaded = await waitUntil { shown?.id == "first" }
-    XCTAssertTrue(isLoaded, "the first picture was not reported")
-
-    host.rootView = CountdownPicture(video: video("next", next.url), look: .countdown, shown: binding)
-    try await Task.sleep(for: .milliseconds(500))
-    XCTAssertEqual(shown?.id, "first", "the next picture was named before it was on screen")
+    let words = try XCTUnwrap(draw(state: .hold).pixels.max())
+    XCTAssertEqual(words, try XCTUnwrap(draw().pixels.max()))
   }
 
   func testTheDigitsSitMidwayBetweenTheLinesAndStartAtTheirLeftEdge() throws {
-    for isResting in [false, true] {
-      for size in [DynamicTypeSize.large, .accessibility5] {
-        let lines = try draw(isResting: isResting, size: size).lines
-        XCTAssertEqual(lines.count, 3)
-        let (above, below) = (lines[1].rows.lowerBound - lines[0].rows.upperBound, lines[2].rows.lowerBound - lines[1].rows.upperBound)
-        XCTAssertEqual(above, below, accuracy: 6, "the gaps, at rest \(isResting), \(size)")
-        XCTAssertEqual(lines[1].left, lines[0].left, accuracy: 4, "the left edges, at rest \(isResting), \(size)")
-      }
+    for size in [DynamicTypeSize.large, .accessibility5] {
+      let lines = try draw(size: size).lines
+      XCTAssertEqual(lines.count, 3)
+      let (above, below) = (lines[1].rows.lowerBound - lines[0].rows.upperBound, lines[2].rows.lowerBound - lines[1].rows.upperBound)
+      XCTAssertEqual(above, below, accuracy: 6, "the gaps, \(size)")
+      XCTAssertEqual(lines[1].left, lines[0].left, accuracy: 4, "the left edges, \(size)")
     }
   }
 }

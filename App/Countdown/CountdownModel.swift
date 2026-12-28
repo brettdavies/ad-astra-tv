@@ -4,37 +4,38 @@ import Observation
 
 @MainActor @Observable
 final class CountdownModel {
-  #if DEBUG
-  static let restSeconds: Double = ProcessInfo.processInfo.environment["REST_AFTER"].flatMap(Double.init) ?? 20
-  #else
-  static let restSeconds: Double = 20
-  #endif
-  /// How long the screen stays lit once there is nothing left to count down to.
+  /// How long each picture stays.
+  static let pictureSeconds: Double = {
+    #if DEBUG
+    if let set = ProcessInfo.processInfo.environment["PICTURE_AFTER"].flatMap(Double.init) { return set }
+    #endif
+    return 90
+  }()
+
+  /// How long the TV stays awake once the page says that the launch has lifted off with no livestream.
   static let endedSeconds: Double = 300
-  static let moveSeconds: Double = 30
-  static let spotCount = 4
   static let wakeReason = "countdown"
   static let startOptions = WatchOptions(showsOffer: false, soundRise: 5)
 
   let launchID: String
   let notice: NoticeWords
   private(set) var now: Date
-  private(set) var isResting = false
-  private(set) var spot = 0
+  /// The pictures the page shows one after the other.
+  private(set) var pictures: [Video] = []
+  /// The one whose turn it is.
+  private(set) var picture: Video?
+  /// The one on screen, which trails `picture` while the next one loads.
+  var shownPicture: Video?
   private(set) var liveElsewhere: [Video] = []
   /// When the page first said that the launch had lifted off with no livestream.
   private(set) var liftoffShownAt: Date?
 
   @ObservationIgnored let model: AppModel
-  @ObservationIgnored private let holdsTimers: @MainActor () -> Bool
   @ObservationIgnored private let announce: @MainActor (String) -> Void
   @ObservationIgnored private let wakeLock: WakeLock
   @ObservationIgnored private var announcements = CountdownAnnouncements()
   @ObservationIgnored private var tasks: [Task<Void, Never>] = []
-  @ObservationIgnored private var restTimer: Task<Void, Never>?
-  @ObservationIgnored private var mover: Task<Void, Never>?
   @ObservationIgnored private var holdsWake = false
-  @ObservationIgnored private var isCalledOff = false
   @ObservationIgnored private var isDone = false
 
   init(
@@ -43,7 +44,6 @@ final class CountdownModel {
   ) {
     self.launchID = launchID
     self.model = model
-    self.holdsTimers = holdsTimers
     self.announce = announce
     self.wakeLock = wakeLock
     now = model.services.time.now
@@ -56,7 +56,10 @@ final class CountdownModel {
     let source = services.catalog
     tasks.append(
       Task { [weak self] in
-        for await _ in Observations({ source.state }) { self?.judge() }
+        for await _ in Observations({ source.state }) {
+          self?.updatePictures()
+          self?.judge()
+        }
       }
     )
     tasks.append(
@@ -72,26 +75,21 @@ final class CountdownModel {
         }
       }
     )
-    restart()
+    tasks.append(
+      Task { [weak self] in
+        while !Task.isCancelled {
+          do { try await time.sleep(for: Self.pictureSeconds) } catch { return }
+          self?.showNextPicture()
+        }
+      }
+    )
   }
 
   func stop() {
     isDone = true
     for task in tasks { task.cancel() }
     tasks = []
-    restTimer?.cancel()
-    mover?.cancel()
     setWake(false)
-  }
-
-  func pressedWhileAwake() {
-    guard !isResting else { return }
-    restart()
-  }
-
-  func wakeFromRest() {
-    guard isResting else { return }
-    light()
   }
 
   func leave() {
@@ -120,9 +118,6 @@ final class CountdownModel {
     }
     guard isNext else { return hasLiftedOff && !livestreamHasEnded ? showLiftoff() : leave() }
     liftoffShownAt = nil
-    let wasCalledOff = isCalledOff
-    isCalledOff = state == .calledOff
-    if isCalledOff, !wasCalledOff { light() }
   }
 
   private func showLiftoff() {
@@ -130,7 +125,6 @@ final class CountdownModel {
     if liftoffShownAt == nil {
       liftoffShownAt = now
       announce(CountdownWords.liftoffAloneAnnouncement)
-      light()
     }
     if now.timeIntervalSince(shownAt) >= Self.endedSeconds { setWake(false) }
   }
@@ -162,37 +156,17 @@ final class CountdownModel {
     DebugLog.write("wake lock \(wanted ? "on" : "off"): \(Self.wakeReason)")
   }
 
-  func light() {
-    isResting = false
-    mover?.cancel()
-    restart()
+  /// A newer list leaves the picture on screen alone, unless that picture is no longer in it.
+  private func updatePictures() {
+    guard let catalog else { return }
+    pictures = LaunchPicture.turn(for: launchID, in: catalog)
+    let current = shownPicture ?? picture
+    if let current, LaunchPicture.isAvailable(current.id, for: launchID, in: catalog) { return }
+    if picture?.id == current?.id { picture = pictures.first } else { showNextPicture() }
   }
 
-  private func restart() {
-    restTimer?.cancel()
-    let time = services.time
-    let seconds = isCalledOff || liftoffShownAt != nil ? Self.endedSeconds : Self.restSeconds
-    restTimer = Task { [weak self] in
-      do { try await time.sleep(for: seconds) } catch { return }
-      guard !Task.isCancelled else { return }
-      self?.rest()
-    }
-  }
-
-  private func rest() {
-    guard !isDone, !isResting else { return }
-    guard !holdsTimers() else { return restart() }
-    isResting = true
-    let time = services.time
-    mover = Task { [weak self] in
-      while !Task.isCancelled {
-        do { try await time.sleep(for: Self.moveSeconds) } catch { return }
-        self?.moveSpot()
-      }
-    }
-  }
-
-  private func moveSpot() {
-    spot = (spot + 1) % Self.spotCount
+  private func showNextPicture() {
+    let place = pictures.firstIndex { $0.id == picture?.id }
+    picture = place.map { pictures[($0 + 1) % pictures.count] } ?? pictures.first
   }
 }
