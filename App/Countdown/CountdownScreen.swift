@@ -33,7 +33,10 @@ private struct CountdownContent: View {
 
   var body: some View {
     ZStack {
-      CountdownPicture(video: countdown.picture, turn: countdown.pictureTurn, shown: $countdown.shownPicture)
+      CountdownPicture(
+        picture: countdown.turns.picture, turn: countdown.turns.number, shown: $countdown.shownPicture,
+        onFailure: countdown.loadFailed
+      )
       VStack(spacing: 0) {
         if hasNotice || !textSize.isAccessibilitySize { notice }
         page
@@ -100,6 +103,7 @@ private struct CountdownContent: View {
           .focused($focus, equals: .gallery)
           .padding(.top, 40)
           .accessibilityIdentifier("goToGallery")
+        credit
       }
       .frame(maxWidth: CountdownPicture.textWidth, alignment: .leading)
       .padding(.top, 320 - Self.noticeBandHeight)
@@ -109,22 +113,25 @@ private struct CountdownContent: View {
     .focusSection()
   }
 
-  /// Every line keeps its place while another one shows, so that a change of picture moves nothing on the page.
   @ViewBuilder private var pictureLine: some View {
     let lines = countdown.pictureLines
     if !lines.isEmpty {
-      ZStack(alignment: .topLeading) {
-        ForEach(lines, id: \.id) { id, line in
-          Text(line).opacity(id == countdown.shownPicture?.id ? 1 : 0)
-        }
-      }
-      .typeStyle(.captionSmall)
-      .foregroundStyle(Palette.text(.unheard, increaseContrast: assistive.increaseContrast))
-      .padding(.top, 16)
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(countdown.shownLine ?? "")
-      .accessibilityHidden(countdown.shownLine == nil)
-      .accessibilityIdentifier("countdownPictureLine")
+      CountdownLine(lines: lines, shownID: countdown.shownPicture?.id)
+        .typeStyle(.captionSmall)
+        .foregroundStyle(Palette.text(.unheard, increaseContrast: assistive.increaseContrast))
+        .padding(.top, 16)
+        .accessibilityIdentifier("countdownPictureLine")
+    }
+  }
+
+  @ViewBuilder private var credit: some View {
+    let credits = countdown.credits
+    if !credits.isEmpty {
+      CountdownLine(lines: credits, shownID: countdown.shownPicture?.id)
+        .typeStyle(.captionSmall)
+        .foregroundStyle(Palette.text(.unheard, increaseContrast: assistive.increaseContrast))
+        .padding(.top, 16)
+        .accessibilityIdentifier("countdownCredit")
     }
   }
 

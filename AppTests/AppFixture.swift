@@ -33,11 +33,12 @@ enum ManifestFeed {
   }
 
   static func data(
-    _ videos: [[String: Any]], launches: [[String: Any]] = [], generatedAt: String = "2026-12-23T19:59:30Z"
+    _ videos: [[String: Any]], launches: [[String: Any]] = [], photos: String? = nil, generatedAt: String = "2026-12-23T19:59:30Z"
   ) -> Data {
-    let root: [String: Any] = [
+    var root: [String: Any] = [
       "schemaVersion": 1, "generatedAt": generatedAt, "refreshSeconds": 60, "videos": videos, "launches": launches,
     ]
+    root["photos"] = photos
     do {
       return try JSONSerialization.data(withJSONObject: root)
     } catch {

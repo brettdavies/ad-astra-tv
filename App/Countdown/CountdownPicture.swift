@@ -6,16 +6,18 @@ struct CountdownPicture: View {
   static let pictureSize = 1920
   static let textWidth: CGFloat = 1300
 
+  private static let fadeSeconds: Double = 1
   private static let textEnd = (StillRow.margin + textWidth) / 1920
 
   /// The least that leaves the small text 4.5:1 over white footage.
   private static let textShade = 0.72
 
-  let video: Video?
+  let picture: CountdownImage?
   /// A new number loads the picture again if it isn't on screen.
   var turn = 0
-  /// The video whose picture is on screen, which trails `video` while the next picture loads.
-  var shown: Binding<Video?> = .constant(nil)
+  /// The one on screen, which trails `picture` while the next one loads.
+  var shown: Binding<CountdownImage?> = .constant(nil)
+  var onFailure: (CountdownImage) -> Void = { _ in }
 
   /// The picture on screen, and above it the next one while that fades in.
   @State private var layers: [Layer] = []
@@ -23,7 +25,7 @@ struct CountdownPicture: View {
 
   private struct Layer: Identifiable {
     let id = UUID()
-    let videoID: String
+    let pictureID: String
     let image: UIImage
   }
 
@@ -43,7 +45,7 @@ struct CountdownPicture: View {
     }
     .ignoresSafeArea()
     .accessibilityHidden(true)
-    .task(id: "\(turn) \(video?.id ?? "")") { await load() }
+    .task(id: "\(turn) \(picture?.id ?? "")") { await load() }
   }
 
   private var veil: some View {
@@ -65,18 +67,21 @@ struct CountdownPicture: View {
   }
 
   private func load() async {
-    guard let video, let url = video.images.wideOrSmall else {
+    guard let picture, let url = picture.url else {
       layers = []
       shown.wrappedValue = nil
       return
     }
-    guard layers.last?.videoID != video.id,
-          let image = await ImageStore.shared.image(at: url, maxPixelSize: Self.pictureSize), !Task.isCancelled
-    else { return }
-    let fade = Animation.easeInOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 1)
+    guard layers.last?.pictureID != picture.id else { return }
+    // A decoded picture is large, so the next one waits until the fade has let go of the one before.
+    if layers.count > 1 { try? await Task.sleep(for: .seconds(Self.fadeSeconds)) }
+    let image = await ImageStore.shared.image(at: url, maxPixelSize: Self.pictureSize)
+    guard !Task.isCancelled else { return }
+    guard let image else { return onFailure(picture) }
+    let fade = Animation.easeInOut(duration: assistive.reduceMotion ? ReducedMotion.duration : Self.fadeSeconds)
     withAnimation(layers.isEmpty ? nil : fade) {
-      layers.append(Layer(videoID: video.id, image: image))
-      shown.wrappedValue = video
+      layers.append(Layer(pictureID: picture.id, image: image))
+      shown.wrappedValue = picture
     } completion: {
       layers = layers.suffix(1)
     }

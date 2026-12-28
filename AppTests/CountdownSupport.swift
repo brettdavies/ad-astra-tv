@@ -1,7 +1,12 @@
 import AdAstraCore
 import AdAstraTestSupport
 @testable import AdAstraTV
+import SwiftUI
 import XCTest
+
+extension CountdownModel {
+  var shownLine: String? { shownPicture.flatMap(pictureLine) }
+}
 
 @MainActor
 class CountdownTestCase: ImageStoreTestCase {
@@ -45,4 +50,40 @@ class CountdownTestCase: ImageStoreTestCase {
     await fixture.pass(2)
     return Bed(fixture: fixture, countdown: countdown, wake: wake, spoken: spoken)
   }
+
+  struct Page: View {
+    @Bindable var countdown: CountdownModel
+
+    var body: some View {
+      CountdownPicture(
+        picture: countdown.turns.picture, turn: countdown.turns.number, shown: $countdown.shownPicture,
+        onFailure: countdown.loadFailed
+      )
+    }
+  }
+
+  func show(_ view: some View) throws -> UIWindow {
+    let window = try UIWindow(windowScene: XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
+    window.rootViewController = UIHostingController(rootView: view)
+    window.isHidden = false
+    addTeardownBlock { @MainActor in window.isHidden = true }
+    return window
+  }
+
+  /// The address of a picture that loads without a server.
+  func saved(_ color: UIColor, at address: String = "\(Feed.root)/\(UUID().uuidString).png") throws -> String {
+    let url = try XCTUnwrap(URL(string: address))
+    let response = try XCTUnwrap(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Cache-Control": "max-age=86400"]))
+    ImageStore.shared.cache.storeCachedResponse(CachedURLResponse(response: response, data: png(color)), for: URLRequest(url: url))
+    return url.absoluteString
+  }
+
+  /// Lets a picture's turn end. The last seconds pass one by one, because a long step can end between two ticks.
+  func passATurn(in bed: Bed) async {
+    await bed.fixture.pass(CountdownTurns.seconds)
+    await bed.fixture.pass(2)
+  }
+
+  /// Longer than a fade.
+  func waitForTheFade() async throws { try await Task.sleep(for: .milliseconds(1500)) }
 }
