@@ -19,6 +19,7 @@ struct MergedChrome {
       if let overlay = part.overlay { overlays.append(overlay) }
       if chrome.cover == nil { chrome.cover = part.cover }
       if chrome.subtitle == nil { chrome.subtitle = part.subtitle }
+      if chrome.behind == nil { chrome.behind = part.behind }
       chrome.ownsSkips = chrome.ownsSkips || part.ownsSkips
       chrome.hidesBar = chrome.hidesBar || part.hidesBar
     }

@@ -35,13 +35,14 @@ final class ShortVersionChromeTests: XCTestCase {
     XCTAssertLessThan(try XCTUnwrap(names.firstIndex(of: "ShortVersion")), try XCTUnwrap(names.firstIndex(of: "LiveOffer")))
   }
 
-  func testCatchUpsSubtitleReplacesTheMinutesBehindAndTheyReturnWhenItEnds() async throws {
+  func testCatchUpsWordsReplaceTheMinutesBehindAndTheyReturnWhenItEnds() async throws {
     try await openLive(behind: 720)
-    XCTAssertEqual(rig.fixture.model.metadata.subtitle, "12 min behind")
+    XCTAssertEqual(rig.fixture.model.metadata.panelLines.first, "12 min behind")
     XCTAssertEqual(titles(), ["Watch Live", "Catch Up"])
     try trigger(XCTUnwrap(surface.infoViewActions.first { $0.title == "Catch Up" }))
     await rig.tick(2)
     XCTAssertEqual(rig.fixture.model.metadata.subtitle, "Catch Up, 1 of 2")
+    XCTAssertEqual(rig.fixture.model.metadata.panelLines.first, "About the flight.")
     XCTAssertEqual(titles(), ["Watch Live", "Stop Catch Up"])
     XCTAssertNotNil(rig.fixture.model.overlay)
     XCTAssertTrue(surface.ownsSkips)
@@ -50,7 +51,7 @@ final class ShortVersionChromeTests: XCTestCase {
     XCTAssertEqual(rig.fixture.model.metadata.subtitle, "Catch Up, 2 of 2")
     try trigger(XCTUnwrap(surface.infoViewActions.first { $0.title == "Stop Catch Up" }))
     await rig.tick()
-    XCTAssertTrue(rig.fixture.model.metadata.subtitle?.hasSuffix("min behind") ?? false)
+    XCTAssertTrue(rig.fixture.model.metadata.panelLines.first?.hasSuffix("min behind") ?? false)
     XCTAssertFalse(surface.ownsSkips)
     XCTAssertEqual(titles(), ["Watch Live", "Catch Up"])
   }

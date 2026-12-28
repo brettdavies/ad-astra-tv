@@ -14,7 +14,7 @@ private final class ChangeTally {
 final class MomentsFirstTests: XCTestCase {
   private let picture = Data([1, 2, 3])
 
-  private static func words(_ video: Video) -> String { "\(PlayerMetadata.facts(for: video))\n\(video.description)" }
+  private static func words(_ video: Video) -> String { "\(video.description)\n\(PlayerMetadata.facts(for: video))" }
 
   private func make(video: Video = .flown()) throws -> MomentsRig {
     let rig = try MomentsRig.make(video: video, test: self)

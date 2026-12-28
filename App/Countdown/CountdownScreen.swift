@@ -72,19 +72,20 @@ private struct CountdownContent: View {
   /// The words stand on the bottom of the page and grow upward, so that the button never moves.
   private var page: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 0) {
-        heading.frame(maxWidth: textWidth, alignment: .leading)
-        CountdownClock(words: countdown.words, detailWidth: textWidth)
-          .frame(maxWidth: isLargestText ? textWidth : CountdownPicture.largeWordsWidth, alignment: .leading)
-        // Below the notice, so that Down leads from its button to this one.
-        footing
-          .frame(maxWidth: textWidth, alignment: .leading)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .focusSection()
+      PageHeight(least: Self.height) {
+        VStack(alignment: .leading, spacing: 0) {
+          heading.frame(maxWidth: textWidth, alignment: .leading)
+          CountdownClock(words: countdown.words, detailWidth: textWidth)
+            .frame(maxWidth: isLargestText ? textWidth : CountdownPicture.largeWordsWidth, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+          // Below the notice, so that Down leads from its button to this one.
+          footing
+            .frame(maxWidth: textWidth, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .focusSection()
+        }
       }
-      // Without it the least height is also the most the words are offered, and a line is cut short.
-      .fixedSize(horizontal: false, vertical: true)
-      .frame(minHeight: Self.height, alignment: .bottom)
     }
     .defaultScrollAnchor(.bottom)
     .scrollBounceBehavior(.basedOnSize)
@@ -95,13 +96,14 @@ private struct CountdownContent: View {
       Text(countdown.title)
         .typeStyle(.title3)
         .lineLimit(2)
+        .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(Palette.coolWhite)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("countdownName")
       if !isLargestText, let line = countdown.plainLine {
         Text(line)
           .typeStyle(.callout)
-          .lineLimit(3)
+          .lineLimit(5)
           .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
           .padding(.top, 8)
           .padding(.bottom, 24)
@@ -150,5 +152,21 @@ private struct CountdownContent: View {
 
   private func leave() {
     model.handle(.gallery(focus: .nextLaunch))
+  }
+}
+
+/// Offers its content the least height, so that the description takes what the other parts leave of it, and stands the
+/// content on the bottom. A frame with an ideal height would hide from the scroll view that the content is taller.
+private struct PageHeight: Layout {
+  let least: CGFloat
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let size = subviews.first?.sizeThatFits(ProposedViewSize(width: proposal.width, height: least)) ?? .zero
+    return CGSize(width: size.width, height: max(least, size.height))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    let offer = ProposedViewSize(width: bounds.width, height: least)
+    for view in subviews { view.place(at: CGPoint(x: bounds.minX, y: bounds.maxY), anchor: .bottomLeading, proposal: offer) }
   }
 }

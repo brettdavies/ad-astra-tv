@@ -208,7 +208,8 @@ extension PlayerModel {
     surfaceWriter.apply(merged) { [weak self] in self?.refresh() }
     releaseHeldMetadata()
     let next = PlayerMetadata(
-      video: video, subtitle: merged.chrome.subtitle, artwork: artwork, holdsBack: holdsInfoBack
+      video: video, subtitle: merged.chrome.subtitle, behind: merged.chrome.behind, artwork: artwork,
+      holdsBack: holdsInfoBack
     )
     if next != metadata { metadata = next }
     hideBar(merged.chrome.hidesBar && !surfaceWriter.isPanelOpen)

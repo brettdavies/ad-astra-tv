@@ -13,14 +13,17 @@ struct PlayerMetadata: Equatable {
   var artwork: Data?
 
   /// A description or a picture makes AVKit open its panel on Info, so a video whose first tab is Moments gives neither.
-  init(video: Video, subtitle: String?, artwork: Data? = nil, holdsBack: Bool = false) {
+  /// The panel's Info shows a subtitle in place of the title, so how far behind a livestream plays is the description's
+  /// first line, and a subtitle only while Info is held back.
+  init(video: Video, subtitle: String?, behind: String? = nil, artwork: Data? = nil, holdsBack: Bool = false) {
     title = Self.cleaned(video.title, limit: Self.titleLimit)
-    self.subtitle = subtitle
-    description = holdsBack ? nil : Self.description(
-      facts: Self.facts(for: video),
-      title: title,
-      explanation: Self.cleaned(video.description, limit: Self.explanationLimit)
-    )
+    self.subtitle = subtitle ?? (holdsBack ? behind : nil)
+    let lines = [
+      subtitle == nil ? behind ?? "" : "",
+      Self.cleaned(video.description, limit: Self.explanationLimit),
+      Self.facts(for: video),
+    ]
+    description = holdsBack ? nil : lines.filter { !$0.isEmpty }.joined(separator: "\n")
     date = video.date
     self.artwork = holdsBack ? nil : artwork
   }
@@ -34,12 +37,6 @@ struct PlayerMetadata: Equatable {
       }
     }
     return String(String.UnicodeScalarView(scalars).prefix(limit))
-  }
-
-  static func description(facts: String, title: String, explanation: String) -> String {
-    let lead = facts.isEmpty ? title : facts
-    guard !explanation.isEmpty else { return lead }
-    return lead + "\n" + explanation
   }
 
   static func facts(

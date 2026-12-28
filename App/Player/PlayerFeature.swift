@@ -37,6 +37,7 @@ struct PlayerChrome {
   // A cover hides the bar while it is up, so a feature must not show one only while the bar is visible.
   var cover: AnyView?
   var subtitle: String?
+  var behind: String?
   var ownsSkips = false
   var hidesBar = false
 }

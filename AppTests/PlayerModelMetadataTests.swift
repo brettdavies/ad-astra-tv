@@ -9,11 +9,11 @@ import XCTest
 
 @MainActor
 final class PlayerModelMetadataTests: XCTestCase {
-  func testTheInfoPanelGivesTheFactsAndTheDescriptionFromTheStart() throws {
+  func testTheInfoPanelGivesTheDescriptionAndThenTheFactsFromTheStart() throws {
     let fixture = try PlayerFixture.make(test: self)
     fixture.startAndAttach()
     let facts = PlayerMetadata.facts(for: .recorded)
-    XCTAssertEqual(fixture.model.metadata.description, facts + "\nAbout the recording.")
+    XCTAssertEqual(fixture.model.metadata.description, "About the recording.\n" + facts)
     XCTAssertTrue(facts.hasPrefix("Clip, "))
     XCTAssertFalse(facts.contains("ago"))
     XCTAssertEqual(fixture.model.metadata.date, Video.recorded.date)
@@ -22,6 +22,11 @@ final class PlayerModelMetadataTests: XCTestCase {
 
   func testALiveVideoFactsLineSaysItStarted() {
     XCTAssertTrue(PlayerMetadata.facts(for: .live).hasPrefix("Live now, started "))
+  }
+
+  func testWhileInfoIsHeldBackTheMinutesBehindStayInTheBar() {
+    let metadata = PlayerMetadata(video: .live, subtitle: nil, behind: "2 min behind", holdsBack: true)
+    XCTAssertEqual(metadata.subtitle, "2 min behind")
   }
 
   func testTitleAndDescriptionLoseControlAndDirectionCharactersAndAreCapped() {
@@ -33,7 +38,7 @@ final class PlayerModelMetadataTests: XCTestCase {
     let metadata = PlayerMetadata(video: video, subtitle: nil)
     XCTAssertTrue(metadata.title.hasPrefix("Line oneevil"))
     XCTAssertEqual(metadata.title.count, PlayerMetadata.titleLimit)
-    let explanation = metadata.description?.split(separator: "\n", maxSplits: 1).last.map(String.init) ?? ""
+    let explanation = metadata.description?.split(separator: "\n", maxSplits: 1).first.map(String.init) ?? ""
     XCTAssertTrue(explanation.hasPrefix("AB C"))
     XCTAssertEqual(explanation.count, PlayerMetadata.explanationLimit)
   }

@@ -43,7 +43,7 @@ final class PlaybackReconnectCasesTests: XCTestCase {
     fixture.player.pause()
     fixture.player.seekableRange = 0 ... 660
     await fixture.tick(60)
-    XCTAssertEqual(fixture.subtitle, "1 min behind")
+    XCTAssertEqual(fixture.panelLines.first, "1 min behind")
     XCTAssertTrue(fixture.made.all.isEmpty)
     XCTAssertTrue(fixture.requests.requests.isEmpty)
   }
