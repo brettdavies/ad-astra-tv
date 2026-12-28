@@ -79,7 +79,7 @@ final class HistoryFile {
     guard loaded?.name != name else { return download = nil }
     let file = await CatalogReading.fetch(location.resolve(address), using: fetcher, time: time)
     var catalog: Catalog?
-    if let file { catalog = await CatalogReading.catalog(from: .data(file.data), using: reading) }
+    if let file { catalog = await CatalogReading.read(.data(file.data), using: reading) }
     guard !Task.isCancelled else { return }
     download = nil
     guard let file, let catalog else { return failure = (name, time.now) }
@@ -104,7 +104,7 @@ final class HistoryFile {
   ) async -> LoadedHistory? {
     let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).sorted()
     for name in names where CatalogDecoder.isHistoryFileName(name) {
-      if let catalog = await CatalogReading.catalog(from: .file(folder.appending(path: name)), using: reading) {
+      if let catalog = await CatalogReading.read(.file(folder.appending(path: name)), using: reading) {
         return LoadedHistory(name: name, catalog: catalog)
       }
     }

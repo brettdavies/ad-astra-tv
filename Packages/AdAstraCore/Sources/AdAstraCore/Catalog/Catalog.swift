@@ -104,6 +104,7 @@ public struct LaunchEntry: Sendable, Equatable, Hashable, Identifiable {
   public var isLiftoffSignedOff: Bool
   /// A silent clip whose clock follows the time left. The server decides at each play whether it may count.
   public var countdownClipURL: URL?
+  public var photoIDs: [String]
 
   public init(
     id: String,
@@ -116,7 +117,8 @@ public struct LaunchEntry: Sendable, Equatable, Hashable, Identifiable {
     landingSite: LandingSite? = nil,
     landings: [String] = [],
     isLiftoffSignedOff: Bool = false,
-    countdownClipURL: URL? = nil
+    countdownClipURL: URL? = nil,
+    photoIDs: [String] = []
   ) {
     self.id = id
     self.title = title
@@ -129,6 +131,7 @@ public struct LaunchEntry: Sendable, Equatable, Hashable, Identifiable {
     self.landings = landings
     self.isLiftoffSignedOff = isLiftoffSignedOff
     self.countdownClipURL = countdownClipURL
+    self.photoIDs = photoIDs
   }
 }
 
@@ -138,15 +141,18 @@ public struct Catalog: Sendable, Equatable {
   public var videos: [Video]
   public var launches: [LaunchEntry]
   public var history: URL?
+  public var photoList: URL?
 
   public init(
-    generatedAt: Date, refreshSeconds: Int, videos: [Video], launches: [LaunchEntry], history: URL? = nil
+    generatedAt: Date, refreshSeconds: Int, videos: [Video], launches: [LaunchEntry], history: URL? = nil,
+    photoList: URL? = nil
   ) {
     self.generatedAt = generatedAt
     self.refreshSeconds = refreshSeconds
     self.videos = videos
     self.launches = launches
     self.history = history
+    self.photoList = photoList
   }
 
   public func launchFileURL(of video: Video) -> URL? {

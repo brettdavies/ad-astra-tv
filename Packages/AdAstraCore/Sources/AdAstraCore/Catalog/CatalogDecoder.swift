@@ -13,10 +13,11 @@ public struct CatalogDecoder: Sendable {
   public static let maxVideos = 1000
   public static let maxLaunches = 1000
   public static let maxLandings = 20
+  public static let maxLaunchPhotos = 40
   public static let maxTitleScalars = 200
   public static let maxDurationSeconds = 2_592_000
 
-  private let hosts: StreamHosts
+  let hosts: StreamHosts
 
   public init(hosts: StreamHosts) {
     self.hosts = hosts
@@ -45,7 +46,8 @@ public struct CatalogDecoder: Sendable {
       launches: firstOfEachID(raw.launches.compactMap { $0.value.flatMap(launch) }),
       history: Self.url(raw.history, allowedBy: hosts.allowsCatalogFile).flatMap {
         Self.historyFileName(of: $0) == nil ? nil : $0
-      }
+      },
+      photoList: Self.url(raw.photos, allowedBy: hosts.allowsCatalogFile)
     )
   }
 
@@ -99,11 +101,12 @@ public struct CatalogDecoder: Sendable {
       landingSite: raw.landingSite?.value.flatMap(LandingSite.init(rawValue:)),
       landings: Array((raw.landings?.value ?? []).prefix(Self.maxLandings)),
       isLiftoffSignedOff: raw.liftoffSignedOff?.value == true,
-      countdownClipURL: Self.url(raw.countdownClipUrl?.value, allowedBy: hosts.allowsCatalogFile)
+      countdownClipURL: Self.url(raw.countdownClipUrl?.value, allowedBy: hosts.allowsCatalogFile),
+      photoIDs: Array((raw.photos?.value ?? []).compactMap(\.value).prefix(Self.maxLaunchPhotos))
     )
   }
 
-  private func firstOfEachID<Item: Identifiable>(_ items: [Item]) -> [Item] where Item.ID == String {
+  func firstOfEachID<Item: Identifiable>(_ items: [Item]) -> [Item] where Item.ID == String {
     var seen = Set<String>()
     return items.filter { seen.insert($0.id).inserted }
   }
@@ -112,7 +115,7 @@ public struct CatalogDecoder: Sendable {
     String(title.unicodeScalars.prefix(maxTitleScalars))
   }
 
-  private static func url(_ string: String?, allowedBy allows: (URL) -> Bool) -> URL? {
+  static func url(_ string: String?, allowedBy allows: (URL) -> Bool) -> URL? {
     guard let string, string.rangeOfCharacter(from: .whitespacesAndNewlines) == nil,
           let url = URL(string: string, encodingInvalidCharacters: false), allows(url)
     else { return nil }

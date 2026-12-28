@@ -26,7 +26,7 @@ MAX_BODY = 65_536
 DRAIN_LIMIT = 1_048_576
 BODY_EXAMPLE = '{"advance":0}'
 SERVED = "GET /v1/..., GET /media/..., POST /control"
-IMAGE = re.compile(r"^images/[A-Za-z0-9_-]+-(wide|small)\.jpg$")
+IMAGE = re.compile(r"^(images/[A-Za-z0-9_-]+-(wide|small)|photos/photo-\d+)\.jpg$")
 SEGMENT = re.compile(r"^(\d+)\.ts$")
 TYPES = {
     ".json": "application/json",
@@ -179,7 +179,7 @@ class Handler(BaseHTTPRequestHandler):
         if IMAGE.match(rel):
             return self.send_bytes(
                 200,
-                (MEDIA / ("wide.jpg" if "-wide" in rel else "small.jpg")).read_bytes(),
+                (MEDIA / ("small.jpg" if "-small" in rel else "wide.jpg")).read_bytes(),
                 "image/jpeg",
             )
         if rel.startswith("launches/") and not state.launchfile:
