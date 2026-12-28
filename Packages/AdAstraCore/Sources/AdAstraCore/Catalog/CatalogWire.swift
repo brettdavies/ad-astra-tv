@@ -19,9 +19,10 @@ struct RawCatalog: Decodable {
   let launches: [Lossy<RawLaunch>]
   let history: String?
   let photos: String?
+  let shelf: [String: Lossy<[String: Lossy<String>]>]
 
   private enum Keys: String, CodingKey {
-    case generatedAt, refreshSeconds, videos, launches, history, photos
+    case generatedAt, refreshSeconds, videos, launches, history, photos, shelf
   }
 
   init(from decoder: any Decoder) throws {
@@ -34,6 +35,7 @@ struct RawCatalog: Decodable {
     )
     history = try container.decodeIfPresent(Lossy<String>.self, forKey: .history)?.value
     photos = try container.decodeIfPresent(Lossy<String>.self, forKey: .photos)?.value
+    shelf = try container.decodeIfPresent(Lossy<[String: Lossy<[String: Lossy<String>]>]>.self, forKey: .shelf)?.value ?? [:]
   }
 
   private static func firstItems<Item: Decodable>(
