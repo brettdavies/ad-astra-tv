@@ -12,6 +12,7 @@ struct CountdownClock: View {
   let words: CountdownWords
   var detailWidth: CGFloat = .infinity
 
+  @ScaledMetric(relativeTo: .title2) private var nameSize = TypeScale.title3.size
   private let assistive = AssistiveState.shared
 
   var body: some View {
@@ -21,9 +22,10 @@ struct CountdownClock: View {
           if let heading = words.heading {
             Text(heading)
               .typeStyle(.callout)
+              .fixedSize(horizontal: false, vertical: true)
               .foregroundStyle(Palette.coolWhite)
           }
-          main
+          ShrinkToFit(least: nameSize / (words.showsClock ? TypeScale.clock : .display).size) { main }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(words.spoken ?? "")
@@ -33,6 +35,7 @@ struct CountdownClock: View {
       if let detail = words.detail {
         Text(detail)
           .typeStyle(.callout)
+          .fixedSize(horizontal: false, vertical: true)
           .foregroundStyle(color)
           .frame(maxWidth: detailWidth, alignment: .leading)
           .accessibilityIdentifier("countdownDetail")
