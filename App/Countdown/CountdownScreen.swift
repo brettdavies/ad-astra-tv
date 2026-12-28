@@ -76,15 +76,16 @@ private struct CountdownContent: View {
         heading.frame(maxWidth: textWidth, alignment: .leading)
         CountdownClock(words: countdown.words, detailWidth: textWidth)
           .frame(maxWidth: isLargestText ? textWidth : CountdownPicture.largeWordsWidth, alignment: .leading)
+          .fixedSize(horizontal: false, vertical: true)
         // Below the notice, so that Down leads from its button to this one.
         footing
           .frame(maxWidth: textWidth, alignment: .leading)
           .frame(maxWidth: .infinity, alignment: .leading)
+          .fixedSize(horizontal: false, vertical: true)
           .focusSection()
       }
-      // Without it the least height is also the most the words are offered, and a line is cut short.
-      .fixedSize(horizontal: false, vertical: true)
-      .frame(minHeight: Self.height, alignment: .bottom)
+      // The ideal height is what the words are offered. The description takes what the other parts leave of it.
+      .frame(minHeight: Self.height, idealHeight: Self.height, alignment: .bottom)
     }
     .defaultScrollAnchor(.bottom)
     .scrollBounceBehavior(.basedOnSize)
@@ -95,17 +96,22 @@ private struct CountdownContent: View {
       Text(countdown.title)
         .typeStyle(.title3)
         .lineLimit(2)
+        .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(Palette.coolWhite)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("countdownName")
       if !isLargestText, let line = countdown.plainLine {
-        Text(line)
-          .typeStyle(.callout)
-          .lineLimit(3)
-          .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
-          .padding(.top, 8)
-          .padding(.bottom, 24)
-          .accessibilityIdentifier("countdownPlainLine")
+        ViewThatFits(in: .vertical) {
+          ForEach([5, 4, 3, 2, 1], id: \.self) { lines in
+            Text(line)
+              .typeStyle(.callout)
+              .lineLimit(lines)
+              .accessibilityIdentifier("countdownPlainLine")
+          }
+        }
+        .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
+        .padding(.top, 8)
+        .padding(.bottom, 24)
       }
     }
   }
