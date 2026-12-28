@@ -2,17 +2,18 @@ import AdAstraCore
 import SwiftUI
 
 enum SettingsRow {
-  case terms, shelf, help, glossary, policy
+  case terms, shelf, help, glossary, photoCredits, policy
 }
 
 struct SettingsScreen: View {
   private enum Page: CaseIterable {
-    case help, glossary, policy
+    case help, glossary, photoCredits, policy
 
     var row: SettingsRow {
       switch self {
       case .help: .help
       case .glossary: .glossary
+      case .photoCredits: .photoCredits
       case .policy: .policy
       }
     }
@@ -26,7 +27,7 @@ struct SettingsScreen: View {
   @State private var readingAt: Double
   private let assistive = AssistiveState.shared
 
-  private static let rowGap: CGFloat = 16
+  private static let rowGap: CGFloat = 12
 
   private var preferences: Preferences { model.services.preferences }
 
@@ -43,9 +44,12 @@ struct SettingsScreen: View {
       switch page {
       case .help: HelpPage()
       case .glossary: textPage(GlossaryText.page, name: "glossary", row: .glossary)
+      case .photoCredits:
+        textPage(PhotoCredits.page(in: model.services.catalog), name: "photoCredits", row: .photoCredits)
+          .task { await readPhotosIfMissing() }
       case .policy: textPage(PrivacyPolicy.text, name: "privacyPolicy", row: .policy)
       case nil:
-        CountdownPicture(video: backdrop, look: .settings)
+        SettingsPicture()
         column
       }
       SettingsNotice(model: model)
@@ -68,10 +72,9 @@ struct SettingsScreen: View {
     .accessibilityIdentifier("settings")
   }
 
-  private var backdrop: Video? {
-    model.services.catalog.state.catalog.flatMap {
-      GalleryRules.row(in: $0, filters: preferences.filters, now: model.services.time.now).first
-    }
+  private func readPhotosIfMissing() async {
+    let catalog = model.services.catalog
+    if catalog.photos.photos == nil { await catalog.readPhotosAgain() }
   }
 
   private func textPage(_ text: String, name: String, row: SettingsRow) -> some View {
@@ -96,6 +99,8 @@ struct SettingsScreen: View {
         pageRow(SettingsText.help, page: .help, identifier: "helpRow")
           .padding(.top, Self.rowGap)
         pageRow(SettingsText.glossary, page: .glossary, identifier: "glossaryRow")
+          .padding(.top, Self.rowGap)
+        pageRow(SettingsText.photoCredits, page: .photoCredits, identifier: "photoCreditsRow")
           .padding(.top, Self.rowGap)
         Text(SettingsText.statement)
           .typeStyle(.body)

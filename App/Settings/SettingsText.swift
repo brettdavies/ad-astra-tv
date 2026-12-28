@@ -12,5 +12,6 @@ enum SettingsText {
   static let maker = "Made by Brett Davies. Privacy and support: adastratv.davies.fyi"
   static let help = HelpText.title
   static let glossary = GlossaryText.title
+  static let photoCredits = PhotoCredits.title
   static let policy = "Privacy Policy"
 }

@@ -13,7 +13,7 @@ private struct SettingsRowBody: View {
   let label: ButtonStyleConfiguration.Label
   @Environment(\.isFocused) private var isFocused
   @ScaledMetric(relativeTo: .body) private var size: CGFloat = 31
-  @ScaledMetric(relativeTo: .body) private var height: CGFloat = 92
+  @ScaledMetric(relativeTo: .body) private var height: CGFloat = 76
   private let assistive = AssistiveState.shared
 
   var body: some View {

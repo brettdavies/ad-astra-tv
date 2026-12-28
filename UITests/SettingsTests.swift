@@ -8,6 +8,7 @@ final class SettingsTests: XCTestCase {
   private var shelf: XCUIElement { screens.any("topShelfStyle") }
   private var helpRow: XCUIElement { app.buttons["helpRow"] }
   private var glossaryRow: XCUIElement { app.buttons["glossaryRow"] }
+  private var creditsRow: XCUIElement { app.buttons["photoCreditsRow"] }
   private var policyRow: XCUIElement { app.buttons["privacyPolicyRow"] }
 
   override func setUp() async throws {
@@ -32,6 +33,7 @@ final class SettingsTests: XCTestCase {
     walkTheRowsAndSwitchTwo()
     openHelpAndComeBack()
     openTheGlossaryAndComeBack()
+    openThePhotoCreditsAndComeBack()
     backToTheGallery()
     assertTheChoicesAreKeptAfterARelaunch()
   }
@@ -82,12 +84,18 @@ final class SettingsTests: XCTestCase {
     press(.down)
     assertFocus(glossaryRow, "Down did not reach the Glossary row")
     press(.down)
+    assertFocus(creditsRow, "Down did not reach the Photo Credits row")
+    press(.down)
     assertFocus(policyRow, "Down did not reach the Privacy Policy row")
     press(.down)
     XCTAssertTrue(policyRow.hasFocus, "focus left the last row for something else")
     XCTAssertGreaterThanOrEqual(app.staticTexts["Settings"].frame.minY, 50, "the last row scrolled the title away")
     _ = screens.eventually(upTo: 1) { false }
-    for (name, element) in [("Glossary", glossaryRow), ("Help", helpRow), ("Top Shelf", shelf), ("Spaceflight Terms", terms)] {
+    let above = [
+      ("Photo Credits", creditsRow), ("Glossary", glossaryRow), ("Help", helpRow), ("Top Shelf", shelf),
+      ("Spaceflight Terms", terms),
+    ]
+    for (name, element) in above {
       press(.up)
       assertFocus(element, "Up did not return to \(name)")
     }
@@ -116,6 +124,20 @@ final class SettingsTests: XCTestCase {
     XCTAssertTrue(words.hasPrefix("Glossary") && words.hasSuffix("until liftoff."), "VoiceOver reads only \(words)")
     press(.menu)
     assertFocus(glossaryRow, "Back did not return to the Glossary row")
+  }
+
+  private func openThePhotoCreditsAndComeBack() {
+    press(.down)
+    assertFocus(creditsRow, "Down did not reach the Photo Credits row")
+    press(.select)
+    let page = screens.any("photoCreditsText")
+    XCTAssertTrue(page.appears(within: 5), "the Photo Credits did not open")
+    XCTAssertTrue(
+      screens.eventually(upTo: 5) { (page.value as? String)?.contains("Sample Mission 27") == true },
+      "the last photo of the list is not credited"
+    )
+    press(.menu)
+    assertFocus(creditsRow, "Back did not return to the Photo Credits row")
   }
 
   private func assertTheChoicesAreKeptAfterARelaunch() {

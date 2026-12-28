@@ -26,6 +26,8 @@ public struct TroubleNotice: Sendable, Equatable {
 }
 
 public enum TroubleRules {
+  public static let couldNotCheck = "Couldn't check. Try again."
+
   /// Offline outranks every empty-list message. A saved copy with trouble on the server looks as usual.
   public static func notice(for state: CatalogState, filters: VideoFilters, now: Date) -> TroubleNotice? {
     switch state {
@@ -79,7 +81,7 @@ public enum TroubleRules {
     guard let words = hiddenWords(in: catalog, filters: filters, now: now) else {
       return TroubleNotice(
         title: "No Videos Yet", message: "The list is empty right now. Try again in a few minutes.", button: .tryAgain,
-        afterFailedTry: isFresh ? "Checked again. Still empty." : "Couldn't check. Try again."
+        afterFailedTry: isFresh ? "Checked again. Still empty." : couldNotCheck
       )
     }
     return TroubleNotice(title: "Nothing to Show", message: words, button: .showAll)

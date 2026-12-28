@@ -66,7 +66,7 @@ final class PolicyTextView: UITextView, UITextViewDelegate {
   var onScroll: ((PolicyScroll) -> Void)?
 
   private var start: CGFloat?
-  private var shownSize: CGFloat?
+  private var shown: (text: String, size: CGFloat)?
   private var pageTarget: CGFloat?
   private var held: Task<Void, Never>?
   private var reported: PolicyScroll?
@@ -105,8 +105,8 @@ final class PolicyTextView: UITextView, UITextViewDelegate {
   required init?(coder: NSCoder) { nil }
 
   func show(_ text: String, size: CGFloat, titleSize: CGFloat) {
-    guard size != shownSize else { return }
-    shownSize = size
+    guard shown?.text != text || shown?.size != size else { return }
+    shown = (text, size)
     attributedText = PolicyText.attributed(
       text, size: size, titleSize: titleSize, color: UIColor(Palette.coolWhite)
     )
