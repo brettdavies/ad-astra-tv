@@ -72,8 +72,9 @@ extension CountdownModel {
     withShown(turns.photos).compactMap { picture in picture.credit.map { (picture.id, $0) } }
   }
 
-  /// The picture on screen may have left the list.
+  /// Each picture once. The one on screen may have left the list.
   private func withShown(_ pictures: [CountdownImage]) -> [CountdownImage] {
-    pictures + [shownPicture].compactMap(\.self).filter { shown in !pictures.contains { $0.id == shown.id } }
+    var seen = Set<String>()
+    return (pictures + [shownPicture].compactMap(\.self)).filter { seen.insert($0.id).inserted }
   }
 }

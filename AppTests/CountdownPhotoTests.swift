@@ -99,7 +99,7 @@ final class CountdownPhotoTests: CountdownTestCase {
   }
 
   func testEveryPhotoIsCreditedAndOnlyOneOfAKnownMissionIsNamed() async throws {
-    let bed = try await openPage(photos: [("named", saved(.white)), ("unnamed", saved(.white))])
+    let bed = try await openPage(photos: [("named", saved(.white)), ("unnamed", saved(.white))], naming: ["named", "unnamed", "named"])
     XCTAssertEqual(bed.countdown.pictureLines.map(\.line), ["Pictured: Mission named, September 2024"])
     XCTAssertEqual(bed.countdown.credits.map(\.line), ["Photo: Author named", "Photo: Author unnamed"])
   }
