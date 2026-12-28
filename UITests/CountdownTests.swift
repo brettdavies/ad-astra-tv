@@ -82,34 +82,4 @@ final class CountdownTests: XCTestCase {
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(screens.gallery.appears(within: 10), "Back from the notice did not return to the Gallery")
   }
-
-  func testItRestsTheFirstPressOnlyWakesItAndAtRestAnotherBroadcastIsADimLineAndBackOnlyWakesItToo() async throws {
-    app.launchEnvironment["REST_AFTER"] = "4"
-    try await screens.openCountdown()
-
-    XCTAssertTrue(screens.rest.appears(within: 15), "the screen did not rest")
-    XCTAssertFalse(screens.goToGallery.exists, "the button is still on screen at rest")
-
-    XCUIRemote.shared.press(.home)
-    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state != .runningForeground, "Home did not leave the app")
-    app.activate()
-    XCTAssertTrue(screens.goToGallery.appears(within: 3), "the screen was dark when the app opened again")
-    XCTAssertTrue(screens.rest.appears(within: 15), "the screen did not rest again")
-
-    XCUIRemote.shared.press(.select)
-    XCTAssertTrue(screens.goToGallery.appears(within: 5), "the press did not bring the picture back")
-    XCTAssertTrue(screens.countdown.exists, "the waking press left the countdown")
-    XCTAssertFalse(screens.gallery.exists)
-
-    try await DevServer.control(["golive": "sample-3"])
-    XCTAssertTrue(screens.rest.appears(within: 15), "the screen did not rest again")
-    XCTAssertTrue(screens.any("countdownLiveLine").appears(within: 10), "no line about the other broadcast")
-    XCTAssertTrue(screens.any("countdownLiveLine").label.hasSuffix(" is live."))
-    XCTAssertFalse(screens.watchLive.exists, "the notice is on screen at rest")
-
-    XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(screens.goToGallery.appears(within: 5), "Back at rest did not bring the picture back")
-    XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(screens.gallery.appears(within: 10), "a second Back did not return to the Gallery")
-  }
 }

@@ -10,7 +10,6 @@ struct CountdownClock: View {
   private static let rise: CGFloat = 0.15
 
   let words: CountdownWords
-  let isResting: Bool
 
   private let assistive = AssistiveState.shared
 
@@ -21,7 +20,7 @@ struct CountdownClock: View {
           if let heading = words.heading {
             Text(heading)
               .typeStyle(.callout)
-              .foregroundStyle(isResting ? color : Palette.coolWhite)
+              .foregroundStyle(Palette.coolWhite)
           }
           main
         }
@@ -41,11 +40,11 @@ struct CountdownClock: View {
   }
 
   private var color: Color {
-    Palette.text(isResting ? .unheard : .supporting, increaseContrast: assistive.increaseContrast)
+    Palette.text(.supporting, increaseContrast: assistive.increaseContrast)
   }
 
   private var mainColor: Color {
-    Palette.text(isResting ? .unheard : .primary, increaseContrast: assistive.increaseContrast)
+    Palette.text(.primary, increaseContrast: assistive.increaseContrast)
   }
 
   @ViewBuilder private var main: some View {
@@ -54,7 +53,7 @@ struct CountdownClock: View {
         digits(main)
       } else {
         Text(main)
-          .typeStyle(isResting ? .title2 : .display)
+          .typeStyle(.display)
           .foregroundStyle(mainColor)
           .padding(.vertical, 8)
       }
@@ -62,7 +61,7 @@ struct CountdownClock: View {
   }
 
   private func digits(_ text: String) -> some View {
-    let scale: TypeScale = isResting ? .clockResting : .clock
+    let scale = TypeScale.clock
     return HStack(spacing: 0) {
       ForEach(Array(text.enumerated()), id: \.offset) { index, character in
         Text(String(character))

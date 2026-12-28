@@ -44,9 +44,15 @@ extension CountdownModel {
     return CountdownWords.promises(startsAutomatically: model.nextLaunch.startsAutomatically(now: now), hasBroadcast: hasBroadcast)
   }
 
-  var picture: Video? { catalog.flatMap { LaunchPicture.video(for: launchID, in: $0) } }
-
   func pictureLine(for picture: Video) -> String? {
     LaunchPicture.line(for: picture, launchID: launchID, now: now, calendar: calendar)
   }
+
+  /// A line for each picture that may be on screen and is not the launch's own.
+  var pictureLines: [(id: String, line: String)] {
+    let kept = shownPicture.map { shown in pictures.contains { $0.id == shown.id } ? [] : [shown] } ?? []
+    return (pictures + kept).compactMap { picture in pictureLine(for: picture).map { (picture.id, $0) } }
+  }
+
+  var shownLine: String? { shownPicture.flatMap(pictureLine) }
 }

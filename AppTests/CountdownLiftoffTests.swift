@@ -43,7 +43,6 @@ final class CountdownLiftoffTests: CountdownTestCase {
 
     await bed.fixture.pass(280, every: 5)
     XCTAssertTrue(bed.wake.reasons.contains(CountdownModel.wakeReason), "the TV slept early")
-    XCTAssertFalse(bed.countdown.isResting)
     await bed.fixture.pass(25, every: 5)
     XCTAssertTrue(bed.wake.reasons.isEmpty, "the TV is still kept awake")
     XCTAssertEqual(bed.fixture.model.screen.name, "countdown")

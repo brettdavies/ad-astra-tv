@@ -2,7 +2,7 @@ import CoreText
 import SwiftUI
 
 enum TypeScale: CaseIterable {
-  case clock, clockResting, display, title1, title2, title3, headline, callout
+  case clock, display, title1, title2, title3, headline, callout
   case body, caption, captionSmall, small, label
 
   static let dDin = "D-DIN"
@@ -16,7 +16,6 @@ enum TypeScale: CaseIterable {
   var size: CGFloat {
     switch self {
     case .clock: 216
-    case .clockResting: 128
     case .display: 96
     case .title1: 76
     case .title2: 57
@@ -32,7 +31,6 @@ enum TypeScale: CaseIterable {
   var lineHeight: CGFloat {
     switch self {
     case .clock: 216
-    case .clockResting: 136
     case .display: 100
     case .title1: 88
     case .title2: 72
@@ -67,7 +65,7 @@ enum TypeScale: CaseIterable {
 
   private var face: Face {
     switch self {
-    case .clock, .clockResting, .display: .fixed
+    case .clock, .display: .fixed
     case .title1: .scaled(.largeTitle)
     case .title2: .scaled(.title)
     case .title3: .scaled(.title2)

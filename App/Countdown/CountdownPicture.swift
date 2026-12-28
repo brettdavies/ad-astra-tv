@@ -17,33 +17,39 @@ struct CountdownPicture: View {
 
   let video: Video?
   let look: Look
-  var isHidden = false
+  /// A new number loads the picture again if it isn't on screen.
+  var turn = 0
   /// The video whose picture is on screen, which trails `video` while the next picture loads.
   var shown: Binding<Video?> = .constant(nil)
 
-  @State private var image: UIImage?
+  /// The picture on screen, and above it the next one while that fades in.
+  @State private var layers: [Layer] = []
   private let assistive = AssistiveState.shared
+
+  private struct Layer: Identifiable {
+    let id = UUID()
+    let videoID: String
+    let image: UIImage
+  }
 
   var body: some View {
     ZStack {
       Palette.restBlack
       Color.clear
         .overlay {
-          if let image {
-            Image(uiImage: image)
-              .resizable()
-              .scaledToFill()
-              .opacity(look == .settings ? 0.5 : 1)
+          ForEach(layers) { layer in
+            Color.clear
+              .overlay { Image(uiImage: layer.image).resizable().scaledToFill() }
+              .transition(.asymmetric(insertion: .opacity, removal: .identity))
           }
+          .opacity(look == .settings ? 0.5 : 1)
         }
         .clipped()
       veil
     }
-    .opacity(isHidden ? 0 : 1)
-    .animation(.easeInOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 1), value: isHidden)
     .ignoresSafeArea()
     .accessibilityHidden(true)
-    .task(id: video?.id) { await load() }
+    .task(id: "\(turn) \(video?.id ?? "")") { await load() }
   }
 
   @ViewBuilder private var veil: some View {
@@ -73,14 +79,20 @@ struct CountdownPicture: View {
   }
 
   private func load() async {
-    guard let url = video?.images.wideOrSmall else {
-      image = nil
+    guard let video, let url = video.images.wideOrSmall else {
+      layers = []
       shown.wrappedValue = nil
       return
     }
-    let picture = await ImageStore.shared.image(at: url, maxPixelSize: Self.pictureSize)
-    guard !Task.isCancelled else { return }
-    image = picture
-    shown.wrappedValue = picture == nil ? nil : video
+    guard layers.last?.videoID != video.id,
+          let image = await ImageStore.shared.image(at: url, maxPixelSize: Self.pictureSize), !Task.isCancelled
+    else { return }
+    let fade = Animation.easeInOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 1)
+    withAnimation(layers.isEmpty ? nil : fade) {
+      layers.append(Layer(videoID: video.id, image: image))
+      shown.wrappedValue = video
+    } completion: {
+      layers = layers.suffix(1)
+    }
   }
 }
