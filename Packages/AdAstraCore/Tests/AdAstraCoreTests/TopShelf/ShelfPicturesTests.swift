@@ -8,7 +8,7 @@ final class ShelfPicturesTests: XCTestCase {
   private let auckland = NextFixture.calendar("Pacific/Auckland")
 
   private func titled(_ key: String) -> URL {
-    Shelf.link("https://data.example.org/v1/shelf/\(key.replacing("/", with: "-")).jpg")
+    Shelf.link("https://data.example.org/v1/shelf-pictures/\(key.replacing("/", with: "-")).jpg")
   }
 
   private func item(

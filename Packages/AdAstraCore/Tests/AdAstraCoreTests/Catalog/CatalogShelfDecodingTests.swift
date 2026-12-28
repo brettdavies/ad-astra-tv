@@ -10,7 +10,7 @@ final class CatalogShelfDecodingTests: XCTestCase {
   }
 
   func testABadEntryOrAnotherHostCostsOnlyItself() throws {
-    let good = "\(Build.serverRoot)/shelf/a.jpg"
+    let good = "\(Build.serverRoot)/shelf-pictures/a.jpg"
     let entries: [String: Any] = [
       "launch-l/12-29": good, "number": 7, "null": NSNull(), "nested": ["url": good],
       "host": "https://elsewhere.example/a.jpg", "words": "not an address",
