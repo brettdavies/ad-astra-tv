@@ -39,9 +39,13 @@ final class CountdownTests: XCTestCase {
     XCTAssertEqual(screens.any("countdownName").frame.minX, 80, accuracy: 1, "the name is not at the left margin")
     XCTAssertEqual(screens.any("countdownPromise").label, "The livestream starts here automatically.")
     XCTAssertTrue(screens.goToGallery.hasFocus, "Go to Gallery does not have focus")
+    let button = screens.goToGallery.frame
+    XCTAssertTrue(screens.any("countdownCredit").appears(within: 10), "no credit")
+    XCTAssertEqual(screens.any("countdownCredit").frame.maxY, 1020, accuracy: 1, "the credit is not at the bottom")
 
     try await DevServer.control(["hold": "launch-2"])
     XCTAssertTrue(screens.eventually(upTo: 30) { screens.clock.label == "Countdown on hold" }, "no hold: \(screens.clock.label)")
+    XCTAssertEqual(screens.goToGallery.frame, button, "the hold moved the button")
     XCTAssertEqual(screens.detail.label, "A new time will show here.")
 
     try await DevServer.control(["slip": 120])
@@ -50,6 +54,7 @@ final class CountdownTests: XCTestCase {
 
     try await DevServer.control(["scrub": "launch-2"])
     XCTAssertTrue(screens.eventually(upTo: 30) { screens.clock.label == "Launch called off" }, "no call-off")
+    XCTAssertEqual(screens.goToGallery.frame, button, "the call-off moved the button")
     XCTAssertEqual(screens.detail.label, "A new date will show here.")
     XCTAssertFalse(screens.any("countdownPromise").exists, "a called-off launch still promises a start")
   }

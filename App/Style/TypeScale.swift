@@ -3,7 +3,7 @@ import SwiftUI
 
 enum TypeScale: CaseIterable {
   case clock, display, title1, title2, title3, headline, callout
-  case body, caption, captionSmall, small, label
+  case body, caption, captionSmall, small, label, credit
 
   static let dDin = "D-DIN"
 
@@ -24,7 +24,7 @@ enum TypeScale: CaseIterable {
     case .callout: 31
     case .body, .caption: 29
     case .captionSmall, .small: 25
-    case .label: 23
+    case .label, .credit: 23
     }
   }
 
@@ -39,7 +39,7 @@ enum TypeScale: CaseIterable {
     case .callout: 42
     case .body: 36
     case .caption: 32
-    case .captionSmall, .small, .label: 34
+    case .captionSmall, .small, .label, .credit: 34
     }
   }
 
@@ -73,6 +73,7 @@ enum TypeScale: CaseIterable {
     case .callout: .scaled(.callout)
     case .caption: .scaled(.body)
     case .captionSmall: .scaled(.caption)
+    case .credit: .scaled(.caption2)
     case .body: .apple(.body, .medium)
     case .small: .apple(.caption, .regular)
     case .label: .apple(.caption2, .bold)
