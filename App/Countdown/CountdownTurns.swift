@@ -87,7 +87,7 @@ struct CountdownTurns {
     guard failed.isPhoto, failed.id == picture?.id else { return }
     failedPhotos.insert(failed.id)
     if shown?.isPhoto == true {
-      if let next = nearest(to: place, besides: photoBefore) { take(next) }
+      if let next = photoPlace(for: clockTurn ?? place) { take(next) }
     } else if !stills.isEmpty {
       picture = still(after: shown)
     }
@@ -102,7 +102,7 @@ struct CountdownTurns {
   }
 
   private mutating func takePhoto(from due: Int) {
-    if let next = nearest(to: due, besides: photoBefore) ?? nearest(to: due, besides: nil) { take(next) }
+    if let next = photoPlace(for: due) ?? nearest(to: due, besides: []) { take(next) }
   }
 
   private mutating func take(_ next: Int) {
@@ -111,11 +111,20 @@ struct CountdownTurns {
     photoID = photos[next].id
   }
 
+  /// In place of a photo that can't have its turn comes one that is not the clock's next either, or the next turn would
+  /// have to skip too, and the page would run ahead of the list.
+  private func photoPlace(for due: Int) -> Int? {
+    guard let first = nearest(to: due, besides: [photoBefore]) else { return nil }
+    guard let clockTurn, photos[first].id != photos[clockTurn % photos.count].id else { return first }
+    let next = photos[(clockTurn + photos.count - 1) % photos.count].id
+    return nearest(to: due, besides: [photoBefore, next]) ?? first
+  }
+
   /// The clock counts down through the list, so the photo that comes next is the one before in it.
-  private func nearest(to due: Int, besides unwanted: String?) -> Int? {
+  private func nearest(to due: Int, besides unwanted: [String?]) -> Int? {
     let count = photos.count
     return photos.indices.lazy.map { ((due - $0) % count + count) % count }
-      .first { photos[$0].id != unwanted && !failedPhotos.contains(photos[$0].id) }
+      .first { !unwanted.contains(photos[$0].id) && !failedPhotos.contains(photos[$0].id) }
   }
 
   private func still(after current: CountdownImage?) -> CountdownImage? {
