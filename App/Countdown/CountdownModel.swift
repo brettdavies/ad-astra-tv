@@ -5,12 +5,7 @@ import Observation
 @MainActor @Observable
 final class CountdownModel {
   /// How long each picture stays.
-  static let pictureSeconds: Double = {
-    #if DEBUG
-    if let set = ProcessInfo.processInfo.environment["PICTURE_AFTER"].flatMap(Double.init) { return set }
-    #endif
-    return 90
-  }()
+  static let pictureSeconds: Double = 90
 
   /// How long the TV stays awake once the page says that the launch has lifted off with no livestream.
   static let endedSeconds: Double = 300
@@ -24,6 +19,8 @@ final class CountdownModel {
   private(set) var pictures: [Video] = []
   /// The one whose turn it is.
   private(set) var picture: Video?
+  /// Counts the turns, so that a lone picture that failed to load is tried again.
+  private(set) var pictureTurn = 0
   /// The one on screen, which trails `picture` while the next one loads.
   var shownPicture: Video?
   private(set) var liveElsewhere: [Video] = []
@@ -168,5 +165,6 @@ final class CountdownModel {
   private func showNextPicture() {
     let place = pictures.firstIndex { $0.id == picture?.id }
     picture = place.map { pictures[($0 + 1) % pictures.count] } ?? pictures.first
+    pictureTurn += 1
   }
 }

@@ -9,7 +9,9 @@ final class CountdownPictureTests: CountdownTestCase {
   private struct Page: View {
     @Bindable var countdown: CountdownModel
 
-    var body: some View { CountdownPicture(video: countdown.picture, look: .countdown, shown: $countdown.shownPicture) }
+    var body: some View {
+      CountdownPicture(video: countdown.picture, look: .countdown, turn: countdown.pictureTurn, shown: $countdown.shownPicture)
+    }
   }
 
   /// How bright the clear part of the screen is, right of the words.
@@ -33,12 +35,13 @@ final class CountdownPictureTests: CountdownTestCase {
     let window = try UIWindow(windowScene: XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
     window.rootViewController = UIHostingController(rootView: view)
     window.isHidden = false
+    addTeardownBlock { @MainActor in window.isHidden = true }
     return window
   }
 
   /// The address of a picture that loads without a server.
-  private func saved(_ color: UIColor) throws -> String {
-    let url = try XCTUnwrap(URL(string: "\(Feed.root)/\(UUID().uuidString).png"))
+  private func saved(_ color: UIColor, at address: String = "\(Feed.root)/\(UUID().uuidString).png") throws -> String {
+    let url = try XCTUnwrap(URL(string: address))
     let response = try XCTUnwrap(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Cache-Control": "max-age=86400"]))
     ImageStore.shared.cache.storeCachedResponse(CachedURLResponse(response: response, data: png(color)), for: URLRequest(url: url))
     return url.absoluteString
@@ -149,5 +152,38 @@ final class CountdownPictureTests: CountdownTestCase {
     await bed.fixture.pass(CountdownModel.pictureSeconds)
     try await waitForTheFade()
     XCTAssertEqual(bed.countdown.shownPicture?.id, "c", "the pictures stopped at the one that failed")
+  }
+
+  func testAPictureOnScreenThatLeavesTheListGivesWayToTheOneAfterTheFailedOne() async throws {
+    let missing = "\(Feed.root)/missing.png"
+    let c = try saved(.gray)
+    let (bed, _) = try await openPage(b: missing, c: c)
+    await bed.fixture.pass(CountdownModel.pictureSeconds)
+    try await waitForTheFade()
+    XCTAssertEqual(bed.countdown.shownPicture?.id, "a")
+
+    let planned = Feed.plannedLaunch("a", at: bed.fixture.clock.addingTimeInterval(80000)).merging(["rocket": "falcon-9"]) { $1 }
+    let videos = [("b", missing, 1.0), ("c", c, 2.0)].map { id, url, daysAgo in
+      Feed.video(id, state: "ended", minutesAgo: daysAgo * 1440, launchID: id).merging(["images": ["wide": url]]) { $1 }
+    }
+    bed.fixture.publish(videos, launches: [planned] + ["b", "c"].map { ["id": $0, "title": $0, "rocket": "falcon-9"] })
+    await bed.fixture.refreshCatalog()
+    try await waitForTheFade()
+    XCTAssertEqual(bed.countdown.shownPicture?.id, "c")
+  }
+
+  func testALonePictureThatFailsToLoadIsTriedAgainAtTheNextChange() async throws {
+    let address = "\(Feed.root)/\(UUID().uuidString).png"
+    var own = Feed.broadcast("show", of: "a", state: "upcoming")
+    own["images"] = ["wide": address]
+    let bed = try await open([("a", 86000)], videos: [own])
+    _ = try show(Page(countdown: bed.countdown))
+    try await waitForTheFade()
+    XCTAssertNil(bed.countdown.shownPicture)
+
+    _ = try saved(.white, at: address)
+    await bed.fixture.pass(CountdownModel.pictureSeconds)
+    try await waitForTheFade()
+    XCTAssertEqual(bed.countdown.shownPicture?.id, "show")
   }
 }

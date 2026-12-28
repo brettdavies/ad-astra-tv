@@ -17,6 +17,8 @@ struct CountdownPicture: View {
 
   let video: Video?
   let look: Look
+  /// A new number loads the picture again if it isn't on screen.
+  var turn = 0
   /// The video whose picture is on screen, which trails `video` while the next picture loads.
   var shown: Binding<Video?> = .constant(nil)
 
@@ -47,7 +49,7 @@ struct CountdownPicture: View {
     }
     .ignoresSafeArea()
     .accessibilityHidden(true)
-    .task(id: video?.id) { await load() }
+    .task(id: "\(turn) \(video?.id ?? "")") { await load() }
   }
 
   @ViewBuilder private var veil: some View {

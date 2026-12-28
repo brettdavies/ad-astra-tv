@@ -33,7 +33,7 @@ private struct CountdownContent: View {
 
   var body: some View {
     ZStack {
-      CountdownPicture(video: countdown.picture, look: .countdown, shown: $countdown.shownPicture)
+      CountdownPicture(video: countdown.picture, look: .countdown, turn: countdown.pictureTurn, shown: $countdown.shownPicture)
       VStack(spacing: 0) {
         if hasNotice || !textSize.isAccessibilitySize { notice }
         page
