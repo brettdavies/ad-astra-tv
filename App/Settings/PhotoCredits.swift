@@ -35,8 +35,8 @@ private extension CatalogStore {
   var lacksPhotos: Bool {
     guard photos.photos == nil else { return false }
     return switch state {
-    case .noConnection, .unavailable: true
-    case .waiting, .ready: photos.hasFailed
+    case .noConnection, .unavailable, .ready(_, .saved): true
+    case .waiting, .ready(_, .fresh): photos.hasFailed
     }
   }
 }

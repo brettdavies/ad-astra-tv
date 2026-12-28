@@ -1,4 +1,5 @@
 import AdAstraCore
+import AdAstraTestSupport
 @testable import AdAstraTV
 import XCTest
 
@@ -38,6 +39,15 @@ final class PhotoCreditsTests: XCTestCase {
     let with = try PhotoCredits.page([photo("a"), SettingsPicture.photo], isMissing: false)
     XCTAssertEqual(with.components(separatedBy: own).count, 2)
     XCTAssertFalse(with.contains(TroubleRules.couldNotCheck))
+  }
+
+  func testThePageSaysThatItCouldNotCheckWhenTheCatalogItselfCannotBeReadAgain() async throws {
+    let fixture = try await AppFixture.inTheList(test: self)
+    XCTAssertFalse(PhotoCredits.page(in: fixture.catalog).contains(TroubleRules.couldNotCheck))
+
+    fixture.fetcher.reply(.failure(FetchError.badStatus(500)))
+    await fixture.catalog.readPhotosAgain()
+    XCTAssertTrue(PhotoCredits.page(in: fixture.catalog).contains(TroubleRules.couldNotCheck))
   }
 
   func testAPageShowsWordsThatArriveWhileItIsOpen() {

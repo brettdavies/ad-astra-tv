@@ -111,7 +111,7 @@ public struct CatalogDecoder: Sendable {
     return items.filter { seen.insert($0.id).inserted }
   }
 
-  private static func capped(_ title: String) -> String {
+  static func capped(_ title: String) -> String {
     String(title.unicodeScalars.prefix(maxTitleScalars))
   }
 

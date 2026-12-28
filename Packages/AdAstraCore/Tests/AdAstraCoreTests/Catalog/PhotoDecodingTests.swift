@@ -20,6 +20,19 @@ final class PhotoDecodingTests: XCTestCase {
     XCTAssertEqual(photos.map(\.id), ["a", "c"])
   }
 
+  func testAListWithNoUsablePhotoIsRefusedAndAnEmptyOneIsNot() throws {
+    XCTAssertThrowsError(try decode([PhotoBuilder.photo("a", ["credit": " "])]))
+    XCTAssertEqual(try decode([]).count, 0)
+  }
+
+  func testAPageAddressThatHidesItsHostIsLeftOutAndLongWordsAreCut() throws {
+    let photo = try XCTUnwrap(decode([
+      PhotoBuilder.photo("a", ["pageUrl": "https://known.example@other.example/x", "credit": String(repeating: "a", count: 5000)]),
+    ]).first)
+    XCTAssertNil(photo.pageURL)
+    XCTAssertEqual(photo.credit.count, CatalogDecoder.maxTitleScalars)
+  }
+
   func testAFieldThatIsMissingOrWrongLeavesThePhotoWithoutIt() throws {
     let photo = try XCTUnwrap(decode([
       PhotoBuilder.photo("a", ["pageUrl": 7, "licenceUrl": "javascript:x", "changes": NSNull(), "takenMonth": "soon"]),

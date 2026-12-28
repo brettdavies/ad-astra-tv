@@ -25,7 +25,9 @@ extension CatalogDecoder {
       throw CatalogError.unsupportedVersion
     }
     let raw = try decoder.decode(RawPhotoList.self, from: data)
-    return firstOfEachID(raw.photos.prefix(Self.maxPhotos).compactMap { $0.value.flatMap(photo) })
+    let photos = firstOfEachID(raw.photos.prefix(Self.maxPhotos).compactMap { $0.value.flatMap(photo) })
+    guard !photos.isEmpty || raw.photos.isEmpty else { throw CatalogError.missingField("photos") }
+    return photos
   }
 
   private func photo(_ raw: RawPhoto) -> Photo? {
@@ -45,11 +47,11 @@ extension CatalogDecoder {
   }
 
   private static func isWebPage(_ url: URL) -> Bool {
-    url.scheme?.lowercased() == "https" && url.host?.isEmpty == false
+    url.scheme?.lowercased() == "https" && url.host?.isEmpty == false && url.user() == nil && url.password() == nil
   }
 
   private static func words(_ text: String?) -> String? {
     let line = text?.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-    return line?.isEmpty == false ? line : nil
+    return line?.isEmpty == false ? line.map(capped) : nil
   }
 }
