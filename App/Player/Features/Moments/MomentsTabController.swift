@@ -6,13 +6,14 @@ final class MomentsTabController: UIHostingController<MomentsView> {
   private let state: MomentsState
   private let choose: (Moment) -> Void
   private let chooseShortVersion: () -> Void
+  var opened: () -> Void = {}
 
   init(state: MomentsState, choose: @escaping (Moment) -> Void, chooseShortVersion: @escaping () -> Void) {
     self.state = state
     self.choose = choose
     self.chooseShortVersion = chooseShortVersion
     super.init(rootView: MomentsView(state: state, choose: choose, chooseShortVersion: chooseShortVersion))
-    title = "Moments"
+    title = MomentsTab.title
     view.backgroundColor = .clear
     safeAreaRegions = []
     resize(for: AssistiveState.shared.textSize)
@@ -21,6 +22,11 @@ final class MomentsTabController: UIHostingController<MomentsView> {
   @available(*, unavailable)
   required init?(coder: NSCoder) {
     fatalError("init(coder:) is not supported")
+  }
+
+  override func viewWillAppear(_ animated: Bool) {
+    super.viewWillAppear(animated)
+    opened()
   }
 
   func resize(for size: DynamicTypeSize) {

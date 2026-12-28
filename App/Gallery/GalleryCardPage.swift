@@ -34,6 +34,7 @@ struct GalleryCardPage<Upper: View>: View {
       if !cards.isEmpty { cardRow.padding(.top, GalleryCardLayout.gapAboveCards) }
     }
     .padding(.vertical, GalleryCardLayout.screenInset)
+    .coordinateSpace(.named(GalleryCardLayout.page))
   }
 
   private var peek: CGFloat { cards.isEmpty ? 0 : GalleryCardLayout.cardsPeek }
@@ -47,6 +48,7 @@ struct GalleryCardPage<Upper: View>: View {
           .containerRelativeFrame(.vertical) { height, _ in height - peek }
         if !cards.isEmpty { cardRow.padding(.bottom, GalleryCardLayout.screenInset) }
       }
+      .coordinateSpace(.named(GalleryCardLayout.page))
     }
     .scrollPosition($position)
     .scrollDisabled(true)

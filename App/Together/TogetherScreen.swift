@@ -12,6 +12,7 @@ struct TogetherScreen: View {
   @State private var lastMenu: String?
   @State private var atTop = true
   @State private var nudges = 0
+  @State private var noticeHasFocus = false
   @State private var clock = 0
   @State private var words: NoticeWords
   /// Read before the page shows: the focus engine's first choice, a still, would take its place.
@@ -56,10 +57,12 @@ struct TogetherScreen: View {
         plan: plan, removedLine: together.removedLine, apartLine: model.togetherApartLine, nudges: nudges,
         focus: $focused, defaultTarget: listTarget,
         top: TogetherLayout.listTop(for: textSize, hasNotice: !live.isEmpty),
-        onRemove: { remove($0, plan: plan, together) }, onStart: { model.startTogether() }
+        onRemove: { remove($0, plan: plan, together) }, onStart: { model.startTogether() },
+        onUpFromTop: { moveToMenus(page: page, live: live) }
       )
     }
     .overlay(alignment: .topTrailing) { liveNotice(live) }
+    .onChange(of: live.isEmpty) { leaveEndedNotice(together, still: still) }
     .background(Palette.nearBlack.ignoresSafeArea())
     .ignoresSafeArea()
     .accessibilityElement(children: .contain)
@@ -74,6 +77,8 @@ struct TogetherScreen: View {
     }
     .onChange(of: focused) { _, new in
       guard let new else { return }
+      noticeHasFocus = new == AllVideosScreen.noticeID
+      if noticeHasFocus { return }
       if new.hasPrefix(LaunchMenus.idPrefix) {
         lastMenu = new
       } else {
@@ -169,7 +174,7 @@ struct TogetherScreen: View {
     let usesTerms = services.preferences.spaceflightTerms
     return { video in
       guard let launch = video.launchID.flatMap({ launches[$0] }) else { return nil }
-      let words = LaunchWords(usesTerms: usesTerms, landingSite: launch.landingSite)
+      let words = LaunchWords(usesTerms: usesTerms, launch: launch)
       return LandingRules.title(in: launch, kind: kind).map { StillRowItem.Landing(title: $0, words: words) }
     }
   }
@@ -235,13 +240,33 @@ struct TogetherScreen: View {
     focused = LaunchMenus.yearID
   }
 
+  private func moveToMenus(page: LaunchPage, live: [Video]) {
+    guard !showsNotice(live), let last = LaunchMenus.shownIDs(on: page).last else { return }
+    showHeader()
+    focused = last
+  }
+
+  private func leaveEndedNotice(_ together: TogetherModel, still: String?) {
+    guard noticeHasFocus, let still else { return }
+    noticeHasFocus = false
+    let place = lastMenu ?? together.placeToReturnTo ?? still
+    Task {
+      await Task.yield()
+      focused = place
+    }
+  }
+
   private func showHeader() {
     withTransaction(Transaction(animation: nil)) { position.scrollTo(id: Self.headerID, anchor: .top) }
   }
 
+  private func showsNotice(_ live: [Video]) -> Bool {
+    !live.isEmpty && (words.isShowing || atTop || focused == AllVideosScreen.noticeID)
+  }
+
   /// As wide as the page, so that Up from any menu reaches it.
   @ViewBuilder private func liveNotice(_ live: [Video]) -> some View {
-    if !live.isEmpty, words.isShowing || atTop || focused == AllVideosScreen.noticeID {
+    if showsNotice(live) {
       WatchLiveNotice(live: live, showsWords: words.isShowing, model: model)
         .focused($focused, equals: AllVideosScreen.noticeID)
         .padding(.top, 60)

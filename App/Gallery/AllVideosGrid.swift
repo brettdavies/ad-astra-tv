@@ -18,18 +18,20 @@ struct AllVideosGrid: View {
   var fadesUnchosen = false
   var landing: (Video) -> StillRowItem.Landing? = { _ in nil }
   var onMove: (String, MoveCommandDirection) -> Void = { _, _ in }
+  /// Closer rows, so that a heading under two of them shows at the bottom of the screen.
+  var isCompact = false
 
   @Environment(\.dynamicTypeSize) private var textSize
 
   static func columnCount(for size: DynamicTypeSize) -> Int { size.isAccessibilitySize ? 3 : 4 }
 
-  /// At the largest text sizes the usual columns get wider stills, as wide as lets the first row of Browse Videos fit
-  /// under its header; a page that sets fewer keeps the usual still.
-  static func cellWidth(for size: DynamicTypeSize, columns: Int) -> CGFloat {
-    size.isAccessibilitySize && columns == columnCount(for: size) ? 500 : 410
+  /// At the largest text sizes the usual columns get wider stills, narrower on a compact page so
+  /// that its first row fits under its header; a page that sets fewer keeps the usual still.
+  static func cellWidth(for size: DynamicTypeSize, columns: Int, isCompact: Bool = false) -> CGFloat {
+    size.isAccessibilitySize && columns == columnCount(for: size) ? (isCompact ? 445 : 500) : 410
   }
 
-  private var cellWidth: CGFloat { Self.cellWidth(for: textSize, columns: count) }
+  private var cellWidth: CGFloat { Self.cellWidth(for: textSize, columns: count, isCompact: isCompact) }
 
   private var count: Int { columnCount ?? Self.columnCount(for: textSize) }
 
@@ -41,7 +43,7 @@ struct AllVideosGrid: View {
   }
 
   var body: some View {
-    LazyVGrid(columns: columns, alignment: .leading, spacing: 36) {
+    LazyVGrid(columns: columns, alignment: .leading, spacing: isCompact ? 24 : 36) {
       ForEach(groups) { group in
         Section {
           ForEach(group.videos) { cell($0) }
@@ -49,6 +51,7 @@ struct AllVideosGrid: View {
           Text(group.title)
             .typeStyle(.headline)
             .foregroundStyle(Palette.coolWhite)
+            .padding(.bottom, isCompact && textSize.isAccessibilitySize ? -12 : 0)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("month-\(group.id)")
         }

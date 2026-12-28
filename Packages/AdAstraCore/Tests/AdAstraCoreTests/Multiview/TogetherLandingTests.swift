@@ -65,10 +65,10 @@ final class TogetherLandingTests: XCTestCase {
     let list = moments([catch_("Booster Catch", at: 420), LaunchEvent(title: "Deorbit Burn", at: 900)])
     let pictures = [(zero: zero, moments: list)]
     let mode = TogetherMode.land(.booster)
-    XCTAssertEqual(TogetherRules.nextMoment(after: -500, in: pictures, mode: mode), -420)
-    XCTAssertEqual(TogetherRules.nextMoment(after: -60, in: pictures, mode: mode), 0)
-    XCTAssertEqual(TogetherRules.nextMoment(after: 0, in: pictures, mode: mode), 480)
-    XCTAssertNil(TogetherRules.nextMoment(after: 480, in: pictures, mode: mode))
+    XCTAssertEqual(TogetherRules.nextMoment(after: -500, in: pictures, mode: mode), -440)
+    XCTAssertEqual(TogetherRules.nextMoment(after: -60, in: pictures, mode: mode), -10)
+    XCTAssertEqual(TogetherRules.nextMoment(after: 0, in: pictures, mode: mode), 470)
+    XCTAssertNil(TogetherRules.nextMoment(after: 470, in: pictures, mode: mode))
   }
 
   func testALandingWithoutItsOwnTimeIsAtZeroWhenTheLiftoffIsAFractionOfASecondLate() {
@@ -80,7 +80,7 @@ final class TogetherLandingTests: XCTestCase {
     let mode = TogetherMode.land(.booster)
     XCTAssertNil(TogetherRules.name(at: -0.2, in: list, zero: landingZero, mode: mode))
     XCTAssertEqual(TogetherRules.name(at: 0, in: list, zero: landingZero, mode: mode), "Booster Catch")
-    XCTAssertEqual(TogetherRules.nextMoment(after: -60, in: [(zero: landingZero, moments: list)], mode: mode), 0)
+    XCTAssertEqual(TogetherRules.nextMoment(after: -60, in: [(zero: landingZero, moments: list)], mode: mode), -10)
   }
 
   func testALandingAFullSecondFromTheZeroKeepsItsOwnTime() {
@@ -98,7 +98,7 @@ final class TogetherLandingTests: XCTestCase {
     XCTAssertEqual(TogetherRules.name(at: 5, in: catchList, zero: zero, mode: mode), "Booster Catch")
     XCTAssertEqual(TogetherRules.name(at: 5, in: splashList, zero: splashZero, mode: mode), "Booster Splashdown")
     let pictures = [(zero: zero, moments: catchList), (zero: splashZero, moments: splashList)]
-    XCTAssertEqual(TogetherRules.nextMoment(after: -60, in: pictures, mode: mode), 0)
+    XCTAssertEqual(TogetherRules.nextMoment(after: -60, in: pictures, mode: mode), -10)
   }
 
   func testTheClockReadsLikeALandingNeverLikeALaunch() {

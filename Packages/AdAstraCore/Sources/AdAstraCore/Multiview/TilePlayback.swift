@@ -16,6 +16,8 @@ public enum TileOutcome: Sendable, Equatable {
 
 public struct TilePlayback: Sendable, Equatable {
   public static let steadySeconds: Double = 30
+  /// Longer than an ordinary short buffer, which ends by itself.
+  public static let stoppedAfter: Double = 3
 
   private enum Held: Equatable {
     case failure(Video, closedByRedirect: Bool)
@@ -43,6 +45,12 @@ public struct TilePlayback: Sendable, Equatable {
   }
 
   public var secondsDown: Double { reconnector.secondsDown }
+  public var isStopped: Bool {
+    isLive && !isLent && phase == .playing && max(reconnector.waited, waited) >= Self.stoppedAfter
+  }
+
+  /// False from a drop until the stream has held again.
+  public var isSteady: Bool { played == nil && !isRelapsing }
   public var isOver: Bool { phase == .ended || phase == .cannotPlay }
   private var ownsFailures: Bool { isLive || hasStarted }
 

@@ -5,6 +5,8 @@ import Observation
 enum TileReport {
   case shown
   case stalled
+  /// True when the picture stands still, false when it plays on by itself.
+  case stopped(Bool)
   case outcome(TileOutcome)
   case replaced
 }
@@ -25,6 +27,8 @@ final class TileModel: Identifiable {
   private(set) var isBehind = false
   /// The viewer's pause, not one that lines the pictures up.
   private(set) var isPaused = false
+  /// From a jump to another place until the video plays there. The wait for it is no stop.
+  var isMoving = false
   let readout = TileReadout()
 
   nonisolated var id: String { video.id }
@@ -33,6 +37,8 @@ final class TileModel: Identifiable {
   var holdsTitle: Bool { readout.holdsTitle }
   var phase: TilePhase { playback.phase }
   var isLent: Bool { playback.isLent }
+  var isStopped: Bool { playback.isStopped && !isMoving }
+  var isReconnecting: Bool { isStopped || (video.isLive && phase == .reconnecting) }
   var isCovered: Bool { covers > 0 }
   var wakeReason: String { "multiview.\(video.id)" }
 
@@ -44,6 +50,8 @@ final class TileModel: Identifiable {
   @ObservationIgnored var attemptID = 0
   @ObservationIgnored var attemptAge = 0
   @ObservationIgnored var isFirstTry = true
+  @ObservationIgnored var wasStopped = false
+  @ObservationIgnored var seeksUnderWay = 0
   @ObservationIgnored var isClosed = false
   @ObservationIgnored var wasPlayingBeforeBackground = false
   @ObservationIgnored var isTogether = false
@@ -154,7 +162,10 @@ final class TileModel: Identifiable {
   }
 
   func tick(now: Date) {
-    defer { notePause() }
+    defer {
+      notePause()
+      noteStop()
+    }
     guard !isClosed, !playback.isOver else { return }
     if !playback.isLent, playback.phase != .reconnecting, player.state != .waiting {
       spot = ResumeSpot(sampling: player, isLive: video.isLive)
@@ -213,7 +224,10 @@ final class TileModel: Identifiable {
 
   private func handle(_ event: PlaybackEvent, from watched: any PlayerControlling) {
     guard !isClosed, watched === player else { return }
-    defer { notePause() }
+    defer {
+      notePause()
+      noteStop()
+    }
     switch event {
     case .firstFrame, .state(.playing):
       apply(playback.started())

@@ -162,23 +162,21 @@ final class ReturningTests: XCTestCase {
     XCTAssertEqual(fixture.model.multiview?.soundID, "old1")
   }
 
-  func testReturningFromAPlayingPictureInFullScreenShowsTheSplitWithItPlayingAndTheSoundOnIt() async throws {
+  func testReturningFromAPlayingPictureInFullScreenKeepsItFullScreenAndPlaying() async throws {
     let fixture = try await AppFixture.inASplit(ofRecordings: 2, test: self)
     try await awayInFullScreen("old2", paused: false, in: fixture)
 
-    XCTAssertEqual(fixture.model.screen.name, "multiview")
-    XCTAssertEqual(fixture.model.multiview?.soundID, "old2")
-    XCTAssertEqual(fixture.model.multiview?.focusRequest?.target, .tile("old2"))
+    XCTAssertEqual(fixture.model.screen.name, "player")
+    XCTAssertEqual(fixture.model.multiview?.fullScreenID, "old2")
     XCTAssertTrue(fixture.bin.players.allSatisfy { !$0.isClosed && $0.wantsToPlay })
   }
 
-  func testReturningFromAPausedPictureInFullScreenKeepsItPausedAndPlaysTheOther() async throws {
+  func testReturningFromAPausedPictureInFullScreenKeepsItFullScreenAndPaused() async throws {
     let fixture = try await AppFixture.inASplit(ofRecordings: 2, test: self)
     try await awayInFullScreen("old2", paused: true, in: fixture)
 
-    XCTAssertEqual(fixture.model.screen.name, "multiview")
+    XCTAssertEqual(fixture.model.screen.name, "player")
     XCTAssertFalse(fixture.bin.players[1].wantsToPlay, "the paused picture played")
-    XCTAssertTrue(fixture.bin.players[0].wantsToPlay)
   }
 
   func testReturningWithSomethingLiveStartsItAsBefore() async throws {

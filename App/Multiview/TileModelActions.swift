@@ -30,8 +30,15 @@ extension TileModel {
     guard let place else { return }
     let target = player
     Task {
-      _ = await target.seek(to: place, tolerance: 0)
+      await move(target, to: place)
       target.play()
     }
+  }
+
+  func move(_ target: any PlayerControlling, to place: Double) async {
+    isMoving = true
+    seeksUnderWay += 1
+    _ = await target.seek(to: place, tolerance: 0)
+    seeksUnderWay -= 1
   }
 }

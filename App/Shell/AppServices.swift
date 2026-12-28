@@ -34,9 +34,8 @@ final class AppServices {
   }
 
   func launchWords(for launchID: String?) -> LaunchWords {
-    guard preferences.spaceflightTerms else { return LaunchWords() }
     let entry = launchID.flatMap { id in catalog.state.catalog?.launches.first { $0.id == id } }
-    return LaunchWords(usesTerms: true, landingSite: entry?.landingSite)
+    return LaunchWords(usesTerms: preferences.spaceflightTerms, launch: entry)
   }
 }
 

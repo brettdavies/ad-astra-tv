@@ -33,11 +33,12 @@ extension AppModel {
       multiview?.resume()
       return openOverSplit(video, options: WatchOptions(), showsStill: true)
     }
-    let origin = keepWhatIsOpen(recordings)
     switch opening {
     case .gallery: break
-    case let .player(video): open(video, options: WatchOptions(), origin: origin, showsStill: showsStill)
-    case let .multiview(videos): showMultiview(.live(soundOn: videos[0].id), from: origin)
+    case let .player(video):
+      let origin = if case .player = screen { originOfWatch(video) } else { keepWhatIsOpen(recordings) }
+      open(video, options: WatchOptions(), origin: origin, showsStill: showsStill)
+    case let .multiview(videos): showMultiview(.live(soundOn: videos[0].id), from: keepWhatIsOpen(recordings))
     }
   }
 
@@ -47,27 +48,36 @@ extension AppModel {
     startLive(live.count == 1 ? .player(live[0]) : .multiview(live), showsStill: false)
   }
 
-  /// A live broadcast chosen inside a recording leads back to it. A recording chosen inside that broadcast takes the
-  /// first one's place.
+  /// A live broadcast chosen inside another video leads back to it. A recording chosen inside that broadcast takes the
+  /// first one's place. One that Back already leads to is gone back to, with its own way back.
   func originOfWatch(_ video: Video) -> Origin {
     guard case let .player(model, origin) = screen else { return currentOrigin }
-    if video.isLive, !model.video.isLive { return keepWhatIsOpen([]) }
-    guard !video.isLive, origin == .leftOpen, case let .video(back)? = leftOpen.last else { return currentOrigin }
-    leftOpen.removeLast()
-    return back.origin
+    if origin == .leftOpen {
+      let kept = leftOpen.lastIndex { if case let .video(back) = $0 { back.video.id == video.id } else { false } }
+      if let at = kept ?? (video.isLive ? nil : leftOpen.indices.last), case let .video(back) = leftOpen[at] {
+        leftOpen.removeSubrange(at...)
+        return back.origin
+      }
+    }
+    return video.isLive && video.id != model.video.id ? keepWhatIsOpen([]) : currentOrigin
   }
 
   func reopenWhatWasOpen(on videoID: String?) {
     guard let open = leftOpen.popLast() else { return goBack(to: .gallery, on: videoID) }
     switch open {
     case let .page(screen): show(screen)
+    case let .video(back) where back.video.isLive && !isStillLive(back.video): goBack(to: back.origin, on: back.video.id)
     case let .video(back): returnToVideo(back)
     case let .pictures(pictures): reopen(pictures)
     }
   }
 
+  private func isStillLive(_ video: Video) -> Bool {
+    services.catalog.state.catalog.map { OpeningRules.isLive(video.id, in: $0, now: services.time.now) } ?? true
+  }
+
   func playerReturn(of model: PlayerModel, to origin: Origin) -> MultiviewModel.PlayerReturn {
-    let position = model.player.position
+    let position = model.video.isLive ? 0 : model.player.position
     return MultiviewModel.PlayerReturn(video: model.video, origin: origin, startAt: position > 0 ? position : nil)
   }
 
@@ -81,11 +91,11 @@ extension AppModel {
     case .multiview, .player(_, .multiview):
       guard let split = multiview, split.openedFrom != .launchTogether, !recordings.isEmpty else { return currentOrigin }
       keep(.pictures(LeftOpen.Pictures(split, showing: recordings)))
-    case let .player(model, origin) where !model.video.isLive: keep(.video(playerReturn(of: model, to: origin)))
+    case let .player(model, origin): keep(.video(playerReturn(of: model, to: origin)))
     case .gallery, .allVideos, .search, .settings:
       // A page on its way out can still report its focus.
       keep(.page(placeOnPage.flatMap { $0.name == screen.name ? $0 : nil } ?? screen))
-    case .player, .countdown, .launchTogether, .opening, .trouble: return currentOrigin
+    case .countdown, .launchTogether, .opening, .trouble: return currentOrigin
     }
     return .leftOpen
   }

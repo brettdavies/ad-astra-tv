@@ -286,6 +286,28 @@ extension FindLaunchTests {
     XCTAssertTrue(gallery.appears(within: 5), "Back did not reach the Gallery")
   }
 
+  func testABroadcastThatEndsWithFocusOnItsNoticeLeavesFocusOnTheButtonItCameFrom() async throws {
+    try await openAllVideos(scenario: "nothing-live")
+    try await DevServer.control(["golive": "sample-2"])
+    let notice = app.buttons["watchLive"]
+    XCTAssertTrue(notice.appears(within: 30), "the notice did not show")
+    _ = eventually(2) { false }
+    press(.up)
+    XCTAssertTrue(eventually(5) { still("sample-2").hasFocus }, "Up did not reach the livestream's still")
+    press(.up)
+    let search = app.buttons["allVideosSearch"]
+    for _ in 0 ..< 5 where !search.hasFocus {
+      press(.right)
+      _ = eventually(1) { search.hasFocus }
+    }
+    XCTAssertTrue(search.hasFocus, "Right did not reach Search but \(focusedLabel)")
+    press(.right)
+    XCTAssertTrue(eventually(5) { notice.hasFocus }, "Right from Search did not reach Watch Live")
+    try await DevServer.control(["end": "sample-2"])
+    XCTAssertTrue(notice.vanishes(within: 30), "the notice did not leave")
+    XCTAssertTrue(eventually(5) { search.hasFocus }, "focus did not return to Search but to \(focusedLabel)")
+  }
+
   func testAListChangeThatLeavesTheFocusedStillOnScreenDoesNotMoveIt() async throws {
     try await openAllVideos(scenario: "nothing-live")
     press(.down)

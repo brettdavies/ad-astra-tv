@@ -46,7 +46,7 @@ final class ShortVersionEndingTests: XCTestCase {
     let rig = try await ShortVersionRig.make(test: self)
     rig.places.save(100, for: "sample-1")
     await rig.press(.shortVersion)
-    await rig.tick(46)
+    await rig.tick(56)
     XCTAssertEqual(rig.chrome.subtitle, "Short Version, 2 of 2")
     XCTAssertTrue(rig.requests.requests.isEmpty)
     await rig.tick(46)

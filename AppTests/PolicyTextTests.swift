@@ -10,6 +10,12 @@ final class PolicyTextTests: XCTestCase {
     return result
   }
 
+  func testTheGlossaryHasOneTermPerEntryInAlphabeticalOrder() {
+    let terms = GlossaryText.entries.map(\.term)
+    XCTAssertEqual(terms, terms.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending })
+    XCTAssertFalse(terms.contains { $0.contains(",") }, "an entry holds two terms")
+  }
+
   func testAMarkMakesAHeadingOrABulletAndIsNotShown() throws {
     let text = PolicyText.attributed("# One\n\n## Two\n\n- Three\nFour", size: 29, color: .white)
     XCTAssertEqual(text.string, "One\nTwo\n•\tThree\nFour")

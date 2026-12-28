@@ -20,6 +20,8 @@ final class StartOffer: PlayerFeature {
 
   private var staysUntilAPress: Bool { (context.video.durationSeconds ?? 0) >= Self.longVideoSeconds }
 
+  var isOver: Bool { isSpent && !presenter.isOpen }
+
   var chrome: PlayerChrome {
     var chrome = PlayerChrome()
     chrome.contextualActions = presenter.contextualActions

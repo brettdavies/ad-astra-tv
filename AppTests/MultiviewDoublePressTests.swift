@@ -113,7 +113,7 @@ final class MultiviewDoublePressTests: XCTestCase {
     let rig = try await live(3)
     rig.model.moved(to: "v2")
     XCTAssertFalse(rig.model.pressed("v2"))
-    XCTAssertEqual(rig.model.focusRequest?.target, .button(.watchFromStart))
+    XCTAssertEqual(rig.model.focusRequest?.target, .button(.makeLarge))
     await rig.advance(0.3)
     let before = state(rig)
     try select(rig)

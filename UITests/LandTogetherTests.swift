@@ -49,7 +49,7 @@ final class LandTogetherTests: LaunchTogetherUITestCase {
     press("control-landing")
     XCTAssertTrue(wait { !controlsAreOpen }, "Landing left the controls open")
     XCTAssertTrue(wait(upTo: 30) { everyClock(isBetween: -61, and: -45) }, "Landing did not restart every picture a minute before: \(clocks)")
-    nextMoment(reaching: -10)
+    nextMoment(reaching: -30)
     press("control-launchTogether")
     XCTAssertTrue(wait(upTo: 30) { everyClock(isBetween: -31, and: -15) }, "Launch Together did not line the pictures up again: \(clocks)")
     openTheControls()

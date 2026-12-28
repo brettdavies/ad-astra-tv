@@ -4,9 +4,12 @@ import UIKit
 
 struct GalleryBackdrop: View {
   static let pictureSize = 1920
-  static let longTitleLength = 40
+  static let screen = CGSize(width: 1920, height: 1080)
+  /// Puts the picture's middle midway between the top line and the stills.
+  static let lift: CGFloat = 190
 
   let video: Video?
+  let textFrame: CGRect
 
   @State private var shown: Shown?
   @State private var tint = FootageTint.fallback
@@ -25,12 +28,13 @@ struct GalleryBackdrop: View {
           Image(uiImage: shown.image)
             .resizable()
             .scaledToFill()
+            .offset(y: -Self.lift)
             .id(shown.id)
             .transition(.opacity)
         }
       }
       .clipped()
-      GalleryVeil(tint: tint, isLongTitle: (video?.title.count ?? 0) > Self.longTitleLength)
+      GalleryVeil(tint: tint, textFrame: textFrame)
     }
     .ignoresSafeArea()
     .accessibilityHidden(true)
@@ -70,61 +74,53 @@ struct GalleryBackdrop: View {
 }
 
 private struct GalleryVeil: View {
+  /// The least that leaves supporting text 4.5:1 over white footage.
+  private static let textShade = 0.74
+  private static let textFade = CGSize(width: 360, height: 170)
+
   let tint: FootageTint
-  let isLongTitle: Bool
-
-  @Environment(\.dynamicTypeSize) private var textSize
-
-  private var textEnd: CGFloat { (StillRow.margin + GalleryHero.width(for: textSize)) / 1920 }
+  let textFrame: CGRect
 
   var body: some View {
     let color = tint.color
     ZStack {
-      EllipticalGradient(
-        stops: [.init(color: color.opacity(0.86), location: 0.3), .init(color: color.opacity(0), location: 1)],
-        center: .topTrailing, startRadiusFraction: 0, endRadiusFraction: 0.27
-      )
       LinearGradient(
         stops: [.init(color: color.opacity(0.66), location: 0), .init(color: color.opacity(0), location: 0.19)],
         startPoint: .top, endPoint: .bottom
       )
       LinearGradient(
         stops: [
-          .init(color: color, location: 0.1), .init(color: color.opacity(0.88), location: 0.33),
+          .init(color: color, location: GalleryBackdrop.lift / GalleryBackdrop.screen.height),
+          .init(color: color.opacity(0.88), location: 0.33),
           .init(color: color.opacity(0.3), location: 0.54), .init(color: color.opacity(0), location: 0.72),
         ],
         startPoint: .bottom, endPoint: .top
       )
-      LinearGradient(stops: leftStops(color), startPoint: .leading, endPoint: .trailing)
-      smallText(color)
+      if !textFrame.isEmpty { textShade(color) }
     }
+    .animation(.easeInOut(duration: 0.3), value: textFrame)
   }
 
-  /// Behind the facts and the guest line, full strength to the end of their longest line: the least that leaves them
-  /// 4.5:1 over white footage.
-  private func smallText(_ color: Color) -> some View {
-    LinearGradient(
-      stops: [.init(color: color.opacity(0.72), location: 0.64), .init(color: color.opacity(0), location: 0.84)],
-      startPoint: .bottom, endPoint: .top
+  /// Full strength behind the text and below it, so that a short line leaves the picture beside it clear.
+  private func textShade(_ color: Color) -> some View {
+    let screen = GalleryBackdrop.screen
+    return LinearGradient(
+      stops: Self.fade(color.opacity(Self.textShade), from: textFrame.minY / screen.height, by: -Self.textFade.height / screen.height),
+      startPoint: .top, endPoint: .bottom
     )
     .mask {
       LinearGradient(
-        stops: [.init(color: .black, location: textEnd), .init(color: .clear, location: 1)],
+        stops: Self.fade(.black, from: textFrame.maxX / screen.width, by: Self.textFade.width / screen.width),
         startPoint: .leading, endPoint: .trailing
       )
     }
   }
 
-  private func leftStops(_ color: Color) -> [Gradient.Stop] {
-    if isLongTitle {
-      return [
-        .init(color: color.opacity(0.86), location: 0), .init(color: color.opacity(0.78), location: 0.66),
-        .init(color: color.opacity(0), location: 0.9),
-      ]
+  /// Eased, because the eye sees a line where an even fade begins.
+  private static func fade(_ color: Color, from edge: CGFloat, by length: CGFloat) -> [Gradient.Stop] {
+    let stops = [(0, 1), (0.25, 0.84), (0.5, 0.5), (0.75, 0.16), (1, 0)].map { place, strength in
+      Gradient.Stop(color: color.opacity(strength), location: min(1, max(0, edge + place * length)))
     }
-    return [
-      .init(color: color.opacity(0.78), location: 0), .init(color: color.opacity(0.5), location: 0.32),
-      .init(color: color.opacity(0), location: 0.58),
-    ]
+    return length < 0 ? stops.reversed() : stops
   }
 }

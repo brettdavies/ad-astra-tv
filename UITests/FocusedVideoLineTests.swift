@@ -76,18 +76,37 @@ final class FocusedVideoLineTests: XCTestCase {
     }
   }
 
+  private func searchForAll() {
+    XCTAssertTrue(LaunchScreens(app: app).moveFocusAcrossTheTopBand(to: app.buttons["gallerySearch"]), "focus did not reach Search")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(eventually(10) { self.app.keyboards.firstMatch.hasFocus }, "the keyboard has no focus")
+    app.typeText("sample")
+    XCTAssertTrue(app.buttons["sample-1"].appears(within: 5), "nothing was found")
+    XCUIRemote.shared.press(.down)
+    _ = eventually(1) { false }
+  }
+
   func testInSearchTheLineStaysClearOfTheStillInFocusDownTheListAndBackUp() async throws {
     for size in ["normal", "largest"] {
       try await open(at: size)
-      XCTAssertTrue(LaunchScreens(app: app).moveFocusAcrossTheTopBand(to: app.buttons["gallerySearch"]), "focus did not reach Search")
-      XCUIRemote.shared.press(.select)
-      XCTAssertTrue(eventually(10) { self.app.keyboards.firstMatch.hasFocus }, "the keyboard has no focus")
-      app.typeText("sample")
-      XCTAssertTrue(app.buttons["sample-1"].appears(within: 5), "nothing was found")
-      XCUIRemote.shared.press(.down)
-      _ = eventually(1) { false }
+      searchForAll()
       assertTheLineIsAboutTheStillInFocusAndClearOfIt(at: "Search, \(size), first row")
       walkDownAndBackUp(rows: 8, at: "Search, \(size)")
     }
+  }
+
+  func testInSearchAStillThatALivestreamMovesToTheNextRowStaysWhollyInView() async throws {
+    try await open(at: "normal")
+    searchForAll()
+    for button in [XCUIRemote.Button.down, .down, .right, .right, .right] {
+      XCUIRemote.shared.press(button)
+      _ = eventually(1) { false }
+    }
+    let still = app.buttons[focusedButtonID(in: app)]
+    let column = still.frame.minX
+    try await DevServer.control(["golive": "sample-2"])
+    XCTAssertTrue(eventually(30) { still.frame.minX != column }, "the still did not move")
+    _ = eventually(2) { false }
+    assertTheLineIsAboutTheStillInFocusAndClearOfIt(at: "after the livestream")
   }
 }

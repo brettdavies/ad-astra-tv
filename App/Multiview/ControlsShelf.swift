@@ -2,15 +2,13 @@ import AdAstraCore
 import SwiftUI
 
 struct ControlsShelf: View {
-  static let top: CGFloat = 596
   static let margin: CGFloat = 80
-  private static let bottomMargin: CGFloat = 60
+  private static let groupGap: CGFloat = 34
 
   let multiview: MultiviewModel
+  let top: CGFloat
   var focus: FocusState<MultiviewFocus?>.Binding
   @Binding var pending: MultiviewFocus?
-  @State private var scroll = ScrollPosition()
-  @State private var isScrolled = false
   private let assistive = AssistiveState.shared
 
   var body: some View {
@@ -37,6 +35,13 @@ struct ControlsShelf: View {
       }
       #endif
       .padding(.horizontal, Self.margin)
+      ButtonsRow(
+        buttons: controls.buttons, start: multiview.firstButton, focus: focus, pending: $pending,
+        backHint: multiview.backHintTarget, onPress: { multiview.perform($0) }
+      )
+      // The title names another picture while the viewer chooses the one to replace.
+      .opacity(multiview.incoming == nil ? 1 : 0)
+      .disabled(multiview.incoming != nil)
       if !controls.row.isEmpty || emptyWords != nil {
         Text(controls.heading)
           .typeStyle(.small)
@@ -45,33 +50,18 @@ struct ControlsShelf: View {
           .truncationMode(.tail)
           .accessibilityAddTraits(.isHeader)
           .accessibilityIdentifier("addVideoHeading")
+          .padding(.top, Self.groupGap)
           .padding(.horizontal, Self.margin)
       }
-      ScrollView(.vertical) {
-        VStack(alignment: .leading, spacing: 0) {
-          AddVideoRow(
-            videos: controls.row, emptyWords: emptyWords, services: multiview.services,
-            focus: focus, pending: $pending, backHint: multiview.backHintTarget,
-            isReplacing: controls.replaces, onChoose: { multiview.add($0) }
-          )
-          ButtonsRow(
-            buttons: controls.buttons, start: multiview.firstButton, focus: focus, pending: $pending,
-            backHint: multiview.backHintTarget, onPress: { multiview.perform($0) }
-          )
-        }
-        .padding(.horizontal, Self.margin)
-      }
-      .contentMargins(.bottom, Self.bottomMargin, for: .scrollContent)
-      .mask { TopFade(isOn: isScrolled) }
-      .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 1 } action: { _, new in isScrolled = new }
-      // The row can fill after the shelf opens, which would push a focused button off the screen.
-      .scrollPosition($scroll)
-      .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { _, _ in
-        if case .button = focus.wrappedValue { scroll.scrollTo(edge: .bottom) }
-      }
+      AddVideoRow(
+        videos: controls.row, emptyWords: emptyWords, services: multiview.services,
+        focus: focus, pending: $pending, backHint: multiview.backHintTarget,
+        isReplacing: controls.replaces, onChoose: { multiview.add($0) }
+      )
+      .padding(.horizontal, Self.margin)
     }
-    .frame(width: 1920, height: 1080 - Self.top, alignment: .topLeading)
-    .offset(y: Self.top)
+    .frame(width: 1920, height: 1080 - top, alignment: .topLeading)
+    .offset(y: top)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("controlsShelf")
   }
@@ -84,22 +74,9 @@ struct ControlsShelf: View {
   }
 }
 
-/// Keeps what scrolls away from ending in a hard line against the heading.
-private struct TopFade: View {
-  let isOn: Bool
-
-  var body: some View {
-    VStack(spacing: 0) {
-      LinearGradient(colors: [.black.opacity(isOn ? 0 : 1), .black], startPoint: .top, endPoint: .bottom)
-        .frame(height: 40)
-      Color.black
-    }
-  }
-}
-
 private struct ButtonsRow: View {
   private static let removeGap: CGFloat = 120
-  private static let topGap: CGFloat = 30
+  private static let topGap: CGFloat = 14
 
   let buttons: [ControlButton]
   let start: MultiviewFocus?
@@ -107,6 +84,8 @@ private struct ButtonsRow: View {
   @Binding var pending: MultiviewFocus?
   let backHint: MultiviewFocus?
   let onPress: (ControlButton) -> Void
+
+  @ScaledMetric(relativeTo: .body) private var height = GlassMetrics.buttonHeight
 
   var body: some View {
     ScrollView(.horizontal) {
@@ -120,8 +99,9 @@ private struct ButtonsRow: View {
             .multiviewFocus(.button(button), focus, pending: $pending)
         }
       }
+      .padding(.horizontal, ControlsShelf.margin)
       .padding(.top, Self.topGap)
-      .frame(minWidth: 1920 - 2 * ControlsShelf.margin, alignment: .leading)
+      .frame(minWidth: 1920, minHeight: height + Self.topGap, alignment: .leading)
     }
     .scrollClipDisabled()
     .focusSection()
@@ -143,7 +123,7 @@ private struct ShelfTitle: View {
         .lineLimit(asks ? 2 : 1)
         .minimumScaleFactor(asks ? 0.6 : 1)
         .truncationMode(asks ? .middle : .tail)
-      if let tile = id.flatMap(multiview.tile) { ShelfStatus(tile: tile, showsProgress: !multiview.together.isOn) }
+      if let tile = id.flatMap(multiview.tile) { ShelfStatus(tile: tile, showsProgress: !multiview.together.isOn, moment: multiview.together.readout.names[tile.id]) }
     }
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("controlsTitle")
@@ -154,18 +134,26 @@ private struct ShelfTitle: View {
 private struct ShelfStatus: View {
   let tile: TileModel
   let showsProgress: Bool
+  let moment: String?
   private let assistive = AssistiveState.shared
 
   var body: some View {
     HStack(spacing: 20) {
-      if let words = TileWords.status(tile.phase) {
+      if tile.isReconnecting {
+        Text(TileWords.reconnecting)
+      } else if let words = TileWords.status(tile.phase) {
         Text(words)
       } else if tile.video.isLive {
         if let behind = tile.behind { Text(behind).accessibilityLabel(LiveEdge.spoken(behind)) } else { LiveBadge() }
       } else if showsProgress, let progress = tile.readout.progress {
         Text(progress)
+      } else if let moment {
+        ViewThatFits(in: .horizontal) {
+          Text(moment).accessibilityLabel(LaunchWords.spoken(moment))
+          Color.clear.frame(width: 0, height: 0)
+        }
       }
-      if tile.phase == .playing, tile.video.isLive, let headsUp = tile.headsUp {
+      if tile.phase == .playing, tile.video.isLive, !tile.isReconnecting, let headsUp = tile.headsUp {
         Text(headsUp).accessibilityLabel(LaunchWords.spoken(headsUp))
       }
     }

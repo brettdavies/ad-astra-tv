@@ -53,7 +53,7 @@ final class MomentsLiveEdgeTests: XCTestCase {
   func testEveryOtherMomentGoesToItsEarlyPlaceLiveOrNot() throws {
     let file = Fixture.lifted(writtenAfter: 400, events: events)
     let liftoff = try XCTUnwrap(Moments.list(from: file, isLive: false, liveEdge: nil)[safe: 1])
-    let early = VideoPlace.date(Fixture.liftoff.addingTimeInterval(-10))
+    let early = VideoPlace.date(Fixture.liftoff.addingTimeInterval(-20))
     XCTAssertEqual(Moments.target(of: liftoff, isLive: true, seekable: 120 ... 900), early)
     XCTAssertEqual(Moments.target(of: liftoff, isLive: false, seekable: nil), early)
   }

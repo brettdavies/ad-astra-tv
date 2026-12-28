@@ -83,6 +83,10 @@ struct SearchScreen: View {
       pendingFocus = nil
       returnTarget = nil
     }
+    .onChange(of: results?.map(\.id)) { old, new in
+      // A livestream that starts or ends moves the stills, and the page doesn't follow the one in focus.
+      if let focused, old?.firstIndex(of: focused) != new?.firstIndex(of: focused) { returnTarget = focused }
+    }
     .onChange(of: focused) { _, new in
       if new == pendingFocus { pendingFocus = nil }
       if let new { model.placeOnPage = .search(focus: new) }

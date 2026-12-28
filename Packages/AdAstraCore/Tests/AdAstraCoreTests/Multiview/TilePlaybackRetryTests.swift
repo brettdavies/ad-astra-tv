@@ -11,6 +11,17 @@ final class TilePlaybackRetryTests: XCTestCase {
     return tile
   }
 
+  func testALivestreamIsStoppedAfterThreeSecondsOfWaitingAndUntilItPlaysAgain() {
+    var tile = TilePlayback(isLive: true)
+    tile.started()
+    for _ in 0 ..< 2 { tile.tick(isWaiting: true) }
+    XCTAssertFalse(tile.isStopped, "an ordinary short buffer counted as a stop")
+    tile.tick(isWaiting: true)
+    XCTAssertTrue(tile.isStopped)
+    tile.started()
+    XCTAssertFalse(tile.isStopped)
+  }
+
   func testATileThatCannotPlayTriesAgainAsAQuietReconnect() {
     var tile = cannotPlay()
     XCTAssertTrue(tile.isOver)

@@ -24,7 +24,7 @@ final class MomentsExactTests: XCTestCase {
     let events = [exact("Stage Separation", at: 160, by: -0.3, kind: .stageSeparation), exact("Catch", at: 389, by: 0.7, kind: .landCatch)]
     let reel = ClipReel(moments: Moments.list(from: Fixture.lifted(writtenAfter: 5000, events: events), liveEdge: nil), liveEdge: nil)
     XCTAssertEqual(reel.parts.map(\.start), [
-      Fixture.liftoff.addingTimeInterval(-10), Fixture.liftoff.addingTimeInterval(159.7 - 10),
+      Fixture.liftoff.addingTimeInterval(-20), Fixture.liftoff.addingTimeInterval(159.7 - 10),
       Fixture.liftoff.addingTimeInterval(389.7 - 10),
     ])
     XCTAssertEqual(reel.parts.last?.end, Fixture.liftoff.addingTimeInterval(389.7 + 35))

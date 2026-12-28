@@ -11,6 +11,10 @@ enum HelpText {
   static let title = "Help"
 
   static let lines = [
+    Line(
+      symbol: "clock",
+      words: "When a launch goes live, it starts by itself as you open the app. Leave Next Launch open to wait for one."
+    ),
     Line(symbol: RemoteLabel.controls.symbol, words: "While a launch plays, press Down to see its Moments. Select one to go there."),
     Line(
       symbol: "forward.fill",
@@ -41,14 +45,16 @@ struct HelpPage: View {
   @FocusState private var isFocused: Bool
 
   var body: some View {
-    VStack(alignment: .leading, spacing: textSize.isAccessibilitySize ? 6 : 36) {
+    let isLarge = textSize.isAccessibilitySize
+    VStack(alignment: .leading, spacing: isLarge ? 2 : 36) {
       Text(HelpText.title)
         .typeStyle(.title1)
         .accessibilityAddTraits(.isHeader)
+        .padding(.bottom, isLarge ? -12 : 0)
       ForEach(HelpText.lines) { line in
-        HStack(alignment: .firstTextBaseline, spacing: 28) {
+        HStack(alignment: .firstTextBaseline, spacing: isLarge ? 14 : 28) {
           Image(systemName: line.symbol)
-            .frame(width: symbolWidth)
+            .frame(width: isLarge ? symbolWidth - 16 : symbolWidth)
             .accessibilityHidden(true)
           Text(line.words).fixedSize(horizontal: false, vertical: true)
         }
@@ -57,11 +63,12 @@ struct HelpPage: View {
     }
     .foregroundStyle(Palette.coolWhite)
     .frame(
-      maxWidth: textSize.isAccessibilitySize ? Self.largestTextWidth : Self.width, maxHeight: .infinity,
+      maxWidth: isLarge ? Self.largestTextWidth : Self.width, maxHeight: .infinity,
       alignment: .topLeading
     )
     .padding(.leading, StillRow.margin)
-    .padding(.vertical, 60)
+    .padding(.top, 60)
+    .padding(.bottom, isLarge ? 32 : 60)
     .ignoresSafeArea()
     .accessibilityElement(children: .combine)
     .focusable()

@@ -3,6 +3,7 @@ import UIKit
 
 @MainActor
 final class MomentsTab: PlayerFeature {
+  nonisolated static let title = "Moments"
   static let answerSeconds = 10
 
   private let context: any PlayerContext
@@ -29,6 +30,8 @@ final class MomentsTab: PlayerFeature {
     state.isOffered || (Self.mayHaveMoments(context.video) && !hasAnswer && secondsWaited < Self.answerSeconds)
   }
 
+  var isOffered: Bool { state.isOffered }
+
   var chrome: PlayerChrome {
     var chrome = PlayerChrome()
     if state.isOffered { chrome.infoTabs = [controller] }
@@ -39,6 +42,7 @@ final class MomentsTab: PlayerFeature {
     self.context = context
     feed = MomentsFeed(video: context.video, store: context.services.launches)
     jump = MomentsJump(context: context)
+    controller.opened = { [weak self] in self?.context.feature(MomentsLabel.self)?.leave() }
     refresh()
   }
 
@@ -60,7 +64,11 @@ final class MomentsTab: PlayerFeature {
   private func choose(_ moment: Moment) {
     context.feature(StartOffer.self)?.close()
     context.feature(LiveOffer.self)?.close()
-    jump.start(moment)
+    jump.start(moment) { [weak self] in
+      // By then the viewer can have another tab or a menu open, which `closePanel` would close.
+      guard let self, controller.viewIfLoaded?.window != nil else { return }
+      closePanel()
+    }
   }
 
   private func chooseShortVersion() {

@@ -122,8 +122,10 @@ public enum ControlRules {
     "Replace \(shown) with \(incoming)?"
   }
 
+  /// Passes over Watch from Start on a livestream: a second Select, from a viewer who expected full screen, would send it
+  /// back to its beginning.
   public static func targetAfterPress(on buttons: [ControlButton]) -> ControlTarget {
-    buttons.first(where: \.actsOnPicture).map(ControlTarget.button) ?? .row
+    buttons.first { $0.actsOnPicture && $0 != .watchFromStart }.map(ControlTarget.button) ?? .row
   }
 
   public static func firstFocus(rowIsEmpty: Bool, buttons: [ControlButton]) -> ControlTarget? {

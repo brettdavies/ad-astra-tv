@@ -11,9 +11,9 @@ final class ClipReelTests: XCTestCase {
     let reel = reel(file)
     XCTAssertEqual(reel.parts.map(\.title), ["Liftoff", "Hot-staging"])
     XCTAssertTrue(reel.isOffered)
-    XCTAssertEqual(reel.parts[safe: 0]?.start, Fixture.liftoff.addingTimeInterval(-10))
+    XCTAssertEqual(reel.parts[safe: 0]?.start, Fixture.liftoff.addingTimeInterval(-20))
     XCTAssertEqual(reel.parts[safe: 0]?.end, Fixture.liftoff.addingTimeInterval(35))
-    XCTAssertEqual(reel.parts[safe: 0]?.length, 45)
+    XCTAssertEqual(reel.parts[safe: 0]?.length, 55)
   }
 
   func testLiftoffAloneIsNotOffered() {
@@ -117,9 +117,9 @@ final class ClipReelTests: XCTestCase {
     let separation = Fixture.event("Hot-staging", at: 140, kind: .stageSeparation)
     let catchOne = Fixture.event("Booster Catch", at: 389, kind: .landCatch, confirmed: true, before: 30, after: 20)
     let reel = reel(Fixture.lifted(writtenAfter: 9000, events: [separation, catchOne]))
-    XCTAssertEqual(reel.parts.map(\.length), [45, 45, 50])
-    XCTAssertEqual(reel.length, 140)
-    XCTAssertEqual(reel.minutes, 2)
+    XCTAssertEqual(reel.parts.map(\.length), [55, 45, 50])
+    XCTAssertEqual(reel.length, 150)
+    XCTAssertEqual(reel.minutes, 3)
   }
 
   func testMinutesRoundAndNeverFallBelowOne() {

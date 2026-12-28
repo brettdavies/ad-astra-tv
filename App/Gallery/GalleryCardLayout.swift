@@ -1,6 +1,8 @@
 import SwiftUI
 
 enum GalleryCardLayout {
+  /// The page's own space, which the largest text scrolls.
+  static let page = "galleryPage"
   static let width: CGFloat = 560
   static let spacing: CGFloat = 40
   static let cornerRadius: CGFloat = 30

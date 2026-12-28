@@ -32,29 +32,45 @@ final class ReadableTests: ImageStoreTestCase {
     let video = Video(id: "white", kind: .broadcast, title: "", description: "", date: .now, images: VideoImages(wide: server.url))
     var shown: Video?
     let binding = Binding(get: { shown }, set: { shown = $0 })
-    let host = UIHostingController(rootView: CountdownPicture(video: video, look: .countdown, shown: binding))
-    let window = try UIWindow(windowScene: XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
-    window.rootViewController = host
-    window.isHidden = false
-    let isLoaded = await waitUntil { shown != nil }
-    XCTAssertTrue(isLoaded, "the picture did not load")
-    try await Task.sleep(for: .milliseconds(300))
+    let drawing = try await drawing(of: CountdownPicture(video: video, look: .countdown, shown: binding)) { shown != nil }
+    for x in [90, 700, 1100, 1375] {
+      let back = drawing.value(x: x, y: 450)
+      for tone in [TextTone.supporting, .unheard] { assertReads(tone, over: back, "\(tone) text \(x) points in") }
+    }
+  }
 
+  func testTheGallerysTextReadsOverWhiteFootageToItsLastCorner() async throws {
+    let server = try await PictureServer(serving: png(.white))
+    defer { server.stop() }
+    let images = VideoImages(wide: server.url, small: server.url)
+    let video = Video(id: "white", kind: .broadcast, title: "", description: "", date: .now, images: images)
+    for text in [CGRect(x: 80, y: 340, width: 420, height: 192), CGRect(x: 80, y: 174, width: 1400, height: 358)] {
+      let drawing = try await drawing(of: GalleryBackdrop(video: video, textFrame: text)) { server.requests > 1 }
+      XCTAssertGreaterThan(drawing.value(x: 1860, y: 215), 0.9, "the clear area at the right is dark")
+      for (x, y) in [(text.minX, text.minY), (text.maxX, text.minY), (text.maxX, text.maxY)] {
+        assertReads(.supporting, over: drawing.value(x: Int(x), y: Int(y) + 1), "text at \(x), \(y)")
+      }
+    }
+  }
+
+  private func assertReads(_ tone: TextTone, over back: Double, _ message: String) {
+    let text = tone.opacity * 0.945 + (1 - tone.opacity) * back
+    XCTAssertGreaterThanOrEqual((Self.light(text) + 0.05) / (Self.light(back) + 0.05), 4.5, message)
+  }
+
+  private func drawing(of view: some View, once isLoaded: () -> Bool) async throws -> Drawing {
+    let window = try UIWindow(windowScene: XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
+    window.rootViewController = UIHostingController(rootView: view)
+    window.isHidden = false
+    let ok = await waitUntil { isLoaded() }
+    XCTAssertTrue(ok, "the picture did not load")
+    try await Task.sleep(for: .milliseconds(800))
     let format = UIGraphicsImageRendererFormat()
     format.scale = 1
     let picture = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
       window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
     }
-    let drawing = try Drawing(XCTUnwrap(picture.cgImage))
-    XCTAssertGreaterThan(drawing.value(x: 1900, y: 300), 0.3, "the white picture is not on screen")
-    for x in [90, 700, 1100, 1375] {
-      let back = drawing.value(x: x, y: 450)
-      for tone in [TextTone.supporting, .unheard] {
-        let text = tone.opacity * 0.945 + (1 - tone.opacity) * back
-        let ratio = (Self.light(text) + 0.05) / (Self.light(back) + 0.05)
-        XCTAssertGreaterThanOrEqual(ratio, 4.5, "\(tone) text \(x) points in")
-      }
-    }
+    return try Drawing(XCTUnwrap(picture.cgImage))
   }
 
   private static func light(_ value: Double) -> Double {

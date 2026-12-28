@@ -31,6 +31,8 @@ final class LaunchTogether {
   @ObservationIgnored var jobs: [Task<Void, Never>] = []
   @ObservationIgnored var joinJobs: [String: [Task<Void, Never>]] = [:]
   @ObservationIgnored var knownClock: Double?
+  /// Where on the shared clock the last press on Next Moment went.
+  @ObservationIgnored var jumpedTo: Double?
   @ObservationIgnored var droppedJoins: Set<String> = []
   @ObservationIgnored var rowFiles = LaunchFileRequests()
   @ObservationIgnored var zeros: [String: Zero] = [:]
@@ -123,6 +125,7 @@ final class LaunchTogether {
     viewerWantsPlay = true
     pendingCheck = false
     knownClock = nil
+    jumpedTo = nil
     zeros = [:]
     droppedJoins = []
     readout.hide()
@@ -140,9 +143,11 @@ final class LaunchTogether {
   }
 
   func nextMoment() {
-    guard isOn, let now = sharedClock, let moment = TogetherRules.nextMoment(after: now, in: momentPictures, mode: mode)
+    guard isOn, let now = sharedClock, let start = TogetherRules.nextMoment(after: now, in: momentPictures, mode: mode)
     else { return }
-    begin(clock: TogetherRules.target(forMoment: moment))
+    jumpedTo = start
+    begin(clock: start)
+    refreshReadout()
   }
 
   /// A press while the pictures are being lined up is kept, and decides whether they play once they are.

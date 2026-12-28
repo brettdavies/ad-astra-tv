@@ -114,7 +114,7 @@ final class ReelPlayerEndingTests: XCTestCase {
     let rig = ReelRig()
     rig.fail(parts: [1, 2])
     await rig.begin()
-    await rig.play(46)
+    await rig.play(56)
     XCTAssertEqual(rig.endings, [.finished])
     await rig.play(20)
     XCTAssertEqual(rig.flaky?.dateTargets.count, 3, "the reel kept retrying a part that failed")

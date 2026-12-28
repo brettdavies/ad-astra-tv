@@ -32,6 +32,8 @@ public enum PressDirection: String, Sendable {
 }
 
 public enum TileWords {
+  public static let reconnecting = "Reconnecting…"
+
   public static func status(_ phase: TilePhase) -> String? {
     switch phase {
     case .opening, .playing: nil

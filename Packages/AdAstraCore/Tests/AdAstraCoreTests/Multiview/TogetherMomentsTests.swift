@@ -10,26 +10,38 @@ final class TogetherMomentsTests: XCTestCase {
     lists.map { (zero: zero, moments: $0) }
   }
 
-  func testNextMomentIsTheEarliestMoreThanTenSecondsAheadAcrossAllPictures() {
-    XCTAssertEqual(TogetherRules.nextMoment(after: -30, in: pictures(first, second)), 0)
-    XCTAssertEqual(TogetherRules.nextMoment(after: 0, in: pictures(first, second)), 58)
-    XCTAssertEqual(TogetherRules.nextMoment(after: 100, in: pictures(first, second)), 389)
-    XCTAssertEqual(TogetherRules.nextMoment(after: 390, in: pictures(first, second)), 900)
-    XCTAssertNil(TogetherRules.nextMoment(after: 900, in: pictures(first, second)))
+  func testNextMomentIsTheEarliestStartMoreThanASecondAheadAcrossAllPictures() {
+    XCTAssertEqual(TogetherRules.nextMoment(after: -30, in: pictures(first, second)), -20)
+    XCTAssertEqual(TogetherRules.nextMoment(after: -20, in: pictures(first, second)), 48)
+    XCTAssertEqual(TogetherRules.nextMoment(after: 46.9, in: pictures(first, second)), 48)
+    XCTAssertEqual(TogetherRules.nextMoment(after: 47, in: pictures(first, second)), 379)
+    XCTAssertEqual(TogetherRules.nextMoment(after: 380, in: pictures(first, second)), 890)
+    XCTAssertNil(TogetherRules.nextMoment(after: 890, in: pictures(first, second)))
   }
 
-  func testAMomentLessThanElevenSecondsAheadIsSkippedSoASecondPressMovesOn() {
-    let target = TogetherRules.target(forMoment: 58)
-    XCTAssertEqual(target, 48)
-    XCTAssertEqual(TogetherRules.nextMoment(after: target, in: pictures(first)), 389)
-    XCTAssertEqual(TogetherRules.nextMoment(after: 46.9, in: pictures(first)), 58)
-    XCTAssertEqual(TogetherRules.nextMoment(after: 47, in: pictures(first)), 389)
-    XCTAssertEqual(TogetherRules.nextMoment(after: 47.1, in: pictures(first)), 389)
+  func testPressesOnlyMoveForwardAndNameTheEventTheyWentToWhereALongLeadReachesPastAnotherEvent() {
+    let list = Moments.list(from: TogetherFixture.file(events: [
+      LaunchEvent(title: "Entry Burn", at: 385),
+      LaunchEvent(kind: .landCatch, title: "Booster Landing", at: 400, isConfirmed: true, clipBefore: 30),
+      LaunchEvent(title: "Fairing", at: 420),
+    ]), liveEdge: nil)
+    var clock = 100.0
+    var stops: [Double] = []
+    var names: [String?] = []
+    while let next = TogetherRules.nextMoment(after: clock, in: pictures(list)) {
+      XCTAssertGreaterThan(next, clock)
+      clock = next
+      stops.append(next)
+      names.append(coming(at: next, list, jumpedTo: next))
+    }
+    XCTAssertEqual(stops, [370, 375, 410])
+    XCTAssertEqual(names, ["Booster Landing", "Entry Burn", "Fairing"])
+    XCTAssertEqual(coming(at: 390, list, jumpedTo: 370), "Booster Landing", "the event it passes on the way took its name")
   }
 
   func testStartHasNoLaunchSecondsAndIsNeverNext() {
     XCTAssertNil(first[0].launchSeconds)
-    XCTAssertEqual(TogetherRules.nextMoment(after: -1000, in: pictures(first)), 0)
+    XCTAssertEqual(TogetherRules.nextMoment(after: -1000, in: pictures(first)), -20)
   }
 
   func testANameShowsForTwentySecondsFromItsMoment() {
@@ -63,6 +75,31 @@ final class TogetherMomentsTests: XCTestCase {
     XCTAssertEqual(TogetherRules.name(at: 3910, in: list, zero: zero), "Ship Splashdown")
   }
 
+  private func coming(at clock: Double, _ moments: [Moment], jumpedTo start: Double?) -> String? {
+    TogetherRules.comingName(at: clock, jumpedTo: start, in: moments, zero: zero)
+  }
+
+  func testAnEventNextMomentWentToIsNamedAsPlannedFromArrivalUntilItHappens() {
+    let events = [
+      LaunchEvent(kind: .landCatch, title: "Booster Catch", at: 400, outcome: .aborted),
+      LaunchEvent(kind: .landCatch, title: "Ship Splashdown", at: 3900, outcome: .lost),
+    ]
+    let list = Moments.list(from: TogetherFixture.file(events: events), liveEdge: nil)
+    XCTAssertEqual(coming(at: 390, list, jumpedTo: 390), "Booster Catch")
+    XCTAssertEqual(coming(at: 399.9, list, jumpedTo: 390), "Booster Catch")
+    XCTAssertNil(coming(at: 400, list, jumpedTo: 390))
+    XCTAssertEqual(coming(at: 3890, list, jumpedTo: 3890), "Ship Splashdown")
+    XCTAssertNil(coming(at: 390, list, jumpedTo: nil))
+    XCTAssertNil(coming(at: 300, list, jumpedTo: 390), "a picture moved back is not about to reach it")
+  }
+
+  func testOnlyEventsTheNextPressPassesOverAreNamedWithTheOneItWentTo() {
+    let close = TogetherFixture.moments([("Later", 59), ("Next Stop", 60)])
+    XCTAssertEqual(coming(at: 48, close, jumpedTo: 48), "Later")
+    XCTAssertEqual(TogetherRules.nextMoment(after: 48, in: pictures(close)), 50)
+    XCTAssertNil(coming(at: 48, TogetherFixture.moments([("Next Stop", 60)]), jumpedTo: 48))
+  }
+
   func testAPictureWithoutTheMomentShowsNothingAndTheLaterOfTwoOverlappingWins() {
     XCTAssertNil(TogetherRules.name(at: 900, in: first, zero: zero))
     XCTAssertEqual(TogetherRules.name(at: 905, in: second, zero: zero), "Deorbit Burn")
@@ -93,8 +130,8 @@ final class TogetherMomentsTests: XCTestCase {
   func testAMomentCountsFromItsOwnPicturesZeroAndLiftoffAlwaysAtNothing() throws {
     let later = zero.addingTimeInterval(0.4)
     let list = pictures(first) + [(zero: later, moments: second)]
-    XCTAssertEqual(try XCTUnwrap(TogetherRules.nextMoment(after: 0, in: list)), 57.6, accuracy: 1e-6)
-    XCTAssertEqual(TogetherRules.nextMoment(after: -30, in: [(zero: later, moments: first)]), 0)
+    XCTAssertEqual(try XCTUnwrap(TogetherRules.nextMoment(after: 0, in: list)), 47.6, accuracy: 1e-6)
+    XCTAssertEqual(TogetherRules.nextMoment(after: -30, in: [(zero: later, moments: first)]), -20)
     XCTAssertEqual(TogetherRules.name(at: 0, in: first, zero: later), "Liftoff")
     XCTAssertNil(TogetherRules.name(at: 57.5, in: first, zero: later))
     XCTAssertEqual(TogetherRules.name(at: 57.7, in: first, zero: later), "Max Q 1")
@@ -102,6 +139,6 @@ final class TogetherMomentsTests: XCTestCase {
 
   func testTheNextMomentIsTheExactInstantNotTheWholeSecond() throws {
     let exact = exactMoments("Max Q", at: 58, by: 0.4)
-    XCTAssertEqual(try XCTUnwrap(TogetherRules.nextMoment(after: 0, in: pictures(exact))), 58.4, accuracy: 1e-6)
+    XCTAssertEqual(try XCTUnwrap(TogetherRules.nextMoment(after: 0, in: pictures(exact))), 48.4, accuracy: 1e-6)
   }
 }

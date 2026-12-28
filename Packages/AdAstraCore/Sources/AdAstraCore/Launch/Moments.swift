@@ -26,6 +26,8 @@ public struct Moment: Sendable, Equatable, Identifiable {
 public enum Moments {
   public static let leadSeconds: Double = 10
   public static let trailSeconds: Double = 35
+  /// Enough to hear the last of the count and see Starship's water system start, 17 seconds before.
+  static let liftoffLeadSeconds = 20
 
   public static func list(from file: LaunchFile?, liveEdge: Date?, words: LaunchWords = LaunchWords()) -> [Moment] {
     list(from: file, liveEdge: liveEdge, outcomesUntil: .distantFuture, words: words)
@@ -37,7 +39,11 @@ public enum Moments {
       id: "start", title: "Start", kind: .start, launchSeconds: nil, place: .position(0), startPlace: .position(0),
       clipBefore: LaunchEvent.defaultClipBefore, clipAfter: LaunchEvent.defaultClipAfter
     )
-    let takeoff = launchMoment(id: "liftoff", title: "Liftoff", kind: .liftoff, seconds: 0, date: liftoff)
+    let takeoff = Moment(
+      id: "liftoff", title: "Liftoff", kind: .liftoff, launchSeconds: 0, place: .date(liftoff),
+      startPlace: .date(liftoff.addingTimeInterval(-Double(liftoffLeadSeconds))), clipBefore: liftoffLeadSeconds,
+      clipAfter: LaunchEvent.defaultClipAfter
+    )
     let events = zip(file.events, eventIDs(file.events)).compactMap { event, id -> Moment? in
       guard let date = file.date(of: event), isReached(event, at: date, in: file) else { return nil }
       return eventMoment(event, id: id, date: date, outcomesUntil: outcomesUntil, words: words)
@@ -60,7 +66,8 @@ public enum Moments {
 
   public static func watching(in moments: [Moment], date: Date?, position: Double) -> String? {
     moments.last { moment in
-      offset(of: moment, date: date, position: position).map { (-leadSeconds ... trailSeconds).contains($0) } ?? false
+      offset(of: moment, date: date, position: position).map { (-Double(moment.clipBefore) ... trailSeconds).contains($0) }
+        ?? false
     }?.id
   }
 
@@ -68,14 +75,6 @@ public enum Moments {
     if let watching = watching(in: moments, date: date, position: position) { return watching }
     let passed = moments.last { moment in offset(of: moment, date: date, position: position).map { $0 >= 0 } ?? false }
     return (passed ?? moments.first)?.id
-  }
-
-  private static func launchMoment(id: String, title: String, kind: MomentKind, seconds: Int, date: Date) -> Moment {
-    Moment(
-      id: id, title: title, kind: kind, launchSeconds: seconds, place: .date(date),
-      startPlace: .date(date.addingTimeInterval(-leadSeconds)), clipBefore: LaunchEvent.defaultClipBefore,
-      clipAfter: LaunchEvent.defaultClipAfter
-    )
   }
 
   private static func eventMoment(
@@ -87,8 +86,12 @@ public enum Moments {
       guard date <= outcomesUntil, let named = words.outcomeName(outcome, for: event.title) else { return nil }
       (title, planned) = (named, title)
     }
-    var moment = launchMoment(id: id, title: title, kind: .event(event.kind), seconds: event.at, date: date)
-    (moment.clipBefore, moment.clipAfter, moment.plannedTitle) = (event.clipBefore, event.clipAfter, planned)
+    var moment = Moment(
+      id: id, title: title, kind: .event(event.kind), launchSeconds: event.at, place: .date(date),
+      startPlace: .date(date.addingTimeInterval(-Double(event.clipBefore))), clipBefore: event.clipBefore,
+      clipAfter: event.clipAfter
+    )
+    moment.plannedTitle = planned
     moment.usesTerms = words.usesTerms
     return moment
   }

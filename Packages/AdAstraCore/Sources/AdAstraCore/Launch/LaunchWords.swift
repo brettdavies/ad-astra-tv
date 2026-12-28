@@ -6,16 +6,29 @@ public struct LaunchWords: Sendable, Equatable {
 
   public var usesTerms: Bool
   public var landingSite: LandingSite?
+  public var landsTwins: Bool
 
-  public init(usesTerms: Bool = false, landingSite: LandingSite? = nil) {
+  public init(usesTerms: Bool = false, landingSite: LandingSite? = nil, landsTwins: Bool = false) {
     self.usesTerms = usesTerms
     self.landingSite = landingSite
+    self.landsTwins = landsTwins
+  }
+
+  public init(usesTerms: Bool, launch: LaunchEntry?) {
+    self.init(
+      usesTerms: usesTerms, landingSite: usesTerms ? launch?.landingSite : nil,
+      landsTwins: launch?.rocket == .falconHeavy && launch?.landingSite == .land
+    )
   }
 
   public var liftoffHeading: String { usesTerms ? "T-minus" : "Liftoff in" }
   public var scrubbed: String { usesTerms ? "Launch scrubbed" : "Launch called off" }
 
   public func eventName(_ title: String) -> String {
+    landsTwins && title == "Booster Landing" ? "Twin \(name(title))" : name(title)
+  }
+
+  private func name(_ title: String) -> String {
     guard usesTerms else { return title }
     switch (title, landingSite) {
     case ("Booster Landing", .droneShip?): return "ASDS Landing"

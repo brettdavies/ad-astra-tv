@@ -12,6 +12,16 @@ extension TileModel {
     attempt = Task { [weak self] in await self?.run(id) }
   }
 
+  func noteStop() {
+    if isMoving, seeksUnderWay == 0, player.state == .playing { isMoving = false }
+    let stopped = isStopped
+    guard stopped != wasStopped else { return }
+    // A pause or a jump ends the wait, but the video is back only once it plays.
+    guard stopped || phase != .playing || player.state == .playing else { return }
+    wasStopped = stopped
+    if playback.isSteady, phase == .playing, !playback.isLent { report(self, .stopped(stopped)) }
+  }
+
   func cancelAttempt() {
     attempt?.cancel()
     attempt = nil
@@ -40,7 +50,7 @@ extension TileModel {
     guard video.isLive else { return }
     let live = player
     Task {
-      if let end = live.seekableRange?.upperBound { _ = await live.seek(to: end, tolerance: 0) }
+      if let end = live.seekableRange?.upperBound { await move(live, to: end) }
     }
   }
 

@@ -41,6 +41,23 @@ final class MultiviewFocusTests: XCTestCase {
     XCTAssertTrue(rig.model.controls.isOpen)
   }
 
+  func testDownFromAPictureWhoseOnlyButtonIsRemoveGoesOnToTheVideosAndUpFromThemReachesIt() async throws {
+    let rig = try await started(2)
+    rig.model.focusMoved(to: .tile("v1"))
+    rig.model.downPressed(on: "v1")
+    rig.model.focusMoved(to: .row("old1"))
+    rig.fake("v1").fail("down")
+    await settle()
+    rig.model.refreshControls()
+    XCTAssertEqual(rig.model.controls.buttons, [.remove])
+    rig.model.focusMoved(to: .button(.remove))
+    let before = rig.model.focusRequest
+    rig.model.focusMoved(to: .tile("v1"))
+    rig.model.focusMoved(to: .button(.remove))
+    XCTAssertNotEqual(rig.model.focusRequest, before, "focus stayed on Remove")
+    XCTAssertEqual(rig.model.focusRequest?.target, .row("old1"))
+  }
+
   func testTheOutlineStaysClearWhileFocusIsInTheControls() async throws {
     let rig = try await started(4)
     rig.model.focusMoved(to: .tile("v1"))

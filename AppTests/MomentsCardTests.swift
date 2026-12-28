@@ -108,11 +108,42 @@ final class MomentsCardTests: XCTestCase {
     XCTAssertNil(rig.fixture.model.metadata.subtitle)
   }
 
-  func testAMomentChosenLeavesThePanelOpen() async throws {
+  func testAMomentClosesThePanelOnceItHasLandedAndAFailedJumpLeavesItOpen() async throws {
     let rig = try await openPast(events: [ShortVersionRig.landing, ShortVersionRig.separation])
+    let window = try show(rig.tab)
+    defer { window.isHidden = true }
+    rig.fixture.player.seeksSucceed = false
     try XCTUnwrap(rig.tab).select("start")
     await rig.tick()
     XCTAssertEqual(rig.fixture.surface.panelCloses, [])
+    rig.fixture.player.seeksSucceed = true
+    try XCTUnwrap(rig.tab).select("start")
+    await rig.tick()
+    XCTAssertEqual(rig.fixture.surface.panelCloses, [true])
+  }
+
+  func testAMomentThatLandsAfterTheTabHasGoneClosesNothing() async throws {
+    let rig = try await openPast(events: [ShortVersionRig.landing, ShortVersionRig.separation])
+    let window = try show(rig.tab)
+    defer { window.isHidden = true }
+    rig.fixture.player.holdsSeeks = true
+    try XCTUnwrap(rig.tab).select("start")
+    await settle()
+    XCTAssertEqual(rig.fixture.player.heldSeekCount, 1)
+
+    window.rootViewController = UIViewController()
+    rig.fixture.player.releaseHeldSeeks()
+    await rig.tick()
+
+    XCTAssertEqual(rig.fixture.player.position, 0)
+    XCTAssertEqual(rig.fixture.surface.panelCloses, [])
+  }
+
+  private func show(_ tab: UIViewController?) throws -> UIWindow {
+    let window = try UIWindow(windowScene: XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
+    window.rootViewController = tab
+    window.isHidden = false
+    return window
   }
 
   func testALiveVideoOffersCatchUpAndStopCatchUp() async throws {

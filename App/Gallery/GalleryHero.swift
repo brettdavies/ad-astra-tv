@@ -5,6 +5,7 @@ struct GalleryHero: View {
   let facts: [String]
   let isLive: Bool
   let guestLine: String?
+  let onTextFrame: (CGRect) -> Void
 
   @Environment(\.dynamicTypeSize) private var textSize
   private let assistive = AssistiveState.shared
@@ -44,6 +45,7 @@ struct GalleryHero: View {
           .fixedSize(horizontal: false, vertical: true)
       }
     }
+    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(GalleryCardLayout.page)) } action: { onTextFrame($0) }
     .frame(maxWidth: Self.width(for: textSize), alignment: .leading)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("galleryHero")

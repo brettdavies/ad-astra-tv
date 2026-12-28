@@ -162,7 +162,7 @@ final class CountdownModel {
     DebugLog.write("wake lock \(wanted ? "on" : "off"): \(Self.wakeReason)")
   }
 
-  private func light() {
+  func light() {
     isResting = false
     mover?.cancel()
     restart()
@@ -174,6 +174,7 @@ final class CountdownModel {
     let seconds = isCalledOff || liftoffShownAt != nil ? Self.endedSeconds : Self.restSeconds
     restTimer = Task { [weak self] in
       do { try await time.sleep(for: seconds) } catch { return }
+      guard !Task.isCancelled else { return }
       self?.rest()
     }
   }

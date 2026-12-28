@@ -48,4 +48,25 @@ final class LandTogetherMomentsTests: XCTestCase {
     rig.model.openControls(.first)
     XCTAssertFalse(rig.model.controls.buttons.contains(.nextMoment))
   }
+
+  func testTheEventNextMomentWentToIsNamedAndSpokenUntilItHappensThroughPauseAndNotAfterStartingAgain() async throws {
+    let rig = try await started()
+    var spoken: [String] = []
+    rig.model.announce = { spoken.append($0) }
+    rig.model.openControls(.first)
+    await rig.perform(.nextMoment)
+    let coming = ["a": "Next: Booster Catch", "b": "Next: Booster Splashdown"]
+    XCTAssertEqual(rig.together.readout.names, coming)
+    XCTAssertEqual(spoken, ["Next: Booster Catch, Booster Splashdown"])
+    rig.model.togglePlayPause()
+    await rig.rig.tick(3)
+    XCTAssertEqual(rig.together.readout.names, coming)
+    rig.model.togglePlayPause()
+    await rig.play(11)
+    XCTAssertEqual(rig.together.readout.names, ["a": "Booster Catch", "b": "Booster Splashdown"])
+
+    await rig.perform(.landing)
+    await rig.play(52)
+    XCTAssertEqual(rig.together.readout.names, [:], "a press from before the start came back")
+  }
 }

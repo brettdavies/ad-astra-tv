@@ -14,7 +14,7 @@ public struct Reconnector: Sendable, Equatable {
   public private(set) var phase: Phase = .watching
   public private(set) var secondsDown: Double = 0
 
-  private var waited: Double = 0
+  private(set) var waited: Double = 0
   private var lastTry: Double = 0
   /// Seconds played since a try worked. Nil before the first drop, and again once the stream has held.
   private var steady: Double?

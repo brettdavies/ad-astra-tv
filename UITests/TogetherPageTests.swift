@@ -111,6 +111,8 @@ final class TogetherPageTests: LaunchTogetherUITestCase {
 
     liftoff()
     focus("control-nextMoment")
+    // Before this the press goes to twenty seconds before liftoff, a few seconds on.
+    XCTAssertTrue(wait(upTo: 20) { clocks.values.allSatisfy { $0 > -20 } }, "the clocks stand still: \(clocks)")
     let before = try XCTUnwrap(clocks.values.min())
     let read = Date()
     XCUIRemote.shared.press(.select)

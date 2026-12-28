@@ -12,7 +12,7 @@ final class ShortVersionTests: ShortVersionCase {
     XCUIRemote.shared.press(.left)
     _ = wait(until: { app.focusedButtonLabels() != before }, upTo: 1.5)
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait(until: { abs(seconds() - 2806) < 4 }, upTo: 15), "Short Version did not start at liftoff")
+    XCTAssertTrue(wait(until: { abs(seconds() - 2796) < 4 }, upTo: 15), "Short Version did not start at liftoff")
     XCTAssertTrue(partName.appears(within: 5), "no part name")
     XCTAssertEqual(partName.label, "Liftoff")
     waitForTheBarToHide()

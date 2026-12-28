@@ -23,6 +23,8 @@ final class LiveOffer: PlayerFeature {
     identifier: UIAction.Identifier("liveOffer.watchLive")
   ) { [weak self] _ in self?.watchLive() }
 
+  var isOver: Bool { !presenter.isOpen }
+
   var chrome: PlayerChrome {
     var chrome = PlayerChrome()
     chrome.contextualActions = presenter.contextualActions

@@ -45,6 +45,15 @@ final class MomentsTests: XCTestCase, Polling {
     XCTAssertTrue(element.hasFocus, "focus never reached \(element)")
   }
 
+  func testTheLabelAfterTheOfferNamesThePressThatOpensThePanel() async throws {
+    try await play("sample-1", scenario: "past-launch")
+    let label = app.otherElements["momentsLabel"]
+    XCTAssertTrue(wait(until: { label.value as? String == "shown" }, upTo: 4), "no label after the offer")
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(anyCard.appears(within: 5), "one Down did not open the panel")
+    XCTAssertEqual(label.value as? String, "hidden")
+  }
+
   func testThePanelOpensOnTheCardForWhereTheViewerIs() async throws {
     try await play("sample-1", scenario: "past-launch")
     openMomentsTab()
@@ -52,7 +61,7 @@ final class MomentsTests: XCTestCase, Polling {
     moveTo(deorbit)
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(wait(until: { seconds() > 80545 }, upTo: 30), "the video did not jump")
-    XCTAssertTrue(wait(until: { !anyCard.exists }, upTo: 15), "the panel stayed open")
+    XCTAssertTrue(wait(until: { !anyCard.exists }, upTo: 3), "the panel stayed over the moment")
     for _ in 0 ..< 3 where !anyCard.exists {
       app.waitForFocus()
       XCUIRemote.shared.press(.down)
@@ -92,7 +101,7 @@ final class MomentsTests: XCTestCase, Polling {
     settle(card("start"))
     XCTAssertTrue(pressLeftUntilTheShortVersionHasFocus(), "Left did not reach the Short Version again; focus \(app.focusedLabels())")
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait(until: { abs(seconds() - 2806) < 6 }, upTo: 20), "the Short Version did not start at liftoff")
+    XCTAssertTrue(wait(until: { abs(seconds() - 2796) < 6 }, upTo: 20), "the Short Version did not start at liftoff")
     XCTAssertTrue(wait(until: { !anyCard.exists && !shortVersionCard.exists }, upTo: 15), "the panel stayed open")
   }
 

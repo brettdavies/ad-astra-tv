@@ -48,8 +48,8 @@ final class TopLineContentTests: XCTestCase {
         live: (0 ..< count).map { video("v\($0)") }, nextLaunch: nil, hasVideos: true, hasArrangement: arrangement
       ).hasMultiview
     }
-    XCTAssertEqual((0 ... 3).map { hasMultiview($0) }, [true, true, false, true])
-    XCTAssertTrue(hasMultiview(2, arrangement: true))
+    XCTAssertEqual((0 ... 5).map { hasMultiview($0) }, [true, true, false, false, false, false])
+    XCTAssertTrue((2 ... 5).allSatisfy { hasMultiview($0, arrangement: true) })
   }
 
   func testWatchLiveNamesTheBroadcastOrCountsTwoOrMore() {

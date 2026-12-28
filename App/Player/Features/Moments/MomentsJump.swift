@@ -15,10 +15,10 @@ final class MomentsJump {
 
   var isRunning: Bool { task != nil }
 
-  func start(_ moment: Moment) {
+  func start(_ moment: Moment, landed: @escaping @MainActor () -> Void = {}) {
     guard task == nil, !isClosed else { return }
     task = Task { [weak self] in
-      await self?.run(moment)
+      if await self?.run(moment) == true { landed() }
       self?.task = nil
     }
   }
@@ -29,10 +29,10 @@ final class MomentsJump {
     task = nil
   }
 
-  private func run(_ moment: Moment) async {
+  private func run(_ moment: Moment) async -> Bool {
     let player = context.player
     guard let place = Moments.target(of: moment, isLive: context.video.isLive, seekable: player.seekableRange) else {
-      return
+      return false
     }
     context.holdPlaceSaves(true)
     defer { context.holdPlaceSaves(false) }
@@ -40,8 +40,9 @@ final class MomentsJump {
     case let .date(date): await DateSeeker(player: player).jump(to: date)
     case let .position(seconds): await player.seek(to: seconds, tolerance: 0)
     }
-    guard landed, !isClosed, !Task.isCancelled, context.player === player else { return }
+    guard landed, !isClosed, !Task.isCancelled, context.player === player else { return false }
     context.setPlacePolicy(.after(seconds: Self.keepSeconds))
     player.play()
+    return true
   }
 }

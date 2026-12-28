@@ -21,6 +21,7 @@ private struct CountdownContent: View {
   @State private var shownPicture: Video?
   @FocusState private var focus: Field?
   @Environment(\.dynamicTypeSize) private var textSize
+  @Environment(\.scenePhase) private var scenePhase
   private let assistive = AssistiveState.shared
 
   init(model: AppModel, launchID: String) {
@@ -52,6 +53,9 @@ private struct CountdownContent: View {
     .defaultFocus($focus, .gallery)
     .onExitCommand(perform: leave)
     .background(PressObserver { countdown.pressedWhileAwake() })
+    .onChange(of: scenePhase) { old, _ in
+      if old == .background { countdown.light() }
+    }
     .task { countdown.start() }
     .onDisappear { countdown.stop() }
     .accessibilityElement(children: .contain)
