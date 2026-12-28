@@ -36,9 +36,10 @@ public final class PhotoList {
     self.reading = reading
   }
 
-  public func photos(of launch: LaunchEntry) -> [Photo] {
+  /// The launch's photos in its own order, with nil in the place of an unknown one.
+  public func photos(of launch: LaunchEntry) -> [Photo?] {
     let known = photos ?? []
-    return launch.photoIDs.compactMap { id in known.first { $0.id == id } }
+    return launch.photoIDs.map { id in known.first { $0.id == id } }
   }
 
   func readSaved() {

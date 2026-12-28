@@ -15,11 +15,12 @@ final class CountdownTurnsTests: XCTestCase {
     }
   }
 
-  /// The page: what is on screen, and which photos can't be loaded.
+  /// The page: what is on screen, and which photos can't be shown.
   private struct Screen {
     var turns = CountdownTurns()
     var shown: CountdownImage?
     var broken: Set<String> = []
+    var stills: [Video] = []
     var now = Date(timeIntervalSince1970: 0)
     var clockTurn: Int?
     /// The photos tried in this turn, with those that failed.
@@ -27,8 +28,8 @@ final class CountdownTurnsTests: XCTestCase {
     private var triedIn = 0
 
     mutating func list(_ ids: [String]) {
-      let photos = ids.map { Photo(id: $0, url: URL(filePath: "/\($0)"), credit: "Photo: \($0)") }
-      turns.refresh(photos: photos, stills: [], shown: shown, at: now, isAvailable: { _ in false })
+      let photos = ids.map { $0 == "unknown" ? nil : Photo(id: $0, url: URL(filePath: "/\($0)"), credit: "Photo: \($0)") }
+      turns.refresh(photos: photos, stills: stills, shown: shown, at: now, isAvailable: { $0 == "still" })
     }
 
     mutating func pass(_ seconds: Double = CountdownTurns.seconds) {
@@ -42,6 +43,7 @@ final class CountdownTurnsTests: XCTestCase {
         tried.append(picture.id)
         if broken.contains(picture.id) { turns.loadFailed(picture, shown: shown) } else { shown = picture }
       }
+      if turns.picture == nil { shown = nil }
     }
 
     private func canFollow(_ last: String?, in ids: [String]) -> Set<String> {
@@ -51,6 +53,8 @@ final class CountdownTurnsTests: XCTestCase {
     func fault(in ids: [String], last: String?, owed: String?) -> String? {
       let others = canFollow(last, in: ids)
       let name = shown?.id ?? "nothing"
+      let canLoad = !canFollow(nil, in: ids).isEmpty
+      if canLoad ? shown?.isPhoto != true : shown == nil && !stills.isEmpty { return "\(name) on screen" }
       if !others.isEmpty, name == last { return "\(name) again" }
       if let entry = clockTurn.map({ ids[$0 % ids.count] }), others.contains(entry), name != entry { return "\(name) out of order" }
       if let owed, name != owed { return "\(name) and not \(owed) after a skip" }
@@ -68,13 +72,16 @@ final class CountdownTurnsTests: XCTestCase {
 
   func testNoPhotoHasTwoTurnsInARowWhileAnotherCanBeShown() {
     var random = SplitMix(state: 18)
+    let names = ["p0", "p1", "p2", "p3", "p4", "unknown"]
+    let still = Video(id: "still", kind: .broadcast, title: "", description: "", date: .distantPast, state: .ended)
     for run in 0 ..< 400 {
       var screen = Screen()
       func newList() -> [String] {
-        (0 ..< Int.random(in: 1 ... 8, using: &random)).map { _ in "p\(Int.random(in: 0 ..< 5, using: &random))" }
+        (0 ..< Int.random(in: 1 ... 8, using: &random)).map { _ in names.randomElement(using: &random)! }
       }
       var ids = newList()
-      screen.broken = run.isMultiple(of: 2) ? [] : ["p\(run % 5)"]
+      screen.broken = run.isMultiple(of: 2) ? ["unknown"] : ["unknown", "p\(run % 5)", "p\(run % 3)"]
+      screen.stills = run % 4 < 2 ? [] : [still]
       screen.clockTurn = run.isMultiple(of: 3) ? nil : 50
       screen.list(ids)
       screen.pass(0)

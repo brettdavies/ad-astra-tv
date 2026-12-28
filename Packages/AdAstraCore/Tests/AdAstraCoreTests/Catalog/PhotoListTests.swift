@@ -16,14 +16,14 @@ final class PhotoListTests: XCTestCase {
 
   private func requests(_ harness: StoreHarness) -> Int { harness.fetcher.requests.filter { $0 == Build.url }.count }
 
-  private func shown(_ harness: StoreHarness) -> [String] {
-    harness.shownCatalog?.launches.first.map { harness.store.photos.photos(of: $0).map(\.id) } ?? []
+  private func shown(_ harness: StoreHarness) -> [String?] {
+    harness.shownCatalog?.launches.first.map { harness.store.photos.photos(of: $0).map { $0?.id } } ?? []
   }
 
-  func testALaunchGivesItsPhotosInItsOwnOrderWithoutTheUnknownOnes() async throws {
+  func testALaunchGivesItsPhotosInItsOwnOrderWithAGapForAnUnknownOne() async throws {
     let harness = try StoreHarness(test: self)
     start(harness, naming: ["c", "unknown", "a"], list: file("a", "b", "c"))
-    let ok = await waitUntil { self.shown(harness) == ["c", "a"] }
+    let ok = await waitUntil { self.shown(harness) == ["c", nil, "a"] }
     XCTAssertTrue(ok)
   }
 
@@ -37,7 +37,7 @@ final class PhotoListTests: XCTestCase {
     harness.fetcher.reply(file("a", "b"), for: Build.url)
     ok = await harness.tick()
     XCTAssertTrue(ok)
-    ok = await waitUntil { self.shown(harness) == ["a", "b"] }
+    ok = await waitUntil { self.shown(harness) == ["a", "b", nil] }
     XCTAssertTrue(ok)
     XCTAssertEqual(requests(harness), 2)
     for _ in 1 ... 2 {
