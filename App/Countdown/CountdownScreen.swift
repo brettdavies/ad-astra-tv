@@ -101,17 +101,13 @@ private struct CountdownContent: View {
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("countdownName")
       if !isLargestText, let line = countdown.plainLine {
-        ViewThatFits(in: .vertical) {
-          ForEach([5, 4, 3, 2, 1], id: \.self) { lines in
-            Text(line)
-              .typeStyle(.callout)
-              .lineLimit(lines)
-              .accessibilityIdentifier("countdownPlainLine")
-          }
-        }
-        .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
-        .padding(.top, 8)
-        .padding(.bottom, 24)
+        Text(line)
+          .typeStyle(.callout)
+          .lineLimit(5)
+          .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
+          .padding(.top, 8)
+          .padding(.bottom, 24)
+          .accessibilityIdentifier("countdownPlainLine")
       }
     }
   }
