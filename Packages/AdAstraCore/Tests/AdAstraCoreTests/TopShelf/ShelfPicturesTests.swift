@@ -22,8 +22,10 @@ final class ShelfPicturesTests: XCTestCase {
 
   func testALaunchsPictureIsOfItsDayWhereTheViewerIs() throws {
     let catalog = Shelf.catalog(launches: [Shelf.launch("next", at: "2026-12-30T01:20:00Z")])
-    let keys = ["launch-next/12-29", "launch-next/12-30"]
-    XCTAssertEqual(try item("launch-next", in: catalog, listing: keys).fullImageURL, titled("launch-next/12-29"))
+    let keys = ["launch-next/12-29", "launch-next/12-30", "card/launch-next"]
+    let here = try item("launch-next", in: catalog, listing: keys)
+    XCTAssertEqual(here.fullImageURL, titled("launch-next/12-29"))
+    XCTAssertEqual(here.cardImageURL, titled("card/launch-next"))
     XCTAssertEqual(
       try item("launch-next", in: catalog, listing: keys, calendar: auckland).fullImageURL, titled("launch-next/12-30")
     )
@@ -36,6 +38,8 @@ final class ShelfPicturesTests: XCTestCase {
     let keys = ["video-v/12-25", "video-v/2026-12-25", "video-v/12-26", "video-v/2026-12-26"]
     let picture = { try self.item("video-v", in: Shelf.catalog([video]), listing: keys, now: now, calendar: $0).fullImageURL }
     XCTAssertEqual(try picture(losAngeles), titled("video-v/12-25"))
+    let shown = try item("video-v", in: Shelf.catalog([video]), listing: keys, now: now)
+    XCTAssertEqual(shown.cardImageURL, video.images.wide, "a card never gets the full screen's picture")
     XCTAssertEqual(try picture(auckland), titled("video-v/2026-12-26"))
   }
 

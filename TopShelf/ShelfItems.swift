@@ -3,6 +3,7 @@ import Foundation
 import TVServices
 import UIKit
 
+@MainActor
 enum ShelfItems {
   static func content(for items: [ShelfItem], style: ShelfStyle) -> (any TVTopShelfContent)? {
     guard !items.isEmpty else { return nil }
