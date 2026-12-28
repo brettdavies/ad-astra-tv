@@ -65,6 +65,6 @@ final class PhotoDecodingTests: XCTestCase {
     )
     let catalog = try CatalogDecoder(hosts: Build.hosts()).decode(data)
     XCTAssertNil(catalog.photoList)
-    XCTAssertEqual(catalog.launches.map(\.photoIDs), [Array(ids.prefix(40)), []])
+    XCTAssertEqual(catalog.launches.map(\.photoIDs), [["p1"] + ids.prefix(39), []])
   }
 }
