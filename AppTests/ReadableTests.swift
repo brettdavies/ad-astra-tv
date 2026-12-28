@@ -32,7 +32,7 @@ final class ReadableTests: ImageStoreTestCase {
     let video = Video(id: "white", kind: .broadcast, title: "", description: "", date: .now, images: VideoImages(wide: server.url))
     var shown: Video?
     let binding = Binding(get: { shown }, set: { shown = $0 })
-    let drawing = try await drawing(of: CountdownPicture(video: video, look: .countdown, shown: binding)) { shown != nil }
+    let drawing = try await drawing(of: CountdownPicture(video: video, shown: binding)) { shown != nil }
     for x in [90, 700, 1100, 1375] {
       let back = drawing.value(x: x, y: 450)
       for tone in [TextTone.supporting, .unheard] { assertReads(tone, over: back, "\(tone) text \(x) points in") }

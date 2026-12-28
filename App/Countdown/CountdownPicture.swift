@@ -3,10 +3,6 @@ import SwiftUI
 import UIKit
 
 struct CountdownPicture: View {
-  enum Look {
-    case countdown, settings
-  }
-
   static let pictureSize = 1920
   static let textWidth: CGFloat = 1300
 
@@ -16,7 +12,6 @@ struct CountdownPicture: View {
   private static let textShade = 0.72
 
   let video: Video?
-  let look: Look
   /// A new number loads the picture again if it isn't on screen.
   var turn = 0
   /// The video whose picture is on screen, which trails `video` while the next picture loads.
@@ -42,7 +37,6 @@ struct CountdownPicture: View {
               .overlay { Image(uiImage: layer.image).resizable().scaledToFill() }
               .transition(.asymmetric(insertion: .opacity, removal: .identity))
           }
-          .opacity(look == .settings ? 0.5 : 1)
         }
         .clipped()
       veil
@@ -52,28 +46,20 @@ struct CountdownPicture: View {
     .task(id: "\(turn) \(video?.id ?? "")") { await load() }
   }
 
-  @ViewBuilder private var veil: some View {
+  private var veil: some View {
     let shade = Palette.nearBlack
-    switch look {
-    case .countdown:
-      ZStack {
-        LinearGradient(
-          stops: [
-            .init(color: shade.opacity(0.9), location: 0), .init(color: shade.opacity(Self.textShade), location: 0.45),
-            .init(color: shade.opacity(Self.textShade), location: Self.textEnd),
-            .init(color: shade.opacity(0.1), location: 0.92),
-          ],
-          startPoint: .leading, endPoint: .trailing
-        )
-        LinearGradient(
-          stops: [.init(color: shade.opacity(0.7), location: 0), .init(color: shade.opacity(0), location: 0.5)],
-          startPoint: .bottom, endPoint: .top
-        )
-      }
-    case .settings:
+    return ZStack {
       LinearGradient(
-        stops: [.init(color: shade.opacity(0.94), location: 0.4), .init(color: shade.opacity(0.6), location: 1)],
+        stops: [
+          .init(color: shade.opacity(0.9), location: 0), .init(color: shade.opacity(Self.textShade), location: 0.45),
+          .init(color: shade.opacity(Self.textShade), location: Self.textEnd),
+          .init(color: shade.opacity(0.1), location: 0.92),
+        ],
         startPoint: .leading, endPoint: .trailing
+      )
+      LinearGradient(
+        stops: [.init(color: shade.opacity(0.7), location: 0), .init(color: shade.opacity(0), location: 0.5)],
+        startPoint: .bottom, endPoint: .top
       )
     }
   }

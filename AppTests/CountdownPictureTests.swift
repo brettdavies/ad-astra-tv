@@ -10,7 +10,7 @@ final class CountdownPictureTests: CountdownTestCase {
     @Bindable var countdown: CountdownModel
 
     var body: some View {
-      CountdownPicture(video: countdown.picture, look: .countdown, turn: countdown.pictureTurn, shown: $countdown.shownPicture)
+      CountdownPicture(video: countdown.picture, turn: countdown.pictureTurn, shown: $countdown.shownPicture)
     }
   }
 
