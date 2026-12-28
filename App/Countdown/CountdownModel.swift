@@ -88,7 +88,7 @@ final class CountdownModel {
     guard !isDone, case .countdown(launchID) = model.screen, let catalog else { return }
     model.refreshNextLaunch()
     now = services.time.now
-    turns.pass(to: now, clockTurn: clockTurn)
+    turns.pass(to: now, clockTurn: clockTurn, shown: shownPicture)
     refreshLive(in: catalog)
     let isNext = model.nextLaunch.launchID == launchID
     if isNext {
