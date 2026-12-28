@@ -11,7 +11,7 @@ final class ReelPlayerTests: XCTestCase {
     XCTAssertEqual(rig.started, [0])
     XCTAssertEqual(rig.reel.index, 0)
     XCTAssertTrue(rig.reel.isRunning)
-    XCTAssertEqual(rig.player.position, ReelRig.liftoffPosition - 10, accuracy: 0.001)
+    XCTAssertEqual(rig.player.position, ReelRig.liftoffPosition - 20, accuracy: 0.001)
   }
 
   func testTheFirstFrameStaysUntilThePictureIsBlackAndTheReelIsReadyOnceThePartStarts() async {
@@ -45,7 +45,7 @@ final class ReelPlayerTests: XCTestCase {
   func testThreePartsPlayForTheirOwnLengthsInOrderThenTheFinishIsReported() async {
     let rig = ReelRig()
     await rig.begin()
-    await rig.play(46)
+    await rig.play(56)
     XCTAssertEqual(rig.started, [0, 1])
     await rig.play(46)
     XCTAssertEqual(rig.started, [0, 1, 2])
@@ -63,7 +63,7 @@ final class ReelPlayerTests: XCTestCase {
     await rig.play(120)
     XCTAssertEqual(rig.started, [0], "the reel moved on while the video was paused")
     rig.player.play()
-    await rig.play(44)
+    await rig.play(54)
     XCTAssertEqual(rig.started, [0])
     await rig.play(2)
     XCTAssertEqual(rig.started, [0, 1])

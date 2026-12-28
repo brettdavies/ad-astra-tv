@@ -89,6 +89,13 @@ final class CountdownTests: XCTestCase {
 
     XCTAssertTrue(screens.rest.appears(within: 15), "the screen did not rest")
     XCTAssertFalse(screens.goToGallery.exists, "the button is still on screen at rest")
+
+    XCUIRemote.shared.press(.home)
+    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state != .runningForeground, "Home did not leave the app")
+    app.activate()
+    XCTAssertTrue(screens.goToGallery.appears(within: 3), "the screen was dark when the app opened again")
+    XCTAssertTrue(screens.rest.appears(within: 15), "the screen did not rest again")
+
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(screens.goToGallery.appears(within: 5), "the press did not bring the picture back")
     XCTAssertTrue(screens.countdown.exists, "the waking press left the countdown")

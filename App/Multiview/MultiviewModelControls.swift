@@ -157,7 +157,7 @@ extension MultiviewModel {
       ?? soundID.map(MultiviewFocus.tile)
   }
 
-  /// Where Down from the row leads. With a mode on it is the mode's own button, never one that leaves the mode.
+  /// Where Down from a picture and Up from the row lead. With a mode on it is the mode's own button, never one that leaves the mode.
   var firstButton: MultiviewFocus? {
     resolve(ControlRules.firstFocus(rowIsEmpty: true, buttons: controls.buttons))
   }

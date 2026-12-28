@@ -7,6 +7,7 @@ public final class Preferences {
   static let showsVideosKey = "showsVideos"
   static let spaceflightTermsKey = "spaceflightTerms"
   static let partsHintsKey = "partsHints"
+  static let momentsLabelsKey = "momentsLabels"
 
   public var filters: VideoFilters {
     didSet {
@@ -28,6 +29,11 @@ public final class Preferences {
     didSet { defaults.set(partsHints, forKey: Self.partsHintsKey) }
   }
 
+  /// How many times the label that names the way into Moments has been shown.
+  public var momentsLabels: Int {
+    didSet { defaults.set(momentsLabels, forKey: Self.momentsLabelsKey) }
+  }
+
   @ObservationIgnored private let defaults: UserDefaults
   @ObservationIgnored private let shared: UserDefaults
 
@@ -43,6 +49,7 @@ public final class Preferences {
     ).normalized
     spaceflightTerms = Self.bool(defaults, Self.spaceflightTermsKey, fallback: false)
     partsHints = defaults.integer(forKey: Self.partsHintsKey)
+    momentsLabels = defaults.integer(forKey: Self.momentsLabelsKey)
   }
 
   private static func bool(_ defaults: UserDefaults, _ key: String, fallback: Bool) -> Bool {

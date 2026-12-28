@@ -4,10 +4,6 @@ import XCTest
 extension LaunchTogetherUITestCase {
   var sharedClockSays: String { sharedClock.value as? String ?? "" }
 
-  var focusIsInTheRow: Bool {
-    app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-' AND hasFocus == true")).count > 0
-  }
-
   /// With four pictures a Down from the top row moves to the row below, so Down is pressed until the controls open.
   func openTheControls() {
     for _ in 0 ..< 4 where !controlsAreOpen {
@@ -33,10 +29,10 @@ extension LaunchTogetherUITestCase {
     openTheControls()
     trace.append("opened \(focusedIDs)")
     XCTAssertTrue(wait(upTo: 30) { element("add-\(id)").exists }, "the row lacks \(id): \(focusedIDs)")
-    for _ in 0 ..< 2 where !focusIsInTheRow {
-      XCUIRemote.shared.press(.up)
-      _ = wait(upTo: 1) { focusIsInTheRow }
-      trace.append("up \(focusedIDs)")
+    for _ in 0 ..< 2 where !videoHasFocus {
+      XCUIRemote.shared.press(.down)
+      _ = wait(upTo: 1) { videoHasFocus }
+      trace.append("down \(focusedIDs)")
     }
     moveFocus(to: "add-\(id)", pressing: .right, upTo: 8)
     moveFocus(to: "add-\(id)", pressing: .left, upTo: 8)

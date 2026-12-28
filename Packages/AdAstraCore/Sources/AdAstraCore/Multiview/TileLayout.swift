@@ -67,9 +67,10 @@ public enum TileLayout {
   public static let maxStrip = 60.0
 
   static let liftedTop = 68.0
-  static let liftedHeight = 502.0
-  static let titledLiftedHeight = 479.0
+  private static let liftedClearance = 26.0
+  private static let titledLiftedClearance = 49.0
   static let titledRowGap = 10.0
+  private static let untitledRowGap = 24.0
 
   private static let two = [rect(88, 277, 852, 479), rect(980, 277, 852, 479)]
   private static let lineWidth = 900.0
@@ -121,6 +122,12 @@ public enum TileLayout {
     return pictures.map { TileFrame(picture: $0, strip: strip) }
   }
 
+  /// Where the controls start, so that all of them fit above the safe area's end at every text size.
+  public static func controlsTop(strip: Double) -> Double {
+    let strip = min(max(strip, largeHintStrip), maxStrip)
+    return 550 - 98 * (strip - largeHintStrip) / (maxStrip - largeHintStrip)
+  }
+
   /// Larger titles would run into the controls below the lifted pictures.
   public static func liftedKeepsTitles(strip: Double) -> Bool { strip <= largeHintStrip }
 
@@ -128,8 +135,14 @@ public enum TileLayout {
     guard let first = frames.first else { return [] }
     let group = frames.dropFirst().reduce(first.picture) { $0.union($1.picture) }
     let keepsTitles = liftedKeepsTitles(strip: first.strip)
-    let gap = keepsTitles && frames.count >= maxPictures ? titledRowGap : 0
-    let scale = min(1, ((keepsTitles ? titledLiftedHeight : liftedHeight) - gap) / group.height)
+    let room = controlsTop(strip: first.strip) - liftedTop - (keepsTitles ? titledLiftedClearance : liftedClearance)
+    var gap = keepsTitles && frames.count >= maxPictures ? titledRowGap : 0
+    var scale = min(1, (room - gap) / group.height)
+    if !keepsTitles, frames.count >= maxPictures {
+      // With no titles between them the rows close up, and the pictures take the room.
+      scale = min(1, (room - untitledRowGap) / (2 * first.picture.height))
+      gap = untitledRowGap - scale * (frames[2].picture.y - first.picture.maxY)
+    }
     return frames.map { frame in
       let picture = frame.picture
       let moved = TileRect(

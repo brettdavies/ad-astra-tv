@@ -39,14 +39,14 @@ struct AllVideosHeader: View {
       if !isDimmed, !isLarge { videoLine.padding(.top, Self.lineGap - TogetherLayout.menusGap) }
     }
     .padding(.top, isLarge ? 24 : TogetherLayout.titleTop)
-    .padding(.bottom, isLarge ? 20 : isDimmed ? 40 : Self.lineGap)
+    .padding(.bottom, isLarge ? 12 : isDimmed ? 40 : 6)
   }
 
   @ViewBuilder private var titleLine: some View {
     if isLarge {
       VStack(alignment: .leading, spacing: 0) {
         title
-        ZStack(alignment: .leading) {
+        ZStack(alignment: .topLeading) {
           count.opacity(described == nil ? 1 : 0)
           if !isDimmed { videoLine }
         }
@@ -59,7 +59,9 @@ struct AllVideosHeader: View {
     }
   }
 
-  private var videoLine: some View { FocusedVideoLine(video: described, isUnderNotice: isUnderNotice) }
+  private var videoLine: some View {
+    FocusedVideoLine(video: described, isUnderNotice: isUnderNotice, largeTextLines: 2)
+  }
 
   private var title: some View {
     Text("Browse Videos")

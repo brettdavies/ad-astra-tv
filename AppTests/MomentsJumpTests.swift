@@ -18,8 +18,8 @@ final class MomentsJumpTests: XCTestCase {
     let tab = try await rig.openTab()
     tab.select("liftoff")
     await finish(rig)
-    XCTAssertEqual(rig.fixture.player.dateTargets, [rig.liftoff.addingTimeInterval(-10)])
-    XCTAssertEqual(rig.fixture.player.position, MomentsData.liftoffOffset - 10, accuracy: 0.001)
+    XCTAssertEqual(rig.fixture.player.dateTargets, [rig.liftoff.addingTimeInterval(-20)])
+    XCTAssertEqual(rig.fixture.player.position, MomentsData.liftoffOffset - 20, accuracy: 0.001)
   }
 
   func testChoosingAMomentWhilePausedPlaysFromIt() async throws {
@@ -91,7 +91,7 @@ final class MomentsJumpTests: XCTestCase {
     tab.select("liftoff")
     await finish(rig)
     await rig.tick(310)
-    XCTAssertEqual(rig.places.place(for: "sample-1") ?? 0, MomentsData.liftoffOffset - 10, accuracy: 0.5)
+    XCTAssertEqual(rig.places.place(for: "sample-1") ?? 0, MomentsData.liftoffOffset - 20, accuracy: 0.5)
   }
 
   func testAFailedJumpLeavesThePlacePolicyAsItWas() async throws {

@@ -33,6 +33,7 @@ extension LaunchTogether {
     }
     let target = requested ?? TogetherRules.startClock(leadIns: group.compactMap(leadIn(of:)), mode: mode)
     knownClock = target
+    if requested == nil { jumpedTo = nil }
     var pending: Set<String> = []
     for tile in group {
       if passesEnd(tile, clock: target) {

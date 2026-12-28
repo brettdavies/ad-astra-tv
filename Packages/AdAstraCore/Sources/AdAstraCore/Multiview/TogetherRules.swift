@@ -80,14 +80,23 @@ public enum TogetherRules {
     return seconds
   }
 
-  /// The earliest moment more than ten seconds ahead of the clock, plus a second so a second press moves on.
+  /// Where the next moment starts, its own lead before it: the earliest start more than a second ahead, so that every
+  /// press moves on.
   public static func nextMoment(
     after clock: Double, in pictures: [(zero: Date, moments: [Moment])], mode: TogetherMode = .launch
   ) -> Double? {
     pictures
-      .flatMap { picture in picture.moments.compactMap { Self.clock(of: $0, zero: picture.zero, mode: mode) } }
-      .filter { $0 - clock > Moments.leadSeconds + momentMargin }
+      .flatMap { picture in starts(of: picture.moments, zero: picture.zero, mode: mode).map(\.start) }
+      .filter { $0 - clock > momentMargin }
       .min()
+  }
+
+  private static func starts(
+    of moments: [Moment], zero: Date, mode: TogetherMode
+  ) -> [(moment: Moment, start: Double)] {
+    moments.compactMap { moment in
+      Self.clock(of: moment, zero: zero, mode: mode).map { (moment, $0 - Double(moment.clipBefore)) }
+    }
   }
 
   /// The event follows the name; when both do not fit the name is cut down to `nameFloor` (or its own width, when
@@ -112,15 +121,24 @@ public enum TogetherRules {
     return usesTerms ? LaunchClock.spoken(seconds) : LaunchClock.liftoffSpoken(seconds)
   }
 
-  public static func target(forMoment seconds: Double) -> Double {
-    seconds - Moments.leadSeconds
-  }
-
   public static func name(at clock: Double, in moments: [Moment], zero: Date, mode: TogetherMode = .launch) -> String? {
     moments
       .compactMap { moment in Self.clock(of: moment, zero: zero, mode: mode).map { (moment, $0) } }
       .filter { _, at in at <= clock && clock < at + nameSeconds }
       .max { $0.1 < $1.1 }?.0.plannedName
+  }
+
+  /// The event whose start a press on Next Moment went to, until it happens. One that starts up to a second later counts
+  /// too, as the next press passes over it.
+  public static func comingName(
+    at clock: Double, jumpedTo start: Double?, in moments: [Moment], zero: Date, mode: TogetherMode = .launch
+  ) -> String? {
+    guard let start, clock >= start - momentMargin else { return nil }
+    return starts(of: moments, zero: zero, mode: mode)
+      .filter { moment, begins in
+        clock < begins + Double(moment.clipBefore) && (start ... start + momentMargin).contains(begins)
+      }
+      .min { ($0.start, $0.moment.clipBefore) < ($1.start, $1.moment.clipBefore) }?.moment.plannedName
   }
 
   /// Launch Together keeps launches whose liftoff is signed off, and a landing keeps those whose Catalog entry names

@@ -1,11 +1,12 @@
 import AdAstraCore
 import SwiftUI
 
-/// One line about the video in focus. It keeps its height with nothing to say, and stays at the top of the screen when
-/// the list scrolls under it.
+/// One line about the video in focus, or up to `largeTextLines` at the largest text. It keeps its height with nothing to say, and stays at the
+/// top of the screen when the list scrolls under it.
 struct FocusedVideoLine: View {
   let video: Video?
   var isUnderNotice = false
+  var largeTextLines = 1
 
   @Environment(\.dynamicTypeSize) private var textSize
   @State private var isPinned = false
@@ -22,17 +23,19 @@ struct FocusedVideoLine: View {
   }
 
   /// At the largest text the page can rest a little below its top, with the menus right under the line.
-  private var pinnedTop: CGFloat { textSize.isAccessibilitySize ? 48 : 60 }
-  private var gapBelow: CGFloat { textSize.isAccessibilitySize ? 8 : 20 }
+  private var pinnedTop: CGFloat { textSize.isAccessibilitySize ? (lines > 1 ? 44 : 48) : 60 }
+  private var gapBelow: CGFloat { textSize.isAccessibilitySize ? (lines > 1 ? 0 : 8) : 20 }
+
+  private var lines: Int { textSize.isAccessibilitySize ? largeTextLines : 1 }
 
   var body: some View {
     let words = words(length: GalleryRules.length)
     let top = pinnedTop
-    ZStack(alignment: .leading) {
-      Text(" ").accessibilityHidden(true)
-      HStack(spacing: 36) {
+    ZStack(alignment: .topLeading) {
+      Text(" ").lineLimit(lines, reservesSpace: true).accessibilityHidden(true)
+      HStack(alignment: .firstTextBaseline, spacing: 36) {
         ForEach(words, id: \.self) { word in
-          Text(word).layoutPriority(word == words.first ? 1 : 0)
+          Text(word).lineLimit(lines).layoutPriority(word == words.first ? 1 : 0)
         }
       }
       .accessibilityElement(children: .ignore)
@@ -42,7 +45,6 @@ struct FocusedVideoLine: View {
     }
     .typeStyle(.captionSmall)
     .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
-    .lineLimit(1)
     .padding(.trailing, noticeRoom)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background {

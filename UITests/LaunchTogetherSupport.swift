@@ -112,7 +112,7 @@ class LaunchTogetherUITestCase: MultiviewUITestCase {
       keep(app.debugDescription)
     }
     XCTAssertTrue(focusIsInTheControls, "focus did not settle in the controls")
-    if !element(id).hasFocus { moveFocus(to: id, pressing: .down, upTo: 3) }
+    if !element(id).hasFocus, videoHasFocus { moveFocus(to: id, pressing: .up, upTo: 1) }
     if !element(id).hasFocus { moveFocus(to: id, pressing: .right, upTo: 6) }
     if !element(id).hasFocus { moveFocus(to: id, pressing: .left, upTo: 6) }
     XCTAssertTrue(element(id).hasFocus, "focus did not reach \(id)")

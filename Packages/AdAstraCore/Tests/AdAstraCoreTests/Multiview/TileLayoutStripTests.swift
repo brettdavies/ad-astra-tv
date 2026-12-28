@@ -83,7 +83,7 @@ final class TileLayoutStripTests: XCTestCase {
         let lifted = TileLayout.lifted(frames(max(count, 2), strip: strip))
         let group = lifted.map(\.picture).dropFirst().reduce(lifted[0].picture) { $0.union($1) }
         XCTAssertEqual(group.minY, 68, accuracy: 0.01, "\(count) at \(strip)")
-        XCTAssertLessThanOrEqual(group.maxY, 570.01, "\(count) at \(strip)")
+        XCTAssertLessThanOrEqual(group.maxY, TileLayout.controlsTop(strip: strip) - 25.9, "\(count) at \(strip)")
         XCTAssertEqual(group.x + group.maxX, 1920, accuracy: 0.01)
         XCTAssertTrue(safeArea.contains(group.outset(by: 8)))
       }
@@ -95,7 +95,7 @@ final class TileLayoutStripTests: XCTestCase {
       for strip in [34, TileLayout.largeHintStrip] {
         let lifted = TileLayout.lifted(frames(count, strip: strip))
         for frame in lifted {
-          XCTAssertLessThanOrEqual(frame.title.maxY, 596, "\(count) at \(strip)")
+          XCTAssertLessThanOrEqual(frame.title.maxY, TileLayout.controlsTop(strip: strip), "\(count) at \(strip)")
           XCTAssertFalse(lifted.contains { $0.outline.intersects(frame.title) }, "\(count) at \(strip)")
         }
       }
@@ -114,12 +114,13 @@ final class TileLayoutStripTests: XCTestCase {
 
   func testLiftingMatchesTheDesignedSlide() {
     let two = TileLayout.lifted(frames(2))
-    XCTAssertEqual(two[0].picture, TileRect(x: 88, y: 68, width: 852, height: 479))
+    XCTAssertEqual(two[0].picture.y, 68)
+    XCTAssertEqual(two[0].picture.width, 770.2, accuracy: 0.1)
     let three = TileLayout.lifted(frames(3))
-    XCTAssertEqual(three[0].picture.width / 1184, 0.719, accuracy: 0.005)
+    XCTAssertEqual(three[0].picture.width / 1184, 0.650, accuracy: 0.005)
     let four = TileLayout.lifted(frames(4))
-    XCTAssertEqual(four[0].picture.width / 720, 0.518, accuracy: 0.005)
-    XCTAssertEqual(four[2].picture.y, 42.8 + 0.518 * 569, accuracy: 1)
+    XCTAssertEqual(four[0].picture.width / 720, 0.467, accuracy: 0.005)
+    XCTAssertEqual(four[2].picture.y, 46.2 + 0.467 * 569, accuracy: 1)
   }
 
   func testOnlyThePicturesWithNothingBelowThemOpenTheControlsOnDown() {

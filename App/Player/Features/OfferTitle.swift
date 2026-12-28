@@ -26,12 +26,13 @@ struct OfferTitle: View {
         .padding(.horizontal, 32)
         .padding(.vertical, 14)
         .glassSurface(in: Capsule())
-        // Lines up with the system offer buttons, which end this far inside the safe area.
-        .padding(.trailing, 16)
-        .padding(.bottom, 200)
+        // Stands on the system offer buttons, whose place is fixed. The safe area still holds Apple's bar as it fades.
+        .padding(.trailing, 96)
+        .padding(.bottom, 260)
         .transition(.opacity)
       }
     }
+    .ignoresSafeArea()
     .animation(.easeOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.25), value: state.isVisible)
     .accessibilityHidden(true)
   }

@@ -16,6 +16,7 @@ struct AllVideosScreen: View {
   @State private var lastStill: String?
   @State private var stillBeforeNotice: String?
   @State private var lastMenu: String?
+  @State private var menuBeforeNotice: String?
   @State private var atTop = true
   @State private var clock = 0
   @State private var words: NoticeWords
@@ -51,6 +52,7 @@ struct AllVideosScreen: View {
     let live = isDimmed ? [] : list.filter(\.isLive)
     let groups = MonthGroups.groups(from: list, calendar: calendar, byYear: page.groupsByYear)
     let target = isDimmed ? nil : stillToReturnTo(in: list)
+    let returnMenu = lastMenu == Self.noticeID && live.isEmpty ? menuBeforeNotice : lastMenu
     let menus = isDimmed ? [] : LaunchMenus.shownIDs(on: page) + [LaunchMenus.searchID]
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
@@ -68,7 +70,7 @@ struct AllVideosScreen: View {
         AllVideosGrid(
           groups: groups, isDimmed: isDimmed, now: now, calendar: calendar, places: services.savedPlaces,
           returnTarget: target, focus: $focused, onAppearing: { focusIfReturning($0) }, onSelect: { play($0) },
-          onMove: { moveToNotice(from: $0, $1, groups: groups, live: live) }
+          onMove: { moveToNotice(from: $0, $1, groups: groups, live: live) }, isCompact: true
         )
       }
       .padding(.horizontal, StillRow.margin)
@@ -77,7 +79,7 @@ struct AllVideosScreen: View {
     .scrollPosition($position)
     .onScrollTargetVisibilityChange(idType: String.self, threshold: 1) { wholeStills = $0 }
     .defaultFocus(
-      $focused, LaunchMenus.defaultFocus(lastMenu: lastMenu, shown: menus, still: target), priority: .userInitiated
+      $focused, LaunchMenus.defaultFocus(lastMenu: returnMenu, shown: menus, still: target), priority: .userInitiated
     )
     .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 1 } action: { _, new in
       atTop = new
@@ -116,6 +118,7 @@ struct AllVideosScreen: View {
       guard let new else { return }
       if new.hasPrefix(LaunchMenus.idPrefix) {
         lastMenu = new
+        if new != Self.noticeID { menuBeforeNotice = new }
         if new == Self.noticeID, let left = stillBeforeNotice {
           // The focus engine can pass over another still on its way to the notice.
           lastStill = left
@@ -125,6 +128,7 @@ struct AllVideosScreen: View {
       } else {
         lastStill = new
         lastMenu = nil
+        menuBeforeNotice = nil
         model.placeOnPage = .allVideos(focus: new)
       }
     }

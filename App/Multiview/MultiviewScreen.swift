@@ -26,6 +26,8 @@ private struct MultiviewStage: View {
   private var isOpen: Bool { multiview.controls.isOpen }
   private var slide: Animation { .easeOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.45) }
 
+  private var shelfTop: CGFloat { TileLayout.controlsTop(strip: strip) }
+
   private var frames: [TileFrame] {
     let all = TileLayout.frames(forPictures: max(2, multiview.tiles.count), strip: strip)
     return isOpen ? TileLayout.lifted(all) : all
@@ -46,7 +48,7 @@ private struct MultiviewStage: View {
         )
       }
       ControlsHint(multiview: multiview, strip: strip)
-      if isOpen { ControlsShelf(multiview: multiview, focus: $focus, pending: $pending) }
+      if isOpen { ControlsShelf(multiview: multiview, top: shelfTop, focus: $focus, pending: $pending) }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .ignoresSafeArea()
@@ -84,7 +86,7 @@ private struct MultiviewStage: View {
       if multiview.tiles.count == 1, shown.count > 1 { EmptySlot(frame: shown[1]) }
     }
     .animation(slide, value: shown)
-    .frame(width: 1920, height: isOpen ? ControlsShelf.top : 1080, alignment: .topLeading)
+    .frame(width: 1920, height: isOpen ? shelfTop : 1080, alignment: .topLeading)
     .focusSection()
   }
 

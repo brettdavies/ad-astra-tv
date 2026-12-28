@@ -26,12 +26,13 @@ final class MomentsTests: XCTestCase {
     XCTAssertEqual(list.map(\.id), ["start", "liftoff", "event-other-58", "event-stage-separation-140", "event-land-catch-389"])
   }
 
-  func testChoosingOneStartsTenSecondsBeforeAndStartGoesToZero() {
+  func testLiftoffStartsTwentySecondsBeforeALandingAtItsOwnLeadAnyOtherTenAndStartGoesToZero() {
     let list = Moments.list(from: Fixture.lifted(writtenAfter: 400, events: events), liveEdge: nil)
     XCTAssertEqual(list[safe: 0]?.startPlace, .position(0))
     XCTAssertEqual(list[safe: 1]?.place, .date(Fixture.liftoff))
-    XCTAssertEqual(list[safe: 1]?.startPlace, .date(Fixture.liftoff.addingTimeInterval(-10)))
+    XCTAssertEqual(list[safe: 1]?.startPlace, .date(Fixture.liftoff.addingTimeInterval(-20)))
     XCTAssertEqual(list[safe: 2]?.startPlace, .date(Fixture.liftoff.addingTimeInterval(48)))
+    XCTAssertEqual(list[safe: 4]?.startPlace, .date(Fixture.liftoff.addingTimeInterval(359)))
   }
 
   func testAnUnconfirmedLandingNeverListsEvenLongAfterItsTimeAndAConfirmedOneDoes() {
@@ -76,7 +77,7 @@ final class MomentsTests: XCTestCase {
     XCTAssertEqual(list.map(\.kind), [.listed, .listed])
   }
 
-  func testWatchingShowsFromTenSecondsBeforeToThirtyFiveAfter() {
+  func testWatchingShowsFromWhereAMomentStartsToThirtyFiveSecondsAfterIt() {
     let list = Moments.list(from: Fixture.lifted(writtenAfter: 400, events: events), liveEdge: nil)
     func watching(_ seconds: Double) -> String? {
       Moments.watching(in: list, date: Fixture.liftoff.addingTimeInterval(seconds), position: 1000)
@@ -86,7 +87,9 @@ final class MomentsTests: XCTestCase {
     XCTAssertNil(watching(58 + 35.5))
     XCTAssertNil(watching(58 + 36))
     XCTAssertNil(watching(47.5))
-    XCTAssertEqual(watching(-10), "liftoff")
+    XCTAssertEqual(watching(-20), "liftoff")
+    XCTAssertNil(watching(-20.5))
+    XCTAssertEqual(watching(359), "event-land-catch-389")
   }
 
   func testWhenWindowsOverlapTheLatestMomentIsTheOneWatching() {

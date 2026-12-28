@@ -10,6 +10,7 @@ enum PlayerFeatures {
     PlaybackFailure.self,
     MomentsTab.self,
     VideosTab.self,
+    MomentsLabel.self,
     HeadsUpOverlay.self,
     MultiviewButton.self,
     MultiviewReturnLabel.self,

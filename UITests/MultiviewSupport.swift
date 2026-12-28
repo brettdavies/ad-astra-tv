@@ -40,6 +40,10 @@ class MultiviewUITestCase: XCTestCase, Polling {
     app.descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).count > 0
   }
 
+  var videoHasFocus: Bool {
+    app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-' AND hasFocus == true")).count > 0
+  }
+
   var focusIsInTheControls: Bool {
     app.descendants(matching: .any).matching(
       NSPredicate(format: "(identifier BEGINSWITH 'add-' OR identifier BEGINSWITH 'control-') AND hasFocus == true")

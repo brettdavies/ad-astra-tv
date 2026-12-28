@@ -119,31 +119,21 @@ final class MultiviewHintDrawTests: XCTestCase {
     }
   }
 
-  func testANarrowTitleKeepsTheNameBesideAnEvent() async throws {
-    let rig = try await playingRig(pictures: 2)
-    func width(ofLabel label: String?, size: DynamicTypeSize = .large, room: CGFloat = 520) throws -> CGFloat {
-      let tile = try XCTUnwrap(rig.model.tile("v1"))
-      tile.readout.update(behind: nil, headsUp: label, holdsTitle: true, progress: nil)
-      let title = TileTitle(tile: tile, hasSound: false, width: room, height: 34).environment(\.dynamicTypeSize, size)
-      return try XCTUnwrap(ink(of: title)).width
-    }
-    XCTAssertGreaterThan(try width(ofLabel: "."), 160, "the name was not drawn beside the event")
-    let long = "Booster Landing in about 1 min"
-    XCTAssertGreaterThan(try width(ofLabel: long), 450, "the event left where half the name fits")
-    for size in [DynamicTypeSize.xxxLarge, .accessibility5] {
-      let alone = try width(ofLabel: nil, size: size, room: 460)
-      XCTAssertEqual(try width(ofLabel: long, size: size, room: 460), alone, "\(size): the event stayed")
-    }
+  func testATitleAtTheRightWithNothingBesideTheNameEndsAtThePicturesEdge() async throws {
+    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
+    let tile = try XCTUnwrap(rig.model.tiles.first)
+    let title = TileTitle(tile: tile, hasSound: false, width: 600, height: 34, alignment: .trailing)
+    XCTAssertGreaterThan(try XCTUnwrap(ink(of: title)).maxX, 595)
   }
 
-  func testTheHeardPicturesEventShortensAndThenLeavesBeforeItsNameIsCut() async throws {
+  func testAPicturesEventShortensAndThenLeavesBeforeItsNameIsCut() async throws {
     let rig = try await playingRig(pictures: 2)
     let tile = try XCTUnwrap(rig.model.tile("v1"))
     let event = "Stage Separation in about 1 min"
-    for size in [DynamicTypeSize.large, .accessibility5] {
+    for (size, hasSound) in [(DynamicTypeSize.large, true), (.large, false), (.accessibility5, false)] {
       func width(_ label: String?, room: CGFloat = 1800) throws -> CGFloat {
         tile.readout.update(behind: nil, headsUp: label, holdsTitle: true, progress: nil)
-        let title = TileTitle(tile: tile, hasSound: true, width: room, height: 34).environment(\.dynamicTypeSize, size)
+        let title = TileTitle(tile: tile, hasSound: hasSound, width: room, height: 34).environment(\.dynamicTypeSize, size)
         return try XCTUnwrap(ink(of: title)).width
       }
       let (whole, short, alone) = try (width(event), width(TileWords.short(event)), width(nil))

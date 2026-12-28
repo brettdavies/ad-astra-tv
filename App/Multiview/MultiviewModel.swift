@@ -157,7 +157,7 @@ final class MultiviewModel {
     TileWords.spoken(
       TileDescription(
         title: tile.video.title, isLive: tile.video.isLive, behind: tile.behind, headsUp: tile.headsUp,
-        phase: tile.phase, hasSound: tile.id == soundID, position: (session.index(of: tile.id) ?? 0) + 1,
+        phase: tile.isReconnecting ? .reconnecting : tile.phase, hasSound: tile.id == soundID, position: (session.index(of: tile.id) ?? 0) + 1,
         count: tiles.count, isPaused: tile.isPaused
       )
     )
@@ -181,6 +181,8 @@ final class MultiviewModel {
       if session.recordStall(at: services.time.now) { applyToAll() }
       together.stalled(tile)
       DebugLog.write("multiview stall on \(tile.id), height limit \(session.maximumHeight)")
+    case let .stopped(stopped):
+      say(stopped ? TileWords.dropped(tile.video.title) : TileWords.back(tile.video.title))
     case .replaced:
       if !tile.isLent { applyToAll() }
       together.joined(tile)
@@ -195,7 +197,7 @@ final class MultiviewModel {
     case .none, .attempt(isFirst: false):
       break
     case .attempt(isFirst: true):
-      say(TileWords.dropped(title))
+      if !tile.wasStopped { say(TileWords.dropped(title)) }
     case .recovered:
       if !tile.playback.isRelapsing { say(TileWords.back(title)) }
     case .ended, .cannotPlay:

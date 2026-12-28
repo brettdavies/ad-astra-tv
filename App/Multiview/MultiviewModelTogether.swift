@@ -15,6 +15,7 @@ extension MultiviewModel {
   /// One press follows another here, so the controls stay open for the next.
   func stepToNextMoment() {
     together.nextMoment()
+    if let words = together.comingWords { announce(words) }
     refreshControls()
     leaveSpentNextMoment()
   }

@@ -13,6 +13,8 @@ struct TogetherList: View {
   let top: CGFloat
   let onRemove: (Video) -> Void
   let onStart: () -> Void
+  /// Up from the top of the list, which has nothing above it but the live notice.
+  let onUpFromTop: () -> Void
 
   @Environment(\.dynamicTypeSize) private var textSize
   @State private var nudgeOpacity: Double?
@@ -50,7 +52,7 @@ struct TogetherList: View {
 
   private func panel(scrolls: Bool) -> some View {
     VStack(alignment: .leading, spacing: 16) {
-      if scrolls { ScrollView(showsIndicators: false) { places } } else { places }
+      if scrolls { fittedPlaces } else { places(empty: emptyCount) }
       startButton
       if let apartLine {
         Text(apartLine)
@@ -65,7 +67,18 @@ struct TogetherList: View {
     .glassSurface(in: RoundedRectangle(cornerRadius: 30))
   }
 
-  private var places: some View {
+  private var emptyCount: Int { max(0, TogetherChoices.limit - plan.listed.count) }
+
+  /// As many empty places as there is room for whole. The list scrolls once the launches alone don't fit.
+  private var fittedPlaces: some View {
+    ViewThatFits(in: .vertical) {
+      ForEach(Array((0 ... emptyCount).reversed()), id: \.self) { places(empty: $0) }
+      ScrollView(showsIndicators: false) { places(empty: 0) }
+    }
+    .frame(maxHeight: .infinity, alignment: .top)
+  }
+
+  private func places(empty: Int) -> some View {
     let rows = plan.listed
     return VStack(alignment: .leading, spacing: 12) {
       Text(plan.heading)
@@ -89,8 +102,9 @@ struct TogetherList: View {
         ) {
           onRemove(video)
         }
+        .onMoveCommand { if index == 0, $0 == .up { onUpFromTop() } }
       }
-      ForEach(0 ..< max(0, TogetherChoices.limit - rows.count), id: \.self) { _ in TogetherEmptyRow() }
+      ForEach(0 ..< empty, id: \.self) { _ in TogetherEmptyRow() }
     }
   }
 
@@ -99,6 +113,7 @@ struct TogetherList: View {
       .buttonStyle(TogetherStartStyle())
       .disabled(!plan.canStart)
       .focused(focus, equals: TogetherLayout.startID)
+      .onMoveCommand { if plan.chosen.isEmpty, $0 == .up { onUpFromTop() } }
       .accessibilityLabel(TogetherWords.startLabel(for: plan.start))
       .accessibilityHint(plan.canStart ? "" : TogetherWords.startHint(chosen: plan.chosen.count) ?? "")
       .accessibilityIdentifier(TogetherLayout.startID)

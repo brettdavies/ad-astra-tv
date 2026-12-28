@@ -80,10 +80,10 @@ final class MomentsOutcomeTests: XCTestCase {
     XCTAssertEqual(try decoded(["outcome": "lost"]).map(\.title), ["Start", "Liftoff", "Max Q", "Booster Lost"])
   }
 
-  func testAnOutcomeIsPlacedByItsOwnEventTimeAndStartsTenSecondsEarlier() throws {
+  func testAnOutcomeIsPlacedByItsOwnEventTimeAndStartsAtItsOwnLead() throws {
     let file = Fixture.lifted(writtenAfter: 5000, events: [catchEvent(outcome: .lost)])
     let moment = try XCTUnwrap(Moments.list(from: file, liveEdge: nil).last)
     XCTAssertEqual(moment.place, .date(Fixture.liftoff.addingTimeInterval(400)))
-    XCTAssertEqual(moment.startPlace, .date(Fixture.liftoff.addingTimeInterval(390)))
+    XCTAssertEqual(moment.startPlace, .date(Fixture.liftoff.addingTimeInterval(370)))
   }
 }

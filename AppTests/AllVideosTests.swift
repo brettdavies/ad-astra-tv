@@ -11,6 +11,7 @@ final class AllVideosTests: XCTestCase {
 
   @MainActor func testAtTheLargestTextThreeStillsAreWiderAndTwoBesideAListKeepTheirWidth() {
     XCTAssertEqual(AllVideosGrid.cellWidth(for: .accessibility5, columns: 3), 500)
+    XCTAssertEqual(AllVideosGrid.cellWidth(for: .accessibility5, columns: 3, isCompact: true), 445)
     XCTAssertEqual(AllVideosGrid.cellWidth(for: .accessibility5, columns: 2), 410)
   }
 

@@ -80,6 +80,22 @@ final class MultiviewKeptTests: XCTestCase {
     XCTAssertFalse(fixture.model.topLine(live: live, nextLaunch: nil, hasVideos: true).hasMultiview)
   }
 
+  func testWithFiveLiveAnArrangementOfTheFourThatWatchLiveOpensHasNoButtonOfItsOwn() async throws {
+    let fixture = try AppFixture(test: self)
+    fixture.serve(Feed.data((1 ... 5).map { Feed.live("v\($0)", minutesAgo: Double($0)) }))
+    fixture.model.start()
+    let ok = await waitUntil { fixture.model.screen.name == "multiview" }
+    XCTAssertTrue(ok, "the split did not open")
+    let split = try XCTUnwrap(fixture.model.multiview)
+    split.moved(to: "v2")
+    split.performLater(.remove)
+    try split.addLater(video("v2", in: fixture))
+    fixture.model.handle(.gallery(focus: nil))
+    let live = try (1 ... 5).map { try video("v\($0)", in: fixture) }
+    XCTAssertEqual(fixture.model.arrangement(live: live)?.videos.map(\.id), ["v1", "v3", "v4", "v2"])
+    XCTAssertFalse(fixture.model.topLine(live: live, nextLaunch: nil, hasVideos: true).hasMultiview)
+  }
+
   func testFromThePlayerOnlyAnArrangementWithItsVideoComesBack() async throws {
     let fixture = try await arranged()
     let (v1, other) = try (video("v1", in: fixture), Video.recorded)

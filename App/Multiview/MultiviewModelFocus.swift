@@ -35,6 +35,7 @@ extension MultiviewModel {
     guard case let .tile(id) = new else {
       isArmed = true
       stopChoosing()
+      if case .tile = old, new == .button(.remove), let first = controls.row.first { requestFocus(.row(first.id)) }
       return
     }
     if !wasArmed {

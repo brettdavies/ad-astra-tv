@@ -7,23 +7,27 @@ enum GlossaryText {
   static let title = "Glossary"
 
   static let entries = [
-    Entry(term: "Max Q", words: "The point in the climb when the air pushes hardest on the rocket."),
-    Entry(term: "Stage Separation", words: "The booster drops away, and the upper part of the rocket flies on."),
+    Entry(term: "ASDS", words: "Autonomous spaceport drone ship: the full name of a drone ship."),
+    Entry(term: "Booster Catch", words: "Arms on the launch tower catch the returning booster."),
+    Entry(term: "Deorbit Burn", words: "The ship fires an engine to slow down and leave orbit."),
+    Entry(term: "Drone Ship", words: "An unmanned vessel at sea where boosters land."),
+    Entry(term: "Entry Burn", words: "The booster fires its engines to slow down on its way back."),
+    Entry(term: "Fairing Separation", words: "The nose cover splits open and falls away."),
     Entry(
       term: "Hot-staging",
       words: "Starship’s upper part, the ship, lights its engines before it leaves the booster."
     ),
-    Entry(term: "Fairing Separation", words: "The nose cover splits open and falls away."),
-    Entry(term: "Entry Burn", words: "The booster fires its engines to slow down on its way back."),
-    Entry(term: "Booster Catch", words: "Arms on the launch tower catch the returning booster."),
-    Entry(term: "Drone Ship", words: "An unmanned vessel at sea where boosters land."),
+    Entry(
+      term: "Max Q",
+      words: "Maximum dynamic pressure: the point in the climb when the air pushes hardest on the rocket."
+    ),
     Entry(term: "Payload Deploy", words: "The satellites or other cargo are released."),
-    Entry(term: "Deorbit Burn", words: "The ship fires an engine to slow down and leave orbit."),
-    Entry(term: "T-minus", words: "The time left until liftoff."),
+    Entry(term: "RTLS", words: "Return to launch site: the booster lands back near where it lifted off."),
+    Entry(term: "RUD", words: "Rapid unscheduled disassembly: the vehicle broke apart or was lost."),
     Entry(term: "Scrub", words: "A launch is called off for now."),
     Entry(term: "SECO", words: "Second engine cutoff: the upper engines shut down."),
-    Entry(term: "ASDS, RTLS", words: "Landing on a drone ship, or back near the launch site."),
-    Entry(term: "RUD", words: "Rapid unscheduled disassembly: the vehicle broke apart or was lost."),
+    Entry(term: "Stage Separation", words: "The booster drops away, and the upper part of the rocket flies on."),
+    Entry(term: "T-minus", words: "Time minus: the time left until liftoff."),
   ]
 
   /// The page in the marks that `PolicyText` draws: the title, then each term as a heading over its line.

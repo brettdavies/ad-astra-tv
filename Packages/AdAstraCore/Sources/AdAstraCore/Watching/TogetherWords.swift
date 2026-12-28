@@ -40,6 +40,8 @@ public enum TogetherWords {
 
   public static func announcement(chosen: Int) -> String { chosen < 1 ? "None chosen." : "\(chosen) chosen." }
 
+  public static func next(_ event: String) -> String { "Next: \(event)" }
+
   public static func kindTitle(_ kind: LandingKind) -> String {
     switch kind {
     case .booster: "Booster Landings"

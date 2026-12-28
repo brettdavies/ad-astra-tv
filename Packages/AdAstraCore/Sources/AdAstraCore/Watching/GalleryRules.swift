@@ -7,7 +7,7 @@ public enum GalleryRules {
     Array(VideoList.videos(in: catalog, filters: filters, now: now).prefix(rowLimit))
   }
 
-  /// With exactly two live, Watch Live already opens both side by side, so Multiview is there only when `hasArrangement`
+  /// With two or more live, Watch Live already opens them side by side, so Multiview is there only when `hasArrangement`
   /// says that it would open other pictures.
   public static func topLine(
     live: [Video], nextLaunch: TopLineContent.First?, hasVideos: Bool,
@@ -19,7 +19,7 @@ public enum GalleryRules {
       } else {
         nextLaunch
       }
-    return TopLineContent(first: first, hasMultiview: hasVideos && (live.count != 2 || hasArrangement), hasSearch: hasVideos)
+    return TopLineContent(first: first, hasMultiview: hasVideos && (live.count < 2 || hasArrangement), hasSearch: hasVideos)
   }
 
   public static func progress(of video: Video, placeSeconds: Double?) -> Double? {

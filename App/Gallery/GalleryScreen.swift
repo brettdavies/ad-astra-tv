@@ -9,6 +9,7 @@ struct GalleryScreen: View {
   @FocusState private var focused: GalleryFocus?
   @State private var shownID: String?
   @State private var clock = 0
+  @State private var textFrame = CGRect.zero
   private let assistive = AssistiveState.shared
 
   init(model: AppModel, focus: GalleryFocus?) {
@@ -45,7 +46,7 @@ struct GalleryScreen: View {
     let isEmptyLibrary = notice?.button == .tryAgain && !isDimmed
     let onCard = textSize.isAccessibilitySize && cards.contains { $0.focus == focused }
     ZStack(alignment: .topLeading) {
-      GalleryBackdrop(video: hero)
+      GalleryBackdrop(video: hero, textFrame: textFrame)
         .grayscale(isDimmed ? 1 : 0)
         .colorMultiply(isDimmed ? Color(white: 0.45) : .white)
       Palette.nearBlack
@@ -134,6 +135,7 @@ struct GalleryScreen: View {
           notice: notice, size: isDimmed ? .hero : .message, wantsFocus: notice.button == .tryAgain,
           onButton: { await services.perform($0) }
         )
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(GalleryCardLayout.page)) } action: { textFrame = $0 }
       } else if let hero {
         GalleryHero(
           title: hero.title,
@@ -141,7 +143,8 @@ struct GalleryScreen: View {
             for: hero, placeSeconds: services.savedPlaces.place(for: hero.id), now: now, calendar: calendar
           ),
           isLive: hero.isLive,
-          guestLine: hero.description.isEmpty ? nil : hero.description
+          guestLine: hero.description.isEmpty ? nil : hero.description,
+          onTextFrame: { textFrame = $0 }
         )
       } else {
         Color.clear

@@ -36,6 +36,21 @@ final class SettingsTests: XCTestCase {
     assertTheChoicesAreKeptAfterARelaunch()
   }
 
+  func testALivestreamThatEndsWithFocusOnItsNoticeLeavesFocusOnTheRowItCameFrom() async throws {
+    try await screens.openSettings()
+    for element in [shelf, helpRow] {
+      press(.down)
+      assertFocus(element, "Down did not reach \(element)")
+    }
+    try await DevServer.control(["golive": "sample-2"])
+    XCTAssertTrue(screens.watchLive.appears(within: 30), "the notice did not show")
+    press(.right)
+    assertFocus(screens.watchLive, "Right did not reach Watch Live")
+    try await DevServer.control(["end": "sample-2"])
+    XCTAssertTrue(screens.eventually(upTo: 30) { !screens.watchLive.exists }, "the notice did not leave")
+    assertFocus(helpRow, "focus did not return to the Help row")
+  }
+
   private func assertTheRowsStartAsTheyShould() {
     XCTAssertEqual(app.staticTexts["Settings"].frame.minX, 80, accuracy: 1, "the title is not at the left margin")
     XCTAssertGreaterThanOrEqual(
@@ -98,7 +113,7 @@ final class SettingsTests: XCTestCase {
     let page = screens.any("glossaryText")
     XCTAssertTrue(page.appears(within: 5), "the Glossary did not open")
     let words = page.value as? String ?? ""
-    XCTAssertTrue(words.hasPrefix("Glossary") && words.hasSuffix("apart or was lost."), "VoiceOver reads only \(words)")
+    XCTAssertTrue(words.hasPrefix("Glossary") && words.hasSuffix("until liftoff."), "VoiceOver reads only \(words)")
     press(.menu)
     assertFocus(glossaryRow, "Back did not return to the Glossary row")
   }

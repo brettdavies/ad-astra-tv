@@ -21,6 +21,7 @@ struct SettingsScreen: View {
   let model: AppModel
   let start: SettingsRow?
   @FocusState private var focus: SettingsRow?
+  @State private var lastRow: SettingsRow?
   @State private var page: Page?
   @State private var readingAt: Double
   private let assistive = AssistiveState.shared
@@ -49,9 +50,11 @@ struct SettingsScreen: View {
       }
       SettingsNotice(model: model)
     }
-    .defaultFocus($focus, start ?? .terms)
+    .defaultFocus($focus, lastRow ?? start ?? .terms)
     .onChange(of: focus) { _, new in
-      if let new { model.placeOnPage = .settings(focus: new) }
+      guard let new else { return }
+      lastRow = new
+      model.placeOnPage = .settings(focus: new)
     }
     .onChange(of: page, initial: true) { old, new in
       if let new {

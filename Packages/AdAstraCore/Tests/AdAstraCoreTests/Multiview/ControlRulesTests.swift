@@ -62,7 +62,6 @@ final class ControlRulesTests: XCTestCase {
   }
 
   func testAPressLandsOnTheFirstButtonThatActsOnThePicture() {
-    XCTAssertEqual(ControlRules.targetAfterPress(on: [.watchFromStart, .remove]), .button(.watchFromStart))
     XCTAssertEqual(
       ControlRules.targetAfterPress(on: [.watchLive, .watchFromStart, .makeLarge, .remove]),
       .button(.watchLive)
@@ -71,6 +70,11 @@ final class ControlRulesTests: XCTestCase {
     XCTAssertEqual(
       ControlRules.targetAfterPress(on: [.playFromStart, .remove]), .button(.playFromStart)
     )
+  }
+
+  func testAPressOnALivePictureSkipsWatchFromStart() {
+    XCTAssertEqual(ControlRules.targetAfterPress(on: [.watchFromStart, .makeLarge, .remove]), .button(.makeLarge))
+    XCTAssertEqual(ControlRules.targetAfterPress(on: [.launchTogether, .watchFromStart, .remove]), .row)
   }
 
   func testAPressOnASmallPictureWithNothingElseToDoLandsOnMakeLarge() {

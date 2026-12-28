@@ -130,7 +130,7 @@ final class WayBackTests: XCTestCase {
     XCTAssertEqual(galleryFocus(fixture), .video("v6"))
   }
 
-  func testReturningWithNothingLiveToAPictureInFullScreenShowsTheSplitFocusedOnItAndBackShowsTheGallery() async throws {
+  func testReturningWithNothingLiveToAPictureInFullScreenKeepsItAndBackShowsTheSplitAndThenTheGallery() async throws {
     let fixture = try await openApp()
     let sixth = try video("v6", in: fixture)
     fixture.model.handle(.multiview(.with(sixth)))
@@ -140,6 +140,8 @@ final class WayBackTests: XCTestCase {
 
     await returnToTheApp(fixture.model)
 
+    XCTAssertEqual(fixture.model.screen.name, "player")
+    fixture.model.handle(.leavePlayer(alert: nil))
     XCTAssertEqual(fixture.model.screen.name, "multiview")
     XCTAssertEqual(fixture.model.multiview?.tiles.map(\.id), ["v6", "v7"])
     XCTAssertEqual(fixture.model.multiview?.soundID, "v6")

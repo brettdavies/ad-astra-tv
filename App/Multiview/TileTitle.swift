@@ -13,7 +13,7 @@ struct TileTitle: View {
   @Environment(\.dynamicTypeSize) private var textSize
   private let assistive = AssistiveState.shared
 
-  private var isLiveNow: Bool { tile.video.isLive && tile.phase == .playing }
+  private var isLiveNow: Bool { tile.video.isLive && tile.phase == .playing && !tile.isReconnecting }
   private var headsUp: String? { isLiveNow ? tile.headsUp : nil }
   private var usable: CGFloat { width - insets.leading - insets.trailing }
 
@@ -30,12 +30,6 @@ struct TileTitle: View {
           if let headsUp {
             FittedTitle(tile.video.shortName, limit: .infinity, scale: .caption) { accessories(headsUp) }
             FittedTitle(tile.video.shortName, limit: .infinity, scale: .caption) { accessories(TileWords.short(headsUp)) }
-            if !hasSound {
-              HStack(spacing: 14) {
-                HalfWidth { Text(tile.video.shortName).typeStyle(.caption).lineLimit(1) }
-                accessories(TileWords.short(headsUp)).fixedSize().layoutPriority(1)
-              }
-            }
           }
           FittedTitle(tile.video.shortName, limit: usable, scale: .caption) { accessories(nil) }
         }
@@ -56,25 +50,16 @@ struct TileTitle: View {
     if hasSound { speaker } else { Color.clear.frame(width: 0, height: 0) }
   }
 
-  private func accessories(_ label: String?) -> some View {
-    HStack(spacing: 12) {
-      speaker
-      if isLiveNow, tile.behind == nil { LiveBadge() }
-      if let words = label ?? (isLiveNow ? tile.behind : nil) { Text(words).typeStyle(.caption) }
+  /// Nothing at all when there is nothing to say, so the name keeps no gap beside it.
+  @ViewBuilder private func accessories(_ label: String?) -> some View {
+    if hasSound || isLiveNow || tile.isReconnecting {
+      HStack(spacing: 12) {
+        speaker
+        if tile.isReconnecting { Text(TileWords.reconnecting).typeStyle(.caption) }
+        if isLiveNow, tile.behind == nil { LiveBadge() }
+        if let words = label ?? (isLiveNow ? tile.behind : nil) { Text(words).typeStyle(.caption) }
+      }
     }
-  }
-}
-
-/// Asks for half its text's width and takes up to all of it, so `ViewThatFits` passes over a line that would cut the
-/// name to less than half.
-private struct HalfWidth: Layout {
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    let full = subviews[0].sizeThatFits(.unspecified)
-    return CGSize(width: min(proposal.width ?? full.width / 2, full.width), height: full.height)
-  }
-
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
   }
 }
 

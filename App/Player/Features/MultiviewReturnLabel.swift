@@ -82,17 +82,13 @@ final class MultiviewReturnLabel: PlayerFeature {
 
 private struct ReturnLabelView: View {
   let state: ReturnLabelState
-  @ScaledMetric(relativeTo: .body) private var height = 52
   private let assistive = AssistiveState.shared
 
   var body: some View {
     ZStack(alignment: .topLeading) {
       Color.clear
       if state.isVisible {
-        RemoteLabelView(label: .multiview)
-          .padding(.horizontal, 28)
-          .frame(height: height)
-          .glassSurface(in: Capsule())
+        RemoteLabelCapsule(label: .multiview)
           .padding(.leading, 80)
           .padding(.top, 60)
           .transition(.opacity)

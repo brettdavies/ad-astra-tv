@@ -96,7 +96,7 @@ struct TileView: View {
 
   private var title: some View {
     let moment = multiview.together.readout.names[tile.id]
-    let isHeld = multiview.holdsTitles || tile.holdsTitle || moment != nil || tile.phase == .cannotPlay
+    let isHeld = multiview.holdsTitles || tile.holdsTitle || tile.isStopped || moment != nil || tile.phase == .cannotPlay
     let index = multiview.session.index(of: tile.id) ?? 0
     return TileTitle(
       tile: tile, hasSound: hasSound, width: frame.picture.width, height: frame.strip, moment: moment, insets: insets,
