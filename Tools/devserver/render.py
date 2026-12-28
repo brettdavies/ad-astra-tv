@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Tuple, Union
 
+import photos
 from hls import VARIANT
 from model import COUNTING_DOWN, Launch, State, Video, iso
 
@@ -100,6 +101,8 @@ def launch_entry(state: State, launch: Launch, urls: Urls, videos: List[Video]) 
         entry["rocket"] = launch.rocket
     if launch.landing_site:
         entry["landingSite"] = launch.landing_site
+    if launch.status in COUNTING_DOWN:
+        entry["photos"] = photos.of_launch(launch.id)
     landings = landings_of(launch, videos, urls)
     if landings:
         entry["landings"] = landings
@@ -228,17 +231,22 @@ def history_file(state: State, now: int, urls: Urls) -> Tuple[str, dict]:
 
 
 def catalog_file(state: State, now: int, urls: Urls) -> dict:
-    if not state.split:
-        listed = [v for v in state.videos if v.listed]
-        return list_file(state, now, urls, listed, state.launches)
-    recent = split_videos(state, now)[0]
-    doc = list_file(state, now, urls, recent, launches_for(state, recent, False))
-    doc["history"] = "%s/history/%s" % (urls.api, history_file(state, now, urls)[0])
+    listed, launches = [v for v in state.videos if v.listed], state.launches
+    if state.split:
+        listed = split_videos(state, now)[0]
+        launches = launches_for(state, listed, False)
+    doc = list_file(state, now, urls, listed, launches)
+    if state.split:
+        doc["history"] = "%s/history/%s" % (urls.api, history_file(state, now, urls)[0])
+    doc["photos"] = "%s/photos.json" % urls.api
     return doc
 
 
 def files(state: State, now: int, urls: Urls) -> Dict[str, Document]:
-    out: Dict[str, Document] = {"catalog.json": catalog_file(state, now, urls)}
+    out: Dict[str, Document] = {
+        "catalog.json": catalog_file(state, now, urls),
+        "photos.json": photos.document(urls.api),
+    }
     if state.split:
         name, doc = history_file(state, now, urls)
         out["history/" + name] = doc
@@ -257,6 +265,8 @@ def document(state: State, path: str, now: int, urls: Urls) -> Optional[Document
     parts = path.split("/")
     if parts == ["catalog.json"]:
         return catalog_file(state, now, urls)
+    if parts == ["photos.json"]:
+        return photos.document(urls.api)
     if len(parts) == 2 and parts[0] == "launches" and parts[1].endswith(".json"):
         launch = state.launch(parts[1][: -len(".json")])
         return launch_file(state, launch, now) if launch else None

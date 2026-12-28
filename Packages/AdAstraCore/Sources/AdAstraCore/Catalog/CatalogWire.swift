@@ -18,9 +18,10 @@ struct RawCatalog: Decodable {
   let videos: [Lossy<RawVideo>]
   let launches: [Lossy<RawLaunch>]
   let history: String?
+  let photos: String?
 
   private enum Keys: String, CodingKey {
-    case generatedAt, refreshSeconds, videos, launches, history
+    case generatedAt, refreshSeconds, videos, launches, history, photos
   }
 
   init(from decoder: any Decoder) throws {
@@ -32,6 +33,7 @@ struct RawCatalog: Decodable {
       of: container.nestedUnkeyedContainer(forKey: .launches), limit: CatalogDecoder.maxLaunches
     )
     history = try container.decodeIfPresent(Lossy<String>.self, forKey: .history)?.value
+    photos = try container.decodeIfPresent(Lossy<String>.self, forKey: .photos)?.value
   }
 
   private static func firstItems<Item: Decodable>(
@@ -79,4 +81,5 @@ struct RawLaunch: Decodable {
   let landings: Lossy<[String]>?
   let liftoffSignedOff: Lossy<Bool>?
   let countdownClipUrl: Lossy<String>?
+  let photos: Lossy<[Lossy<String>]>?
 }

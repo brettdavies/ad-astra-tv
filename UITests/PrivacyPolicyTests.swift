@@ -7,6 +7,7 @@ final class PrivacyPolicyTests: XCTestCase {
   private var row: XCUIElement { app.buttons["privacyPolicyRow"] }
   private var help: XCUIElement { app.buttons["helpRow"] }
   private var glossary: XCUIElement { app.buttons["glossaryRow"] }
+  private var credits: XCUIElement { app.buttons["photoCreditsRow"] }
   private var shelf: XCUIElement { screens.any("topShelfStyle") }
   private var text: XCUIElement { screens.any("privacyPolicyText") }
 
@@ -34,7 +35,10 @@ final class PrivacyPolicyTests: XCTestCase {
   private func openThePolicy() async throws {
     try await screens.openSettings()
     _ = screens.eventually(upTo: 1) { false }
-    for (name, element) in [("Top Shelf", shelf), ("Help", help), ("Glossary", glossary), ("Privacy Policy", row)] {
+    let rows = [
+      ("Top Shelf", shelf), ("Help", help), ("Glossary", glossary), ("Photo Credits", credits), ("Privacy Policy", row),
+    ]
+    for (name, element) in rows {
       XCUIRemote.shared.press(.down)
       XCTAssertTrue(screens.eventually(upTo: 5) { element.hasFocus }, "Down did not reach \(name)")
     }

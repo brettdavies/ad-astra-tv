@@ -5,11 +5,13 @@ import Observation
 public final class CatalogStore {
   public static let savedFileName = "catalog.json"
   public static let savedHistoryFolder = "history"
+  public static let savedPhotosName = "photos.json"
   public static let savedCopyAfterSeconds: Double = 3
   public static let refreshRange: ClosedRange<Int> = 10 ... 900
   public static let retrySeconds: Double = 30
 
   public private(set) var state: CatalogState = .waiting
+  public let photos: PhotoList
 
   @ObservationIgnored private let location: CatalogLocation
   @ObservationIgnored private let reading: @Sendable (Data) throws -> Catalog
@@ -39,13 +41,14 @@ public final class CatalogStore {
     let decoder = CatalogDecoder(hosts: location.streamHosts(isDebug: isDebug))
     self.init(
       location: location, fetcher: fetcher, time: time, reachability: reachability, folder: folder,
-      reading: { try decoder.decode($0) }
+      reading: { try decoder.decode($0) }, readingPhotos: { try decoder.decodePhotos($0) }
     )
   }
 
   init(
     location: CatalogLocation, fetcher: any Fetcher, time: CorrectedTime,
     reachability: any Reachability, folder: URL, reading: @escaping @Sendable (Data) throws -> Catalog,
+    readingPhotos: @escaping @Sendable (Data) throws -> [Photo] = { _ in [] },
     merging: @escaping @Sendable (Catalog, Catalog?) -> Catalog = CatalogMerge.merged
   ) {
     self.location = location
@@ -58,6 +61,10 @@ public final class CatalogStore {
     history = HistoryFile(
       folder: folder.appending(path: Self.savedHistoryFolder), location: location, fetcher: fetcher, time: time,
       reading: reading
+    )
+    photos = PhotoList(
+      savedFile: folder.appending(path: Self.savedPhotosName), location: location, fetcher: fetcher, time: time,
+      reading: readingPhotos
     )
     history.onChange = { [weak self] in Task { await self?.historyChanged() } }
   }
@@ -74,11 +81,12 @@ public final class CatalogStore {
       }
     }
     savedRead = Task { [weak self, savedFile, reading] in
-      let copy = await CatalogReading.catalog(from: .file(savedFile), using: reading)
+      let copy = await CatalogReading.read(.file(savedFile), using: reading)
       guard !Task.isCancelled else { return }
       await self?.finishSavedRead(copy, startedAt: startedAt)
     }
     history.readSaved()
+    photos.readSaved()
     if reachability.isOnline { run() } else { goOffline() }
   }
 
@@ -88,6 +96,7 @@ public final class CatalogStore {
     savedRead?.cancel()
     savedCopyTimer?.cancel()
     history.stop()
+    photos.stop()
     loop = nil
     watcher = nil
     savedRead = nil
@@ -104,6 +113,12 @@ public final class CatalogStore {
     for await _ in finished {}
   }
 
+  /// For a page that lacks the photo list: asks for it now, not when the wait after a failure ends.
+  public func readPhotosAgain() async {
+    photos.forgetFailure()
+    await refresh()
+  }
+
   public func events() -> AsyncStream<CatalogEvent> {
     AsyncStream { continuation in
       let id = UUID()
@@ -118,6 +133,7 @@ public final class CatalogStore {
     loop?.cancel()
     savedCopyTimer?.cancel()
     history.cancelDownload()
+    photos.cancelDownload()
     loop = nil
     finishWaiting()
     isOffline = true
@@ -160,7 +176,7 @@ public final class CatalogStore {
   }
 
   private func readAndMerge(_ data: Data) async -> (list: Catalog, shown: Catalog)? {
-    guard let list = await CatalogReading.catalog(from: .data(data), using: reading) else { return nil }
+    guard let list = await CatalogReading.read(.data(data), using: reading) else { return nil }
     return await merged(list)
   }
 
@@ -205,6 +221,7 @@ public final class CatalogStore {
     announce(shown, complete: isComplete(list))
     state = .ready(shown, .fresh)
     history.follow(list.history)
+    photos.follow(list)
   }
 
   private func fallBack() {

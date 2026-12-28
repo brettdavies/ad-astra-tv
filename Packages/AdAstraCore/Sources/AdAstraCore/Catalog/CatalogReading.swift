@@ -20,7 +20,9 @@ enum CatalogReading {
   }
 
   @concurrent
-  static func catalog(from source: CatalogSource, using reading: @Sendable (Data) throws -> Catalog) async -> Catalog? {
+  static func read<Value: Sendable>(
+    _ source: CatalogSource, using reading: @Sendable (Data) throws -> Value
+  ) async -> Value? {
     switch source {
     case let .file(url): (try? Data(contentsOf: url)).flatMap { try? reading($0) }
     case let .data(data): try? reading(data)

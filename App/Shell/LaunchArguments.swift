@@ -28,6 +28,7 @@ extension AppServices {
     ShelfStyle.sharedDefaults()?.removeObject(forKey: ShelfStyle.key)
     try? FileManager.default.removeItem(at: folder.appending(path: CatalogStore.savedFileName))
     try? FileManager.default.removeItem(at: folder.appending(path: CatalogStore.savedHistoryFolder))
+    try? FileManager.default.removeItem(at: folder.appending(path: CatalogStore.savedPhotosName))
     ImageStore.shared.cache.removeAllCachedResponses()
     if LaunchArguments.showsVideos { Preferences(defaults: .standard).filters.showsVideos = true }
   }
