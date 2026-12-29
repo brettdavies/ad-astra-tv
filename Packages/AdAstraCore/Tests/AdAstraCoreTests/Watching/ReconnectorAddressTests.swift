@@ -6,7 +6,7 @@ final class ReconnectorAddressTests: XCTestCase {
   private let captioned = URL(string: ReconnectorAddressTests.address("captioned"))!
 
   private static func address(_ name: String) -> String {
-    "https://\(StreamHosts.broadcastHosts[1])/\(name).m3u8"
+    "https://\(StreamHosts.broadcastHosts[0])/\(name).m3u8"
   }
 
   private func video(captioned: Bool = true, plain hasPlain: Bool = true) -> Video {
