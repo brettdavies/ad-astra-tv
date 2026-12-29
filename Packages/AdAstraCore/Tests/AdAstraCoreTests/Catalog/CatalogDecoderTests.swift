@@ -178,4 +178,13 @@ final class CatalogDecoderTests: XCTestCase {
       }
     }
   }
+
+  func testAnIdMustBeOneThePlayerCatalogCouldHold() {
+    for id in ["a", "sample-3", "launch_2", "A1-b_2", String(repeating: "a", count: 64)] {
+      XCTAssertTrue(CatalogDecoder.isValidID(id), id)
+    }
+    for id in ["", "a.b", "..", "a b", "a/b", "https://x", String(repeating: "a", count: 65)] {
+      XCTAssertFalse(CatalogDecoder.isValidID(id), id)
+    }
+  }
 }
