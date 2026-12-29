@@ -60,7 +60,10 @@ struct TogetherScreen: View {
     .ignoresSafeArea()
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("togetherScreen")
-    .onAppear { leaveEndedNotice(live: live, still: still) }
+    .onAppear {
+      if together.choosesFocus { startAtTheTop() }
+      leaveEndedNotice(live: live, still: still)
+    }
     .onBack { back(page: page, isDimmed: isDimmed) }
     .onPlayPauseCommand { if plan.canStart || isDimmed { model.startTogether() } else { askForMore(plan: plan) } }
     .onChange(of: isDimmed) { _, dimmed in
@@ -71,7 +74,7 @@ struct TogetherScreen: View {
     }
     .onChange(of: focused) { _, new in if let new { remember(new) } }
     .onChange(of: syncKey, initial: true) { model.syncTogetherFiles() }
-    .task { await takeFirstFocus(plan: plan, page: page, still: still, listTarget: listTarget) }
+    .task { await takeFirstFocus(plan: plan, page: page, still: isDimmed ? nil : page.videos.first?.id, listTarget: listTarget) }
     .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty)
     .movesWithTime(services: services, clock: $clock)
   }
@@ -86,6 +89,12 @@ struct TogetherScreen: View {
       lastPlace = new
       if !TogetherLayout.isList(new) { lastStill = new }
     }
+  }
+
+  private func startAtTheTop() {
+    forgetPlace()
+    lastMenu = nil
+    showHeader()
   }
 
   private func takeFirstFocus(
