@@ -21,6 +21,8 @@ extension MultiviewModel: PlayerLender {
 
   func exitFullScreen() {
     guard let id = fullScreenID, let tile = tile(id) else { return }
+    // The stack first gives focus back to the picture that had it, and the sound may belong to another.
+    isArmed = false
     fullScreenID = nil
     for shown in tiles { shown.setAttached(true) }
     tile.takeBack()
@@ -54,6 +56,7 @@ extension MultiviewModel: PlayerLender {
   func comeBack(resumes: Bool) {
     guard isUnderPlayer else { return }
     isUnderPlayer = false
+    isArmed = false
     for shown in tiles { shown.setAttached(true) }
     if session.allFinished { return onAllEnded() }
     if resumes { resume() }
