@@ -82,7 +82,7 @@ public enum ShelfPlan {
     let day = GalleryRules.day(of: video, now: pictures.now, calendar: pictures.calendar)
     return item(
       for: video, identifier: identifier, section: section, context: day,
-      picture: pictures.full(identifier, recorded: video.date)
+      picture: pictures.full(identifier, recorded: video.date), card: pictures.card(identifier)
     )
   }
 

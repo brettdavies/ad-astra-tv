@@ -70,7 +70,7 @@ final class ShelfPicturesTests: XCTestCase {
     XCTAssertEqual(plain.summary, "Pictured: Title b1, December 22")
   }
 
-  func testAPairAndALiveBroadcastUseOnlyTheirOwnPictures() throws {
+  func testEveryKindOfItemUsesOnlyItsOwnPictures() throws {
     let past = Shelf.past(2)
     let catalog = Shelf.catalog([Shelf.video("now", live: true)] + past.videos, launches: past.launches)
     let keys = ["together-b1-b2", "card/together-b1-b2", "live-now", "card/live-now"]
@@ -79,6 +79,7 @@ final class ShelfPicturesTests: XCTestCase {
       XCTAssertEqual(shown.fullImageURL, titled(identifier))
       XCTAssertEqual(shown.cardImageURL, titled("card/\(identifier)"))
     }
+    XCTAssertEqual(try item("video-b1", in: catalog, listing: ["card/video-b1"]).cardImageURL, titled("card/video-b1"))
     let other = try item("together-b1-b2", in: catalog, listing: ["together-b2-b1", "together-b1-b3", "card/together-b2-b1"])
     XCTAssertEqual(other.fullImageURL, Shelf.link("\(Shelf.root)/b2-wide.jpg"))
     XCTAssertEqual(other.cardImageURL, Shelf.link("\(Shelf.root)/b2-wide.jpg"))
