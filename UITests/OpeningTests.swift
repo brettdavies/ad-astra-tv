@@ -13,16 +13,7 @@ final class OpeningTests: XCTestCase, Polling {
     app.launchArguments = ["-AATReset", "YES"]
   }
 
-  func testBackLeavesTheAppFromTheNearBlackOpening() async throws {
-    try await DevServer.control(["scenario": "one-live"])
-    try await DevServer.control(["hang": "on"])
-    app.launch()
-    XCTAssertTrue(wait(until: { shellState.hasPrefix("screens=opening ") }, upTo: 5), shellState)
-    XCUIRemote.shared.press(.menu)
-    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Back did not leave the app")
-  }
-
-  func testALongNearBlackOpeningShowsASpinner() async throws {
+  func testALongNearBlackOpeningShowsASpinnerAndBackLeavesTheApp() async throws {
     try await DevServer.control(["scenario": "one-live"])
     try await DevServer.control(["hang": "on"])
     app.launch()
@@ -34,5 +25,8 @@ final class OpeningTests: XCTestCase, Polling {
     }
     XCTAssertTrue(spinner, "no spinner; \(shellState)")
     XCTAssertTrue(shellState.hasPrefix("screens=opening "), shellState)
+
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Back did not leave the app")
   }
 }
