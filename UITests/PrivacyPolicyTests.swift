@@ -104,10 +104,10 @@ final class PrivacyPolicyTests: XCTestCase {
     XCUIRemote.shared.press(.right)
     XCTAssertTrue(screens.eventually(upTo: 5) { screens.watchLive.hasFocus }, "Right did not reach Watch Live")
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(screens.eventually(upTo: 15) { !screens.settings.exists }, "the livestream did not open")
-    for _ in 0 ..< 4 where !screens.settings.exists {
+    XCTAssertTrue(screens.eventually(upTo: 15) { !text.exists }, "the livestream did not open")
+    for _ in 0 ..< 4 where !text.exists {
       XCUIRemote.shared.press(.menu)
-      _ = screens.eventually(upTo: 3) { screens.settings.exists }
+      _ = screens.eventually(upTo: 3) { text.exists }
     }
 
     XCTAssertTrue(text.appears(within: 5), "Back did not return to the policy")

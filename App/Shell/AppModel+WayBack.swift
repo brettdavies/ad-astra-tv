@@ -9,7 +9,7 @@ extension AppModel {
     case .multiview: exitPressedOnSplit()
     case let .mission(video): goBack(to: path.dropLast(), on: .video(video.id))
     case .countdown: goBack(to: path.dropLast(), on: .nextLaunch)
-    case .settings, .search: goBack(to: path.dropLast(), on: nil)
+    case .settings, .settingsPage, .search: goBack(to: path.dropLast(), on: nil)
     case .allVideos: goBack(to: path.dropLast(), on: .allVideos)
     case let .launchTogether(together):
       goBack(to: path.dropLast(), on: together.mode.landingKind == nil ? .launchTogether : .landTogether)

@@ -1,28 +1,14 @@
 import AdAstraCore
 import SwiftUI
 
-enum SettingsRow {
-  case terms, shelf, help, glossary, photoCredits, policy
+enum SettingsRow: Hashable {
+  case terms, shelf, page(SettingsPage)
 }
 
 struct SettingsScreen: View {
-  private enum Page: CaseIterable {
-    case help, glossary, photoCredits, policy
-
-    var row: SettingsRow {
-      switch self {
-      case .help: .help
-      case .glossary: .glossary
-      case .photoCredits: .photoCredits
-      case .policy: .policy
-      }
-    }
-  }
-
   let model: AppModel
   @FocusState private var focus: SettingsRow?
   @State private var lastRow: SettingsRow?
-  @State private var page: Page?
   private let assistive = AssistiveState.shared
 
   private static let rowGap: CGFloat = 12
@@ -31,37 +17,18 @@ struct SettingsScreen: View {
 
   var body: some View {
     ZStack(alignment: .topLeading) {
-      Palette.nearBlack.ignoresSafeArea()
-      switch page {
-      case .help: HelpPage()
-      case .glossary: textPage(GlossaryText.page, name: "glossary")
-      case .photoCredits:
-        textPage(PhotoCredits.page(in: model.services.catalog), name: "photoCredits")
-          .task { await readPhotosIfMissing() }
-      case .policy: textPage(PrivacyPolicy.text, name: "privacyPolicy")
-      case nil:
-        SettingsPicture()
-        column
-      }
-      SettingsNotice(model: model) { if page == nil { focus = lastRow } }
+      SettingsPicture()
+      column
+      SettingsNotice(model: model) { focus = lastRow }
     }
     .defaultFocus($focus, lastRow ?? .terms)
     .onChange(of: focus) { _, new in
       guard let new else { return }
       lastRow = new
     }
-    .onExitCommand(perform: back)
+    .onExitCommand { model.goBack() }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("settings")
-  }
-
-  private func readPhotosIfMissing() async {
-    let catalog = model.services.catalog
-    if catalog.photos.photos == nil { await catalog.readPhotosAgain() }
-  }
-
-  private func textPage(_ text: String, name: String) -> some View {
-    ScrollingTextPage(text: text, name: name)
   }
 
   private var column: some View {
@@ -103,10 +70,10 @@ struct SettingsScreen: View {
     .scrollBounceBehavior(.basedOnSize)
   }
 
-  private func pageRow(_ title: String, page: Page, identifier: String) -> some View {
-    Button { self.page = page } label: { SettingsRowLabel(title: title, opensPage: true) }
+  private func pageRow(_ title: String, page: SettingsPage, identifier: String) -> some View {
+    Button { model.show(.settingsPage(page)) } label: { SettingsRowLabel(title: title, opensPage: true) }
       .buttonStyle(SettingsRowStyle())
-      .focused($focus, equals: page.row)
+      .focused($focus, equals: .page(page))
       .accessibilityLabel(title)
       .accessibilityIdentifier(identifier)
   }
@@ -162,11 +129,5 @@ struct SettingsScreen: View {
 
   private var supporting: Color {
     Palette.text(.supporting, increaseContrast: assistive.increaseContrast)
-  }
-
-  private func back() {
-    guard let page else { return model.goBack() }
-    self.page = nil
-    focus = page.row
   }
 }

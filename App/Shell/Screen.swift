@@ -24,6 +24,7 @@ enum Screen {
   case coveredPictures(Pictures)
   case countdown(launchID: String)
   case settings
+  case settingsPage(SettingsPage)
   case allVideos
   case launchTogether(TogetherModel)
   case search
@@ -64,6 +65,7 @@ enum Screen {
     case .multiview, .coveredPictures: "multiview"
     case .countdown: "countdown"
     case .settings: "settings"
+    case .settingsPage: "settingsPage"
     case .allVideos: "allVideos"
     case .launchTogether: "launchTogether"
     case .search: "search"

@@ -34,8 +34,7 @@ struct RootView: View {
 
   @ViewBuilder private func page(_ screen: Screen) -> some View {
     switch screen {
-    case .opening, .trouble, .gallery: EmptyView()
-    case .coveredVideo, .coveredPictures: Palette.nearBlack.ignoresSafeArea()
+    case .opening, .trouble, .gallery, .coveredVideo, .coveredPictures: Palette.nearBlack.ignoresSafeArea()
     case let .player(player):
       PlayerStage(
         player: player, still: model.openingStill, pictureShown: { model.openingStill != nil }, time: model.services.time
@@ -43,6 +42,7 @@ struct RootView: View {
     case .multiview: MultiviewScreen(model: model)
     case let .countdown(launchID): CountdownScreen(model: model, launchID: launchID)
     case .settings: SettingsScreen(model: model)
+    case let .settingsPage(page): SettingsPageScreen(model: model, page: page)
     case .allVideos: AllVideosScreen(model: model)
     case let .launchTogether(together): TogetherScreen(model: model, together: together)
     case .search: SearchScreen(model: model)
