@@ -46,12 +46,13 @@ public struct TogetherPair: Sendable, Equatable {
     return TogetherPair(first: top, second: other, firstLaunch: firstLaunch, secondLaunch: secondLaunch)
   }
 
-  /// False when a launch newer than either is missing from the pair, for want of a signed-off liftoff for instance.
+  /// False when a newer launch is missing from the pair, for want of a signed-off liftoff for instance. A broadcast that
+  /// names no launch may be one.
   func isMostRecent(in catalog: Catalog) -> Bool {
-    let ahead = Set(catalog.launches.filter { $0.plannedLiftoffAt != nil }.map(\.id))
+    let others = Set(catalog.launches.filter { $0.plannedLiftoffAt != nil }.map(\.id) + [firstLaunch.id, secondLaunch.id])
     return !catalog.videos.contains { video in
-      guard let launch = video.launchID, launch != firstLaunch.id, launch != secondLaunch.id else { return false }
-      return video.kind == .broadcast && video.state != .upcoming && !ahead.contains(launch) && video.date > second.date
+      video.kind == .broadcast && video.state != .upcoming && video.date > second.date
+        && video.launchID.map(others.contains) != true
     }
   }
 }

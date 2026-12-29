@@ -121,12 +121,18 @@ final class ShelfTogetherTests: XCTestCase {
   }
 
   func testOnlyTheTwoNewestLaunchesFlownAreCalledTheMostRecent() throws {
-    let past = Shelf.past(3)
-    let summary = { (first: LaunchEntry) in
-      try XCTUnwrap(self.together(Shelf.catalog(past.videos, launches: [first] + past.launches.dropFirst())).first?.summary)
+    let past = Shelf.past(4)
+    let summary = { (newer: Video, launches: [LaunchEntry]) in
+      let launches = launches + past.launches.dropFirst()
+      return try XCTUnwrap(self.together(Shelf.catalog([newer] + past.videos.dropFirst(), launches: launches)).first?.summary)
     }
-    XCTAssertTrue(try summary(Shelf.flown("p1", signed: false)).hasPrefix("Two recent launches, Launch p2 from "))
+    let mostRecent = "The two most recent launches, Launch p2 from "
     let calledOff = Shelf.launch("p1", at: "2026-12-24T20:00:00Z")
-    XCTAssertTrue(try summary(calledOff).hasPrefix("The two most recent launches, Launch p2 from "))
+    XCTAssertTrue(try summary(past.videos[0], [calledOff]).hasPrefix(mostRecent))
+    XCTAssertTrue(try summary(Shelf.video("clip", kind: .postedVideo), []).hasPrefix(mostRecent))
+    XCTAssertTrue(try summary(Shelf.video("later", minutesAgo: -20, state: .upcoming), []).hasPrefix(mostRecent))
+    let missesOne = "Two recent launches, Launch p2 from "
+    XCTAssertTrue(try summary(past.videos[0], [Shelf.flown("p1", signed: false)]).hasPrefix(missesOne))
+    XCTAssertTrue(try summary(Shelf.video("unknown"), []).hasPrefix(missesOne), "a broadcast that names no launch")
   }
 }
