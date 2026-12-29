@@ -6,12 +6,12 @@ final class VideoListTests: XCTestCase {
   private let stream = URL(string: "https://example.com/a.m3u8")!
 
   private func video(
-    _ id: String, _ kind: VideoKind = .broadcast, state: BroadcastState? = .ended,
+    _ id: String, state: BroadcastState = .ended,
     at date: String = "2026-12-01T10:00:00Z", streams: Bool = true
   ) -> Video {
     Video(
-      id: id, kind: kind, title: id, description: "", date: ManifestBuilder.date(date),
-      state: kind == .postedVideo ? nil : state, streamURL: streams ? stream : nil
+      id: id, title: id, description: "", date: ManifestBuilder.date(date),
+      state: state, streamURL: streams ? stream : nil
     )
   }
 

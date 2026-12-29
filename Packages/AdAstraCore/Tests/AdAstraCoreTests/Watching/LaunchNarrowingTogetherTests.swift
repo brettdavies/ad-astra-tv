@@ -49,7 +49,7 @@ final class LaunchNarrowingTogetherTests: XCTestCase {
   func testTheMenusOfferOnlyWhatTheOfferedLaunchesHave() {
     let launches = [Build.launch("L-a", .falcon9, .land), Build.launch("L-b", .starship, .tower)]
     let videos = [
-      Build.video("a", launch: "L-a"), Build.video("film", launch: "L-b", kind: .postedVideo),
+      Build.video("a", launch: "L-a"),
       Build.video("live", launch: "L-b", state: .live),
     ]
     let page = Build.page(NarrowingBuilder.catalog(videos, launches))

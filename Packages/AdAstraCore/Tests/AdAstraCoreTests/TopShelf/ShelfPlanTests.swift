@@ -85,12 +85,6 @@ final class ShelfPlanTests: XCTestCase {
     XCTAssertNil(items[0].fullImageURL)
   }
 
-  func testAPostedVideoShowsAsARecording() {
-    let items = Shelf.items(Shelf.catalog([Shelf.video("clip", minutesAgo: 10, kind: .postedVideo)]))
-    XCTAssertEqual(items.map(\.identifier), ["video-clip"])
-    XCTAssertEqual(items[0].playLink, Shelf.link("adastratv://play/clip"))
-  }
-
   func testAnIdentifierIsUniqueEvenWhenALaunchAndAVideoShareAnId() {
     let catalog = Shelf.catalog([Shelf.video("a")], launches: [Shelf.launch("a", at: "2026-12-24T20:00:00Z")])
     let identifiers = Shelf.items(catalog).map(\.identifier)

@@ -65,7 +65,7 @@ final class CountdownPhotoTests: CountdownTestCase {
 
   func testAPhotoThatLeavesTheListBeforeItLoadsGivesWayToAStill() throws {
     let address = try XCTUnwrap(URL(string: "\(Feed.root)/p.jpg"))
-    let still = Video(id: "past", kind: .broadcast, title: "Past", description: "", date: Feed.now, state: .ended)
+    let still = Video(id: "past", title: "Past", description: "", date: Feed.now, state: .ended)
     var turns = CountdownTurns()
     turns.refresh(
       photos: [Photo(id: "p", url: address, credit: "Photo: Author")], stills: [still], shown: nil, at: Feed.now,

@@ -23,7 +23,7 @@ struct Flight {
 
   var video: Video {
     Video(
-      id: id, kind: .broadcast, title: "Title \(id)", description: "", date: origin, state: .ended,
+      id: id, title: "Title \(id)", description: "", date: origin, state: .ended,
       streamURL: URL(string: PlaybackManifest.address(id)), durationSeconds: duration, launchID: launchID
     )
   }

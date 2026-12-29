@@ -202,13 +202,13 @@ struct PlayerFixture {
 
 extension Video {
   static let recorded = Video(
-    id: "recorded", kind: .postedVideo, title: "A recording", description: "About the recording.",
-    date: Date(timeIntervalSince1970: 1_800_000_000),
+    id: "recorded", title: "A recording", description: "About the recording.",
+    date: Date(timeIntervalSince1970: 1_800_000_000), state: .ended,
     streamURL: URL(string: "https://video.twimg.com/recorded.m3u8"), durationSeconds: 600
   )
 
   static let live = Video(
-    id: "live", kind: .broadcast, title: "On now", description: "About the broadcast.",
+    id: "live", title: "On now", description: "About the broadcast.",
     date: Date(timeIntervalSince1970: 1_800_000_000), state: .live,
     streamURL: URL(string: "https://video.twimg.com/live.m3u8")
   )

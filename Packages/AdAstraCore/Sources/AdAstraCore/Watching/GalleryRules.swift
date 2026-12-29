@@ -43,8 +43,7 @@ public enum GalleryRules {
 
   public static func caption(for video: Video, now: Date, calendar: Calendar) -> String {
     if video.isLive { return started(video.date, now: now, calendar: calendar) }
-    let day = day(of: video, now: now, calendar: calendar)
-    return video.kind == .postedVideo ? "Clip, \(day)" : day
+    return day(of: video, now: now, calendar: calendar)
   }
 
   /// `when` replaces the day, for a still that names more than its day.
@@ -53,8 +52,7 @@ public enum GalleryRules {
   ) -> String {
     if video.isLive { return "\(video.title), live now" }
     let day = day(of: video, now: now, calendar: calendar)
-    let spokenDay = video.kind == .postedVideo ? "clip, \(day)" : day
-    let parts = [video.title, when ?? spokenDay, spokenTimeLeft(of: video, placeSeconds: placeSeconds)]
+    let parts = [video.title, when ?? day, spokenTimeLeft(of: video, placeSeconds: placeSeconds)]
     return parts.compactMap(\.self).joined(separator: ", ")
   }
 

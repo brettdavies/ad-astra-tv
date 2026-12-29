@@ -6,8 +6,8 @@ import XCTest
 final class MomentsFeedTests: XCTestCase {
   private func video(launch: String? = "launch-a", moments: URL? = nil) -> Video {
     Video(
-      id: "talk-1", kind: .postedVideo, title: "A talk", description: "About it.",
-      date: Fixture.liftoff, launchID: launch, momentsURL: moments
+      id: "talk-1", title: "A talk", description: "About it.",
+      date: Fixture.liftoff, state: .ended, launchID: launch, momentsURL: moments
     )
   }
 

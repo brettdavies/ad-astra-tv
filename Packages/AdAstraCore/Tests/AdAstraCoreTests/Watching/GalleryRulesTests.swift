@@ -13,12 +13,12 @@ final class GalleryRulesTests: XCTestCase {
   }
 
   private func video(
-    _ id: String, _ kind: VideoKind = .broadcast, state: BroadcastState? = .ended,
+    _ id: String, state: BroadcastState = .ended,
     at date: String = "2026-12-01T10:00:00Z", duration: Int? = nil
   ) -> Video {
     Video(
-      id: id, kind: kind, title: id, description: "", date: ManifestBuilder.date(date),
-      state: kind == .postedVideo ? nil : state, streamURL: stream, durationSeconds: duration
+      id: id, title: id, description: "", date: ManifestBuilder.date(date),
+      state: state, streamURL: stream, durationSeconds: duration
     )
   }
 
@@ -128,25 +128,17 @@ final class GalleryRulesTests: XCTestCase {
 
   // MARK: - Words under and around a still
 
-  func testTheCaptionIsTheDayAndAPostedVideoSaysSoAndALiveOneSaysWhenItStarted() {
+  func testTheCaptionIsTheDayAndALiveOneSaysWhenItStarted() {
     let live = video("now", state: .live, at: "2026-12-23T19:52:00Z")
 
     XCTAssertEqual(GalleryRules.caption(for: live, now: now, calendar: calendar), "Started 1:52 PM")
     XCTAssertEqual(GalleryRules.caption(for: video("cast", at: "2026-12-21T20:27:00Z"), now: now, calendar: calendar), "December 21")
-    XCTAssertEqual(
-      GalleryRules.caption(for: video("clip", .postedVideo, at: "2026-12-23T20:00:00Z"), now: now, calendar: calendar),
-      "Clip, December 23"
-    )
   }
 
   func testTheCaptionAddsTheYearOnlyWhenItIsNotThisYear() {
     let lastYear = "2025-12-21T20:27:00Z"
 
     XCTAssertEqual(GalleryRules.caption(for: video("cast", at: lastYear), now: now, calendar: calendar), "December 21, 2025")
-    XCTAssertEqual(
-      GalleryRules.caption(for: video("clip", .postedVideo, at: lastYear), now: now, calendar: calendar),
-      "Clip, December 21, 2025"
-    )
     let newYearsEve = video("cast", at: "2026-01-01T03:00:00Z")
     XCTAssertEqual(
       GalleryRules.caption(for: newYearsEve, now: now, calendar: calendar), "December 31, 2025",
@@ -164,12 +156,6 @@ final class GalleryRulesTests: XCTestCase {
     XCTAssertEqual(label(live), "now, live now")
     XCTAssertEqual(label(cast, 60000), "cast, December 19, 6 hours 45 minutes left")
     XCTAssertEqual(label(cast), "cast, December 19")
-    XCTAssertEqual(
-      label(video("clip", .postedVideo, at: "2026-12-23T20:00:00Z", duration: 124)), "clip, clip, December 23"
-    )
-    XCTAssertEqual(
-      label(video("clip", .postedVideo, at: "2025-12-23T20:00:00Z")), "clip, clip, December 23, 2025"
-    )
   }
 
   func testAGivenPhraseTakesTheDaysPlaceInTheLabelAndTheTimeLeftStaysAtTheEnd() {

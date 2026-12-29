@@ -14,7 +14,7 @@ enum NarrowingBuilder {
 
   static func broadcast(_ id: String, _ date: String, launch: String? = nil, state: BroadcastState = .ended) -> Video {
     Video(
-      id: id, kind: .broadcast, title: id, description: "", date: ManifestBuilder.date(date), state: state,
+      id: id, title: id, description: "", date: ManifestBuilder.date(date), state: state,
       streamURL: stream, launchID: launch
     )
   }

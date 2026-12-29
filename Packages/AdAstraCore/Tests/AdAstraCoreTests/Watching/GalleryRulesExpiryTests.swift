@@ -7,7 +7,7 @@ final class GalleryRulesExpiryTests: XCTestCase {
 
   private func catalog(generatedAt: String, live: Bool = true) -> Catalog {
     let video = Video(
-      id: "a", kind: .broadcast, title: "a", description: "", date: now,
+      id: "a", title: "a", description: "", date: now,
       state: live ? .live : .ended, streamURL: stream
     )
     return Catalog(generatedAt: ManifestBuilder.date(generatedAt), refreshSeconds: 60, videos: [video], launches: [])

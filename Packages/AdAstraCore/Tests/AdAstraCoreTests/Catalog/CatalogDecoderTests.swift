@@ -28,7 +28,6 @@ final class CatalogDecoderTests: XCTestCase {
     XCTAssertEqual(catalog.refreshSeconds, 60)
     let decoded = try XCTUnwrap(catalog.videos.first)
     XCTAssertEqual(decoded.id, "a1")
-    XCTAssertEqual(decoded.kind, .broadcast)
     XCTAssertEqual(decoded.state, .ended)
     XCTAssertEqual(decoded.shortTitle, "Short")
     XCTAssertEqual(decoded.durationSeconds, 3600)

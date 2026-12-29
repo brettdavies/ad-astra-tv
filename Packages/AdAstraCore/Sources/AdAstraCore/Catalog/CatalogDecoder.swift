@@ -56,7 +56,7 @@ public struct CatalogDecoder: Sendable {
   }
 
   private func video(_ raw: RawVideo) -> Video? {
-    guard Self.isValidID(raw.id), raw.kind == VideoKind.broadcast.rawValue,
+    guard Self.isValidID(raw.id), raw.kind == "broadcast",
           let state = raw.state.flatMap(BroadcastState.init(rawValue:))
     else { return nil }
     var streamURL: URL?
@@ -68,7 +68,6 @@ public struct CatalogDecoder: Sendable {
     }
     return Video(
       id: raw.id,
-      kind: .broadcast,
       title: Self.capped(raw.title),
       shortTitle: raw.shortTitle.map(Self.capped),
       description: raw.description,

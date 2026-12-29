@@ -110,7 +110,7 @@ final class LaunchNarrowingTests: XCTestCase {
       let videos = (0 ..< count).map { day in
         let date = Build.now.addingTimeInterval(-Double(day) * 5 * 86400)
         return Video(
-          id: "v\(day)", kind: .broadcast, title: "", description: "", date: date, state: .ended,
+          id: "v\(day)", title: "", description: "", date: date, state: .ended,
           streamURL: Build.stream, launchID: "L\(day)"
         )
       }

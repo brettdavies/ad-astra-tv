@@ -8,10 +8,10 @@ final class ControlRulesRowTests: XCTestCase {
     Catalog(generatedAt: now, refreshSeconds: 10, videos: videos, launches: [])
   }
 
-  private func recording(_ id: String, minutesAgo: Double, kind: VideoKind = .broadcast) -> Video {
+  private func recording(_ id: String, minutesAgo: Double) -> Video {
     Video(
-      id: id, kind: kind, title: id, description: "", date: now.addingTimeInterval(-minutesAgo * 60),
-      state: kind == .postedVideo ? nil : .ended, streamURL: URL(string: "https://example.com/\(id).m3u8"),
+      id: id, title: id, description: "", date: now.addingTimeInterval(-minutesAgo * 60),
+      state: .ended, streamURL: URL(string: "https://example.com/\(id).m3u8"),
       durationSeconds: 600
     )
   }

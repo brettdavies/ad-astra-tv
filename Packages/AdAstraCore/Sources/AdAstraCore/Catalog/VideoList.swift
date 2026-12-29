@@ -20,10 +20,6 @@ public enum VideoList {
 
   /// A finished video that plays.
   static func isRecording(_ video: Video) -> Bool {
-    switch video.state {
-    case .live, .upcoming: false
-    case .ended: video.streamURL != nil
-    case nil: true
-    }
+    video.state == .ended && video.streamURL != nil
   }
 }

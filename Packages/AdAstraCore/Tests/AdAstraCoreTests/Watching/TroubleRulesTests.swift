@@ -5,10 +5,10 @@ final class TroubleRulesTests: XCTestCase {
   private let now = ManifestBuilder.date("2026-12-23T20:00:00Z")
   private let stream = URL(string: "https://example.com/a.m3u8")!
 
-  private func video(_ id: String, _ kind: VideoKind = .broadcast, state: BroadcastState? = .ended) -> Video {
+  private func video(_ id: String, state: BroadcastState = .ended) -> Video {
     Video(
-      id: id, kind: kind, title: id, description: "", date: ManifestBuilder.date("2026-12-01T10:00:00Z"),
-      state: kind == .postedVideo ? nil : state, streamURL: stream
+      id: id, title: id, description: "", date: ManifestBuilder.date("2026-12-01T10:00:00Z"),
+      state: state, streamURL: stream
     )
   }
 

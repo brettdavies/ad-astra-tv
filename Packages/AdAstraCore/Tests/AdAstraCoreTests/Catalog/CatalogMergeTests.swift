@@ -2,9 +2,9 @@
 import XCTest
 
 final class CatalogMergeTests: XCTestCase {
-  private func video(_ id: String, title: String? = nil, state: BroadcastState? = .ended) -> Video {
+  private func video(_ id: String, title: String? = nil, state: BroadcastState = .ended) -> Video {
     Video(
-      id: id, kind: .broadcast, title: title ?? "Title \(id)", description: "A guest line.",
+      id: id, title: title ?? "Title \(id)", description: "A guest line.",
       date: Date(timeIntervalSince1970: 1_700_000_000), state: state,
       streamURL: URL(string: "https://video.example/\(id).m3u8"), durationSeconds: 60
     )
@@ -84,9 +84,9 @@ final class CatalogMergeTests: XCTestCase {
   func testALiveOrUpcomingVideoInAHistoryIsIgnored() {
     let merged = CatalogMerge.merged(
       catalog([video("a")]),
-      catalog([video("live", state: .live), video("soon", state: .upcoming), video("old"), video("film", state: nil)])
+      catalog([video("live", state: .live), video("soon", state: .upcoming), video("old")])
     )
-    XCTAssertEqual(merged.videos.map(\.id), ["a", "old", "film"])
+    XCTAssertEqual(merged.videos.map(\.id), ["a", "old"])
   }
 
   func testAVideoTheFirstListHasLiveWinsOverTheHistorysFinishedCopy() {

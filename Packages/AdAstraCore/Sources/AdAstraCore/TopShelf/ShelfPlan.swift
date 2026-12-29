@@ -62,7 +62,7 @@ public enum ShelfPlan {
     var others = NewestVideos(limit: slots)
     for video in catalog.videos where VideoList.isRecording(video) {
       if let launchID, video.launchID == launchID { continue }
-      if video.kind == .broadcast, video.launchID != nil { launches.offer(video) } else { others.offer(video) }
+      if video.launchID != nil { launches.offer(video) } else { others.offer(video) }
     }
     return (launches.videos, Array(others.videos.prefix(slots - launches.videos.count)))
   }

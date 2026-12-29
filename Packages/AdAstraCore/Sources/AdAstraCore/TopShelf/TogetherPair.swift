@@ -12,7 +12,7 @@ public struct TogetherPair: Sendable, Equatable {
   /// not pass.
   public static func canStart(_ video: Video, launch: LaunchEntry?) -> Bool {
     guard let launch, launch.id == video.launchID else { return false }
-    return VideoList.isRecording(video) && video.kind == .broadcast && launch.url != nil
+    return VideoList.isRecording(video) && launch.url != nil
       && launch.plannedLiftoffAt == nil && launch.isLiftoffSignedOff
   }
 
@@ -51,7 +51,7 @@ public struct TogetherPair: Sendable, Equatable {
   func isMostRecent(in catalog: Catalog) -> Bool {
     let others = Set(catalog.launches.filter { $0.plannedLiftoffAt != nil }.map(\.id) + [firstLaunch.id, secondLaunch.id])
     return !catalog.videos.contains { video in
-      video.kind == .broadcast && video.state != .upcoming && video.date > second.date
+      video.state != .upcoming && video.date > second.date
         && video.launchID.map(others.contains) != true
     }
   }

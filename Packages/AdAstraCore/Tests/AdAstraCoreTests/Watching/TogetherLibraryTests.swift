@@ -20,10 +20,6 @@ final class TogetherLibraryTests: XCTestCase {
     XCTAssertEqual(offered([Build.video("a", launch: "L", state: .upcoming, stream: false)], [Build.launch("L")]), [])
   }
 
-  func testAPostedVideoIsNotOffered() {
-    XCTAssertEqual(offered([Build.video("a", launch: "L", kind: .postedVideo)], [Build.launch("L")]), [])
-  }
-
   func testABroadcastWithoutAStreamIsNotOffered() {
     XCTAssertEqual(offered([Build.video("a", launch: "L", stream: false)], [Build.launch("L")]), [])
   }

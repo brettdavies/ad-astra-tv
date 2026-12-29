@@ -105,7 +105,7 @@ final class TogetherPageTests: XCTestCase {
 
   func testAChosenStillIsSpokenWithItsPlaceAndItsDate() {
     let video = Video(
-      id: "a", kind: .broadcast, title: "Starship Flight 16", description: "", date: ManifestFeed.now, state: .ended,
+      id: "a", title: "Starship Flight 16", description: "", date: ManifestFeed.now, state: .ended,
       streamURL: nil, durationSeconds: 3600, launchID: "l"
     )
     let plain = StillRowItem(video: video, placeSeconds: nil, now: ManifestFeed.now, calendar: .current)

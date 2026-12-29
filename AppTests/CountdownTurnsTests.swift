@@ -73,7 +73,7 @@ final class CountdownTurnsTests: XCTestCase {
   func testNoPhotoHasTwoTurnsInARowWhileAnotherCanBeShown() {
     var random = SplitMix(state: 18)
     let names = ["p0", "p1", "p2", "p3", "p4", "unknown"]
-    let still = Video(id: "still", kind: .broadcast, title: "", description: "", date: .distantPast, state: .ended)
+    let still = Video(id: "still", title: "", description: "", date: .distantPast, state: .ended)
     for run in 0 ..< 400 {
       var screen = Screen()
       func newList() -> [String] {

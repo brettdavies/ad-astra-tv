@@ -5,7 +5,7 @@ final class EventBaselineTests: XCTestCase {
   private func catalog(_ ids: [String]) -> Catalog {
     Catalog(
       generatedAt: Date(timeIntervalSince1970: 1_800_000_000), refreshSeconds: 60,
-      videos: ids.map { Video(id: $0, kind: .broadcast, title: $0, description: "", date: Date(timeIntervalSince1970: 1_700_000_000)) },
+      videos: ids.map { Video(id: $0, title: $0, description: "", date: Date(timeIntervalSince1970: 1_700_000_000), state: .ended) },
       launches: []
     )
   }

@@ -1,10 +1,5 @@
 import Foundation
 
-public enum VideoKind: String, Sendable, Equatable, Hashable {
-  case broadcast
-  case postedVideo = "posted-video"
-}
-
 public enum BroadcastState: String, Sendable, Equatable, Hashable {
   case upcoming, live, ended
 }
@@ -28,12 +23,11 @@ public struct VideoImages: Sendable, Equatable, Hashable {
 
 public struct Video: Sendable, Equatable, Hashable, Identifiable {
   public var id: String
-  public var kind: VideoKind
   public var title: String
   public var shortTitle: String?
   public var description: String
   public var date: Date
-  public var state: BroadcastState?
+  public var state: BroadcastState
   public var streamURL: URL?
   public var durationSeconds: Int?
   public var launchID: String?
@@ -43,12 +37,11 @@ public struct Video: Sendable, Equatable, Hashable, Identifiable {
 
   public init(
     id: String,
-    kind: VideoKind,
     title: String,
     shortTitle: String? = nil,
     description: String,
     date: Date,
-    state: BroadcastState? = nil,
+    state: BroadcastState,
     streamURL: URL? = nil,
     durationSeconds: Int? = nil,
     launchID: String? = nil,
@@ -57,7 +50,6 @@ public struct Video: Sendable, Equatable, Hashable, Identifiable {
     captionedStreamURL: URL? = nil
   ) {
     self.id = id
-    self.kind = kind
     self.title = title
     self.shortTitle = shortTitle
     self.description = description
@@ -74,7 +66,7 @@ public struct Video: Sendable, Equatable, Hashable, Identifiable {
   public var shortName: String { shortTitle ?? title }
   public var isLive: Bool { state == .live }
   /// What has a page of its own in the app.
-  public var isFinishedBroadcast: Bool { kind == .broadcast && state == .ended }
+  public var isFinishedBroadcast: Bool { state == .ended }
 
   public var playbackURLs: [URL] {
     [captionedStreamURL, streamURL].compactMap(\.self)

@@ -56,7 +56,7 @@ extension Video {
     id: String = "sample-1", live: Bool = false, launch: String? = MomentsData.launchID, seconds: Int = 86400
   ) -> Video {
     Video(
-      id: id, kind: .broadcast, title: "Sample Flight", description: "About the flight.",
+      id: id, title: "Sample Flight", description: "About the flight.",
       date: Date(timeIntervalSince1970: 1_800_000_000), state: live ? .live : .ended,
       streamURL: URL(string: PlaybackManifest.address(id)), durationSeconds: live ? nil : seconds, launchID: launch
     )
@@ -64,8 +64,9 @@ extension Video {
 
   static func listed(momentsURL: URL) -> Video {
     Video(
-      id: "sample-3", kind: .postedVideo, title: "A talk", description: "About the talk.",
-      date: Date(timeIntervalSince1970: 1_800_000_000), streamURL: URL(string: PlaybackManifest.address("sample-3")),
+      id: "sample-3", title: "A talk", description: "About the talk.",
+      date: Date(timeIntervalSince1970: 1_800_000_000), state: .ended,
+      streamURL: URL(string: PlaybackManifest.address("sample-3")),
       durationSeconds: 600, momentsURL: momentsURL
     )
   }

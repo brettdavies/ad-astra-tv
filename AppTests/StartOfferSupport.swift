@@ -3,16 +3,6 @@ import AdAstraTestSupport
 @testable import AdAstraTV
 import XCTest
 
-extension Video {
-  static func postedFlight() -> Video {
-    Video(
-      id: "sample-1", kind: .postedVideo, title: "Sample Flight", description: "About the flight.",
-      date: Date(timeIntervalSince1970: 1_800_000_000), streamURL: URL(string: PlaybackManifest.address("sample-1")),
-      durationSeconds: 86400, launchID: MomentsData.launchID
-    )
-  }
-}
-
 extension ManualTime {
   /// Moves the clock and waits until the model's tick task has asked for its next second, so the next step starts from a settled model.
   func advanceAndWait(by seconds: Double) async {
