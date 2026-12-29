@@ -113,10 +113,13 @@ extension AppModel {
     )
   }
 
-  /// From the player, only an arrangement that holds its video.
+  /// From the player or the video's page, only an arrangement that holds the video.
   private func keptSession(for video: Video, live: [Video]) -> MultiviewSession? {
     guard var kept = arrangement(live: live) else { return nil }
-    guard case .player = screen else { return kept }
+    switch screen {
+    case .player, .mission: break
+    default: return kept
+    }
     guard kept.index(of: video.id) != nil else { return nil }
     kept.hear(video.id)
     return kept

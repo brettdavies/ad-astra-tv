@@ -13,7 +13,8 @@ final class MissionWordsTests: XCTestCase {
     defer { defaults.removePersistentDomain(forName: name) }
     let places = SavedPlaces(defaults: defaults)
     for (seconds, hasShortVersion, row) in [
-      (59.0, false, [MissionButton.first]), (60, false, [.first, .fromStart]), (60, true, [.first, .fromStart, .shortVersion]),
+      (59.0, false, [MissionButton.first, .multiview]), (60, false, [.first, .fromStart, .multiview]),
+      (60, true, [.first, .fromStart, .shortVersion, .multiview]),
     ] {
       places.save(seconds, for: "a")
       let hasPlace = places.place(for: "a") != nil

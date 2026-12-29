@@ -18,7 +18,7 @@ extension AppModel {
 
   func releaseTogether() {
     guard let open = together else { return }
-    if open.playerReturn == nil { keptChoices[open.mode.landingKind != nil] = (open.mode, open.choices.ids) }
+    if open.wayBack == nil { keptChoices[open.mode.landingKind != nil] = (open.mode, open.choices.ids) }
     open.release(store: services.launches)
     together = nil
   }
@@ -67,14 +67,18 @@ extension AppModel {
     together.sync(plan, in: services.catalog.state.catalog, store: services.launches)
   }
 
-  /// Opens the page with the video's launch chosen. Back leads to the video, at its place.
+  /// Opens the page with the video's launch chosen. Back leads to the video, at its place, or to its own page.
   func openTogetherPage(with video: Video, mode: TogetherMode = .launch) {
+    if case .mission = screen {
+      together = TogetherModel(mode: mode, choosing: [listedID(of: video)], returningTo: .page(currentOrigin))
+      return show(.launchTogether)
+    }
     guard case let .player(model, origin) = screen, origin != .multiview else { return showTogetherPage(mode) }
     if origin == .launchTogether {
       let id = listedID(of: video)
       if let open = together, (open.mode.landingKind == nil) != (mode.landingKind == nil) {
         releaseTogether()
-        together = TogetherModel(mode: mode, choosing: [id], returningTo: open.playerReturn)
+        together = TogetherModel(mode: mode, choosing: [id], returningTo: open.wayBack)
         return show(.launchTogether)
       }
       if let kind = mode.landingKind, together?.mode != mode {
@@ -85,7 +89,7 @@ extension AppModel {
       return show(.launchTogether)
     }
     together = TogetherModel(
-      mode: mode, choosing: [listedID(of: video)], returningTo: playerReturn(of: model, to: origin)
+      mode: mode, choosing: [listedID(of: video)], returningTo: .video(playerReturn(of: model, to: origin))
     )
     show(.launchTogether)
   }
@@ -99,8 +103,13 @@ extension AppModel {
   func leaveTogetherPage() {
     guard case .launchTogether = screen else { return }
     let card: GalleryFocus = together?.mode.landingKind == nil ? .launchTogether : .landTogether
-    guard let back = together?.playerReturn else { return handle(.gallery(focus: card)) }
-    returnToVideo(back)
+    switch together?.wayBack {
+    case let .video(back): returnToVideo(back)
+    case let .page(origin):
+      noteViewerActed()
+      goBack(to: origin, on: nil)
+    case nil: handle(.gallery(focus: card))
+    }
   }
 
   /// Opens what Start plays: the chosen launches, or the ready-made pair. Nothing happens while Start is off.

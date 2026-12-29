@@ -4,10 +4,10 @@ import Foundation
 /// The buttons of a mission's page, in the order of their row. Watch and Resume are one, so focus stays on it when a
 /// saved place comes or goes.
 enum MissionButton {
-  case first, fromStart, shortVersion
+  case first, fromStart, shortVersion, multiview
 
   static func row(hasPlace: Bool, hasShortVersion: Bool) -> [MissionButton] {
-    [.first] + (hasPlace ? [.fromStart] : []) + (hasShortVersion ? [.shortVersion] : [])
+    [.first] + (hasPlace ? [.fromStart] : []) + (hasShortVersion ? [.shortVersion] : []) + [.multiview]
   }
 
   /// A button can leave its row while its video plays: a place under a minute isn't kept.
@@ -41,10 +41,21 @@ extension AppModel {
   }
 
   func press(_ button: MissionButton) {
+    guard let video = missionPlace.map({ services.listed($0.video) }) else { return }
+    leave(on: button, for: button == .multiview ? .multiview(.with(video)) : .watch(video, button.options))
+  }
+
+  func press(_ mode: JoinableMode) {
+    guard let video = missionPlace.map({ services.listed($0.video) }), let catalog = services.catalog.state.catalog,
+          let request = mode.request(for: video, in: catalog) else { return }
+    leave(on: .multiview, for: request)
+  }
+
+  private func leave(on button: MissionButton, for request: AppRequest) {
     guard var place = missionPlace else { return }
     place.focus = button
     placeOnPage = .mission(place)
-    handle(.watch(services.listed(place.video), button.options))
+    handle(request)
   }
 
   func leaveMission() {
@@ -79,18 +90,25 @@ extension AppModel {
     missionFiles.sync(to: wanted, store: services.launches)
   }
 
-  /// The page that Back leads to in the end, past any broadcasts opened over each other.
+  /// The page that Back leads to in the end, past any broadcasts opened over each other and the Launch Together page.
   private var missionBehind: MissionPlace? {
     var origin = currentOrigin
     var kept = leftOpen
-    while origin == .leftOpen, let open = kept.popLast() {
-      origin = switch open {
-      case let .video(back): back.origin
-      case let .pictures(pictures): pictures.openedFrom
-      case .page: .gallery
+    while true {
+      if case let .mission(place) = origin { return place }
+      switch (origin, together?.wayBack) {
+      case let (.launchTogether, .page(back)): origin = back
+      case let (.launchTogether, .video(back)): origin = back.origin
+      case (.leftOpen, _):
+        guard let open = kept.popLast() else { return nil }
+        origin = switch open {
+        case let .video(back): back.origin
+        case let .pictures(pictures): pictures.openedFrom
+        case .page: .gallery
+        }
+      default: return nil
       }
     }
-    return if case let .mission(place) = origin { place } else { nil }
   }
 }
 
