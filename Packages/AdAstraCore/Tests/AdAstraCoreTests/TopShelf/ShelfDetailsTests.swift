@@ -47,13 +47,6 @@ final class ShelfDetailsTests: XCTestCase {
     XCTAssertEqual(try card("video-v1", in: Shelf.catalog([video])).summary, "Stage one lands.")
   }
 
-  func testAPostedVideoCarriesTheSameDetails() throws {
-    let video = Shelf.video("clip", kind: .postedVideo)
-    let item = try card("video-clip", in: Shelf.catalog([video]))
-    XCTAssertEqual(item.summary, "About clip.")
-    XCTAssertEqual(item.duration, 3600)
-  }
-
   func testTheNextLaunchHasItsPlannedDateAndNoLength() throws {
     var broadcast = Shelf.video("up", minutesAgo: -120, launch: "next", state: .upcoming)
     broadcast.durationSeconds = 5400

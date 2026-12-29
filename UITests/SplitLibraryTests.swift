@@ -19,7 +19,7 @@ final class SplitLibraryTests: XCTestCase {
 
   private var videoCount: Int? {
     let count = app.descendants(matching: .any)["launchCount"]
-    guard count.exists, let match = count.label.firstMatch(of: /([0-9]+) videos?/) else { return nil }
+    guard count.exists, let match = count.label.firstMatch(of: /([0-9]+) livestreams?/) else { return nil }
     return Int(match.1)
   }
 
@@ -34,7 +34,7 @@ final class SplitLibraryTests: XCTestCase {
 
   private func countOnTheAllVideosPage(_ scenario: String) async throws -> Int {
     try await DevServer.control(["scenario": scenario])
-    XCTAssertTrue(launchAndOpenAllVideos(["-AATReset", "YES", "-AATShowsVideos", "YES"]), "Browse Videos did not open with All Years chosen")
+    XCTAssertTrue(launchAndOpenAllVideos(["-AATReset", "YES"]), "Browse Videos did not open with All Years chosen")
     XCTAssertTrue(eventually(30) { self.videoCount == Self.allTheVideos }, "\(scenario): \(String(describing: videoCount))")
     return try XCTUnwrap(videoCount)
   }

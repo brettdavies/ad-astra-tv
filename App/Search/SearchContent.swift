@@ -48,7 +48,7 @@ struct SearchContent: View {
 
   @ViewBuilder private var content: some View {
     if let notice {
-      TroubleNoticeView(notice: notice, wantsFocus: notice.button == .tryAgain, onButton: onNoticeButton)
+      TroubleNoticeView(notice: notice, wantsFocus: notice.button != nil, onButton: onNoticeButton)
     } else if let results, results.isEmpty {
       TroubleNoticeView(notice: Self.noMatch, isCentered: true).padding(.top, 120)
     } else if let results {

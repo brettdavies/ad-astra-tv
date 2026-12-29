@@ -5,7 +5,7 @@ import XCTest
 final class LandTogetherCaptionTests: XCTestCase {
   private let calendar = Calendar(identifier: .gregorian)
   private let video = Video(
-    id: "v", kind: .broadcast, title: "Starship Flight 16", description: "",
+    id: "v", title: "Starship Flight 16", description: "",
     date: Date(timeIntervalSince1970: 1_766_340_000), state: .ended, durationSeconds: 3600
   )
 

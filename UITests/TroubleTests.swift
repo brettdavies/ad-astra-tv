@@ -5,7 +5,6 @@ final class TroubleTests: XCTestCase {
   private let app = XCUIApplication()
   private var gallery: XCUIElement { app.descendants(matching: .any)["gallery"] }
   private var tryAgain: XCUIElement { app.buttons["tryAgain"] }
-  private var showAll: XCUIElement { app.buttons["showAll"] }
   private var settingsButton: XCUIElement { app.buttons["settingsButton"] }
 
   override func setUp() async throws {
@@ -129,23 +128,6 @@ final class TroubleTests: XCTestCase {
     try await DevServer.control(["down": "on"])
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(app.staticTexts["Couldn't check. Try again."].appears(within: 10), "nothing says the check failed")
-  }
-
-  func testAChoiceThatHidesEverythingSaysSoInOneSentenceAndShowAllBringsTheStillsBack() async throws {
-    try await DevServer.control(["scenario": "past-launch"])
-    app.launchArguments += ["-showsBroadcasts", "<false/>", "-showsVideos", "<true/>"]
-    app.launch()
-
-    XCTAssertTrue(app.staticTexts["Nothing to Show"].appears(within: 10), "no title")
-    XCTAssertEqual(app.staticTexts["Nothing to Show"].frame.minX, 80, accuracy: 1, "the title is not at the left")
-    XCTAssertTrue(app.staticTexts["Livestreams are off in Browse Videos."].exists, "no sentence")
-    XCTAssertTrue(eventually(5) { self.showAll.exists })
-    if !showAll.hasFocus { XCUIRemote.shared.press(.down) }
-    XCTAssertTrue(eventually(5) { self.showAll.hasFocus }, "focus did not reach Show All")
-    XCUIRemote.shared.press(.select)
-
-    XCTAssertTrue(app.buttons["sample-1"].appears(within: 5), "the stills did not return")
-    XCTAssertFalse(app.staticTexts["Nothing to Show"].exists)
   }
 
   func testServerTroubleShowsTheMessageAndTryAgainBringsTheListBackOnceTheServerReturns() async throws {

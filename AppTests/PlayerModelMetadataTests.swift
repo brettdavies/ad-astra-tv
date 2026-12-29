@@ -14,7 +14,7 @@ final class PlayerModelMetadataTests: XCTestCase {
     fixture.startAndAttach()
     let facts = PlayerMetadata.facts(for: .recorded)
     XCTAssertEqual(fixture.model.metadata.description, "About the recording.\n" + facts)
-    XCTAssertTrue(facts.hasPrefix("Clip, "))
+    XCTAssertTrue(facts.hasPrefix("Streamed live "))
     XCTAssertFalse(facts.contains("ago"))
     XCTAssertEqual(fixture.model.metadata.date, Video.recorded.date)
     XCTAssertEqual(fixture.model.metadata.title, "A recording")
@@ -31,9 +31,10 @@ final class PlayerModelMetadataTests: XCTestCase {
 
   func testTitleAndDescriptionLoseControlAndDirectionCharactersAndAreCapped() {
     let video = Video(
-      id: "x", kind: .postedVideo, title: "Line\none\u{202E}evil" + String(repeating: "t", count: 500),
+      id: "x", title: "Line\none\u{202E}evil" + String(repeating: "t", count: 500),
       description: "A\u{200B}B\tC" + String(repeating: "d", count: 5000),
-      date: Date(timeIntervalSince1970: 1_800_000_000), streamURL: URL(string: "https://video.twimg.com/x.m3u8")
+      date: Date(timeIntervalSince1970: 1_800_000_000), state: .ended,
+      streamURL: URL(string: "https://video.twimg.com/x.m3u8")
     )
     let metadata = PlayerMetadata(video: video, subtitle: nil)
     XCTAssertTrue(metadata.title.hasPrefix("Line oneevil"))

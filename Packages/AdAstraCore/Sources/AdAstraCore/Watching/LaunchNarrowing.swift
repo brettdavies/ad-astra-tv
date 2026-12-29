@@ -2,13 +2,12 @@ import Foundation
 
 public enum LaunchNarrowing {
   public static func page(
-    in catalog: Catalog, filters: VideoFilters, choice: LaunchChoice, now: Date, calendar: Calendar
+    in catalog: Catalog, choice: LaunchChoice, now: Date, calendar: Calendar
   ) -> LaunchPage {
     page(
       of: Source(
-        plain: VideoList.videos(in: catalog, filters: VideoFilters(), now: now),
-        atRest: VideoList.videos(in: catalog, filters: filters, now: now), launches: catalog.launches,
-        countsEveryLaunch: false, filters: filters
+        videos: VideoList.videos(in: catalog, now: now), launches: catalog.launches, countsEveryLaunch: false,
+        namesVideos: true
       ),
       choice: choice, now: now, calendar: calendar
     )
@@ -24,22 +23,20 @@ public enum LaunchNarrowing {
     let offered = TogetherLibrary.videos(in: catalog, mode: kind.map(TogetherMode.land) ?? .launch)
     return page(
       of: Source(
-        plain: offered, atRest: offered, launches: catalog.launches, countsEveryLaunch: true, kinds: kinds, kind: kind
+        videos: offered, launches: catalog.launches, countsEveryLaunch: true, kinds: kinds, kind: kind
       ),
       choice: choice, now: now, calendar: calendar
     )
   }
 
   private struct Source {
-    /// Everything the menus may offer, whatever the filters say.
-    let plain: [Video]
-    let atRest: [Video]
+    let videos: [Video]
     let launches: [LaunchEntry]
     let countsEveryLaunch: Bool
     var kinds: [LandingKind] = []
     var kind: LandingKind?
-    /// Set for Browse Videos, whose count line names what the choice shows.
-    var filters: VideoFilters?
+    /// Set for Browse Videos, whose count line names the videos.
+    var namesVideos = false
 
     /// Every ship is a Starship and the landing sites are the boosters', so Ship Landings has no rocket or site menu
     /// and, like a narrowed page, shows every year at rest.
@@ -48,22 +45,19 @@ public enum LaunchNarrowing {
 
   private static func page(of source: Source, choice: LaunchChoice, now: Date, calendar: Calendar) -> LaunchPage {
     let lookup = Lookup(source.launches)
-    let plain = source.plain
-    let broadcasts = plain.filter { $0.kind == .broadcast }.compactMap { video in
+    let launched = source.videos.compactMap { video in
       lookup.launch(of: video).map { (video, $0) }
     }
-    let rockets = source.isShips ? [] : Set(broadcasts.compactMap(\.1.rocket))
+    let rockets = source.isShips ? [] : Set(launched.compactMap(\.1.rocket))
     let rocket = choice.rocket.flatMap { rockets.contains($0) ? $0 : nil }
     let sites =
-      source.isShips ? [] : Set(broadcasts.filter { rocket == nil || $0.1.rocket == rocket }.compactMap(\.1.landingSite))
+      source.isShips ? [] : Set(launched.filter { rocket == nil || $0.1.rocket == rocket }.compactMap(\.1.landingSite))
     let site = choice.site.flatMap { sites.contains($0) ? $0 : nil }
     let narrowing = LaunchChoice(rocket: rocket, site: site)
     let fits = { (video: Video) in lookup.launch(of: video).map { fits($0, narrowing) } ?? false }
 
     let narrows = narrowing.isNarrowing || source.isShips
-    let base = narrows
-      ? plain.filter { $0.isLive || ($0.kind == .broadcast && fits($0)) }
-      : source.atRest
+    let base = narrows ? source.videos.filter { $0.isLive || fits($0) } : source.videos
     let year = { (video: Video) in calendar.component(.year, from: video.date) }
     let years = Set(base.filter { !$0.isLive }.map(year)).sorted(by: >)
     let recentStart = Self.recentStart(now: now, calendar: calendar)
@@ -81,33 +75,18 @@ public enum LaunchNarrowing {
     let countsLaunches = source.countsEveryLaunch || narrows
     let launches = Set(videos.compactMap { countsLaunches && fits($0) ? $0.launchID : nil })
     let count = countsLaunches ? launches.count : videos.count
-    let catalogYears = Set(plain.filter { !$0.isLive }.map(year))
+    let catalogYears = Set(source.videos.filter { !$0.isLive }.map(year))
     let showsYearMenu = catalogYears.count > 1
-    let hasPostedVideos = plain.contains { $0.kind == .postedVideo }
-    let videoLine = countsLaunches ? nil : source.filters.map {
-      VideoCountLine.make(
-        videos: videos, filters: $0, hasPostedVideos: hasPostedVideos,
-        isRecent: showsYearMenu && window == .recent
-      )
-    }
+    let videoLine = countsLaunches || !source.namesVideos
+      ? nil : VideoCountLine.make(count: videos.count, isRecent: showsYearMenu && window == .recent)
     return LaunchPage(
       videos: videos, count: count, countsLaunches: countsLaunches,
       rockets: Rocket.allCases.filter(rockets.contains), sites: LandingSite.allCases.filter(sites.contains),
       years: years, offersRecent: offersRecent, showsYearMenu: showsYearMenu,
       choice: LaunchChoice(rocket: rocket, site: site, year: chosen), window: window,
       groupsByYear: narrows && window == .allYears && launches.count <= groupByYearLimit, kinds: source.kinds,
-      kind: source.kind, videoKinds: source.filters.map { narrows ? .firstChoice : $0.normalized },
-      showsVideoKindsMenu: hasPostedVideos && plain.contains { $0.kind == .broadcast }, videoLine: videoLine
+      kind: source.kind, videoLine: videoLine
     )
-  }
-
-  public static func choice(
-    showing video: Video, in catalog: Catalog, filters: VideoFilters, now: Date, calendar: Calendar
-  ) -> LaunchChoice {
-    let shown = VideoList.videos(in: catalog, filters: filters, now: now)
-    guard !video.isLive, shown.contains(where: { $0.id == video.id }) else { return LaunchChoice() }
-    if video.date >= recentStart(now: now, calendar: calendar) { return LaunchChoice() }
-    return LaunchChoice(year: .year(calendar.component(.year, from: video.date)))
   }
 
   private static let groupByYearLimit = 100

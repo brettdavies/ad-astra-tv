@@ -7,7 +7,7 @@ import XCTest
 final class DescriptionLinesTests: XCTestCase {
   private func height(_ description: String?) -> CGFloat {
     let video = description.map {
-      Video(id: "v", kind: .broadcast, title: "Title", description: $0, date: Date(timeIntervalSince1970: 0))
+      Video(id: "v", title: "Title", description: $0, date: Date(timeIntervalSince1970: 0), state: .ended)
     }
     let line = FocusedVideoLine(video: video).dynamicTypeSize(.large)
     return UIHostingController(rootView: line).sizeThatFits(in: CGSize(width: 1740, height: 1080)).height

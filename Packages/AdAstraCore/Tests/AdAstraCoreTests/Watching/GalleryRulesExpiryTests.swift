@@ -7,7 +7,7 @@ final class GalleryRulesExpiryTests: XCTestCase {
 
   private func catalog(generatedAt: String, live: Bool = true) -> Catalog {
     let video = Video(
-      id: "a", kind: .broadcast, title: "a", description: "", date: now,
+      id: "a", title: "a", description: "", date: now,
       state: live ? .live : .ended, streamURL: stream
     )
     return Catalog(generatedAt: ManifestBuilder.date(generatedAt), refreshSeconds: 60, videos: [video], launches: [])
@@ -42,8 +42,8 @@ final class GalleryRulesExpiryTests: XCTestCase {
     let copy = catalog(generatedAt: "2026-12-23T19:59:00Z")
     let seconds = try XCTUnwrap(GalleryRules.secondsUntilRowChanges(in: copy, now: now))
 
-    let before = GalleryRules.row(in: copy, filters: VideoFilters(), now: now.addingTimeInterval(seconds - 1))
-    let after = GalleryRules.row(in: copy, filters: VideoFilters(), now: now.addingTimeInterval(seconds))
+    let before = GalleryRules.row(in: copy, now: now.addingTimeInterval(seconds - 1))
+    let after = GalleryRules.row(in: copy, now: now.addingTimeInterval(seconds))
 
     XCTAssertEqual(before.map(\.id), ["a"])
     XCTAssertEqual(after.map(\.id), [])
@@ -53,8 +53,8 @@ final class GalleryRulesExpiryTests: XCTestCase {
     let copy = catalog(generatedAt: "2026-12-23T20:01:00Z")
     let seconds = try XCTUnwrap(GalleryRules.secondsUntilRowChanges(in: copy, now: now))
 
-    let before = GalleryRules.row(in: copy, filters: VideoFilters(), now: now.addingTimeInterval(seconds - 1))
-    let after = GalleryRules.row(in: copy, filters: VideoFilters(), now: now.addingTimeInterval(seconds))
+    let before = GalleryRules.row(in: copy, now: now.addingTimeInterval(seconds - 1))
+    let after = GalleryRules.row(in: copy, now: now.addingTimeInterval(seconds))
 
     XCTAssertEqual(before.map(\.id), [])
     XCTAssertEqual(after.map(\.id), ["a"])

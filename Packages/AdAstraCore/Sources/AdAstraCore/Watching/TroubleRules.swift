@@ -1,12 +1,11 @@
 import Foundation
 
 public enum TroubleButton: Sendable, Equatable {
-  case tryAgain, showAll
+  case tryAgain
 
   public var title: String {
     switch self {
     case .tryAgain: "Try Again"
-    case .showAll: "Show All"
     }
   }
 }
@@ -29,7 +28,7 @@ public enum TroubleRules {
   public static let couldNotCheck = "Couldn't check. Try again."
 
   /// Offline outranks every empty-list message. A saved copy with trouble on the server looks as usual.
-  public static func notice(for state: CatalogState, filters: VideoFilters, now: Date) -> TroubleNotice? {
+  public static func notice(for state: CatalogState, now: Date) -> TroubleNotice? {
     switch state {
     case .waiting:
       return nil
@@ -47,7 +46,7 @@ public enum TroubleRules {
         afterFailedTry: "Checked again. Still unavailable."
       )
     case let .ready(catalog, freshness):
-      return emptyNotice(in: catalog, isFresh: freshness == .fresh, filters: filters, now: now)
+      return emptyNotice(in: catalog, isFresh: freshness == .fresh, now: now)
     }
   }
 
@@ -55,35 +54,13 @@ public enum TroubleRules {
     if case .noConnection(.some) = state { true } else { false }
   }
 
-  public static func tabLine(catalog: Catalog?, filters: VideoFilters, now: Date) -> String {
-    catalog.flatMap { hiddenWords(in: $0, filters: filters, now: now) } ?? nothingYet
-  }
+  public static let nothingYet = "Nothing to show yet."
 
-  /// One sentence for a choice that hides every video there is. Nil when something shows or nothing exists.
-  public static func hiddenWords(shown: [Video], all: [Video], filters: VideoFilters) -> String? {
-    guard shown.isEmpty, !all.isEmpty else { return nil }
-    return filters.showsBroadcasts ? "Clips are off in Browse Videos." : "Livestreams are off in Browse Videos."
-  }
-
-  public static func hiddenWords(in catalog: Catalog, filters: VideoFilters, now: Date) -> String? {
-    hiddenWords(
-      shown: VideoList.videos(in: catalog, filters: filters, now: now),
-      all: VideoList.videos(in: catalog, filters: VideoFilters(), now: now), filters: filters
+  private static func emptyNotice(in catalog: Catalog, isFresh: Bool, now: Date) -> TroubleNotice? {
+    guard VideoList.videos(in: catalog, now: now).isEmpty else { return nil }
+    return TroubleNotice(
+      title: "No Videos Yet", message: "The list is empty right now. Try again in a few minutes.", button: .tryAgain,
+      afterFailedTry: isFresh ? "Checked again. Still empty." : couldNotCheck
     )
-  }
-
-  private static let nothingYet = "Nothing to show yet."
-
-  private static func emptyNotice(
-    in catalog: Catalog, isFresh: Bool, filters: VideoFilters, now: Date
-  ) -> TroubleNotice? {
-    guard VideoList.videos(in: catalog, filters: filters, now: now).isEmpty else { return nil }
-    guard let words = hiddenWords(in: catalog, filters: filters, now: now) else {
-      return TroubleNotice(
-        title: "No Videos Yet", message: "The list is empty right now. Try again in a few minutes.", button: .tryAgain,
-        afterFailedTry: isFresh ? "Checked again. Still empty." : couldNotCheck
-      )
-    }
-    return TroubleNotice(title: "Nothing to Show", message: words, button: .showAll)
   }
 }

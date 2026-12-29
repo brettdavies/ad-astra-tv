@@ -50,11 +50,10 @@ final class ShelfTogetherTests: XCTestCase {
     XCTAssertEqual(together(Shelf.catalog(two, launches: [Shelf.flown("p1")])), [], "a launch missing from the list")
   }
 
-  func testNoPairFromAPostedVideoOrABroadcastWithoutAStreamOrOneThatIsNotOver() {
+  func testNoPairFromABroadcastWithoutAStreamOrOneThatIsNotOver() {
     let launches = [Shelf.flown("p1"), Shelf.flown("p2")]
     let base = Shelf.video("a", minutesAgo: 10, launch: "p1")
     let others = [
-      Shelf.video("posted", minutesAgo: 20, kind: .postedVideo, launch: "p2"),
       Shelf.video("nostream", minutesAgo: 20, launch: "p2", stream: false),
       Shelf.video("live", live: true, minutesAgo: 20, launch: "p2"),
       Shelf.video("later", minutesAgo: -20, launch: "p2", state: .upcoming),
@@ -66,11 +65,11 @@ final class ShelfTogetherTests: XCTestCase {
 
   func testTheTotalIsNeverOverSixAndTheFreePlaceIsNotFilledWithoutAPair() {
     let past = Shelf.past(6)
-    let clips = (1 ... 6).map { Shelf.video("clip\($0)", minutesAgo: Double($0), kind: .postedVideo) }
+    let unnamed = (1 ... 6).map { Shelf.video("other\($0)", minutesAgo: Double($0)) }
     let live = (1 ... 6).map { Shelf.video("l\($0)", live: true, minutesAgo: Double($0 * 10)) }
     let coming = Shelf.video("coming", minutesAgo: -600, launch: "next", state: .upcoming)
     for liveCount in [0, 2, 6] {
-      let videos = Array(live.prefix(liveCount)) + [coming] + past.videos + clips
+      let videos = Array(live.prefix(liveCount)) + [coming] + past.videos + unnamed
       let withPair = Shelf.items(Shelf.catalog(videos, launches: [next] + past.launches))
       let withoutPair = Shelf.items(Shelf.catalog(videos, launches: [next]))
       XCTAssertEqual(withPair.count, 6, "\(liveCount) live, with a pair")
@@ -129,7 +128,6 @@ final class ShelfTogetherTests: XCTestCase {
     let mostRecent = "The two most recent launches, Launch p2 from "
     let calledOff = Shelf.launch("p1", at: "2026-12-24T20:00:00Z")
     XCTAssertTrue(try summary(past.videos[0], [calledOff]).hasPrefix(mostRecent))
-    XCTAssertTrue(try summary(Shelf.video("clip", kind: .postedVideo), []).hasPrefix(mostRecent))
     XCTAssertTrue(try summary(Shelf.video("later", minutesAgo: -20, state: .upcoming), []).hasPrefix(mostRecent))
     let missesOne = "Two recent launches, Launch p2 from "
     XCTAssertTrue(try summary(past.videos[0], [Shelf.flown("p1", signed: false)]).hasPrefix(missesOne))

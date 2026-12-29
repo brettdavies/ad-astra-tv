@@ -9,22 +9,18 @@ final class PreferencesTests: XCTestCase {
     return UserDefaults(suiteName: name)!
   }
 
-  func testFirstOpeningStartsWithBroadcastsOnVideosOffAndTheRestOff() {
+  func testFirstOpeningStartsWithTheSwitchesOff() {
     let preferences = Preferences(defaults: makeDefaults())
-    XCTAssertEqual(preferences.filters, VideoFilters(showsBroadcasts: true, showsVideos: false))
-    XCTAssertEqual(preferences.filters, .firstChoice)
     XCTAssertFalse(preferences.spaceflightTerms)
   }
 
   func testEveryChoiceIsRememberedByANewInstance() {
     let defaults = makeDefaults()
     let first = Preferences(defaults: defaults)
-    first.filters = VideoFilters(showsBroadcasts: false, showsVideos: true)
     first.spaceflightTerms = true
     first.partsHints = 2
     first.momentsLabels = 1
     let second = Preferences(defaults: defaults)
-    XCTAssertEqual(second.filters, VideoFilters(showsBroadcasts: false, showsVideos: true))
     XCTAssertTrue(second.spaceflightTerms)
     XCTAssertEqual(second.partsHints, 2)
     XCTAssertEqual(second.momentsLabels, 1)
@@ -36,45 +32,6 @@ final class PreferencesTests: XCTestCase {
       defaults.set(wrong, forKey: Preferences.spaceflightTermsKey)
       XCTAssertFalse(Preferences(defaults: defaults).spaceflightTerms, "\(wrong)")
     }
-  }
-
-  func testAStoredChoiceStaysAndASavedBothOffReadsAsBroadcasts() {
-    for broadcasts in [true, false] {
-      for videos in [true, false] {
-        let defaults = makeDefaults()
-        defaults.set(broadcasts, forKey: Preferences.showsBroadcastsKey)
-        defaults.set(videos, forKey: Preferences.showsVideosKey)
-        let expected = broadcasts || videos ? VideoFilters(showsBroadcasts: broadcasts, showsVideos: videos) : .firstChoice
-        XCTAssertEqual(Preferences(defaults: defaults).filters, expected, "broadcasts \(broadcasts), videos \(videos)")
-      }
-    }
-  }
-
-  func testEachFilterFallsBackOnItsOwnWhenOnlyTheOtherIsStored() {
-    let onlyVideos = makeDefaults()
-    onlyVideos.set(true, forKey: Preferences.showsVideosKey)
-    XCTAssertEqual(Preferences(defaults: onlyVideos).filters, VideoFilters(showsBroadcasts: true, showsVideos: true))
-    let onlyBroadcasts = makeDefaults()
-    onlyBroadcasts.set(false, forKey: Preferences.showsBroadcastsKey)
-    XCTAssertEqual(Preferences(defaults: onlyBroadcasts).filters, .firstChoice, "both off reads as Broadcasts")
-  }
-
-  func testAStoredFilterOfTheWrongKindReadsAsTheFirstChoice() {
-    for wrong in ["yes", "true", 7, [true]] as [Any] {
-      let defaults = makeDefaults()
-      defaults.set(wrong, forKey: Preferences.showsVideosKey)
-      defaults.set(wrong, forKey: Preferences.showsBroadcastsKey)
-      XCTAssertEqual(Preferences(defaults: defaults).filters, .firstChoice, "\(wrong)")
-    }
-  }
-
-  func testNoFilterIsStoredUntilTheViewerChangesOne() {
-    let defaults = makeDefaults()
-    let preferences = Preferences(defaults: defaults)
-    XCTAssertNil(defaults.object(forKey: Preferences.showsBroadcastsKey))
-    XCTAssertNil(defaults.object(forKey: Preferences.showsVideosKey))
-    preferences.filters = VideoFilters(showsBroadcasts: true, showsVideos: true)
-    XCTAssertEqual(Preferences(defaults: defaults).filters, VideoFilters(showsBroadcasts: true, showsVideos: true))
   }
 
   func testTheShelfStyleIsKeptInTheSharedStoreAndNowhereElse() {
@@ -94,14 +51,11 @@ final class PreferencesTests: XCTestCase {
     let defaults = makeDefaults()
     let shared = makeDefaults()
     let preferences = Preferences(defaults: defaults, shared: shared)
-    preferences.filters = VideoFilters(showsBroadcasts: false, showsVideos: false)
     preferences.spaceflightTerms = true
     preferences.shelfStyle = .fullScreen
-    let others = [Preferences.showsBroadcastsKey, Preferences.showsVideosKey, Preferences.spaceflightTermsKey]
-    for key in others {
-      XCTAssertNil(shared.object(forKey: key), "\(key) went to the shared store")
-      XCTAssertNotNil(defaults.object(forKey: key), "\(key) did not stay in the main store")
-    }
+    let key = Preferences.spaceflightTermsKey
+    XCTAssertNil(shared.object(forKey: key), "\(key) went to the shared store")
+    XCTAssertNotNil(defaults.object(forKey: key), "\(key) did not stay in the main store")
   }
 
   func testWithoutASharedStoreTheShelfStyleIsKeptWithTheRest() {

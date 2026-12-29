@@ -45,7 +45,7 @@ final class ReadableTests: ImageStoreTestCase {
     let server = try await PictureServer(serving: png(.white))
     defer { server.stop() }
     let images = VideoImages(wide: server.url, small: server.url)
-    let video = Video(id: "white", kind: .broadcast, title: "", description: "", date: .now, images: images)
+    let video = Video(id: "white", title: "", description: "", date: .now, state: .ended, images: images)
     for text in [CGRect(x: 80, y: 340, width: 420, height: 192), CGRect(x: 80, y: 174, width: 1400, height: 358)] {
       let drawing = try await drawing(of: GalleryBackdrop(video: video, textFrame: text)) { server.requests > 1 }
       XCTAssertGreaterThan(drawing.value(x: 1860, y: 215), 0.9, "the clear area at the right is dark")

@@ -71,7 +71,7 @@ extension AppModel {
   /// The one after it in the list, or the newest when it is the last or not in the list.
   private func nextVideo(after video: Video) -> AlertAction? {
     guard let catalog = services.catalog.state.catalog else { return nil }
-    let list = VideoList.videos(in: catalog, filters: services.preferences.filters, now: services.time.now)
+    let list = VideoList.videos(in: catalog, now: services.time.now)
       .filter { !$0.isLive || !services.offered([$0]).isEmpty }
     let later = list.firstIndex { $0.id == video.id }.map { list[($0 + 1)...] } ?? []
     guard let next = later.first ?? list.first(where: { $0.id != video.id }) else { return nil }

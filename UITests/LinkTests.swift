@@ -55,7 +55,7 @@ final class LinkTests: XCTestCase {
     XCTAssertEqual(Set(tileIDs), ["sample-1", "sample-3"])
   }
 
-  func testLinksMoveFocusToAVideoPlayItAndOpenTheCountdownAndTheHiddenVideoPage() async throws {
+  func testLinksOpenAVideosPagePlayItAndOpenTheCountdown() async throws {
     let page = app.descendants(matching: .any)["mission"], watch = app.buttons["mission-first"]
     try await openGallery()
     open("video/sample-4")
@@ -89,24 +89,17 @@ final class LinkTests: XCTestCase {
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(gallery.appears(within: 10), "Back did not return to the Gallery")
     XCTAssertTrue(eventually(5) { app.buttons["nextLaunchButton"].hasFocus }, "focus is not on the button")
-
-    XCTAssertFalse(app.buttons["sample-6"].exists, "the posted video is in the row")
-    open("video/sample-6")
-    XCTAssertTrue(allVideos.appears(within: 10), "Browse Videos did not open")
-    XCTAssertTrue(eventually(10) { app.buttons["sample-1"].hasFocus }, "focus is not on the first picture")
-    XCTAssertFalse(app.buttons["sample-6"].exists, "the page shows the hidden video")
-    let count = app.descendants(matching: .any)["launchCount"]
-    XCTAssertTrue(count.exists, "the page has no count line")
-    XCTAssertTrue(count.label.hasSuffix("livestreams"), count.label)
   }
 
-  func testAVideoBeyondTheRowOpensAllVideosOnItAndBackReachesTheYearMenuThenTheGallery() async throws {
-    app.launchArguments += ["-AATShowsVideos", "YES"]
+  func testBackFromAStillFarDownBrowseVideosReachesTheYearMenuThenTheGallery() async throws {
     try await openGallery(scenario: "years")
-    XCTAssertFalse(app.buttons["sample-31"].exists, "the video is in the row")
-    open("video/sample-31")
+    XCTAssertTrue(app.focusAllVideosCard(), "the Browse Videos card did not get focus")
+    XCUIRemote.shared.press(.select)
     XCTAssertTrue(allVideos.appears(within: 10), "Browse Videos did not open")
-    XCTAssertTrue(eventually(10) { app.buttons["sample-31"].hasFocus }, "focus did not reach the video")
+    XCTAssertTrue(eventually(10) { app.buttons["sample-1"].hasFocus }, "the first still has no focus")
+    XCUIRemote.shared.press(.down)
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(eventually(5) { !app.buttons["sample-1"].hasFocus }, "Down did not move focus")
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(
       eventually(10) { app.descendants(matching: .any)["menu-year"].hasFocusInside }, "Back did not reach the Year menu"

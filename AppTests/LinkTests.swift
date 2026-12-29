@@ -27,12 +27,9 @@ final class LinkTests: XCTestCase {
   }
 
   func testEachLinkFormOpensWhatItNames() async throws {
-    let videos = [Feed.live("now"), Feed.video("old"), Feed.video("clip", kind: "posted-video")]
+    let videos = [Feed.live("now"), Feed.video("old")]
     let launches = [Feed.launch("launch-1")]
-    var fixture = try await linked("adastratv://play/clip", [Feed.video("old"), Feed.video("clip")])
-    XCTAssertEqual(playing(fixture)?.id, "clip")
-    XCTAssertNil(fixture.model.openingStill)
-    fixture = try await linked("adastratv://play/old", videos)
+    var fixture = try await linked("adastratv://play/old", videos)
     XCTAssertEqual(playing(fixture)?.id, "old", "a finished video plays as a recording")
     XCTAssertNil(fixture.model.openingStill)
     fixture = try await linked("adastratv://play/now", videos)
@@ -44,15 +41,6 @@ final class LinkTests: XCTestCase {
     fixture = try await linked("adastratv://open", videos)
     XCTAssertEqual(playing(fixture)?.id, "now")
     XCTAssertEqual(fixture.bin.players.count, 2, "the link did not open the video")
-  }
-
-  func testAPostedVideoPlaysFromALinkOnANewInstallThatDoesNotListIt() async throws {
-    let fixture = try await linked(
-      "adastratv://play/clip", [Feed.video("old"), Feed.video("clip", kind: "posted-video")]
-    )
-    XCTAssertEqual(playing(fixture)?.id, "clip")
-    XCTAssertEqual(playing(fixture)?.kind, .postedVideo)
-    XCTAssertEqual(fixture.bin.players.count, 1)
   }
 
   func testPlayWithSeveralLiveOpensTheSplitWithThatOneHeard() async throws {

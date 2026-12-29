@@ -54,21 +54,16 @@ final class ShelfRowTests: XCTestCase {
     XCTAssertEqual(ids(Shelf.catalog(flown(7))), ["video-r1", "video-r2", "video-r3", "video-r4", "video-r5"])
   }
 
-  func testOnlyPostedVideosShowTheFiveNewest() {
-    let posted = (1 ... 6).map { Shelf.video("p\($0)", minutesAgo: Double(100 * $0), kind: .postedVideo) }
-    XCTAssertEqual(ids(Shelf.catalog(posted)), ["video-p1", "video-p2", "video-p3", "video-p4", "video-p5"])
+  func testVideosWithoutALaunchShowTheFiveNewest() {
+    let others = (1 ... 6).map { Shelf.video("p\($0)", minutesAgo: Double(100 * $0)) }
+    XCTAssertEqual(ids(Shelf.catalog(others)), ["video-p1", "video-p2", "video-p3", "video-p4", "video-p5"])
   }
 
-  func testRecentLaunchesFillBeforePostedVideosAndOtherBroadcasts() {
-    let posted = [Shelf.video("p1", minutesAgo: 10, kind: .postedVideo), Shelf.video("p2", minutesAgo: 20, kind: .postedVideo)]
+  func testRecentLaunchesFillBeforeVideosWithoutALaunch() {
+    let others = [Shelf.video("p1", minutesAgo: 10), Shelf.video("p2", minutesAgo: 20)]
     let plain = Shelf.video("plain", minutesAgo: 30)
-    let catalog = Shelf.catalog(flown(2) + posted + [plain], launches: [next])
+    let catalog = Shelf.catalog(flown(2) + others + [plain], launches: [next])
     XCTAssertEqual(ids(catalog), ["launch-next", "video-r1", "video-r2", "video-p1", "video-p2"])
-  }
-
-  func testAPostedVideoWithALaunchIdStillFillsOnlyAfterTheRecentLaunches() {
-    let tagged = Shelf.video("tagged", minutesAgo: 5, kind: .postedVideo, launch: "f9")
-    XCTAssertEqual(ids(Shelf.catalog([tagged] + flown(2))), ["video-r1", "video-r2", "video-tagged"])
   }
 
   func testTheLiveLaunchThatIsAlsoTheNextShowsOnlyAsLive() {
@@ -105,7 +100,7 @@ final class ShelfRowTests: XCTestCase {
 
   func testNoVideoShowsTwice() {
     let videos = [live("now", minutesAgo: 5, launch: "next")] + [coming()] + flown(6)
-      + (1 ... 3).map { Shelf.video("p\($0)", minutesAgo: Double($0), kind: .postedVideo) }
+      + (1 ... 3).map { Shelf.video("p\($0)", minutesAgo: Double($0)) }
     let items = Shelf.items(Shelf.catalog(videos, launches: [next, Shelf.launch("later", at: "2026-12-30T20:00:00Z")]))
     let shown = items.compactMap(\.moreInfoLink.pathComponents.last)
     XCTAssertEqual(Set(shown).count, shown.count)

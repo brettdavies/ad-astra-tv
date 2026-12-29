@@ -50,7 +50,7 @@ struct PlayerMetadata: Equatable {
       )
     )
     if video.isLive { return "Live now, started \(when)" }
-    return video.kind == .broadcast ? "Streamed live \(when)" : "Clip, \(when)"
+    return "Streamed live \(when)"
   }
 
   var externalMetadata: [AVMetadataItem] {

@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class GalleryRequestTests: XCTestCase {
   private func live(_ id: String) -> Video {
-    Video(id: id, kind: .broadcast, title: id, description: "", date: Date(timeIntervalSince1970: 0), state: .live)
+    Video(id: id, title: id, description: "", date: Date(timeIntervalSince1970: 0), state: .live)
   }
 
   private func request(_ live: [Video]) throws -> AppRequest? {

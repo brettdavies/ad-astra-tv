@@ -5,10 +5,10 @@ final class OpeningRulesTests: XCTestCase {
   private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
   private func video(
-    _ id: String, _ state: BroadcastState? = .live, minutesAgo: Double = 0, stream: Bool = true
+    _ id: String, _ state: BroadcastState = .live, minutesAgo: Double = 0, stream: Bool = true
   ) -> Video {
     Video(
-      id: id, kind: state == nil ? .postedVideo : .broadcast, title: "Title \(id)", description: "",
+      id: id, title: "Title \(id)", description: "",
       date: now.addingTimeInterval(-minutesAgo * 60), state: state,
       streamURL: stream ? URL(string: "https://video.example/\(id).m3u8") : nil
     )
@@ -26,7 +26,7 @@ final class OpeningRulesTests: XCTestCase {
 
   func testNothingLiveOpensTheGallery() {
     XCTAssertEqual(opening([]), .gallery)
-    XCTAssertEqual(opening([video("old", .ended, minutesAgo: 90), video("clip", nil, minutesAgo: 5)]), .gallery)
+    XCTAssertEqual(opening([video("old", .ended, minutesAgo: 90), video("older", .ended, minutesAgo: 100)]), .gallery)
   }
 
   func testAnUpcomingBroadcastIsNotLive() {
@@ -35,7 +35,7 @@ final class OpeningRulesTests: XCTestCase {
 
   func testOneLiveOpensThePlayerEvenWhenARecordingIsNewer() {
     let live = video("live", minutesAgo: 120)
-    XCTAssertEqual(opening([video("fresh-clip", nil, minutesAgo: 1), live]), .player(live))
+    XCTAssertEqual(opening([video("fresh", .ended, minutesAgo: 1), live]), .player(live))
   }
 
   func testTwoLiveOpenTheSplitWithTheNewestFirst() {

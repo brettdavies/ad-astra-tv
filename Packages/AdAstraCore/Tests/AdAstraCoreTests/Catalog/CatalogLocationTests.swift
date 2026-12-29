@@ -42,8 +42,6 @@ final class CatalogLocationTests: XCTestCase {
     XCTAssertTrue(FileManager.default.fileExists(atPath: manifest.path))
     let launch = try location.resolve(XCTUnwrap(URL(string: "https://catalog.example/v1/launches/sample-a.json")))
     XCTAssertTrue(FileManager.default.fileExists(atPath: launch.path))
-    let moments = try location.resolve(XCTUnwrap(URL(string: "https://CATALOG.example/v1/videos/sample-12/moments.json")))
-    XCTAssertTrue(FileManager.default.fileExists(atPath: moments.path))
   }
 
   func testOtherAddressesAreLeftAlone() throws {

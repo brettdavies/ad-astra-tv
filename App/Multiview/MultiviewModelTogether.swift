@@ -46,7 +46,7 @@ extension MultiviewModel {
     }
     guard together.isOn else {
       return leading(ControlRules.row(
-        in: catalog, filters: services.preferences.filters, showing: tiles.map(\.id), lead: controlsLead,
+        in: catalog, showing: tiles.map(\.id), lead: controlsLead,
         now: services.time.now
       ))
     }
@@ -59,11 +59,11 @@ extension MultiviewModel {
     }
   }
 
-  /// The removed picture's video, whatever the viewer's filters and its age, while it can still be played.
+  /// The removed picture's video, whatever its age, while it can still be played.
   private func removedVideo(in catalog: Catalog) -> Video? {
     guard let id = removed?.id else { return nil }
     return ControlRules.row(
-      in: catalog, filters: VideoFilters(), showing: tiles.map(\.id), lead: id, now: services.time.now
+      in: catalog, showing: tiles.map(\.id), lead: id, now: services.time.now
     ).first { $0.id == id }
   }
 }

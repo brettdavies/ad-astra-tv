@@ -13,7 +13,7 @@ final class MonthGroupsTests: XCTestCase {
 
   private func video(_ id: String, at date: String, live: Bool = false) -> Video {
     Video(
-      id: id, kind: .broadcast, title: id, description: "", date: ManifestBuilder.date(date),
+      id: id, title: id, description: "", date: ManifestBuilder.date(date),
       state: live ? .live : .ended, streamURL: stream
     )
   }
@@ -34,7 +34,7 @@ final class MonthGroupsTests: XCTestCase {
     let start = ManifestBuilder.date("2026-12-23T18:00:00Z")
     let videos = (0 ..< 300).map { day in
       Video(
-        id: "v\(day)", kind: .broadcast, title: "v\(day)", description: "",
+        id: "v\(day)", title: "v\(day)", description: "",
         date: start.addingTimeInterval(-Double(day) * 86400), state: .ended, streamURL: stream
       )
     }

@@ -24,7 +24,7 @@ struct TroubleView: View {
     let fallback = TroubleNotice(title: "Videos aren't available right now.", message: nil, button: .tryAgain)
     guard let model else { return TroubleNotice(title: fallback.title, message: nil, button: nil) }
     let services = model.services
-    return TroubleRules.notice(for: services.catalog.state, filters: VideoFilters(), now: services.time.now)
+    return TroubleRules.notice(for: services.catalog.state, now: services.time.now)
       ?? fallback
   }
 }

@@ -71,19 +71,6 @@ final class VideosTabTests: XCTestCase {
     XCTAssertEqual(state.services.galleryRow(at: state.now).map(\.id), ["old1", "old2"])
   }
 
-  func testAChoiceThatHidesEverythingEmptiesTheRowAndTheTabSaysWhy() async throws {
-    let fixture = try await opened(entries(finished: 2))
-    let services = fixture.model.services
-    services.preferences.filters = VideoFilters(showsBroadcasts: false)
-    XCTAssertTrue(services.galleryRow(at: services.time.now).isEmpty)
-    XCTAssertEqual(
-      TroubleRules.tabLine(
-        catalog: services.catalog.state.catalog, filters: services.preferences.filters, now: services.time.now
-      ),
-      "Livestreams are off in Browse Videos."
-    )
-  }
-
   func testTheTabIsTallerAtTheLargestTextAndItsWidthStaysTheSame() async throws {
     let fixture = try await opened(entries(finished: 1))
     let size = try tab(fixture).preferredContentSize

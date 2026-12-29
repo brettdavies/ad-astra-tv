@@ -33,7 +33,7 @@ final class AllVideosTests: XCTestCase {
   private func groups(_ count: Int, live: Int = 0) -> [MonthGroup] {
     let videos = (0 ..< count).map { index in
       Video(
-        id: "v\(index)", kind: .broadcast, title: "Flight", description: "",
+        id: "v\(index)", title: "Flight", description: "",
         date: Date(timeIntervalSince1970: 1_800_000_000 - Double(index) * 3600),
         state: index < live ? .live : .ended, streamURL: URL(string: "https://example.com/a.m3u8")
       )
@@ -73,9 +73,8 @@ final class AllVideosTests: XCTestCase {
   func testAStillShowsAndSpeaksItsDayAndALiveOneKeepsItsStartedLine() {
     let calendar = Calendar(identifier: .gregorian)
     let date = Date(timeIntervalSince1970: 1_798_000_000)
-    let ended = Video(id: "a", kind: .broadcast, title: "Flight", description: "", date: date, state: .ended)
-    let posted = Video(id: "p", kind: .postedVideo, title: "Clip", description: "", date: date)
-    let live = Video(id: "b", kind: .broadcast, title: "Flight", description: "", date: date, state: .live)
+    let ended = Video(id: "a", title: "Flight", description: "", date: date, state: .ended)
+    let live = Video(id: "b", title: "Flight", description: "", date: date, state: .live)
     let day = LaunchDateText.day(date, calendar: calendar)
     func item(_ video: Video, isPlaying: Bool = false) -> StillRowItem {
       StillRowItem(video: video, placeSeconds: nil, now: date, calendar: calendar, isPlaying: isPlaying)
@@ -83,8 +82,6 @@ final class AllVideosTests: XCTestCase {
 
     XCTAssertEqual(item(ended).caption, day)
     XCTAssertEqual(item(ended).label, "Flight, \(day)")
-    XCTAssertEqual(item(posted).caption, "Clip, \(day)")
-    XCTAssertEqual(item(posted).label, "Clip, clip, \(day)")
     XCTAssertEqual(item(ended, isPlaying: true).label, "Flight, \(day), playing")
     XCTAssertEqual(item(live).label, "Flight, live now")
     XCTAssertTrue(item(live).caption.hasPrefix("Started "), item(live).caption)
@@ -93,7 +90,7 @@ final class AllVideosTests: XCTestCase {
   func testALandingLineTakesTheDaysPlaceOnceInTheLabel() {
     let calendar = Calendar(identifier: .gregorian)
     let date = Date(timeIntervalSince1970: 1_798_000_000)
-    let ended = Video(id: "a", kind: .broadcast, title: "Flight", description: "", date: date, state: .ended)
+    let ended = Video(id: "a", title: "Flight", description: "", date: date, state: .ended)
     let landing = StillRowItem.Landing(title: "Booster Catch", words: LaunchWords())
     let item = StillRowItem(video: ended, placeSeconds: nil, now: date, calendar: calendar, landing: landing)
     let day = LaunchDateText.day(date, calendar: calendar)

@@ -11,7 +11,7 @@ final class ReconnectorAddressTests: XCTestCase {
 
   private func video(captioned: Bool = true, plain hasPlain: Bool = true) -> Video {
     Video(
-      id: "a", kind: .postedVideo, title: "A", description: "", date: Date(timeIntervalSince1970: 0),
+      id: "a", title: "A", description: "", date: Date(timeIntervalSince1970: 0), state: .ended,
       streamURL: hasPlain ? plain : nil, captionedStreamURL: captioned ? self.captioned : nil
     )
   }
