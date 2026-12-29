@@ -1,0 +1,128 @@
+import AdAstraCore
+import SwiftUI
+
+struct MissionScreen: View {
+  static let largestTextWidth: CGFloat = 1200
+  /// The page's height inside the safe area.
+  private static let height: CGFloat = 960
+
+  let model: AppModel
+  let place: MissionPlace
+  @State private var shownPicture: CountdownImage?
+  @State private var failedPhoto: String?
+  @State private var words: NoticeWords
+  @State private var lastButton: MissionButton
+  @FocusState private var focus: MissionButton?
+  @Environment(\.dynamicTypeSize) private var textSize
+
+  init(model: AppModel, place: MissionPlace) {
+    self.model = model
+    self.place = place
+    _words = State(initialValue: NoticeWords(time: model.services.time))
+    _lastButton = State(initialValue: place.focus)
+  }
+
+  private var services: AppServices { model.services }
+  private var isLargestText: Bool { textSize.isAccessibilitySize }
+  private var video: Video { services.listed(place.video) }
+  private var launch: LaunchEntry? { services.catalog.state.catalog?.launches.first { $0.id == video.launchID } }
+  private var details: MissionDetails? { video.launchID.flatMap { services.launches.launchFile($0)?.mission } }
+
+  private var live: [Video] {
+    services.catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: services.time.now) } ?? []
+  }
+
+  private var photo: Photo? {
+    details?.photoID.flatMap(services.catalog.photos.photo).flatMap { $0.id == failedPhoto ? nil : $0 }
+  }
+
+  private var picture: CountdownImage? {
+    if let photo { return .photo(photo) }
+    return video.images.wideOrSmall == nil ? nil : .still(video)
+  }
+
+  var body: some View {
+    let live = live
+    ZStack {
+      CountdownPicture(
+        picture: picture, textWidth: isLargestText ? Self.largestTextWidth : nil, shown: $shownPicture,
+        onFailure: { if $0.isPhoto { failedPhoto = $0.id } }
+      )
+      if isLargestText { largestTextPage } else { page }
+    }
+    .overlay(alignment: .top) {
+      if !live.isEmpty { notice(live) }
+    }
+    .defaultFocus($focus, place.focus)
+    .onChange(of: focus) { _, new in
+      guard let new else { return }
+      lastButton = new
+      model.placeOnPage = .mission(MissionPlace(video: place.video, from: place.from, focus: new))
+    }
+    .onBack { model.leaveMission() }
+    .onPlayPauseCommand { model.press(.first) }
+    .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("mission")
+  }
+
+  private func notice(_ live: [Video]) -> some View {
+    HStack {
+      Spacer(minLength: 0)
+      WatchLiveNotice(live: live, showsWords: words.isShowing, model: model)
+    }
+    .padding(.horizontal, StillRow.margin)
+    .ignoresSafeArea(.container, edges: .horizontal)
+    .focusSection()
+    .accessibilitySortPriority(1)
+  }
+
+  /// The words stand on the bottom of the page and grow upward, so that the buttons never move.
+  private var page: some View {
+    ScrollView {
+      PageHeight(least: Self.height) {
+        VStack(alignment: .leading, spacing: 0) {
+          MissionWords(video: video, placeSeconds: placeSeconds, facts: facts, now: services.time.now)
+          buttons.padding(.top, 36)
+          MissionCredit(photo: photo, launch: launch, shownID: shownPicture?.id).padding(.top, 20)
+        }
+      }
+    }
+    .defaultScrollAnchor(.bottom)
+    .scrollBounceBehavior(.basedOnSize)
+  }
+
+  private var largestTextPage: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 0) {
+        MissionHeading(video: video, placeSeconds: placeSeconds, titleScale: .display, now: services.time.now)
+        buttons.padding(.top, 36)
+        if !facts.isEmpty {
+          VStack(alignment: .leading, spacing: 0) {
+            MissionFactList(facts: facts)
+            MissionCredit(photo: photo, launch: launch, shownID: shownPicture?.id).padding(.top, 20)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.top, 48)
+          .accessibilityElement(children: .contain)
+          .focusable()
+          .accessibilityIdentifier("missionFacts")
+        }
+      }
+    }
+    .scrollBounceBehavior(.basedOnSize)
+  }
+
+  private var facts: [MissionFact] { MissionFacts.list(launch: launch, details: details) }
+  private var placeSeconds: Double? { services.savedPlaces.place(for: video.id) }
+
+  private var buttons: some View {
+    MissionButtons(row: MissionButton.row(hasPlace: placeSeconds != nil), hasPlace: placeSeconds != nil, focus: $focus) {
+      model.press($0)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    // Down from the notice and Up from the facts lead to the button that had focus.
+    .focusSection()
+    .defaultFocus($focus, lastButton, priority: .userInitiated)
+  }
+}

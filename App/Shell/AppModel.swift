@@ -26,6 +26,7 @@ final class AppModel {
   @ObservationIgnored var lateWindowIsOpen = true
   @ObservationIgnored var watchers: [Task<Void, Never>] = []
   @ObservationIgnored var launchFiles = LaunchFileRequests()
+  @ObservationIgnored var missionFiles = LaunchFileRequests()
   @ObservationIgnored var isTickingNextLaunch = false
   @ObservationIgnored var linkedLaunch: String?
   @ObservationIgnored var searchOrigin = Origin.gallery
@@ -75,6 +76,7 @@ final class AppModel {
     for watcher in watchers { watcher.cancel() }
     watchers = []
     releaseLaunchFiles()
+    missionFiles.releaseAll(store: services.launches)
     releaseTogether()
     stillWatch?.cancel()
     retirePlayer()
@@ -143,6 +145,7 @@ final class AppModel {
     if next.endsSearch { searchText = "" }
     keepTogether(for: next)
     screen = next
+    keepMissionFile()
     history.append(next.name)
     DebugLog.write("screen shown: \(next.name)")
   }

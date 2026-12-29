@@ -85,7 +85,7 @@ extension AppModel {
     multiview?.tiles.filter { !$0.video.isLive && !$0.playback.isOver } ?? []
   }
 
-  /// The Together page and the countdown are their own way back. So is the page that started the pictures on screen.
+  /// The Together page, the countdown and a mission's page are their own way back. So is the page that started the pictures on screen.
   private func keepWhatIsOpen(_ recordings: [TileModel]) -> Origin {
     switch screen {
     case .multiview, .player(_, .multiview):
@@ -95,7 +95,7 @@ extension AppModel {
     case .gallery, .allVideos, .search, .settings:
       // A page on its way out can still report its focus.
       keep(.page(placeOnPage.flatMap { $0.name == screen.name ? $0 : nil } ?? screen))
-    case .countdown, .launchTogether, .opening, .trouble: return currentOrigin
+    case .countdown, .mission, .launchTogether, .opening, .trouble: return currentOrigin
     }
     return .leftOpen
   }

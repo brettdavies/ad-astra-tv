@@ -24,6 +24,13 @@ extension AppModel {
         }
       }
     )
+    watchers.append(
+      Task { [weak self] in
+        for await event in catalog.events() {
+          if case let .removed(videos) = event { self?.leaveMissionIfGone(videos) }
+        }
+      }
+    )
     let time = services.time
     watchers.append(
       Task { [weak self] in
