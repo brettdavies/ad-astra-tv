@@ -21,10 +21,20 @@ struct RootView: View {
   }
 
   @ViewBuilder private var content: some View {
-    switch model.screen {
+    switch model.base {
     case .opening: OpeningView(time: model.services.time)
     case .trouble: TroubleView(model: model)
-    case let .gallery(focus): GalleryScreen(model: model, focus: focus).id(model.screenNumber)
+    default:
+      NavigationStack(path: Binding { model.path } set: { model.stackChanged(to: $0) }) {
+        GalleryScreen(model: model)
+          .navigationDestination(for: Page.self) { page($0.screen).id($0) }
+      }
+    }
+  }
+
+  @ViewBuilder private func page(_ screen: Screen) -> some View {
+    switch screen {
+    case .opening, .trouble, .gallery: EmptyView()
     case let .player(player, _):
       PlayerStage(
         player: player, still: model.openingStill, pictureShown: { model.openingStill != nil }, time: model.services.time
@@ -35,7 +45,7 @@ struct RootView: View {
     case let .allVideos(focus): AllVideosScreen(model: model, focus: focus)
     case .launchTogether: TogetherScreen(model: model)
     case let .search(focus): SearchScreen(model: model, focus: focus)
-    case let .mission(place): MissionScreen(model: model, place: place).id(model.screenNumber)
+    case let .mission(place): MissionScreen(model: model, place: place)
     }
   }
 }
@@ -73,6 +83,23 @@ private struct ShellReadout: View {
     TimelineView(.periodic(from: .now, by: 0.5)) { _ in
       DebugReadout(identifier: "shellState", value: "screens=\(model.history.joined(separator: ">")) players=\(StreamPlayer.openCount)")
     }
+    .onAppear { SlowFrames.shared.start() }
   }
+}
+
+/// Makes every frame take longer, so that a press can land between two moves of focus.
+@MainActor
+private final class SlowFrames: NSObject {
+  static let shared = SlowFrames()
+  private let seconds = UserDefaults.standard.double(forKey: "AATSlowFrames")
+  private var link: CADisplayLink?
+
+  func start() {
+    guard seconds > 0, link == nil else { return }
+    link = CADisplayLink(target: self, selector: #selector(wait))
+    link?.add(to: .main, forMode: .common)
+  }
+
+  @objc private func wait() { Thread.sleep(forTimeInterval: seconds) }
 }
 #endif

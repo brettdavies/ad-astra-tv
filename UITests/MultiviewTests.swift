@@ -110,7 +110,7 @@ final class MultiviewTests: MultiviewUITestCase {
     XCTAssertTrue(added(), "Watch Live did not add the broadcast: \(shellState)")
     XCTAssertEqual(sound, "sample-2", "the new picture has no sound")
     XCTAssertTrue(wait { element("tile-sample-2").hasFocus }, "focus is not on the new picture")
-    XCTAssertTrue(shellState.contains("players=3"), shellState)
+    XCTAssertTrue(wait { shellState.contains("players=3") }, shellState)
   }
 
   private func backLeavesToTheList() async throws {

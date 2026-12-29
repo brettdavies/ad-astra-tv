@@ -5,6 +5,16 @@ enum Origin: Equatable {
   indirect case mission(MissionPlace)
 }
 
+/// A page over the Gallery. Two of the same kind are two pages.
+struct Page: Hashable {
+  let number: Int
+  let screen: Screen
+
+  static func == (one: Page, other: Page) -> Bool { one.number == other.number }
+
+  func hash(into hasher: inout Hasher) { hasher.combine(number) }
+}
+
 enum Screen {
   case opening
   case trouble
@@ -21,6 +31,14 @@ enum Screen {
 
   var isTrouble: Bool {
     if case .trouble = self { true } else { false }
+  }
+
+  /// The opening, the trouble page, and the Gallery lie under every page.
+  var isBase: Bool {
+    switch self {
+    case .opening, .trouble, .gallery: true
+    default: false
+    }
   }
 
   var endsSearch: Bool {

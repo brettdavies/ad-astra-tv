@@ -60,22 +60,21 @@ struct SearchScreen: View {
     let results = memo.results(for: model.searchText, in: Self.videos(in: services, now: now))
     let columns = SearchContent.columnCount(for: textSize, width: gridWidth)
     let held = returnTarget.flatMap { id in results?.contains { $0.id == id } == true ? id : nil }
-    NavigationStack {
-      SearchContent(
-        results: results, described: results?.first { $0.id == described }, notice: TroubleRules.notice(for: services.catalog.state, filters: VideoFilters(), now: now),
-        columns: columns, now: now, calendar: .autoupdatingCurrent, places: services.savedPlaces,
-        returnTarget: held ?? results?.first?.id, focus: $focused, position: $position, gridWidth: $gridWidth,
-        onAppearing: focusIfReturning, onSelect: { model.openPage(of: $0) }, onNoticeButton: { await services.perform($0) }
-      )
-      .id(rebuilds)
-      .searchable(text: $model.searchText, prompt: "Titles and descriptions")
-    }
+    SearchContent(
+      results: results, described: results?.first { $0.id == described }, notice: TroubleRules.notice(for: services.catalog.state, filters: VideoFilters(), now: now),
+      columns: columns, now: now, calendar: .autoupdatingCurrent, places: services.savedPlaces,
+      returnTarget: held ?? results?.first?.id, focus: $focused, position: $position, gridWidth: $gridWidth,
+      onAppearing: focusIfReturning, onSelect: { model.openPage(of: $0) }, onNoticeButton: { await services.perform($0) }
+    )
+    .id(rebuilds)
+    .searchable(text: $model.searchText, prompt: "Titles and descriptions")
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("searchScreen")
     .onExitCommand { back(results: results, columns: columns) }
     .onPlayPauseCommand { if let id = focused, let video = results?.first(where: { $0.id == id }) { play(video) } }
-    .task(id: held) {
-      guard let id = held else { return }
+    .task(id: gridWidth > 0 ? held : nil) {
+      // The number of columns, and with it the still's place, is known once the page has its width.
+      guard gridWidth > 0, let id = held else { return }
       position.scrollTo(id: id, anchor: .center)
       returnTarget = nil
     }
