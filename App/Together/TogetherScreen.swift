@@ -54,7 +54,7 @@ struct TogetherScreen: View {
         onUpFromTop: { moveToMenus(page: page, live: live) }
       )
     }
-    .overlay(alignment: .topTrailing) { liveNotice(live) }
+    .overlay(alignment: .topTrailing) { liveNotice(live, still: still) }
     .onChange(of: live.isEmpty) { leaveEndedNotice(live: live, still: still) }
     .background(Palette.nearBlack.ignoresSafeArea())
     .ignoresSafeArea()
@@ -256,9 +256,9 @@ struct TogetherScreen: View {
   }
 
   /// As wide as the page, so that Up from any menu reaches it.
-  @ViewBuilder private func liveNotice(_ live: OfferedLive) -> some View {
+  @ViewBuilder private func liveNotice(_ live: OfferedLive, still: String?) -> some View {
     if showsNotice(live) {
-      WatchLiveNotice(live: live, showsWords: words.isShowing, model: model) { stills.wanted = lastPlace }
+      WatchLiveNotice(live: live, showsWords: words.isShowing, model: model) { stills.wanted = lastPlace ?? still }
         .focused($focused, equals: AllVideosScreen.noticeID)
         .padding(.top, 60)
         .padding(.trailing, StillRow.margin)

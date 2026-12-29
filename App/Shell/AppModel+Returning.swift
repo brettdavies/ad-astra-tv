@@ -64,7 +64,7 @@ extension AppModel {
     defer { if let ended { show(.hasEnded(ended)) } }
     switch screen {
     case let .player(model) where !model.fromMultiview:
-      if model.video.isLive { goBack(to: path.dropLast(), on: .video(model.video.id)) }
+      if model.video.isLive { goBack(to: path.dropLast(), on: focusLeaving(model.video)) }
     case let .player(model) where !model.video.isLive && multiview?.fullScreenID == model.video.id: multiview?.resume()
     case .player where splitCanPlay:
       returnToMultiview()

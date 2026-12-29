@@ -38,7 +38,7 @@ final class SettingsTests: XCTestCase {
     assertTheChoicesAreKeptAfterARelaunch()
   }
 
-  func testALivestreamThatEndsWithFocusOnItsNoticeLeavesFocusOnTheRowItCameFrom() async throws {
+  func testBackFromWatchLiveAndALivestreamThatEndsBothLeaveFocusOnTheRowItCameFrom() async throws {
     try await screens.openSettings()
     for element in [shelf, helpRow] {
       press(.down)
@@ -48,6 +48,13 @@ final class SettingsTests: XCTestCase {
     XCTAssertTrue(screens.watchLive.appears(within: 30), "the notice did not show")
     press(.right)
     assertFocus(screens.watchLive, "Right did not reach Watch Live")
+    press(.select)
+    XCTAssertTrue(screens.settings.vanishes(within: 15), "the livestream did not open")
+    pressBackUntil(screens.settings, in: app)
+    assertFocus(helpRow, "Back from Watch Live did not return to the Help row")
+    XCTAssertTrue(screens.watchLive.appears(within: 10), "the notice did not come back")
+    press(.right)
+    assertFocus(screens.watchLive, "Right did not reach Watch Live again")
     try await DevServer.control(["end": "sample-2"])
     XCTAssertTrue(screens.eventually(upTo: 30) { !screens.watchLive.exists }, "the notice did not leave")
     assertFocus(helpRow, "focus did not return to the Help row")

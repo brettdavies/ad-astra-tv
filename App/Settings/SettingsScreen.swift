@@ -19,7 +19,7 @@ struct SettingsScreen: View {
     ZStack(alignment: .topLeading) {
       SettingsPicture()
       column
-      SettingsNotice(model: model) { focus = lastRow }
+      SettingsNotice(model: model, onReturn: returnToRow)
     }
     .defaultFocus($focus, lastRow ?? .terms)
     .onChange(of: focus) { _, new in
@@ -28,6 +28,15 @@ struct SettingsScreen: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("settings")
+  }
+
+  private func returnToRow() {
+    let row = lastRow
+    Task {
+      // The stack gives the notice its focus back after the notice appears.
+      try? await Task.sleep(for: .milliseconds(100))
+      focus = row
+    }
   }
 
   private var column: some View {

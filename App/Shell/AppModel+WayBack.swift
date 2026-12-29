@@ -107,10 +107,13 @@ extension AppModel {
     }
   }
 
+  /// The still that Back from the player of `video` goes to. None when Back leads to the place the viewer had.
+  func focusLeaving(_ video: Video) -> GalleryFocus? { keptPlace ? nil : .video(video.id) }
+
   func leavePlayer(_ alert: AppAlert?) {
     guard case let .player(model) = screen else { return }
     let isLent = model.isLent
-    goBack(to: path.dropLast(), on: keptPlace ? nil : .video(model.video.id))
+    goBack(to: path.dropLast(), on: focusLeaving(model.video))
     if !isLent, let alert { show(alert) }
   }
 }
