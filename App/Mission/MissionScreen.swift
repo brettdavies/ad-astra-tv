@@ -122,7 +122,7 @@ struct MissionScreen: View {
   private var buttons: some View {
     MissionButtons(
       row: row, hasPlace: placeSeconds != nil,
-      shortVersion: reel.map { ShortVersionCard(reel: $0, isLive: false, isRunning: false).offer }, focus: $focus
+      shortVersion: reel.map { ShortVersionCard(reel: $0, isLive: false, isRunning: false) }, focus: $focus
     ) {
       model.press($0)
     }

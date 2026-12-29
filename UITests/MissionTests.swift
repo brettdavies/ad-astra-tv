@@ -8,7 +8,7 @@ final class MissionTests: XCTestCase {
     let page = app.descendants(matching: .any)["mission"]
     let watch = app.buttons["mission-first"]
     let position = app.otherElements["playerPosition"]
-    try await openTheGallery(app, scenario: "nothing-live", extra: ["-AATReset", "YES"])
+    try await openTheGallery(app, scenario: "past-launch", extra: ["-AATReset", "YES"])
     XCUIRemote.shared.press(.right)
     XCTAssertTrue(eventually { app.buttons["sample-3"].hasFocus }, "Right did not move focus")
 
@@ -17,6 +17,9 @@ final class MissionTests: XCTestCase {
     XCTAssertTrue(eventually { watch.hasFocus }, "Watch has no focus")
     XCTAssertEqual(watch.label, "Watch")
     XCTAssertFalse(position.exists, "the page started the video")
+    let shortVersion = app.buttons["mission-shortVersion"]
+    XCTAssertTrue(shortVersion.appears(within: 10), "the page has no Short Version")
+    XCTAssertTrue(shortVersion.label.hasSuffix("minutes"), "VoiceOver says \(shortVersion.label)")
 
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(position.appears(within: 15), "Watch did not play the video")
