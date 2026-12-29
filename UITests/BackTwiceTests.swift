@@ -93,11 +93,25 @@ final class BackTwiceTests: XCTestCase, Polling {
         XCUIRemote.shared.press(.select)
         XCTAssertTrue(any("gallery").vanishes(within: 15), "\(button) did not open its page")
         settle(1.5)
-        for _ in 0 ..< 2 { XCUIRemote.shared.press(.menu) }
-        // The app is still in front for about a second after a Back that leaves it.
-        XCTAssertFalse(wait(upTo: 3) { !inFront }, "two Backs on the page of \(button) left the app")
-        XCTAssertTrue(app.buttons["sample-1"].hasFocus, "focus is on \(focusedButtonID(in: app))")
+        assertTwoBacksReachTheFirstStill(from: "the page of \(button)")
       }
     }
+  }
+
+  /// Here the Gallery has never had focus.
+  func testABackRightAfterALinkedCountdownReachesTheFirstStill() async throws {
+    try await openTheGallery(app, scenario: "nothing-live")
+    app.terminate()
+    try app.open(XCTUnwrap(URL(string: "adastratv://countdown/launch-2")))
+    XCTAssertTrue(any("countdown").appears(within: 15), "the countdown did not open")
+    settle(1.5)
+    assertTwoBacksReachTheFirstStill(from: "a linked countdown")
+  }
+
+  private func assertTwoBacksReachTheFirstStill(from page: String) {
+    for _ in 0 ..< 2 { XCUIRemote.shared.press(.menu) }
+    // The app is still in front for about a second after a Back that leaves it.
+    XCTAssertFalse(wait(upTo: 3) { !inFront }, "two Backs on \(page) left the app")
+    XCTAssertTrue(app.buttons["sample-1"].hasFocus, "focus is on \(focusedButtonID(in: app))")
   }
 }
