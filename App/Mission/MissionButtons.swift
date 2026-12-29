@@ -3,6 +3,7 @@ import SwiftUI
 struct MissionButtons: View {
   let row: [MissionButton]
   let hasPlace: Bool
+  let shortVersion: String?
   let focus: FocusState<MissionButton?>.Binding
   let press: (MissionButton) -> Void
 
@@ -21,6 +22,7 @@ struct MissionButtons: View {
     switch button {
     case .first: hasPlace ? "Resume" : "Watch"
     case .fromStart: InfoActions.title(for: .fromStart)
+    case .shortVersion: shortVersion ?? ""
     }
   }
 }

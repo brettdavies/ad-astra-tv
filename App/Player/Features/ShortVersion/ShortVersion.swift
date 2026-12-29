@@ -13,6 +13,9 @@ final class ShortVersion: PlayerFeature {
   private var offer: ShortVersionOffer
   private var reel: ReelPlayer?
   private var hasNamedAPart = false
+  /// Until the reel has begun, or the wait for it is over.
+  private var startsByItself: Bool
+  private var firstFrameAt: Date?
   private var nameTimer = LiveOfferTimer(lifetime: nameSeconds)
   private lazy var overlay = AnyView(ShortVersionOverlay(state: state))
 
@@ -33,13 +36,17 @@ final class ShortVersion: PlayerFeature {
   init(context: any PlayerContext) {
     self.context = context
     offer = ShortVersionOffer(context: context)
+    startsByItself = context.options.startsShortVersion
     refreshOffer()
   }
 
   func handle(_ signal: PlayerSignal) {
     switch signal {
+    case .playback(.firstFrame) where firstFrameAt == nil:
+      firstFrameAt = context.services.time.now
     case .tick:
       if reel == nil { refreshOffer() }
+      if startsByItself { beginIfDue() }
       reel?.tick()
       tickName()
     case .catalog where reel == nil:
@@ -47,6 +54,7 @@ final class ShortVersion: PlayerFeature {
     case let .skip(forward):
       reel?.skip(forward: forward)
     case .userMoved:
+      startsByItself = false
       reel?.scrub()
     default:
       break
@@ -81,8 +89,16 @@ final class ShortVersion: PlayerFeature {
     offer.refresh(player: context.player, catalog: context.services.catalog.state.catalog)
   }
 
+  /// The player can report its first frame before it is ready, so the reel begins at a tick after it.
+  private func beginIfDue() {
+    guard let firstFrameAt else { return }
+    if context.services.time.now.timeIntervalSince(firstFrameAt) > StartOffer.window { startsByItself = false }
+    if startsByItself { begin() }
+  }
+
   func begin() {
     guard reel == nil, let parts = offer.reel else { return }
+    startsByItself = false
     context.setPlacePolicy(.never)
     let started = ReelPlayer(
       reel: parts, isLive: context.video.isLive, player: { [unowned self] in context.player },

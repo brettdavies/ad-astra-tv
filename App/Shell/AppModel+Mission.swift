@@ -4,14 +4,14 @@ import Foundation
 /// The buttons of a mission's page, in the order of their row. Watch and Resume are one, so focus stays on it when a
 /// saved place comes or goes.
 enum MissionButton {
-  case first, fromStart
+  case first, fromStart, shortVersion
 
-  static func row(hasPlace: Bool) -> [MissionButton] {
-    hasPlace ? [.first, .fromStart] : [.first]
+  static func row(hasPlace: Bool, hasShortVersion: Bool) -> [MissionButton] {
+    [.first] + (hasPlace ? [.fromStart] : []) + (hasShortVersion ? [.shortVersion] : [])
   }
 
   var options: WatchOptions {
-    WatchOptions(showsOffer: false, startAt: self == .fromStart ? 0 : nil)
+    WatchOptions(showsOffer: false, startAt: self == .first ? nil : 0, startsShortVersion: self == .shortVersion)
   }
 }
 

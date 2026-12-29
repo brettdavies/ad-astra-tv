@@ -8,13 +8,16 @@ final class MissionWordsTests: XCTestCase {
     MissionFacts.list(launch: launch, details: details).map { "\($0.name): \($0.value)" }
   }
 
-  func testTheButtonsFollowTheSavedPlace() {
+  func testTheButtonsFollowTheSavedPlaceAndTheShortVersion() {
     let defaults = UserDefaults(suiteName: name) ?? .standard
     defer { defaults.removePersistentDomain(forName: name) }
     let places = SavedPlaces(defaults: defaults)
-    for (seconds, row) in [(59.0, [MissionButton.first]), (60, [.first, .fromStart])] {
+    for (seconds, hasShortVersion, row) in [
+      (59.0, false, [MissionButton.first]), (60, false, [.first, .fromStart]), (60, true, [.first, .fromStart, .shortVersion]),
+    ] {
       places.save(seconds, for: "a")
-      XCTAssertEqual(MissionButton.row(hasPlace: places.place(for: "a") != nil), row, "\(seconds)")
+      let hasPlace = places.place(for: "a") != nil
+      XCTAssertEqual(MissionButton.row(hasPlace: hasPlace, hasShortVersion: hasShortVersion), row, "\(seconds)")
     }
   }
 
