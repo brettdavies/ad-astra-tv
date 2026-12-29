@@ -91,11 +91,12 @@ struct GalleryScreen: View {
     .onAppear { takeFocus(in: row, cards: cards) }
     .onChange(of: model.galleryVisits) { takeFocus(in: row, cards: cards) }
     .onChange(of: focused) { _, new in
+      guard model.path.isEmpty else { return }
       if let id = Self.videoID(new) { shownID = id }
       if let new { model.placeOnPage = .gallery(focus: new) }
     }
     .onChange(of: isDimmed) { _, dimmed in
-      if !dimmed { focused = Self.refocus(on: shownID, in: row, fallback: start) }
+      if !dimmed, model.path.isEmpty { focused = Self.refocus(on: shownID, in: row, fallback: start) }
     }
     .announcesGoingLive(services: services)
     .movesWithTime(services: services, clock: $clock)
