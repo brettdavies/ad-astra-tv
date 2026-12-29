@@ -16,8 +16,9 @@
 #         $DESTINATION. A skipped test fails the stage. The server stops when
 #         the stage ends, however it ends. With $DESTINATION_2 set too, one
 #         build, a second server on the next port, and half the tests (a split by
-#         class) on each simulator at once; the stage fails when a test of the
-#         build did not run exactly once.
+#         class, by the time each test took in the last run that passed) on each
+#         simulator at once; the stage fails when a test of the build did not run
+#         exactly once.
 #
 # Every failing check of a stage is reported, then the stage exits 1.
 #
