@@ -33,19 +33,26 @@ public enum VideoList {
   public static let liveEntryLifetime: Double = 600
 
   public static func videos(in catalog: Catalog, filters: VideoFilters, now: Date) -> [Video] {
-    let liveIsTrusted = StampFreshness.isFresh(catalog.generatedAt, within: liveEntryLifetime, now: now)
+    let trustsLive = trustsLive(in: catalog, now: now)
     let shown = catalog.videos.filter { video in
-      switch video.state {
-      case .live: liveIsTrusted
-      case .upcoming: false
-      case .ended where video.streamURL == nil: false
-      default: video.kind == .postedVideo ? filters.showsVideos : filters.showsBroadcasts
-      }
+      if video.isLive { return trustsLive }
+      return isRecording(video) && (video.kind == .postedVideo ? filters.showsVideos : filters.showsBroadcasts)
     }
     return shown.sorted { lhs, rhs in
-      if lhs.isLive != rhs.isLive { return lhs.isLive }
-      if lhs.date != rhs.date { return lhs.date > rhs.date }
-      return lhs.id < rhs.id
+      lhs.isLive != rhs.isLive ? lhs.isLive : NewestVideos.isNewer(lhs, than: rhs)
+    }
+  }
+
+  static func trustsLive(in catalog: Catalog, now: Date) -> Bool {
+    StampFreshness.isFresh(catalog.generatedAt, within: liveEntryLifetime, now: now)
+  }
+
+  /// A finished video that plays.
+  static func isRecording(_ video: Video) -> Bool {
+    switch video.state {
+    case .live, .upcoming: false
+    case .ended: video.streamURL != nil
+    case nil: true
     }
   }
 }

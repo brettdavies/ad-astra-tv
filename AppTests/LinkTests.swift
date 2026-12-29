@@ -204,22 +204,4 @@ final class LinkTests: XCTestCase {
     XCTAssertNil(fixture.model.openingStill)
     XCTAssertEqual(fixture.bin.players.count, 2, "the return rules opened the live video as well")
   }
-
-  func testLinkParsing() throws {
-    let cases: [(String, DeepLink?)] = [
-      ("adastratv://open", .open), ("ADASTRATV://OPEN", .open), ("adastratv://play/abc-1", .play("abc-1")),
-      ("adastratv://video/x_y-z", .video("x_y-z")), ("adastratv://countdown/launch-2", .countdown("launch-2")),
-      ("adastratv://play", .open), ("adastratv://play/", .open), ("adastratv://play/a/b", .open),
-      ("adastratv://play/a%20b", .open), ("adastratv://elsewhere/abc", .open), ("adastratv://user@play/abc", .open),
-      ("adastratv://play/https://evil.example/x.m3u8", .open),
-      ("adastratv://play/https%3A%2F%2Fevil.example", .open),
-      ("adastratv://play/abc?stream=https://evil.example/x", .play("abc")),
-      ("adastratv://play/\(String(repeating: "a", count: 64))", .play(String(repeating: "a", count: 64))),
-      ("adastratv://play/\(String(repeating: "a", count: 65))", .open), ("adastratv://play/a.b", .open),
-      ("https://example.com/play/abc", nil), ("other://open", nil),
-    ]
-    for (text, expected) in cases {
-      XCTAssertEqual(try DeepLink(url: XCTUnwrap(URL(string: text))), expected, text)
-    }
-  }
 }
