@@ -18,6 +18,8 @@ final class ShortVersion: PlayerFeature {
   private var hasNamedAPart = false
   /// Until the reel has begun, or the wait for it is over.
   private var startsByItself: Bool
+  /// While the video plays on without the reel and the viewer has not moved in it.
+  private var keepsSavedPlace = false
   private var firstFrameAt: Date?
   private var nameTimer = LiveOfferTimer(lifetime: nameSeconds)
   private lazy var overlay = AnyView(ShortVersionOverlay(state: state))
@@ -57,7 +59,7 @@ final class ShortVersion: PlayerFeature {
     case let .skip(forward):
       reel?.skip(forward: forward)
     case .userMoved:
-      if startsByItself { playOn(saving: .save) }
+      if startsByItself || keepsSavedPlace { playOn(saving: .save) }
       reel?.scrub()
     default:
       break
@@ -96,21 +98,26 @@ final class ShortVersion: PlayerFeature {
   private func beginIfDue() {
     guard let firstFrameAt else { return }
     if context.services.time.now.timeIntervalSince(firstFrameAt) > StartOffer.window {
-      playOn(saving: Self.policyWithoutReel)
+      playOnWithoutReel()
     } else {
       begin()
     }
   }
 
+  private func playOnWithoutReel() {
+    playOn(saving: Self.policyWithoutReel)
+    keepsSavedPlace = true
+  }
+
   private func playOn(saving policy: PlacePolicy) {
     startsByItself = false
+    keepsSavedPlace = false
     context.setPlacePolicy(policy)
   }
 
   func begin() {
     guard reel == nil, let parts = offer.reel else { return }
-    startsByItself = false
-    context.setPlacePolicy(.never)
+    playOn(saving: .never)
     let started = ReelPlayer(
       reel: parts, isLive: context.video.isLive, player: { [unowned self] in context.player },
       time: context.services.time, callbacks: callbacks()
@@ -151,8 +158,9 @@ final class ShortVersion: PlayerFeature {
   private func ended(_ ending: ReelPlayer.Ending) {
     reel = nil
     state.show(name: nil)
-    let wasOpenedForIt = context.options.startsShortVersion
-    if let policy = ending == .failed && wasOpenedForIt ? Self.policyWithoutReel : ending.placePolicy {
+    if ending == .failed, context.options.startsShortVersion {
+      playOnWithoutReel()
+    } else if let policy = ending.placePolicy {
       context.setPlacePolicy(policy)
     }
     switch ending {

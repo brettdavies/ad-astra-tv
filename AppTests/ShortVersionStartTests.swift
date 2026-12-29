@@ -42,7 +42,7 @@ final class ShortVersionStartTests: XCTestCase {
     XCTAssertNotEqual(place(rig), 2700, "a long viewing saved no place")
   }
 
-  func testAReelThatFailsLeavesTheSavedPlaceUntilTheViewerHasWatchedForLong() async throws {
+  func testAReelThatFailsLeavesTheSavedPlaceAndTheViewersOwnMoveReplacesIt() async throws {
     let rig = try await StartOfferRig.make(options: Self.options, place: 2700, firstFrame: false, test: self)
     rig.player.seeksSucceed = false
     rig.player.send(.firstFrame)
@@ -54,8 +54,10 @@ final class ShortVersionStartTests: XCTestCase {
     await rig.tick(20)
     XCTAssertEqual(place(rig), 2700, "a viewing that the viewer did not choose took the saved place")
 
-    await rig.tick(Int(MomentsJump.keepSeconds))
-    XCTAssertNotEqual(place(rig), 2700, "a long viewing saved no place")
+    rig.model.userMoved(to: 400)
+    rig.player.position = 400
+    await rig.tick(20)
+    XCTAssertNotEqual(place(rig), 2700, "the viewer's own place was not saved")
   }
 
   func testAMoveBeforeItBeginsLetsThisViewingSaveItsPlace() async throws {
