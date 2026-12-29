@@ -20,6 +20,8 @@ struct CountdownPicture: View {
   let picture: CountdownImage?
   /// A new number loads the picture again if it isn't on screen.
   var turn = 0
+  /// The width of the words the shade stands behind, if not the usual one.
+  var textWidth: CGFloat?
   /// The one on screen, which trails `picture` while the next one loads.
   var shown: Binding<CountdownImage?> = .constant(nil)
   var onFailure: (CountdownImage) -> Void = { _ in }
@@ -57,7 +59,7 @@ struct CountdownPicture: View {
   }
 
   private var veil: some View {
-    let end = StillRow.margin + (textSize.isAccessibilitySize ? Self.largestTextWidth : Self.textWidth)
+    let end = StillRow.margin + (textWidth ?? (textSize.isAccessibilitySize ? Self.largestTextWidth : Self.textWidth))
     let edge = Self.edge.map { Gradient.Stop(color: Palette.nearBlack.opacity($0.opacity), location: (end + $0.past) / 1920) }
     return LinearGradient(
       stops: [.init(color: Palette.nearBlack.opacity(0.86), location: 0)] + edge, startPoint: .leading, endPoint: .trailing
