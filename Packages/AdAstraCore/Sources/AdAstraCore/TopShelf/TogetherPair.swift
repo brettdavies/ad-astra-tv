@@ -12,7 +12,7 @@ public struct TogetherPair: Sendable, Equatable {
   /// not pass.
   public static func canStart(_ video: Video, launch: LaunchEntry?) -> Bool {
     guard let launch, launch.id == video.launchID else { return false }
-    return ShelfPlan.isRecording(video) && video.kind == .broadcast && launch.url != nil
+    return VideoList.isRecording(video) && video.kind == .broadcast && launch.url != nil
       && launch.plannedLiftoffAt == nil && launch.isLiftoffSignedOff
   }
 
