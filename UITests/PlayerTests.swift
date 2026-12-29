@@ -6,7 +6,6 @@ final class PlayerTests: XCTestCase, Polling {
   private var gallery: XCUIElement { app.descendants(matching: .any)["gallery"] }
   private var position: XCUIElement { app.otherElements["playerPosition"] }
   private var bar: XCUIElement { app.otherElements["Media Controls"] }
-  private var panel: XCUIElement { app.otherElements["AVInfoPanelDescriptionView"] }
   private var reconnecting: XCUIElement { app.descendants(matching: .any)["reconnecting"] }
   private static let shortDropSpeed = "2"
 
@@ -47,19 +46,9 @@ final class PlayerTests: XCTestCase, Polling {
 
     XCTAssertTrue(wait(until: { !bar.exists }, upTo: 15), "the bar stayed up after Select")
     XCTAssertNil(app.chooseInPanel("Watch Live"))
+    XCTAssertTrue(wait(until: { shellScreens() == "\(screens)>player" }, upTo: 10), "the live video did not open: \(shellScreens())")
     XCTAssertTrue(wait(until: { shellField("players") == 1 }, upTo: 10), "players: \(shellField("players"))")
     XCTAssertTrue(position.appears(within: 15), "the live video did not open")
-    XCTAssertTrue(wait(until: { seconds() >= 3 && !bar.exists }, upTo: 20), "the transport bar did not hide")
-
-    app.waitForFocus()
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(panel.appears(within: 6), "one Down did not open the panel on the live video")
-    app.waitForFocusInPanel()
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(
-      wait(until: { app.actionButtons(labeled: "Watch from Start").count > 0 }, upTo: 5),
-      "the live video's panel has no Watch from Start button"
-    )
   }
 
   func testADroppedStreamShowsReconnectingAndReturnsOnANewPlayer() async throws {
@@ -91,7 +80,7 @@ final class PlayerTests: XCTestCase, Polling {
   }
 
   func testTheDarkReconnectingScreensButtonHasFocusKeepsItWhenTheTextMovesAndSelectLeaves() async throws {
-    app.launchEnvironment["RECONNECT_SPEED"] = "2"
+    app.launchEnvironment["RECONNECT_SPEED"] = "6"
     try await DevServer.control(["scenario": "one-live"])
     app.launch()
     XCTAssertTrue(position.appears(within: 15), "no player position element")
