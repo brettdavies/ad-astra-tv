@@ -37,7 +37,7 @@ final class SplitKeptTests: XCTestCase {
   }
 
   private func assertKept(_ fixture: AppFixture, under id: String, file: StaticString = #filePath, line: UInt = #line) {
-    guard case let .player(model, _) = fixture.model.screen else {
+    guard case let .player(model) = fixture.model.screen else {
       return XCTFail("not on a player: \(fixture.model.screen.name)", file: file, line: line)
     }
     XCTAssertEqual(model.video.id, id, file: file, line: line)
@@ -121,9 +121,9 @@ final class SplitKeptTests: XCTestCase {
 
     try watchLive("v2", in: fixture)
 
-    guard case let .player(model, origin) = fixture.model.screen else { return XCTFail("not full screen") }
+    guard case let .player(model) = fixture.model.screen else { return XCTFail("not full screen") }
     XCTAssertEqual(model.video.id, "v2")
-    XCTAssertEqual(origin, .multiview)
+    XCTAssertEqual(fixture.model.trail, ["multiview", "player"])
     XCTAssertTrue(model.fromMultiview)
     XCTAssertEqual(fixture.model.multiview?.fullScreenID, "v2")
     XCTAssertEqual(open(fixture).count, 3)
@@ -228,7 +228,7 @@ final class SplitKeptTests: XCTestCase {
 
     rig.model.handle(.watch(live, watching))
 
-    guard case let .player(model, _) = rig.model.screen else { return XCTFail("not playing") }
+    guard case let .player(model) = rig.model.screen else { return XCTFail("not playing") }
     XCTAssertEqual(model.video.id, "now")
     XCTAssertTrue(multiview.together.isOn)
     XCTAssertEqual(rig.model.together?.choices.ids, ["a", "b"])

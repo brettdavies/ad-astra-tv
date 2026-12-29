@@ -132,12 +132,12 @@ final class AppModelTests: XCTestCase {
     await fixture.advance(by: 3)
     var ok = await waitUntil { fixture.model.screen.name == "player" }
     XCTAssertTrue(ok)
-    guard case let .player(first, _) = fixture.model.screen else { return XCTFail("not playing") }
+    guard case let .player(first) = fixture.model.screen else { return XCTFail("not playing") }
     fixture.answer(Feed.data([Feed.live("now")]))
     ok = await waitUntil { fixture.catalogIsFresh }
     XCTAssertTrue(ok)
     await settle()
-    guard case let .player(second, _) = fixture.model.screen else { return XCTFail("left the player") }
+    guard case let .player(second) = fixture.model.screen else { return XCTFail("left the player") }
     XCTAssertTrue(first === second)
     XCTAssertEqual(fixture.bin.players.count, 1)
   }
@@ -158,11 +158,11 @@ final class AppModelTests: XCTestCase {
   func testWatchingFromTheListAndLeavingReturnsToItWithFocusOnThatVideo() async throws {
     let fixture = try await AppFixture.inTheList(test: self)
     fixture.model.handle(.watch(.recorded, WatchOptions()))
-    guard case let .player(_, origin) = fixture.model.screen else { return XCTFail("not playing") }
-    XCTAssertEqual(origin, .gallery)
+    XCTAssertEqual(fixture.model.trail, ["player"])
     XCTAssertNil(fixture.model.openingStill)
     fixture.model.handle(.leavePlayer(alert: nil))
-    guard case let .gallery(focus) = fixture.model.screen else { return XCTFail("not in the list") }
+    guard case .gallery = fixture.model.screen else { return XCTFail("not in the list") }
+    let focus = fixture.model.returnFocus
     XCTAssertEqual(focus, .video(Video.recorded.id))
     XCTAssertTrue(fixture.bin.players.allSatisfy(\.isClosed), "a player stayed open in the list")
   }
@@ -178,18 +178,17 @@ final class AppModelTests: XCTestCase {
 
   func testAnotherVideoStartsOnlyAfterTheOldPlayerClosedAndKeepsTheFirstPlaceToReturnTo() async throws {
     let fixture = try await AppFixture.inTheList(test: self)
-    fixture.model.show(.allVideos(focus: nil))
+    fixture.model.show(.allVideos)
     fixture.model.handle(.watch(.live, WatchOptions()))
     fixture.model.handle(.watch(.recorded, WatchOptions()))
     XCTAssertEqual(fixture.bin.closedBeforeEachNewPlayer, [true, true])
-    guard case let .player(_, origin) = fixture.model.screen else { return XCTFail("not playing") }
-    XCTAssertEqual(origin, .allVideos)
+    XCTAssertEqual(fixture.model.trail, ["allVideos", "player"])
   }
 
   func testARequestFromThePlayerIsCarriedOutOnALaterTurnAndAStaleOneIsIgnored() async throws {
     let fixture = try await AppFixture.inTheList(test: self)
     fixture.model.handle(.watch(.recorded, WatchOptions()))
-    guard case let .player(first, _) = fixture.model.screen else { return XCTFail("not playing") }
+    guard case let .player(first) = fixture.model.screen else { return XCTFail("not playing") }
     first.request(.leavePlayer(alert: nil))
     XCTAssertEqual(fixture.model.screen.name, "player", "the request was carried out inside the caller")
     var ok = await waitUntil { fixture.model.screen.name == "gallery" }

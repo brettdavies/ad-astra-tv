@@ -55,9 +55,10 @@ final class LandTogetherPageTests: XCTestCase {
     XCTAssertEqual(rig.together.mode, .land(.booster))
     XCTAssertEqual(try plan(rig).mode, .land(.booster))
     XCTAssertEqual(page(rig).videos.map(\.id), ["a", "b", "c"])
-    rig.model.leaveTogetherPage()
+    rig.model.goBack()
 
-    guard case let .gallery(focus) = rig.model.screen else { return XCTFail("not on the gallery") }
+    guard case .gallery = rig.model.screen else { return XCTFail("not on the gallery") }
+    let focus = rig.model.returnFocus
     XCTAssertEqual(focus, .landTogether)
     XCTAssertNil(rig.model.together, "the choices outlived the page")
   }
@@ -68,8 +69,9 @@ final class LandTogetherPageTests: XCTestCase {
     XCTAssertEqual(rig.together.mode, .launch)
     XCTAssertEqual(try plan(rig).mode, .launch)
     XCTAssertEqual(page(rig).videos.count, 4)
-    rig.model.leaveTogetherPage()
-    guard case let .gallery(focus) = rig.model.screen else { return XCTFail("not on the gallery") }
+    rig.model.goBack()
+    guard case .gallery = rig.model.screen else { return XCTFail("not on the gallery") }
+    let focus = rig.model.returnFocus
     XCTAssertEqual(focus, .launchTogether)
   }
 

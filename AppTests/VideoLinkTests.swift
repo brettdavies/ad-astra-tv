@@ -24,14 +24,14 @@ final class VideoLinkTests: XCTestCase {
   }
 
   private func galleryFocus(_ fixture: AppFixture) -> GalleryFocus? {
-    if case let .gallery(focus) = fixture.model.screen { focus } else { nil }
+    if case .gallery = fixture.model.screen { fixture.model.returnFocus } else { nil }
   }
 
   private func allVideosFocus(_ fixture: AppFixture) -> String? {
-    if case let .allVideos(focus) = fixture.model.screen { focus } else { nil }
+    if case .allVideos = fixture.model.screen { fixture.model.returnVideo } else { nil }
   }
 
-  private func showsPage(of id: String, in fixture: AppFixture) -> Bool { fixture.model.missionPlace?.video.id == id }
+  private func showsPage(of id: String, in fixture: AppFixture) -> Bool { fixture.model.missionVideo?.id == id }
 
   func testAVideoLinkOpensAFinishedBroadcastsPageTheGalleryOnAClipAndPlaysALiveOne() async throws {
     let fixture = try await openApp(
@@ -41,7 +41,7 @@ final class VideoLinkTests: XCTestCase {
     let opened = fixture.bin.players.count
     try await follow("adastratv://video/old", in: fixture)
     XCTAssertTrue(showsPage(of: "old", in: fixture), "it opened \(fixture.model.screen.name)")
-    fixture.model.leaveMission()
+    fixture.model.goBack()
     XCTAssertEqual(galleryFocus(fixture), .video("old"))
 
     fixture.model.handle(.settings)

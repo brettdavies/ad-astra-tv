@@ -46,17 +46,16 @@ final class WatchTogetherRig {
     try XCTUnwrap(model.services.catalog.state.catalog?.videos.first { $0.id == id }, "no video \(id)")
   }
 
-  /// Plays `id` the way the viewer does: from the Gallery, or from Browse Videos.
+  /// Plays `id` the way the viewer does.
   @discardableResult
-  func watch(_ id: String, from origin: Origin = .gallery) async throws -> PlayerModel {
-    if origin == .allVideos { model.handle(.allVideos) }
+  func watch(_ id: String) async throws -> PlayerModel {
     try model.handle(.watch(video(id), WatchOptions()))
     return try attach()
   }
 
   @discardableResult
   func attach() throws -> PlayerModel {
-    guard case let .player(player, _) = model.screen else {
+    guard case let .player(player) = model.screen else {
       XCTFail("no player is shown: \(model.screen.name)")
       throw CancellationError()
     }

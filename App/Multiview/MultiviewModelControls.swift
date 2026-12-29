@@ -3,12 +3,6 @@ import AdAstraCore
 extension MultiviewModel {
   enum OpenFocus { case first, afterPress }
 
-  struct PlayerReturn {
-    let video: Video
-    let origin: Origin
-    let startAt: Double?
-  }
-
   func openAtStart() {
     if tiles.count < 2 { openControls(.first) } else { requestFocus(soundID.map(MultiviewFocus.tile)) }
   }
@@ -76,7 +70,7 @@ extension MultiviewModel {
   func returnToPlayer() -> PlayerReturn? {
     guard tiles.count == 1, cameFromPlayer, let tile = tiles.first else { return nil }
     let place = tile.video.isLive ? nil : tile.player.position
-    return PlayerReturn(video: tile.video, origin: openedFrom, startAt: place.flatMap { $0 > 0 ? $0 : nil })
+    return PlayerReturn(video: tile.video, startAt: place.flatMap { $0 > 0 ? $0 : nil })
   }
 
   func pressed(_ id: String) -> Bool {

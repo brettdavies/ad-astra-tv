@@ -44,7 +44,7 @@ final class TogetherLinkBackTests: XCTestCase {
     let (rig, _) = try await opened()
     rig.model.exitPressedOnSplit()
 
-    rig.model.leaveTogetherPage()
+    rig.model.goBack()
 
     XCTAssertEqual(rig.model.screen.name, "gallery")
     XCTAssertNil(rig.model.together)

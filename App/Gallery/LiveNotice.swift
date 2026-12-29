@@ -58,11 +58,20 @@ struct WatchLiveNotice: View {
   let live: [Video]
   let showsWords: Bool
   let model: AppModel
+  /// Gives focus back to the place the viewer had before the notice. Without it, the stack would choose the notice.
+  let onReturn: () -> Void
+  @State private var wasPressed = false
 
   var body: some View {
     if let newest = live.first {
       LiveNotice(name: newest.shortName, showsWords: showsWords) {
+        wasPressed = true
         model.watchLive(live)
+      }
+      .onAppear {
+        guard wasPressed else { return }
+        wasPressed = false
+        onReturn()
       }
     }
   }

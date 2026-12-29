@@ -21,7 +21,7 @@ final class MissionPageTests: XCTestCase {
     let videos = try await start(fixture)
 
     try fixture.model.openPage(of: XCTUnwrap(videos["old"]))
-    XCTAssertEqual(fixture.model.missionPlace?.video.id, "old")
+    XCTAssertEqual(fixture.model.missionVideo?.id, "old")
     XCTAssertTrue(fixture.bin.players.isEmpty, "the page started a player")
 
     for video in try [XCTUnwrap(videos["clip"]), Video.live] {
@@ -30,42 +30,32 @@ final class MissionPageTests: XCTestCase {
     }
   }
 
-  func testBackFromThePlayerShowsThePageWithItsFileOnThePressedButtonAndThenTheStill() async throws {
+  func testBackFromThePlayerShowsThePageWithItsFileAndThenTheStill() async throws {
     let rig = try TogetherPageRig(ids: ["a"], test: self)
     try rig.serveFiles()
     let videos = try await start(rig.fixture)
     try rig.model.openPage(of: XCTUnwrap(videos["a"]))
     let read = await waitUntil { rig.services.launches.launchFile("launch-a") != nil }
     XCTAssertTrue(read, "the page did not ask for the launch file")
+    let page = rig.model.path
 
     for button in [MissionButton.fromStart, .shortVersion] {
       rig.model.press(button)
-      guard case let .player(player, _) = rig.model.screen else { return XCTFail(rig.model.screen.name) }
+      guard case let .player(player) = rig.model.screen else { return XCTFail(rig.model.screen.name) }
       XCTAssertEqual(player.options.startAt, 0)
       XCTAssertFalse(player.options.showsOffer)
       XCTAssertEqual(player.options.startsShortVersion, button == .shortVersion)
       rig.model.handle(.leavePlayer(alert: nil))
 
-      XCTAssertEqual(rig.model.missionPlace?.focus, button, "Back led to \(rig.model.screen.name)")
+      XCTAssertEqual(rig.model.path, page, "Back led to \(rig.model.screen.name)")
       XCTAssertNotNil(rig.services.launches.launchFile("launch-a"), "the page let its file go")
     }
 
-    rig.model.leaveMission()
-    guard case let .gallery(focus) = rig.model.screen else { return XCTFail(rig.model.screen.name) }
+    rig.model.goBack()
+    guard case .gallery = rig.model.screen else { return XCTFail(rig.model.screen.name) }
+    let focus = rig.model.returnFocus
     XCTAssertEqual(focus, .video("a"))
     XCTAssertNil(rig.services.launches.launchFile("launch-a"), "the file stayed after the page")
-  }
-
-  func testAPageOnItsWayOutDoesNotTakeTheNextOnesPlace() async throws {
-    let fixture = try AppFixture(test: self)
-    fixture.serve(Feed.data([Feed.video("one"), Feed.video("two")]))
-    let videos = try await start(fixture)
-    try fixture.model.openPage(of: XCTUnwrap(videos["one"]))
-    let first = try XCTUnwrap(fixture.model.missionPlace)
-    try fixture.model.show(.mission(MissionPlace(video: XCTUnwrap(videos["two"]), from: .gallery)))
-    fixture.model.placeOnPage = .mission(first)
-
-    XCTAssertEqual(fixture.model.missionPlace?.video.id, "two")
   }
 
   func testAVideoThatIsGoneLeadsBackWithAnAlertAndOneMissingFromAnUnfinishedListStays() async throws {
@@ -82,7 +72,7 @@ final class MissionPageTests: XCTestCase {
     try fixture.serve(JSONSerialization.data(withJSONObject: list))
     await fixture.refreshCatalog()
     XCTAssertEqual(fixture.catalog.state.catalog?.videos.map(\.id), ["other"])
-    XCTAssertEqual(fixture.model.missionPlace?.video.id, "old", "the page closed for a video that may still be there")
+    XCTAssertEqual(fixture.model.missionVideo?.id, "old", "the page closed for a video that may still be there")
     XCTAssertNil(fixture.model.alert)
 
     fixture.serve(Feed.data([Feed.video("other")], generatedAt: "2026-12-23T19:59:50Z"))

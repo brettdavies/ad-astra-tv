@@ -16,28 +16,18 @@ final class MultiviewReturnTests: XCTestCase {
     return fixture
   }
 
-  private func origin(of fixture: AppFixture) throws -> Origin {
-    guard case let .player(_, origin) = fixture.model.screen else {
-      XCTFail("not in a player")
-      throw CancellationError()
-    }
-    return origin
-  }
-
   func testBackWithOneRecordingReturnsToThePlayerItCameFromAtTheSpotItReached() async throws {
     let fixture = try await AppFixture.inTheList(test: self)
     fixture.model.handle(.allVideos)
     fixture.model.handle(.watch(.recorded, WatchOptions()))
-    let origin = try origin(of: fixture)
-    XCTAssertEqual(origin, .allVideos)
     fixture.model.handle(.multiview(.with(.recorded)))
     XCTAssertEqual(fixture.model.screen.name, "multiview")
     let tile = try XCTUnwrap(fixture.model.multiview?.tile(Video.recorded.id))
     try XCTUnwrap(tile.player as? FakePlayer).position = 90
     fixture.model.exitPressedOnSplit()
-    guard case let .player(player, back) = fixture.model.screen else { return XCTFail("not back in the player") }
+    guard case let .player(player) = fixture.model.screen else { return XCTFail("not back in the player") }
     XCTAssertEqual(player.video.id, Video.recorded.id)
-    XCTAssertEqual(back, origin)
+    XCTAssertEqual(fixture.model.trail, ["allVideos", "player"])
     XCTAssertNil(fixture.model.multiview)
     let reopened = try XCTUnwrap(fixture.bin.players.last)
     player.start()
@@ -71,7 +61,6 @@ final class MultiviewReturnTests: XCTestCase {
     let fixture = try await inTheSplit(2)
     fixture.model.handle(.gallery(focus: nil))
     fixture.model.handle(.watch(.recorded, WatchOptions()))
-    let origin = try origin(of: fixture)
     fixture.model.handle(.multiview(.with(.recorded)))
     let multiview = try XCTUnwrap(fixture.model.multiview)
     XCTAssertEqual(multiview.tiles.count, 3)
@@ -82,9 +71,9 @@ final class MultiviewReturnTests: XCTestCase {
     }
     XCTAssertEqual(multiview.tiles.map(\.id), [Video.recorded.id])
     fixture.model.exitPressedOnSplit()
-    guard case let .player(player, back) = fixture.model.screen else { return XCTFail("not back in the player") }
+    guard case let .player(player) = fixture.model.screen else { return XCTFail("not back in the player") }
     XCTAssertEqual(player.video.id, Video.recorded.id)
-    XCTAssertEqual(back, origin)
+    XCTAssertEqual(fixture.model.trail, ["player"])
     XCTAssertEqual(fixture.openPlayers, 1)
   }
 
@@ -108,13 +97,12 @@ final class MultiviewReturnTests: XCTestCase {
     fixture.model.start()
     let ok = await waitUntil { fixture.model.screen.name == "player" }
     XCTAssertTrue(ok, "the only live video did not open")
-    let origin = try origin(of: fixture)
     fixture.model.handle(.multiview(.live(soundOn: nil)))
     XCTAssertEqual(fixture.model.multiview?.tiles.map(\.id), ["v1"])
     fixture.model.exitPressedOnSplit()
-    guard case let .player(player, back) = fixture.model.screen else { return XCTFail("not back in the player") }
+    guard case let .player(player) = fixture.model.screen else { return XCTFail("not back in the player") }
     XCTAssertEqual(player.video.id, "v1")
-    XCTAssertEqual(back, origin)
+    XCTAssertEqual(fixture.model.trail, ["player"])
     let reopened = try XCTUnwrap(fixture.bin.players.last)
     player.start()
     reopened.send(.ready)

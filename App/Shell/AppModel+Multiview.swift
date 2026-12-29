@@ -2,7 +2,7 @@ import AdAstraCore
 import SwiftUI
 
 extension AppModel {
-  func showMultiview(_ start: MultiviewStart, from origin: Origin? = nil) {
+  func showMultiview(_ start: MultiviewStart, over pages: [Page]? = nil, keepsPlace: Bool? = nil) {
     let live = services.catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: services.time.now) } ?? []
     let session =
       switch start {
@@ -10,24 +10,15 @@ extension AppModel {
       case let .with(video): keptSession(for: video, live: live) ?? MultiviewSession(live: live, first: video)
       case let .together(videos, _): chosenSession(videos)
       }
-    present(session, as: start, from: origin)
+    present(session, as: start, over: pages ?? pathUnderVideo, keepsPlace: keepsPlace)
   }
 
   /// Opens the two videos, and Launch Together on them as soon as both can start together.
   func showTogether(_ first: Video, _ second: Video) {
-    releaseTogether()
-    together = TogetherModel(choosing: [first.id, second.id])
-    together?.hasStarted = true
-    present(chosenSession([first, second]), as: .with(first), from: .launchTogether, linked: true)
+    let together = TogetherModel(choosing: [first.id, second.id])
+    together.hasStarted = true
+    present(chosenSession([first, second]), as: .with(first), over: [page(.launchTogether(together), keepsPlace: false)], linked: true)
     multiview?.turnOnTogetherWhenReady()
-  }
-
-  func returnToVideo(_ back: MultiviewModel.PlayerReturn) {
-    noteViewerActed()
-    open(
-      back.video, options: WatchOptions(showsOffer: false, startAt: back.startAt), origin: back.origin,
-      showsStill: false
-    )
   }
 
   /// The chosen videos and no live one, the first with the sound.
@@ -37,31 +28,28 @@ extension AppModel {
     return session
   }
 
-  func present(
-    _ session: MultiviewSession, as start: MultiviewStart, from chosen: Origin? = nil, linked: Bool = false
-  ) {
-    let origin = chosen ?? currentOrigin
-    let fromPlayer = !linked && playerOrigin != nil
+  func present(_ session: MultiviewSession, as start: MultiviewStart, over pages: [Page], linked: Bool = false, keepsPlace: Bool? = nil) {
+    var fromPlayer = false
+    if !linked, case let .player(model) = screen { fromPlayer = !model.fromMultiview }
     let reached = positionReached(by: start, linked: linked)
     retirePlayer()
     closeMultiview()
-    guard !session.videos.isEmpty else { return goBack(to: origin, on: nil) }
+    guard !session.videos.isEmpty else { return goBack(to: pages, on: nil) }
     let model = MultiviewModel(services: services, session: session) { [weak self] in self?.splitEnded() }
     model.onWatch = { [weak self] in self?.handle(.watch($0, WatchOptions())) }
-    model.openedFrom = origin
     model.cameFromPlayer = fromPlayer
     if case let .with(video) = start { model.openedWith = video.id }
     if case .together = start { model.holdsStart = true }
     multiview = model
-    setScreen(.multiview(start))
+    setPath(pages + [page(.multiview(start), keepsPlace: linked ? false : keepsPlace)])
     model.start()
     if let reached, case let .with(video) = start { model.tile(video.id)?.continueAt(reached) }
   }
 
   /// Where the player of the opening video has reached, which a saved place may not hold: it keeps none under a minute.
   private func positionReached(by start: MultiviewStart, linked: Bool) -> Double? {
-    guard !linked, case let .with(video) = start, !video.isLive, case let .player(model, origin) = screen,
-          origin != .multiview, model.video.id == video.id, model.player.position > 0
+    guard !linked, case let .with(video) = start, !video.isLive, case let .player(model) = screen,
+          !model.fromMultiview, model.video.id == video.id, model.player.position > 0
     else { return nil }
     return model.player.position
   }
@@ -74,29 +62,30 @@ extension AppModel {
       options: WatchOptions(showsOffer: false, savesPlace: !multiview.together.isOn, address: tile.playback.address),
       lender: multiview, session: nil
     )
-    setScreen(.player(model, origin: .multiview))
+    setPath(path + [page(.player(model))])
   }
 
   func exitPressedOnSplit() {
-    if case .player(_, .multiview) = screen { return handle(.leavePlayer(alert: nil)) }
+    if case .player = screen { return handle(.leavePlayer(alert: nil)) }
+    noteViewerActed()
     if let multiview {
       if multiview.closeControlsOnBack() || leaveMode() { return }
-      if let back = multiview.returnToPlayer() { return returnToVideo(back) }
+      if let back = multiview.returnToPlayer() {
+        return open(back.video, options: back.options, over: pathUnderVideo, showsStill: false)
+      }
     }
-    noteViewerActed()
     leaveSplit()
   }
 
-  private var playerOrigin: Origin? {
-    if case let .player(_, origin) = screen, origin != .multiview { origin } else { nil }
+  func returnToMultiview() {
+    guard let multiview else { return showGallery(on: .firstStill) }
+    retirePlayer()
+    setPath(pathToSplit)
+    if multiview.isUnderPlayer { multiview.comeBack(resumes: !wasInBackground) } else { multiview.exitFullScreen() }
   }
 
-  func returnToMultiview() {
-    guard let multiview else { return show(.gallery(focus: nil)) }
-    retirePlayer()
-    if multiview.isUnderPlayer { multiview.comeBack(resumes: !wasInBackground) } else { multiview.exitFullScreen() }
-    guard self.multiview === multiview else { return }
-    setScreen(.multiview(.live(soundOn: multiview.soundID)))
+  private var pathToSplit: [Page] {
+    if case .player = screen { path.dropLast() } else { path }
   }
 
   /// The viewer's own arrangement, with what is left of it.
@@ -127,7 +116,7 @@ extension AppModel {
 
   /// Pictures nobody added, removed, or moved are not an arrangement. Launch Together's page keeps its own choices.
   private func keepArrangement(of split: MultiviewModel) {
-    guard split.openedFrom != .launchTogether, split.session.videos.map(\.id) != split.openedIDs else { return }
+    guard !startedOnPage, split.session.videos.map(\.id) != split.openedIDs else { return }
     keptSplit = split.session
   }
 
@@ -135,11 +124,6 @@ extension AppModel {
     if let multiview { keepArrangement(of: multiview) }
     multiview?.close()
     multiview = nil
-  }
-
-  func keepMultiview(for next: Screen) {
-    if case .multiview = next { return }
-    closeMultiview()
   }
 
   func resumeHeldMultiview() -> Bool {
@@ -153,9 +137,8 @@ extension AppModel {
   /// A watch request while a split exists: the video is one of its pictures, or joins them when it is live and there
   /// is room, or plays full screen with the split kept under it.
   func watch(_ video: Video, _ options: WatchOptions) {
-    let origin = currentOrigin
     guard let split = multiview else {
-      return open(video, options: options, origin: originOfWatch(video), showsStill: false)
+      return open(video, options: options, over: pathUnder(video), showsStill: false)
     }
     let isPicture = split.tile(video.id) != nil
     let joins = video.isLive && split.tiles.count < TileLayout.maxPictures && !split.together.isOn && !split.holdsStart
@@ -163,7 +146,7 @@ extension AppModel {
       return openOverSplit(video, options: options, showsStill: false)
     }
     if case .multiview = screen {} else { returnToMultiview() }
-    guard multiview === split else { return open(video, options: options, origin: origin, showsStill: false) }
+    guard multiview === split else { return open(video, options: options, over: pathUnderVideo, showsStill: false) }
     if !isPicture { return split.join(video) }
     openTile(video.id)
     if case .multiview = screen { split.requestFocus(.tile(video.id)) }
@@ -171,15 +154,14 @@ extension AppModel {
 
   /// Plays a video full screen, with the pictures kept under it for Back.
   func openOverSplit(_ video: Video, options: WatchOptions, showsStill: Bool) {
-    let origin = currentOrigin
     if multiview?.fullScreenID != nil {
       retirePlayer()
       multiview?.exitFullScreen()
     }
-    guard let multiview else { return open(video, options: options, origin: origin, showsStill: showsStill) }
+    guard let multiview else { return open(video, options: options, over: pathUnderVideo, showsStill: showsStill) }
     multiview.keepUnderPlayer()
     var kept = options
     kept.isOverSplit = true
-    open(video, options: kept, origin: .multiview, showsStill: showsStill)
+    open(video, options: kept, over: pathToSplit, showsStill: showsStill)
   }
 }

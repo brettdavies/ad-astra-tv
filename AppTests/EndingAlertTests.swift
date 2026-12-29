@@ -91,7 +91,7 @@ final class EndingAlertTests: XCTestCase {
       let fixture = try await opened(["v1", "v2"], onto: "multiview")
       let multiview = try XCTUnwrap(fixture.model.multiview)
       if fullScreen { fixture.model.openTile("v2") } else { multiview.openControls(.first) }
-      if case let .player(player, _) = fixture.model.screen { player.start() }
+      if case let .player(player) = fixture.model.screen { player.start() }
       await end(
         fixture.bin.players, in: fixture,
         now: [Feed.video("v1", stream: false), Feed.video("v2", stream: false), Feed.live("v3")]
@@ -128,7 +128,7 @@ final class EndingAlertTests: XCTestCase {
     let ok = await waitUntil { fixture.model.screen.name == "gallery" }
     XCTAssertTrue(ok)
     fixture.model.handle(.watch(.live, WatchOptions()))
-    if case let .player(model, _) = fixture.model.screen { model.start() }
+    if case let .player(model) = fixture.model.screen { model.start() }
     await settle()
     fixture.bin.players[0].fail("gone")
     let left = await waitUntil { fixture.model.screen.name == "gallery" }
@@ -147,7 +147,7 @@ final class EndingAlertTests: XCTestCase {
       fixture.model.alert.flatMap(fixture.model.message(of:)), "Try again, or choose another video."
     )
     try fixture.model.handle(XCTUnwrap(fixture.model.next(after: XCTUnwrap(fixture.model.alert))).request)
-    guard case let .player(model, _) = fixture.model.screen else { return XCTFail("it was not tried again") }
+    guard case let .player(model) = fixture.model.screen else { return XCTFail("it was not tried again") }
     XCTAssertEqual(model.video.id, Video.recorded.id)
   }
 
@@ -159,7 +159,7 @@ final class EndingAlertTests: XCTestCase {
     XCTAssertTrue(ok)
     try fixture.model.handle(.watch(XCTUnwrap(fixture.catalog.state.catalog?.videos.first { $0.id == "v1" }), WatchOptions()))
     for attempt in 1 ... 2 {
-      guard case let .player(model, _) = fixture.model.screen else { return XCTFail("attempt \(attempt) did not open") }
+      guard case let .player(model) = fixture.model.screen else { return XCTFail("attempt \(attempt) did not open") }
       model.start()
       await settle()
       fixture.bin.players.last?.fail("gone")
@@ -170,7 +170,7 @@ final class EndingAlertTests: XCTestCase {
       if attempt == 2 { XCTAssertEqual(fixture.model.message(of: alert), "Title v1 may have been taken down. Next is Title v2.") }
       fixture.model.handle(next.request)
     }
-    guard case let .player(model, _) = fixture.model.screen else { return XCTFail("the next video did not open") }
+    guard case let .player(model) = fixture.model.screen else { return XCTFail("the next video did not open") }
     XCTAssertEqual(model.video.id, "v2")
   }
 
@@ -185,7 +185,7 @@ final class EndingAlertTests: XCTestCase {
     multiview.openControls(.first)
     XCTAssertEqual(multiview.focusRequest?.target, .button(.watchBroadcast))
     multiview.performLater(.watchBroadcast)
-    guard case let .player(model, _) = rig.model.screen else { return XCTFail("not playing") }
+    guard case let .player(model) = rig.model.screen else { return XCTFail("not playing") }
     XCTAssertEqual(model.video.id, "now")
     rig.model.handle(.leavePlayer(alert: nil))
     XCTAssertTrue(rig.model.multiview === multiview)

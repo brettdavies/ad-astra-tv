@@ -85,7 +85,7 @@ final class NextLaunchTests: XCTestCase {
     XCTAssertTrue(fixture.hasRequested("a"), "an open countdown has no file")
     XCTAssertTrue(fixture.hasFile("a"))
 
-    fixture.model.show(.gallery(focus: nil))
+    fixture.model.show(.gallery)
     await fixture.pass(2)
     XCTAssertFalse(fixture.hasFile("a"), "the file was kept after the countdown closed")
   }

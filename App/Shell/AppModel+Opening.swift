@@ -84,7 +84,7 @@ extension AppModel {
   var isReturning: Bool { wasInBackground || returning != nil }
 
   private func forwardWhileUnmounted(_ scenePhase: ScenePhase) {
-    guard openingStill != nil, case let .player(model, _) = screen else { return }
+    guard openingStill != nil, case let .player(model) = screen else { return }
     model.scenePhaseChanged(scenePhase)
   }
 
@@ -130,7 +130,7 @@ extension AppModel {
   private func showTrouble() {
     phase = lateWindowIsOpen ? .late : .settled
     if !lateWindowIsOpen { pendingLink = nil }
-    setScreen(.trouble)
+    show(.trouble)
   }
 
   private func openOffline(with saved: Catalog?) {
@@ -140,7 +140,7 @@ extension AppModel {
     if let link, let landing = landing(for: link, in: saved, now: services.time.now) {
       perform(landing)
     } else {
-      show(.gallery(focus: nil))
+      show(.gallery)
     }
   }
 
@@ -163,7 +163,7 @@ extension AppModel {
     switch screen {
     case .opening: break
     case .trouble where reopens: break
-    case .trouble: return show(.gallery(focus: nil))
+    case .trouble: return show(.gallery)
     case .gallery where reopens: break
     default: return
     }

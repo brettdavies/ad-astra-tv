@@ -43,7 +43,7 @@ final class LaunchChoiceTests: XCTestCase {
   }
 
   private func allVideosFocus(_ fixture: AppFixture) -> String? {
-    if case let .allVideos(focus) = fixture.model.screen { focus } else { nil }
+    if case .allVideos = fixture.model.screen { fixture.model.returnVideo } else { nil }
   }
 
   private func video(_ id: String, in fixture: AppFixture) throws -> Video {

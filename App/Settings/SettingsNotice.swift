@@ -3,10 +3,12 @@ import SwiftUI
 
 struct SettingsNotice: View {
   let model: AppModel
+  let onReturn: () -> Void
   @State private var words: NoticeWords
 
-  init(model: AppModel) {
+  init(model: AppModel, onReturn: @escaping () -> Void) {
     self.model = model
+    self.onReturn = onReturn
     _words = State(initialValue: NoticeWords(time: model.services.time))
   }
 
@@ -18,7 +20,7 @@ struct SettingsNotice: View {
     let live = live
     Group {
       if !live.isEmpty {
-        WatchLiveNotice(live: live, showsWords: words.isShowing, model: model)
+        WatchLiveNotice(live: live, showsWords: words.isShowing, model: model, onReturn: onReturn)
       }
     }
     .padding(.top, 60)

@@ -40,7 +40,8 @@ final class CountdownModel {
   }
 
   func start() {
-    guard tasks.isEmpty, !isDone else { return }
+    guard tasks.isEmpty else { return }
+    isDone = false
     let time = services.time
     let source = services.catalog
     tasks.append(
@@ -66,6 +67,7 @@ final class CountdownModel {
     )
   }
 
+  /// The page can be shown again after another page covered it, and then it starts again.
   func stop() {
     isDone = true
     for task in tasks { task.cancel() }
@@ -76,7 +78,7 @@ final class CountdownModel {
   func leave() {
     guard !isDone else { return }
     stop()
-    model.show(.gallery(focus: .nextLaunch))
+    model.showGallery(on: .nextLaunch)
   }
 
   private func tick() {

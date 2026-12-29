@@ -27,10 +27,6 @@ final class SearchTests: XCTestCase {
     try XCTUnwrap(fixture.catalog.state.catalog?.videos.first { $0.id == id })
   }
 
-  private func focusedVideo(_ model: AppModel) -> String? {
-    if case let .search(focus) = model.screen { focus } else { nil }
-  }
-
   func testAPostedVideoAndAnOldOneAreFoundWithBroadcastsOnlyChosen() async throws {
     let fixture = try await inTheList()
     let services = fixture.model.services
@@ -46,10 +42,9 @@ final class SearchTests: XCTestCase {
     fixture.model.handle(.search)
     fixture.model.searchText = "clip"
     try fixture.model.handle(.watch(video("clip", in: fixture), WatchOptions()))
-    guard case let .player(_, origin) = fixture.model.screen else { return XCTFail("not playing") }
-    XCTAssertEqual(origin, .search)
+    XCTAssertEqual(fixture.model.trail, ["search", "player"])
     fixture.model.handle(.leavePlayer(alert: nil))
-    XCTAssertEqual(focusedVideo(fixture.model), "clip")
+    XCTAssertEqual(fixture.model.returnVideo, "clip")
     XCTAssertEqual(fixture.model.searchText, "clip")
   }
 
@@ -60,24 +55,23 @@ final class SearchTests: XCTestCase {
     try fixture.model.handle(.multiview(.with(video("recent", in: fixture))))
     XCTAssertEqual(fixture.model.screen.name, "multiview")
     fixture.model.leaveSplit()
-    XCTAssertEqual(focusedVideo(fixture.model), "recent")
+    XCTAssertEqual(fixture.model.returnVideo, "recent")
     XCTAssertEqual(fixture.model.searchText, "recent")
   }
 
-  func testLeavingGoesToTheGalleryButtonOrTheAllVideosButtonItWasOpenedFromEvenAfterAVideo() async throws {
+  func testLeavingGoesToTheGalleryButtonOrToBrowseVideosEvenAfterAVideo() async throws {
     let fixture = try await inTheList()
     fixture.model.handle(.search)
-    fixture.model.leaveSearch()
-    guard case let .gallery(focus) = fixture.model.screen else { return XCTFail("not in the Gallery") }
-    XCTAssertEqual(focus, .search)
+    fixture.model.goBack()
+    XCTAssertEqual(fixture.model.screen.name, "gallery")
+    XCTAssertNil(fixture.model.returnFocus, "the stack gives the button focus back")
 
-    fixture.model.show(.allVideos(focus: nil))
+    fixture.model.show(.allVideos)
     fixture.model.handle(.search)
     try fixture.model.handle(.watch(video("recent", in: fixture), WatchOptions()))
     fixture.model.handle(.leavePlayer(alert: nil))
-    fixture.model.leaveSearch()
-    guard case let .allVideos(focus) = fixture.model.screen else { return XCTFail("not on Browse Videos") }
-    XCTAssertEqual(focus, LaunchMenus.searchID)
+    fixture.model.goBack()
+    XCTAssertEqual(fixture.model.trail, ["allVideos"])
   }
 
   func testBackFromAVideoAfterTheHomeScreenReturnsToItOnThisScreenWithTheTextKept() async throws {
@@ -87,30 +81,26 @@ final class SearchTests: XCTestCase {
     try fixture.model.handle(.watch(video("recent", in: fixture), WatchOptions()))
     await fixture.awayAndBack()
     fixture.model.handle(.leavePlayer(alert: nil))
-    XCTAssertEqual(focusedVideo(fixture.model), "recent")
+    XCTAssertEqual(fixture.model.returnVideo, "recent")
     XCTAssertEqual(fixture.model.searchText, "recent")
   }
 
-  func testTheTextIsEmptyAfterAllVideosAndAfterTheGallery() async throws {
+  func testTheTextIsEmptyOnceNoWayBackLeadsToThePage() async throws {
     let fixture = try await inTheList()
-    for next in [Screen.allVideos(focus: nil), .gallery(focus: nil)] {
+    for leave in [{ $0.goBack() }, { $0.handle(.gallery(focus: nil)) }] as [(AppModel) -> Void] {
       fixture.model.handle(.search)
       fixture.model.searchText = "recent"
-      fixture.model.show(next)
-      XCTAssertEqual(fixture.model.searchText, "", "the text stayed after \(next.name)")
+      leave(fixture.model)
+      XCTAssertEqual(fixture.model.searchText, "")
     }
-    fixture.model.handle(.search)
-    fixture.model.searchText = "recent"
-    fixture.model.leaveSearch()
-    XCTAssertEqual(fixture.model.searchText, "")
   }
 
   func testTheChoicesOnAllVideosSurviveAVisit() async throws {
     let fixture = try await inTheList()
-    fixture.model.show(.allVideos(focus: nil))
+    fixture.model.show(.allVideos)
     fixture.model.launchChoice = LaunchChoice(rocket: .falcon9, site: .droneShip)
     fixture.model.handle(.search)
-    fixture.model.leaveSearch()
+    fixture.model.goBack()
     XCTAssertEqual(fixture.model.screen.name, "allVideos")
     XCTAssertEqual(fixture.model.launchChoice, LaunchChoice(rocket: .falcon9, site: .droneShip))
   }
@@ -182,7 +172,7 @@ private struct ResultsBesideTheKeyboard: View {
     SearchContent(
       results: videos, described: nil, notice: nil, columns: SearchContent.columnCount(for: .large, width: width),
       now: Date(), calendar: .current, places: nil, returnTarget: nil, focus: $focused, position: $position,
-      gridWidth: $width, onAppearing: { _ in }, onSelect: { _ in }, onNoticeButton: { _ in }
+      gridWidth: $width, onSelect: { _ in }, onNoticeButton: { _ in }
     )
     .frame(width: Self.room)
     .onChange(of: width) { measured.width = width }

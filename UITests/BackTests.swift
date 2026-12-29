@@ -94,6 +94,20 @@ final class BackTests: XCTestCase, Polling {
     assertLeftThePlayer("second Back did not leave the player")
   }
 
+  func testBackFromALivestreamThatStartedOnTheReturnToTheAppKeepsTheStillThatHadFocus() async throws {
+    try await openTheGallery(app, scenario: "nothing-live")
+    XCUIRemote.shared.press(.right)
+    XCTAssertTrue(wait(until: { !app.buttons["sample-1"].hasFocus && app.waitForFocus() }, upTo: 5), "Right did not move focus")
+    let held = focusedButtonID(in: app)
+    XCUIRemote.shared.press(.home)
+    XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "the app did not leave the screen")
+    try await DevServer.control(["golive": "sample-4"])
+    app.activate()
+    XCTAssertTrue(position.appears(within: 20), "the livestream did not start")
+    pressBackUntilTheGallery(in: app)
+    XCTAssertTrue(wait(until: { app.buttons[held].hasFocus }, upTo: 5), "Back went to \(focusedButtonID(in: app)), not \(held)")
+  }
+
   private func pressBack(_ name: String) {
     let before = (leaves(), bar.exists, panel.exists, controlsText())
     XCTAssertEqual(before.0, 0, "an earlier Back reached the handler before \(name)")

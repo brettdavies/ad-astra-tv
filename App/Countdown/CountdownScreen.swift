@@ -43,7 +43,7 @@ private struct CountdownContent: View {
       if hasNotice { notice }
     }
     .defaultFocus($focus, .gallery)
-    .onExitCommand(perform: leave)
+    .onExitCommand { model.goBack() }
     .task { countdown.start() }
     .onDisappear { countdown.stop() }
     .accessibilityElement(children: .contain)
@@ -61,7 +61,7 @@ private struct CountdownContent: View {
   private var notice: some View {
     HStack {
       Spacer(minLength: 0)
-      WatchLiveNotice(live: countdown.liveElsewhere, showsWords: countdown.notice.isShowing, model: model)
+      WatchLiveNotice(live: countdown.liveElsewhere, showsWords: countdown.notice.isShowing, model: model) { focus = .gallery }
     }
     .padding(.horizontal, StillRow.margin)
     .ignoresSafeArea(.container, edges: .horizontal)
@@ -122,7 +122,7 @@ private struct CountdownContent: View {
           .accessibilityIdentifier("countdownPromise")
       }
       pictureLine
-      Button("Go to Gallery", action: leave)
+      Button("Go to Gallery") { model.handle(.gallery(focus: .nextLaunch)) }
         .buttonStyle(.capsuleGlass)
         .focused($focus, equals: .gallery)
         .padding(.top, isLargestText ? 24 : 40)
@@ -149,9 +149,5 @@ private struct CountdownContent: View {
       .foregroundStyle(Palette.text(.unheard, increaseContrast: assistive.increaseContrast))
       .padding(.top, isLargestText ? 16 : 38)
       .accessibilityIdentifier("countdownCredit")
-  }
-
-  private func leave() {
-    model.handle(.gallery(focus: .nextLaunch))
   }
 }

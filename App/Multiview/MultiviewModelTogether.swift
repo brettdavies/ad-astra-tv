@@ -4,7 +4,7 @@ extension MultiviewModel {
   func performTogether(_ button: ControlButton) {
     switch button {
     case .launchTogether, .landTogether:
-      if !together.isOn, openedFrom != .launchTogether { beforeMode = LeftOpen.Pictures(self, showing: tiles) }
+      if !together.isOn { beforeMode = Pictures(self, showing: tiles) }
       together.press(button)
     case .liftoff, .landing: together.startAgain()
     default: return

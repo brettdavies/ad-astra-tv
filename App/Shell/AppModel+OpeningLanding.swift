@@ -59,23 +59,24 @@ extension AppModel {
     case let .rules(opening):
       follow(opening)
     case let .watch(video, showsStill):
-      open(video, options: WatchOptions(), origin: .gallery, showsStill: showsStill)
+      open(video, options: WatchOptions(), over: [], showsStill: showsStill, keepsPlace: false)
     case let .multiview(id):
-      showMultiview(.live(soundOn: id))
+      showMultiview(.live(soundOn: id), over: [], keepsPlace: false)
     case let .countdown(launchID):
-      show(.countdown(launchID: launchID))
+      show(.countdown(launchID: launchID), over: [])
       hold(linkedLaunch: launchID)
     case let .together(first, second):
       showTogether(first, second)
     case let .gallery(id):
       viewerActed = true
-      show(.gallery(focus: .video(id)))
+      showGallery(on: .video(id))
     case let .allVideos(id):
       viewerActed = true
       launchChoice = choice(showing: id)
-      show(.allVideos(focus: id))
+      show(.allVideos, over: [])
+      returnFocus = id.map(GalleryFocus.video)
     case let .page(video):
-      show(.mission(MissionPlace(video: video, from: .gallery)))
+      show(.mission(video), over: [])
     }
   }
 
@@ -83,11 +84,11 @@ extension AppModel {
     switch opening {
     case .gallery:
       if case .gallery = screen { return }
-      show(.gallery(focus: nil))
+      showGallery(on: .firstStill)
     case let .player(video):
-      open(video, options: WatchOptions(), origin: currentOrigin, showsStill: true)
+      open(video, options: WatchOptions(), over: [], showsStill: true, keepsPlace: false)
     case let .multiview(videos):
-      showMultiview(.live(soundOn: videos[0].id))
+      showMultiview(.live(soundOn: videos[0].id), over: [], keepsPlace: false)
     }
   }
 }

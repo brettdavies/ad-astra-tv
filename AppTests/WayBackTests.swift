@@ -38,11 +38,11 @@ final class WayBackTests: XCTestCase {
   }
 
   private func allVideosFocus(_ fixture: AppFixture) -> String? {
-    if case let .allVideos(focus) = fixture.model.screen { focus } else { nil }
+    if case .allVideos = fixture.model.screen { fixture.model.returnVideo } else { nil }
   }
 
   private func galleryFocus(_ fixture: AppFixture) -> GalleryFocus? {
-    if case let .gallery(focus) = fixture.model.screen { focus } else { nil }
+    if case .gallery = fixture.model.screen { fixture.model.returnFocus } else { nil }
   }
 
   private func pageHasChoices(_ rig: TogetherPageRig, _ ids: [String], file: StaticString = #filePath, line: UInt = #line) {
@@ -98,7 +98,7 @@ final class WayBackTests: XCTestCase {
 
     await returnToTheApp(rig.model)
 
-    guard case let .player(model, _) = rig.model.screen else { return XCTFail("not playing: \(rig.model.screen.name)") }
+    guard case let .player(model) = rig.model.screen else { return XCTFail("not playing: \(rig.model.screen.name)") }
     XCTAssertEqual(model.video.id, "now")
     rig.model.handle(.leavePlayer(alert: nil))
     pageHasChoices(rig, ["a", "b", "c"])
@@ -195,9 +195,9 @@ final class WayBackTests: XCTestCase {
 
     rig.model.handle(.leavePlayer(alert: nil))
     pageHasChoices(rig, ["a"])
-    rig.model.leaveTogetherPage()
+    rig.model.goBack()
 
-    guard case let .player(model, _) = rig.model.screen else { return XCTFail("not on the video: \(rig.model.screen.name)") }
+    guard case let .player(model) = rig.model.screen else { return XCTFail("not on the video: \(rig.model.screen.name)") }
     XCTAssertEqual(model.video.id, "a")
   }
 
@@ -214,7 +214,7 @@ final class WayBackTests: XCTestCase {
     rig.model.handle(.launchTogetherWith(old))
 
     pageHasChoices(rig, ["b", "a"])
-    rig.model.leaveTogetherPage()
+    rig.model.goBack()
     XCTAssertEqual(rig.model.screen.name, "gallery", "a Back from the page did not leave it")
   }
 }

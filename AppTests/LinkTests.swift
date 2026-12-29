@@ -23,7 +23,7 @@ final class LinkTests: XCTestCase {
   }
 
   private func playing(_ fixture: AppFixture) -> Video? {
-    if case let .player(model, _) = fixture.model.screen { model.video } else { nil }
+    if case let .player(model) = fixture.model.screen { model.video } else { nil }
   }
 
   func testEachLinkFormOpensWhatItNames() async throws {

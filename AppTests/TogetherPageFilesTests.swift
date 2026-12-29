@@ -46,7 +46,6 @@ final class TogetherPageFilesTests: XCTestCase {
 
     rig.model.stop()
 
-    XCTAssertNil(rig.model.together)
     XCTAssertEqual(read(rig), [])
   }
 
@@ -66,18 +65,16 @@ final class TogetherPageFilesTests: XCTestCase {
     XCTAssertEqual(read(rig), ["a", "b"])
   }
 
-  func testAnyOtherScreenDropsTheModelAndTheFiles() async throws {
-    for leave in [AppRequest.allVideos, .settings, .gallery(focus: nil)] {
-      let rig = try makeRig()
-      await rig.openPage()
-      rig.choose(["a", "b"])
-      await rig.sync()
+  func testLeavingThePageDropsTheModelAndTheFiles() async throws {
+    let rig = try makeRig()
+    await rig.openPage()
+    rig.choose(["a", "b"])
+    await rig.sync()
 
-      rig.model.handle(leave)
+    rig.model.goBack()
 
-      XCTAssertNil(rig.model.together, "\(leave)")
-      XCTAssertEqual(read(rig), [], "\(leave)")
-    }
+    XCTAssertNil(rig.model.together)
+    XCTAssertEqual(read(rig), [])
   }
 
   func testWatchLiveFromThePageKeepsTheModelAndTheFilesWhileItPlaysAndDropsThemAtTheList() async throws {

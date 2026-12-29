@@ -183,3 +183,13 @@ final class AppFixture {
     await time.advance(by: seconds)
   }
 }
+
+extension AppModel {
+  /// The pages that Back leads through, the one on screen last.
+  var trail: [String] { path.map(\.screen.name) }
+
+  /// The video that the page on screen is told to give focus to.
+  var returnVideo: String? {
+    if case let .video(id)? = returnFocus { id } else { nil }
+  }
+}

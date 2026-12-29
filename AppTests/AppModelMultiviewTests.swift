@@ -24,8 +24,8 @@ final class AppModelMultiviewTests: XCTestCase {
   func testAPressOpensThatTilesOwnPlayerFullScreenAndBackReturnsToTheSplit() async throws {
     let fixture = try await inTheSplit()
     fixture.model.openTile("v2")
-    guard case let .player(player, origin) = fixture.model.screen else { return XCTFail("not full screen") }
-    XCTAssertEqual(origin, .multiview)
+    guard case let .player(player) = fixture.model.screen else { return XCTFail("not full screen") }
+    XCTAssertEqual(fixture.model.trail, ["multiview", "player"])
     XCTAssertEqual(player.video.id, "v2")
     XCTAssertTrue(player.player === fixture.model.multiview?.tile("v2")?.player, "a new player was made")
     XCTAssertEqual(fixture.bin.players.count, 3)
@@ -44,9 +44,9 @@ final class AppModelMultiviewTests: XCTestCase {
     XCTAssertNotNil(fixture.model.multiview)
     XCTAssertEqual(fixture.openPlayers, 4, "the three pictures and the new player")
     XCTAssertTrue(pictures.allSatisfy { !$0.wantsToPlay }, "a picture kept playing under the new player")
-    guard case let .player(model, origin) = fixture.model.screen else { return XCTFail("not playing") }
+    guard case let .player(model) = fixture.model.screen else { return XCTFail("not playing") }
     XCTAssertEqual(model.video.id, Video.recorded.id)
-    XCTAssertEqual(origin, .multiview, "leaving the new player returns to the split")
+    XCTAssertEqual(fixture.model.trail, ["multiview", "player"], "leaving the new player returns to the split")
     fixture.model.handle(.leavePlayer(alert: nil))
     XCTAssertEqual(fixture.model.screen.name, "multiview")
     XCTAssertEqual(fixture.openPlayers, 3)
@@ -165,7 +165,7 @@ final class AppModelMultiviewTests: XCTestCase {
     let fixture = try await inTheSplit(2)
     let players = fixture.bin.players
     fixture.model.openTile("v1")
-    guard case let .player(player, _) = fixture.model.screen else { return XCTFail("not full screen") }
+    guard case let .player(player) = fixture.model.screen else { return XCTFail("not full screen") }
     fixture.model.scenePhaseChanged(.background)
     player.scenePhaseChanged(.background)
     XCTAssertFalse(players[0].wantsToPlay, "the full screen video kept playing in the background")
@@ -197,7 +197,7 @@ final class AppModelMultiviewTests: XCTestCase {
     let lent = try fake(fixture, "v1")
     lent.seekableRange = 100 ... 300
     fixture.model.openTile("v1")
-    guard case let .player(player, _) = fixture.model.screen else { return XCTFail("not full screen") }
+    guard case let .player(player) = fixture.model.screen else { return XCTFail("not full screen") }
     fixture.model.scenePhaseChanged(.background)
     player.scenePhaseChanged(.background)
     XCTAssertFalse(lent.wantsToPlay, "the full screen video kept playing in the background")
@@ -250,7 +250,7 @@ final class AppModelMultiviewTests: XCTestCase {
     second.send(.firstFrame)
     await settle()
     fixture.model.openTile("rec")
-    guard case let .player(model, _) = fixture.model.screen else { return XCTFail("not full screen") }
+    guard case let .player(model) = fixture.model.screen else { return XCTFail("not full screen") }
     model.start()
     second.fail("down")
     let retried = await waitUntil { fixture.bin.players.count == 3 && fixture.bin.players[2].loaded != nil }

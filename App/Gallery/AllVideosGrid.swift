@@ -11,7 +11,6 @@ struct AllVideosGrid: View {
   let places: SavedPlaces?
   let returnTarget: String?
   let focus: FocusState<String?>.Binding
-  let onAppearing: (String) -> Void
   let onSelect: (Video) -> Void
   var columnCount: Int?
   var chosenPosition: (String) -> Int? = { _ in nil }
@@ -80,6 +79,5 @@ struct AllVideosGrid: View {
       focus.wrappedValue = below
     }
     .id(video.id)
-    .onAppear { onAppearing(video.id) }
   }
 }

@@ -7,8 +7,8 @@ final class AppModel {
   /// What shows while no page is over it.
   private(set) var base = Screen.opening
   private(set) var path: [Page] = []
-  /// Counts the times that something led to the Gallery.
-  private(set) var galleryVisits = 0
+  /// What gets focus on the page on screen, when that isn't what had it there before.
+  var returnFocus: GalleryFocus?
   private(set) var openingStill: Video?
   private(set) var history = ["opening"]
   private(set) var nextLaunch = NextLaunch()
@@ -21,6 +21,7 @@ final class AppModel {
 
   let services: AppServices
 
+  @ObservationIgnored private var pageCount = 0
   @ObservationIgnored var phase = OpeningPhase.starting
   @ObservationIgnored var viewerActed = false
   @ObservationIgnored var pendingLink: DeepLink?
@@ -35,18 +36,13 @@ final class AppModel {
   @ObservationIgnored var missionFiles = LaunchFileRequests()
   @ObservationIgnored var isTickingNextLaunch = false
   @ObservationIgnored var linkedLaunch: String?
-  @ObservationIgnored var searchOrigin = Origin.gallery
   @ObservationIgnored var shelf = ShelfSignal()
   @ObservationIgnored var openedAt = ContinuousClock.now
-  /// The page on screen, with what has focus on it.
-  @ObservationIgnored var placeOnPage: Screen?
-  @ObservationIgnored var leftOpen: [LeftOpen] = []
   /// What a complete list has dropped since the app opened.
   @ObservationIgnored var removedIDs: Set<String> = []
   var multiview: MultiviewModel?
   /// The pictures as the viewer last arranged them.
   var keptSplit: MultiviewSession?
-  @ObservationIgnored var together: TogetherModel?
   /// What was last chosen on each mode page, by whether the page lines up landings.
   @ObservationIgnored var keptChoices: [Bool: (mode: TogetherMode, ids: [String])] = [:]
   @ObservationIgnored private var ticket: Ticket?
@@ -83,7 +79,7 @@ final class AppModel {
     watchers = []
     releaseLaunchFiles()
     missionFiles.releaseAll(store: services.launches)
-    releaseTogether()
+    releaseTogether(leaving: [])
     stillWatch?.cancel()
     retirePlayer()
     closeMultiview()
@@ -95,12 +91,12 @@ final class AppModel {
     switch request {
     case let .watch(video, options): watch(video, options)
     case let .leavePlayer(alert): leavePlayer(alert)
-    case let .gallery(focus): show(.gallery(focus: focus))
+    case let .gallery(focus): showGallery(on: focus)
     case let .multiview(start): showMultiview(start)
     case let .countdown(launchID): show(.countdown(launchID: launchID))
-    case .settings: show(.settings(focus: nil))
-    case .search: openSearch()
-    case .allVideos: show(.allVideos(focus: nil))
+    case .settings: show(.settings)
+    case .search: show(.search)
+    case .allVideos: show(.allVideos)
     case .launchTogether, .landTogether, .launchTogetherWith, .landTogetherWith: handleTogether(request)
     }
   }
@@ -114,19 +110,32 @@ final class AppModel {
     alert = nil
   }
 
-  func show(_ next: Screen) {
+  /// Opens a page over the one on screen, or goes back to what lies under every page. A video or pictures make way.
+  func show(_ next: Screen) { show(next, over: pathUnderVideo) }
+
+  func show(_ next: Screen, over pages: [Page]) {
     retirePlayer()
-    keepMultiview(for: next)
-    setScreen(next)
+    guard !next.isBase else { return setPath([], base: next) }
+    setPath(pages + [page(next)])
   }
 
-  func open(_ video: Video, options: WatchOptions, origin: Origin, showsStill: Bool) {
+  func showGallery(on focus: GalleryFocus?) {
+    show(.gallery)
+    returnFocus = focus
+  }
+
+  /// What opens inside a video or pictures keeps what Back from them leads to.
+  func page(_ screen: Screen, keepsPlace: Bool? = nil) -> Page {
+    pageCount += 1
+    return Page(number: pageCount, screen: screen, keepsPlace: keepsPlace ?? keptPlace)
+  }
+
+  func open(_ video: Video, options: WatchOptions, over pages: [Page], showsStill: Bool, keepsPlace: Bool? = nil) {
     retirePlayer()
-    if origin != .multiview { closeMultiview() }
     let model = makePlayerModel(
       video, player: services.makePlayer(), options: options, lender: nil, session: PlaybackSession()
     )
-    setScreen(.player(model, origin: origin))
+    setPath(pages + [page(.player(model), keepsPlace: keepsPlace)])
     if showsStill { showStill(over: model) }
   }
 
@@ -143,23 +152,22 @@ final class AppModel {
     )
   }
 
-  func setScreen(_ next: Screen) {
+  /// The only place where pages change.
+  func setPath(_ next: [Page], base newBase: Screen? = nil) {
     clearStill()
     alert = nil
-    placeOnPage = nil
-    if case .gallery = next {
-      launchChoice = LaunchChoice()
-      galleryVisits += 1
-    }
-    if next.endsSearch { searchText = "" }
-    keepTogether(for: next)
-    history.append(next.name)
+    returnFocus = nil
+    if next.isEmpty { launchChoice = LaunchChoice() }
+    if !next.contains(where: \.screen.isSearch) { searchText = "" }
+    if !next.contains(where: \.screen.isMultiview) { closeMultiview() }
+    releaseTogether(leaving: next)
     withTransaction(Self.atOnce) {
-      if next.isBase { base = next } else if !isOverGallery { base = .gallery(focus: nil) }
-      path = next.isBase ? [] : [Page(number: history.count, screen: next)]
+      if let newBase { base = newBase } else if !isOverGallery { base = .gallery }
+      path = next
     }
     keepMissionFile()
-    DebugLog.write("screen shown: \(next.name)")
+    history.append(screen.name)
+    DebugLog.write("screen shown: \(screen.name)")
   }
 
   private var isOverGallery: Bool {
@@ -175,7 +183,7 @@ final class AppModel {
 
   func retirePlayer() {
     ticket = nil
-    if case let .player(model, _) = screen { model.close() }
+    if case let .player(model) = screen { model.close() }
   }
 
   private func carryOut(_ item: Queued) {
@@ -196,7 +204,7 @@ final class AppModel {
   }
 
   private func clearStill(of model: PlayerModel?) {
-    guard let model, case let .player(current, _) = screen, current === model else { return }
+    guard let model, case let .player(current) = screen, current === model else { return }
     clearStill()
   }
 

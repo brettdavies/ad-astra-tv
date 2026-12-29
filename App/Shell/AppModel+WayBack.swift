@@ -1,74 +1,67 @@
 import AdAstraCore
 
 extension AppModel {
-  /// Where Back from the screen showing leads. A player or split opened from a split goes where that split came from.
-  var currentOrigin: Origin {
+  /// Back from the page on screen, whether the page or the stack itself answered it.
+  func goBack() {
+    noteViewerActed()
     switch screen {
-    case .player(_, .multiview), .multiview: multiview?.openedFrom ?? .gallery
-    case let .player(_, origin): origin
-    case .allVideos: .allVideos
-    case .search: .search
-    case .launchTogether: .launchTogether
-    case let .countdown(launchID): .countdown(launchID)
-    case let .mission(place): .mission(missionPlace ?? place)
-    default: .gallery
+    case .player: leavePlayer(nil)
+    case .multiview: exitPressedOnSplit()
+    case let .mission(video): goBack(to: path.dropLast(), on: .video(video.id))
+    case .countdown: goBack(to: path.dropLast(), on: .nextLaunch)
+    case .settings, .search: goBack(to: path.dropLast(), on: nil)
+    case .allVideos: goBack(to: path.dropLast(), on: .allVideos)
+    case let .launchTogether(together):
+      goBack(to: path.dropLast(), on: together.mode.landingKind == nil ? .launchTogether : .landTogether)
+    case .opening, .trouble, .gallery, .coveredVideo, .coveredPictures: break
     }
   }
 
   /// The stack takes a page off by itself for a Back that no view hears.
   func stackChanged(to pages: [Page]) {
-    guard pages.count < path.count else { return }
-    noteViewerActed()
-    switch screen {
-    case .opening, .trouble, .gallery: break
-    case .player: leavePlayer(nil)
-    case .multiview: exitPressedOnSplit()
-    case .countdown: show(.gallery(focus: .nextLaunch))
-    case .settings: show(.gallery(focus: .settings))
-    case .allVideos: show(.gallery(focus: .allVideos))
-    case .launchTogether: leaveTogetherPage()
-    case .search: leaveSearch()
-    case .mission: leaveMission()
-    }
+    if pages.count < path.count { goBack() }
   }
 
-  func goBack(to origin: Origin, on videoID: String?) {
-    switch origin {
-    case .gallery: show(.gallery(focus: videoID.map(GalleryFocus.video)))
-    case .allVideos: show(.allVideos(focus: videoID))
-    case .search: show(.search(focus: videoID))
-    case .launchTogether: show(.launchTogether)
+  /// Shows the last of `pages` that still has something to show. `focus` is for a page that never had it. With none, the
+  /// stack gives focus back to what had it.
+  func goBack(to pages: [Page], on focus: GalleryFocus?) {
+    guard let page = pages.last else { return showGallery(on: focus) }
+    let rest = Array(pages.dropLast())
+    switch page.screen {
+    case let .coveredVideo(back) where back.video.isLive && !isStillLive(back.video):
+      goBack(to: rest, on: page.keepsPlace ? nil : .video(back.video.id))
+    case let .coveredVideo(back):
+      open(back.video, options: back.options, over: rest, showsStill: false, keepsPlace: page.keepsPlace)
+    case let .coveredPictures(pictures): reopen(pictures, over: rest, keepsPlace: page.keepsPlace)
     case .multiview: returnToMultiview()
-    case let .countdown(launchID): returnToCountdown(launchID, on: videoID)
-    case .leftOpen: reopenWhatWasOpen(on: videoID)
-    case let .mission(place): returnToMission(place)
+    case let .countdown(launchID) where playsItself(launchID, after: focus): goBack(to: rest, on: focus)
+    case let .countdown(launchID):
+      retirePlayer()
+      setPath(pages)
+      hold(linkedLaunch: launchID)
+    case let .mission(video) where isGone(video):
+      goBack(to: rest, on: .video(video.id))
+      report(.video(video.id))
+    default:
+      retirePlayer()
+      setPath(pages)
+      returnFocus = focus
     }
   }
 
   /// A countdown plays its own broadcast as soon as that is live, so Back from that one leads past it.
-  private func returnToCountdown(_ launchID: String, on videoID: String?) {
+  private func playsItself(_ launchID: String, after focus: GalleryFocus?) -> Bool {
     let own = services.catalog.state.catalog?.videos.filter { $0.launchID == launchID } ?? []
-    if own.contains(where: { $0.isLive || $0.id == videoID }) { return goBack(to: .gallery, on: videoID) }
-    show(.countdown(launchID: launchID))
-    hold(linkedLaunch: launchID)
+    return own.contains { $0.isLive || focus == .video($0.id) }
   }
 
-  func openSearch() {
-    searchOrigin = currentOrigin
-    show(.search(focus: nil))
-  }
-
-  func leaveSearch() {
-    if searchOrigin == .allVideos {
-      goBack(to: .allVideos, on: LaunchMenus.searchID)
-    } else {
-      show(.gallery(focus: .search))
-    }
+  private func isStillLive(_ video: Video) -> Bool {
+    services.catalog.state.catalog.map { OpeningRules.isLive(video.id, in: $0, now: services.time.now) } ?? true
   }
 
   func leaveSplit() {
-    guard let multiview else { return show(.gallery(focus: nil)) }
-    goBack(to: multiview.openedFrom, on: multiview.openedWith)
+    let focus = keptPlace ? nil : multiview?.openedWith.map(GalleryFocus.video) ?? .firstStill
+    goBack(to: pathUnderVideo, on: focus)
   }
 
   func splitEnded() {
@@ -101,9 +94,9 @@ extension AppModel {
   }
 
   func leavePlayer(_ alert: AppAlert?) {
-    guard case let .player(model, origin) = screen else { return }
+    guard case let .player(model) = screen else { return }
     let isLent = model.isLent
-    goBack(to: origin, on: model.video.id)
+    goBack(to: path.dropLast(), on: keptPlace ? nil : .video(model.video.id))
     if !isLent, let alert { show(alert) }
   }
 }

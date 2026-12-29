@@ -14,7 +14,7 @@ extension AppModel {
     }
     if keepsScreenAfterReturn() { return }
     var liveOnScreen: PlayerModel?
-    if case let .player(model, _) = screen, model.video.isLive { liveOnScreen = model }
+    if case let .player(model) = screen, model.video.isLive { liveOnScreen = model }
     guard case let .ready(catalog, _) = state else {
       if let liveOnScreen { jumpToLive(liveOnScreen) }
       return
@@ -40,12 +40,12 @@ extension AppModel {
 
   private func keepsScreenAfterReturn() -> Bool {
     if resumeHeldMultiview() {
-      if case let .player(model, _) = screen, model.fromMultiview, model.video.isLive { jumpToLive(model) }
+      if case let .player(model) = screen, model.fromMultiview, model.video.isLive { jumpToLive(model) }
       return true
     }
     guard actedWhileReturning else { return false }
     multiview?.resume()
-    if case let .player(model, _) = screen, model.video.isLive, !model.player.wantsToPlay { jumpToLive(model) }
+    if case let .player(model) = screen, model.video.isLive, !model.player.wantsToPlay { jumpToLive(model) }
     return true
   }
 
@@ -53,7 +53,7 @@ extension AppModel {
 
   /// The livestream on screen when the viewer left, unless that was longer ago than a player waits for a lost stream.
   private var endedWhileAway: Video? {
-    guard case let .player(model, _) = screen, model.video.isLive, !model.isLent, let leftAt,
+    guard case let .player(model) = screen, model.video.isLive, !model.isLent, let leftAt,
           services.time.now.timeIntervalSince(leftAt) <= Reconnector.giveUpAfter
     else { return nil }
     return model.video
@@ -63,15 +63,15 @@ extension AppModel {
     let ended = endedWhileAway
     defer { if let ended { show(.hasEnded(ended)) } }
     switch screen {
-    case let .player(model, .multiview) where !model.video.isLive && multiview?.fullScreenID == model.video.id:
-      multiview?.resume()
-    case .player(_, .multiview) where splitCanPlay:
+    case let .player(model) where !model.fromMultiview:
+      if model.video.isLive { goBack(to: path.dropLast(), on: .video(model.video.id)) }
+    case let .player(model) where !model.video.isLive && multiview?.fullScreenID == model.video.id: multiview?.resume()
+    case .player where splitCanPlay:
       returnToMultiview()
       multiview?.resume()
     case .multiview where splitCanPlay: multiview?.resume()
-    case .player(_, .multiview), .multiview: leaveSplit()
-    case let .player(model, origin) where model.video.isLive: goBack(to: origin, on: model.video.id)
-    case .trouble: show(.gallery(focus: nil))
+    case .player, .multiview: leaveSplit()
+    case .trouble: show(.gallery)
     default: break
     }
   }
