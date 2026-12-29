@@ -78,16 +78,28 @@ private struct PlayerStage: View {
 #if DEBUG
 private struct ShellReadout: View {
   let model: AppModel
-  @State private var shownAt = ContinuousClock.now
-  @State private var back = -1
 
-  /// `back`: milliseconds from the last change of page to the last Back.
   var body: some View {
     TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-      DebugReadout(identifier: "shellState", value: "screens=\(model.history.joined(separator: ">")) players=\(StreamPlayer.openCount) back=\(back)")
+      DebugReadout(identifier: "shellState", value: "screens=\(model.history.joined(separator: ">")) players=\(StreamPlayer.openCount)")
     }
-    .onChange(of: model.history.count) { shownAt = .now }
-    .background(PressObserver(pressTypes: [.menu]) { back = Int((ContinuousClock.now - shownAt) / .milliseconds(1)) })
+    .onAppear { SlowFrames.shared.start() }
   }
+}
+
+/// Makes every frame take longer, so that a press can land between two moves of focus.
+@MainActor
+private final class SlowFrames: NSObject {
+  static let shared = SlowFrames()
+  private let seconds = UserDefaults.standard.double(forKey: "AATSlowFrames")
+  private var link: CADisplayLink?
+
+  func start() {
+    guard seconds > 0, link == nil else { return }
+    link = CADisplayLink(target: self, selector: #selector(wait))
+    link?.add(to: .main, forMode: .common)
+  }
+
+  @objc private func wait() { Thread.sleep(forTimeInterval: seconds) }
 }
 #endif

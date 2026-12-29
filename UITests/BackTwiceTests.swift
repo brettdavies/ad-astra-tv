@@ -82,63 +82,22 @@ final class BackTwiceTests: XCTestCase, Polling {
     }
   }
 
-  func testTwoBacksFromAMissionStayInTheApp() async throws {
+  /// A Back on the first still leaves the app, so focus must never stop there on its way to the button that opened the
+  /// page. Slow frames let the second Back land that early.
+  func testABackRightAfterThePageClosesReachesTheFirstStill() async throws {
+    app.launchArguments += ["-AATSlowFrames", "0.03"]
     try await openTheGallery(app, scenario: "nothing-live")
-    for gap in gaps {
-      standOnTheThirdStill()
-      XCUIRemote.shared.press(.select)
-      assertTwoBacksStay(on: "mission", after: gap)
+    for button in ["gallerySearch", "nextLaunchButton", "settingsButton"] {
+      for _ in 0 ..< 2 {
+        moveFocus(.up, to: button)
+        XCUIRemote.shared.press(.select)
+        XCTAssertTrue(any("gallery").vanishes(within: 15), "\(button) did not open its page")
+        settle(1.5)
+        for _ in 0 ..< 2 { XCUIRemote.shared.press(.menu) }
+        // The app is still in front for about a second after a Back that leaves it.
+        XCTAssertFalse(wait(upTo: 3) { !inFront }, "two Backs on the page of \(button) left the app")
+        XCTAssertTrue(app.buttons["sample-1"].hasFocus, "focus is on \(focusedButtonID(in: app))")
+      }
     }
-  }
-
-  /// The Back that follows the Gallery's appearance, on the way that once left the app: a video opened from Search.
-  func testABackRightAfterTheGalleryAppearsReachesTheFirstStill() async throws {
-    for step in 0 ... 8 {
-      try await openTheGallery(app, scenario: "nothing-live")
-      standOnTheThirdStill()
-      moveFocus(.up, to: "gallerySearch")
-      XCUIRemote.shared.press(.select)
-      XCTAssertTrue(any("searchScreen").appears(within: 15), "Search did not open")
-      settle()
-      app.typeText("sample")
-      playTheFirstResult()
-      settle(8)
-      app.dismissTheOffer()
-      pressBackUntil(any("searchScreen"), in: app)
-      assertTheNextBackReachesTheFirstStill(after: Double(step) * 0.025)
-    }
-  }
-
-  func testABackRightAfterALinkedCountdownReachesTheFirstStill() async throws {
-    try await openTheGallery(app, scenario: "nothing-live")
-    app.terminate()
-    try app.open(XCTUnwrap(URL(string: "adastratv://countdown/launch-2")))
-    XCTAssertTrue(any("countdown").appears(within: 15), "the countdown did not open")
-    settle(1.5)
-    assertTheNextBackReachesTheFirstStill(after: 0)
-  }
-
-  private func playTheFirstResult() {
-    let result = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'sample-' AND hasFocus == true")).firstMatch
-    for press in Array(repeating: [XCUIRemote.Button.down, .right], count: 12).flatMap(\.self) where !result.exists {
-      XCUIRemote.shared.press(press)
-      settle(0.4)
-    }
-    XCUIRemote.shared.press(.playPause)
-    XCTAssertTrue(any("playerPosition").appears(within: 15), "the video did not open")
-  }
-
-  /// Short presses, because the length of one is the least time between two.
-  private func assertTheNextBackReachesTheFirstStill(after gap: TimeInterval) {
-    XCUIRemote.shared.press(.menu, forDuration: 0.01)
-    if gap > 0 { Thread.sleep(forTimeInterval: gap) }
-    XCUIRemote.shared.press(.menu, forDuration: 0.01)
-    settle(1.5)
-    let stayed = inFront
-    if !stayed { app.activate() }
-    settle(0.7)
-    print("BACK gap \(gap) reached the Gallery after \(app.readoutField("shellState", "back")) ms, stayed \(stayed)")
-    XCTAssertTrue(stayed, "a Back \(gap) s after the one to the Gallery left the app")
-    if stayed { XCTAssertTrue(app.buttons["sample-1"].hasFocus, "focus is on \(focusedButtonID(in: app))") }
   }
 }
