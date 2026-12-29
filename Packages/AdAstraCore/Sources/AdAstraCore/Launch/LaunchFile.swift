@@ -57,12 +57,13 @@ public struct LaunchFile: Sendable, Equatable {
   public var clockCheckedAt: Date?
   public var events: [LaunchEvent]
   public var isLiftoffSignedOff: Bool
+  public var mission: MissionDetails?
 
   public init(
     id: String, generatedAt: Date, refreshSeconds: Int = 5, status: LaunchStatus,
     plannedLiftoffAt: Date? = nil, plannedPrecision: PlannedPrecision? = nil, liftoffAt: Date? = nil,
     clockCheckedAt: Date? = nil, events: [LaunchEvent] = [], liftoffExactAt: Date? = nil,
-    isLiftoffSignedOff: Bool = false
+    isLiftoffSignedOff: Bool = false, mission: MissionDetails? = nil
   ) {
     self.id = id
     self.generatedAt = generatedAt
@@ -75,6 +76,7 @@ public struct LaunchFile: Sendable, Equatable {
     self.clockCheckedAt = clockCheckedAt
     self.events = events
     self.isLiftoffSignedOff = isLiftoffSignedOff
+    self.mission = mission
   }
 
   public func date(of event: LaunchEvent) -> Date? {

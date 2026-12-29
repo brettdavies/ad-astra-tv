@@ -38,8 +38,11 @@ public final class PhotoList {
 
   /// The launch's photos in its own order, with nil in the place of an unknown one.
   public func photos(of launch: LaunchEntry) -> [Photo?] {
-    let known = photos ?? []
-    return launch.photoIDs.map { id in known.first { $0.id == id } }
+    launch.photoIDs.map(photo)
+  }
+
+  public func photo(_ id: String) -> Photo? {
+    photos?.first { $0.id == id }
   }
 
   func readSaved() {

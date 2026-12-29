@@ -50,7 +50,7 @@ extension CatalogDecoder {
     url.scheme?.lowercased() == "https" && url.host?.isEmpty == false && url.user() == nil && url.password() == nil
   }
 
-  private static func words(_ text: String?) -> String? {
+  static func words(_ text: String?) -> String? {
     let line = text?.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     return line?.isEmpty == false ? line.map(capped) : nil
   }

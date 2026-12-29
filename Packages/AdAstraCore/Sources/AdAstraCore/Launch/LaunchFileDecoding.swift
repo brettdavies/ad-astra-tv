@@ -14,7 +14,8 @@ extension LaunchFile {
       plannedPrecision: hasPlan ? precision : nil, liftoffAt: raw.liftoffAt, clockCheckedAt: raw.clockCheckedAt,
       events: Array(sorted((raw.events ?? []).compactMap { $0.value.flatMap { event($0, status: status, liftoff: raw.liftoffAt) } }, by: \.at).prefix(LaunchWire.maxEvents)),
       liftoffExactAt: status == .liftedOff ? exactTime(raw.liftoffExactAt?.value, near: raw.liftoffAt) : nil,
-      isLiftoffSignedOff: raw.liftoffAtSignedOff?.value == true
+      isLiftoffSignedOff: raw.liftoffAtSignedOff?.value == true,
+      mission: (raw.mission?.value).map(MissionDetails.init)
     )
     if let missing = file.missingField { throw CatalogError.missingField(missing) }
     return file
@@ -133,6 +134,7 @@ private struct RawLaunchFile: Decodable {
   let liftoffAtSignedOff: Lossy<Bool>?
   let clockCheckedAt: Date?
   let events: [Lossy<RawEvent>]?
+  let mission: Lossy<RawMission>?
 }
 
 private struct RawEvent: Decodable {
