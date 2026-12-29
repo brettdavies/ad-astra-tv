@@ -1,8 +1,8 @@
 import AdAstraCore
 import SwiftUI
 
-/// One line about the video in focus, or up to `largeTextLines` at the largest text. It keeps its height with nothing to say, and stays at the
-/// top of the screen when the list scrolls under it.
+/// Two lines about the video in focus, or `largeTextLines` at the largest text. It keeps its height with nothing to say,
+/// and stays at the top of the screen when the list scrolls under it.
 struct FocusedVideoLine: View {
   let video: Video?
   var isUnderNotice = false
@@ -26,13 +26,14 @@ struct FocusedVideoLine: View {
   private var pinnedTop: CGFloat { textSize.isAccessibilitySize ? (lines > 1 ? 44 : 48) : 60 }
   private var gapBelow: CGFloat { textSize.isAccessibilitySize ? (lines > 1 ? 0 : 8) : 20 }
 
-  private var lines: Int { textSize.isAccessibilitySize ? largeTextLines : 1 }
+  private var lines: Int { textSize.isAccessibilitySize ? largeTextLines : 2 }
 
   var body: some View {
     let words = words(length: GalleryRules.length)
     let top = pinnedTop
     ZStack(alignment: .topLeading) {
-      Text(" ").lineLimit(lines, reservesSpace: true).accessibilityHidden(true)
+      // `reservesSpace` leaves out the space between lines, so real lines hold the place.
+      Text(Array(repeating: " ", count: lines).joined(separator: "\n")).accessibilityHidden(true)
       HStack(alignment: .firstTextBaseline, spacing: 36) {
         ForEach(words, id: \.self) { word in
           Text(word).lineLimit(lines).layoutPriority(word == words.first ? 1 : 0)
