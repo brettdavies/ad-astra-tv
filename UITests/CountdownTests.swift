@@ -31,6 +31,13 @@ final class CountdownTests: XCTestCase {
     }
   }
 
+  /// Focus grows the button with an animation, so a frame can still be settling by a fraction of a point.
+  private func assertInPlace(_ old: CGRect, _ message: String, line: UInt = #line) {
+    let new = screens.goToGallery.frame
+    XCTAssertEqual(new.minX, old.minX, accuracy: 1, message, line: line)
+    XCTAssertEqual(new.minY, old.minY, accuracy: 1, message, line: line)
+  }
+
   func testTheCountdownShowsTheClockThePlannedTimeAndThePromiseThenAHoldASlipAndACallOffChangeTheWords() async throws {
     try await screens.openCountdown()
 
@@ -45,7 +52,7 @@ final class CountdownTests: XCTestCase {
 
     try await DevServer.control(["hold": "launch-2"])
     XCTAssertTrue(screens.eventually(upTo: 30) { screens.clock.label == "Countdown on hold" }, "no hold: \(screens.clock.label)")
-    XCTAssertEqual(screens.goToGallery.frame, button, "the hold moved the button")
+    assertInPlace(button, "the hold moved the button")
     XCTAssertEqual(screens.detail.label, "A new time will show here.")
 
     try await DevServer.control(["slip": 120])
@@ -54,7 +61,7 @@ final class CountdownTests: XCTestCase {
 
     try await DevServer.control(["scrub": "launch-2"])
     XCTAssertTrue(screens.eventually(upTo: 30) { screens.clock.label == "Launch called off" }, "no call-off")
-    XCTAssertEqual(screens.goToGallery.frame, button, "the call-off moved the button")
+    assertInPlace(button, "the call-off moved the button")
     XCTAssertEqual(screens.detail.label, "A new date will show here.")
     XCTAssertFalse(screens.any("countdownPromise").exists, "a called-off launch still promises a start")
   }
