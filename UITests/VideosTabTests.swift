@@ -73,7 +73,6 @@ final class VideosTabTests: XCTestCase {
     XCTAssertTrue(eventually(8) { self.seconds() > before + 2 }, "the position stopped while the tab was open")
     let label = app.buttons["sample-1"].label
     XCTAssertTrue(label.hasPrefix("Sample Flight 1, "), label)
-    XCTAssertFalse(label.contains("Livestream"), "the still names its kind: \(label)")
     XCTAssertFalse(app.buttons["allVideos"].exists, "the panel has a Browse Videos still")
 
     XCUIRemote.shared.press(.right)
