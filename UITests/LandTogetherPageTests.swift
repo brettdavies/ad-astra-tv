@@ -12,8 +12,8 @@ final class LandTogetherPageTests: LaunchTogetherUITestCase {
   }
 
   private func focusKindMenu() {
-    XCUIRemote.shared.press(.up)
-    for _ in 0 ..< 4 where !wait(until: { self.isFocused("menu-kind") }, upTo: 1.5) { XCUIRemote.shared.press(.left) }
+    app.press(.up, until: { isFocused("menu-kind") }, upTo: 1.5)
+    for _ in 0 ..< 4 where !isFocused("menu-kind") { app.press(.left, until: { isFocused("menu-kind") }, upTo: 1.5) }
     XCTAssertTrue(wait(until: { self.isFocused("menu-kind") }, upTo: 5), "Up did not reach the kind menu")
   }
 

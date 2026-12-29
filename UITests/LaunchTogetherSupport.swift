@@ -39,8 +39,8 @@ class LaunchTogetherUITestCase: MultiviewUITestCase {
     let card = app.buttons[id]
     XCTAssertTrue(card.appears(within: 10), "the \(id) card is missing")
     app.waitForFocus()
-    XCUIRemote.shared.press(.down)
-    for _ in 0 ..< 3 where !wait(until: { card.hasFocus }, upTo: 2) { XCUIRemote.shared.press(.right) }
+    app.press(.down, until: { card.hasFocus }, upTo: 2)
+    for _ in 0 ..< 3 where !card.hasFocus { app.press(.right, until: { card.hasFocus }, upTo: 2) }
     XCTAssertTrue(card.hasFocus, "focus did not reach the \(id) card")
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(page.appears(within: 10), "the page did not open")
@@ -49,8 +49,7 @@ class LaunchTogetherUITestCase: MultiviewUITestCase {
 
   func focusStart() {
     for _ in 0 ..< 6 where !start.hasFocus {
-      XCUIRemote.shared.press(.right)
-      _ = wait(until: { self.start.hasFocus }, upTo: 1.5)
+      app.press(.right, until: { start.hasFocus }, upTo: 1.5)
     }
     XCTAssertTrue(start.hasFocus, "Right did not reach Start")
   }
@@ -113,8 +112,7 @@ class LaunchTogetherUITestCase: MultiviewUITestCase {
     }
     XCTAssertTrue(focusIsInTheControls, "focus did not settle in the controls")
     if !element(id).hasFocus, videoHasFocus { moveFocus(to: id, pressing: .up, upTo: 1) }
-    if !element(id).hasFocus { moveFocus(to: id, pressing: .right, upTo: 6) }
-    if !element(id).hasFocus { moveFocus(to: id, pressing: .left, upTo: 6) }
+    moveFocusAlongTheRow(to: id)
     XCTAssertTrue(element(id).hasFocus, "focus did not reach \(id)")
   }
 
