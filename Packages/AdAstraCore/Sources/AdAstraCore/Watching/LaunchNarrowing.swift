@@ -6,8 +6,7 @@ public enum LaunchNarrowing {
   ) -> LaunchPage {
     page(
       of: Source(
-        videos: VideoList.videos(in: catalog, now: now), launches: catalog.launches, countsEveryLaunch: false,
-        namesVideos: true
+        videos: VideoList.videos(in: catalog, now: now), launches: catalog.launches, countsEveryLaunch: false
       ),
       choice: choice, now: now, calendar: calendar
     )
@@ -35,8 +34,6 @@ public enum LaunchNarrowing {
     let countsEveryLaunch: Bool
     var kinds: [LandingKind] = []
     var kind: LandingKind?
-    /// Set for Browse Videos, whose count line names the videos.
-    var namesVideos = false
 
     /// Every ship is a Starship and the landing sites are the boosters', so Ship Landings has no rocket or site menu
     /// and, like a narrowed page, shows every year at rest.
@@ -77,7 +74,7 @@ public enum LaunchNarrowing {
     let count = countsLaunches ? launches.count : videos.count
     let catalogYears = Set(source.videos.filter { !$0.isLive }.map(year))
     let showsYearMenu = catalogYears.count > 1
-    let videoLine = countsLaunches || !source.namesVideos
+    let videoLine = countsLaunches
       ? nil : VideoCountLine.make(count: videos.count, isRecent: showsYearMenu && window == .recent)
     return LaunchPage(
       videos: videos, count: count, countsLaunches: countsLaunches,
