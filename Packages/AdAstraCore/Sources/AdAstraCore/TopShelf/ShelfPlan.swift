@@ -180,11 +180,11 @@ public enum ShelfPlan {
 
   /// Close to liftoff the app's clock needs the launch's own file, which the shelf doesn't read; the clip's server does.
   private static func countsDown(_ state: NextLaunch.State, in catalog: Catalog, now: Date) -> Bool {
-    switch state {
+    let isListFresh = StampFreshness.isFresh(catalog.generatedAt, within: NextLaunch.manifestLifetime, now: now)
+    return switch state {
     case .ticking, .comingUp: true
-    case let .clockOld(planned):
-      planned.timeIntervalSince(now) <= LaunchFile.countdownWindow
-        && StampFreshness.isFresh(catalog.generatedAt, within: NextLaunch.manifestLifetime, now: now)
+    case .days: isListFresh
+    case let .clockOld(planned): isListFresh && planned.timeIntervalSince(now) <= LaunchFile.countdownWindow
     default: false
     }
   }
