@@ -13,7 +13,7 @@ enum HelpText {
   static let lines = [
     Line(
       symbol: "clock",
-      words: "When a launch goes live, it starts by itself as you open the app. Leave Next Launch open to wait for one."
+      words: "When a launch goes live, it starts automatically as you open the app. Leave Next Launch open to wait for one."
     ),
     Line(symbol: RemoteLabel.controls.symbol, words: "While a launch plays, press Down to see its Moments. Select one to go there."),
     Line(
