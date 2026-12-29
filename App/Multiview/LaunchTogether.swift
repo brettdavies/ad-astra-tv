@@ -31,6 +31,7 @@ final class LaunchTogether {
   @ObservationIgnored var jobs: [Task<Void, Never>] = []
   @ObservationIgnored var joinJobs: [String: [Task<Void, Never>]] = [:]
   @ObservationIgnored var knownClock: Double?
+  @ObservationIgnored private var lastStarts: [String: (at: Double, hostTime: Double)] = [:]
   /// Where on the shared clock the last press on Next Moment went.
   @ObservationIgnored var jumpedTo: Double?
   @ObservationIgnored var droppedJoins: Set<String> = []
@@ -192,7 +193,18 @@ final class LaunchTogether {
   }
 
   func send(_ plan: StepPlan) {
-    for start in plan.starts { tile(start.id)?.player.start(at: start.at, hostTime: plan.hostTime) }
+    for start in plan.starts { tile(start.id).map { self.start($0, at: start.at, hostTime: plan.hostTime) } }
+  }
+
+  func start(_ tile: TileModel, at place: Double, hostTime: Double) {
+    lastStarts[tile.id] = (place, hostTime)
+    tile.player.start(at: place, hostTime: hostTime)
+  }
+
+  /// How far `tile` is short of a picture already moving from the same place, as its own start is not due yet.
+  func shortfall(of tile: TileModel, at hostTime: Double) -> Double {
+    guard let last = lastStarts[tile.id], hostTime < last.hostTime else { return 0 }
+    return last.hostTime - hostTime + tile.player.position - last.at
   }
 
   func resumeAfterPause(_ members: [TileModel]) {

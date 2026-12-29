@@ -88,8 +88,10 @@ extension LaunchTogether {
     defer { lift() }
     _ = await mappedZero(of: tile)
     guard isJoining(tile, serial: mine) else { return }
-    guard let now = leader(among: members).flatMap(clock(of:)) ?? knownClock else { return finishJoin(tile, place: nil) }
-    let target = now + (viewerWantsPlay ? Self.joinLeadSeconds : 0)
+    let lead = leader(among: members)
+    guard let now = lead.flatMap(clock(of:)) ?? knownClock else { return finishJoin(tile, place: nil) }
+    let ahead = Self.joinLeadSeconds - (lead.map { shortfall(of: $0, at: $0.player.hostTime) } ?? 0)
+    let target = now + (viewerWantsPlay ? ahead : 0)
     if passesEnd(tile, clock: target) { return finishJoin(tile, place: nil, endsHere: true) }
     let place = await placeAfterJump(of: tile, at: target)
     guard mine == serial, !Task.isCancelled else { return }
@@ -118,13 +120,13 @@ extension LaunchTogether {
     if let lead = leader(among: steady.filter { $0 !== tile }) {
       let host = lead.player.hostTime
       let plan = StepKeeper.plan(readings(of: [lead, tile]), leader: lead.id, isPlaying: true, hostTime: host, aligns: true)
-      if let start = plan.starts.first(where: { $0.id == tile.id }) {
-        tile.player.start(at: start.at, hostTime: plan.hostTime)
+      if let own = plan.starts.first(where: { $0.id == tile.id }) {
+        start(tile, at: own.at - shortfall(of: lead, at: host), hostTime: plan.hostTime)
       }
       keeper.started(at: host)
     } else if holding == nil {
       let host = tile.player.hostTime
-      tile.player.start(at: tile.player.position, hostTime: host + StepKeeper.headStart)
+      start(tile, at: tile.player.position, hostTime: host + StepKeeper.headStart)
       keeper.started(at: host)
     }
   }
