@@ -97,7 +97,19 @@ final class MissionTests: XCTestCase {
     XCTAssertTrue(eventually(5) { !addVideo.exists && (page.exists || gallery.exists) })
     XCTAssertEqual(app.state, .runningForeground)
     if page.exists { pressBackUntil(gallery, in: app) }
-    XCTAssertTrue(eventually(10) { app.buttons["sample-1"].hasFocus }, "Back did not return to the still")
+    XCTAssertTrue(app.buttons["sample-1"].appears(within: 10), "Back no longer reaches the app")
+    XCTAssertTrue(eventually { app.buttons["sample-1"].hasFocus }, "Back did not return to the still")
+
+    openTheMenu()
+    XCUIRemote.shared.press(.select)
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(eventually(5) { !addVideo.exists }, "the menu stayed open")
+    pressBackUntil(page, in: app)
+    XCTAssertTrue(multiview.appears(within: 5), "Back at once after Add Video no longer reaches the app")
+    XCTAssertTrue(eventually { multiview.hasFocusInside }, "focus did not return to Multiview")
+    pressBackUntil(gallery, in: app)
+    XCTAssertTrue(app.buttons["sample-1"].appears(within: 10), "Back no longer reaches the app")
+    XCTAssertTrue(eventually { app.buttons["sample-1"].hasFocus }, "Back did not return to the still")
 
     openTheMenu()
     XCTAssertTrue(launchTogether.exists, "the menu has no Launch Together")

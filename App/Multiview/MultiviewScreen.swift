@@ -61,7 +61,7 @@ private struct MultiviewStage: View {
     }
     .onPlayPauseCommand { multiview.togglePlayPause() }
     // tvOS keeps sending Back here after a tile opens full screen, until focus moves off the removed tile.
-    .onExitCommand { app.exitPressedOnSplit() }
+    .onBack { app.exitPressedOnSplit() }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("multiview")
     #if DEBUG
