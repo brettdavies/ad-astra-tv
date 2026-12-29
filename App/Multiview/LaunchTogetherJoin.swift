@@ -118,13 +118,13 @@ extension LaunchTogether {
     if let lead = leader(among: steady.filter { $0 !== tile }) {
       let host = lead.player.hostTime
       let plan = StepKeeper.plan(readings(of: [lead, tile]), leader: lead.id, isPlaying: true, hostTime: host, aligns: true)
-      if let start = plan.starts.first(where: { $0.id == tile.id }) {
-        tile.player.start(at: start.at, hostTime: plan.hostTime)
+      if let own = plan.starts.first(where: { $0.id == tile.id }) {
+        start(tile, at: own.at - shortfall(of: lead, at: host), hostTime: plan.hostTime)
       }
       keeper.started(at: host)
     } else if holding == nil {
       let host = tile.player.hostTime
-      tile.player.start(at: tile.player.position, hostTime: host + StepKeeper.headStart)
+      start(tile, at: tile.player.position, hostTime: host + StepKeeper.headStart)
       keeper.started(at: host)
     }
   }

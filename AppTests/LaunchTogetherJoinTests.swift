@@ -73,6 +73,34 @@ final class LaunchTogetherJoinTests: XCTestCase {
     XCTAssertEqual(candidate.starts.last?.seconds, rig.place("a", atClock: -28))
   }
 
+  func testTwoPicturesReplacedDuringTheStartComeBackInStep() async throws {
+    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
+    for id in ["a", "b"] { rig.fake(id).prerollFailures = 2 }
+    await rig.turnOn()
+    let first = try await comeBack(rig, Flights.a, candidates: 3 ... 4, host: 1000)
+    let second = try await comeBack(rig, Flights.b, candidates: 3 ... 4, host: 1000)
+    XCTAssertEqual(try line(second, Flights.b), try line(first, Flights.a), accuracy: 1e-6)
+  }
+
+  func testAPictureThatFollowsOneStillWaitingToMoveIsInStepWithAllThree() async throws {
+    let flights = [Flights.a, Flights.b, Flights.c]
+    let rig = try await TogetherRig.make(showing: flights, test: self)
+    rig.model.moved(to: "b")
+    for flight in flights { rig.fake(flight.id).prerollFailures = 2 }
+    await rig.turnOn()
+    var lines: [Double] = []
+    for (flight, host) in zip(flights, [1000, 1000.4, 1000.8]) {
+      for tile in rig.model.tiles { rig.setHost(tile.id, host) }
+      let candidate = try await comeBack(rig, flight, candidates: 4 ... 6, host: host)
+      try lines.append(line(candidate, flight))
+      // A real player stands where it was moved to until its start is due.
+      candidate.position = try XCTUnwrap(candidate.seekTargets.last)
+    }
+    XCTAssertEqual(rig.model.soundID, "b")
+    XCTAssertEqual(lines[1], lines[0], accuracy: 1e-6)
+    XCTAssertEqual(lines[2], lines[0], accuracy: 1e-6)
+  }
+
   func testPressingPlayWhenNoPictureIsSteadyStillLetsTheNextOneBackStart() async throws {
     let rig = try await bothHandedOver()
     rig.model.togglePlayPause()
@@ -146,7 +174,8 @@ final class LaunchTogetherJoinTests: XCTestCase {
     fake.send(.ready)
     let joined = await waitUntil { rig.startsCount("e") == 1 }
     XCTAssertTrue(joined, "the picture never joined")
-    XCTAssertEqual(rig.clock("e"), rig.clock("a") + 1, accuracy: 1e-6)
+    XCTAssertEqual(rig.lastStart("e")?.hostTime, rig.lastStart("a")?.hostTime)
+    XCTAssertEqual(rig.clock("e"), rig.clock("a"), accuracy: 1e-6)
   }
 
   func testLiftoffWhileAReconnectedPictureIsStillJoiningTakesItAlong() async throws {
@@ -183,11 +212,19 @@ final class LaunchTogetherJoinTests: XCTestCase {
     return rig
   }
 
-  private func comeBack(_ rig: TogetherRig, _ flight: Flight, candidates numbers: ClosedRange<Int>) async throws -> FakePlayer {
+  /// The launch clock less the host time at the last start; equal for pictures that run in step.
+  private func line(_ player: FakePlayer, _ flight: Flight) throws -> Double {
+    try XCTUnwrap(player.starts.last.map { $0.seconds - flight.leadIn - $0.hostTime })
+  }
+
+  private func comeBack(
+    _ rig: TogetherRig, _ flight: Flight, candidates numbers: ClosedRange<Int>, host: Double = 0
+  ) async throws -> FakePlayer {
     var found: [FakePlayer] = []
     for number in numbers { await found.append(rig.rig.candidate(number)) }
     let old = rig.fake(flight.id).loaded?.url
     let candidate = try XCTUnwrap(found.first { $0.loaded?.url == old })
+    candidate.hostTime = host
     candidate.dateOrigin = flight.origin
     candidate.duration = Double(flight.duration)
     candidate.send(.ready)
