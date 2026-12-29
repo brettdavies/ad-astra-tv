@@ -10,6 +10,9 @@ enum MissionButton {
     hasPlace ? [.first, .fromStart] : [.first]
   }
 
+  /// A button can leave its row while its video plays: a place under a minute isn't kept.
+  func ifShown(in row: [MissionButton]) -> MissionButton { row.contains(self) ? self : .first }
+
   var options: WatchOptions {
     WatchOptions(showsOffer: false, startAt: self == .fromStart ? 0 : nil)
   }

@@ -53,7 +53,7 @@ struct MissionScreen: View {
     .overlay(alignment: .top) {
       if !live.isEmpty { notice(live) }
     }
-    .defaultFocus($focus, place.focus)
+    .defaultFocus($focus, place.focus.ifShown(in: row))
     .onChange(of: focus) { _, new in
       guard let new else { return }
       lastButton = new
@@ -116,13 +116,15 @@ struct MissionScreen: View {
   private var facts: [MissionFact] { MissionFacts.list(launch: launch, details: details) }
   private var placeSeconds: Double? { services.savedPlaces.place(for: video.id) }
 
+  private var row: [MissionButton] { MissionButton.row(hasPlace: placeSeconds != nil) }
+
   private var buttons: some View {
-    MissionButtons(row: MissionButton.row(hasPlace: placeSeconds != nil), hasPlace: placeSeconds != nil, focus: $focus) {
+    MissionButtons(row: row, hasPlace: placeSeconds != nil, focus: $focus) {
       model.press($0)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     // Down from the notice and Up from the facts lead to the button that had focus.
     .focusSection()
-    .defaultFocus($focus, lastButton, priority: .userInitiated)
+    .defaultFocus($focus, lastButton.ifShown(in: row), priority: .userInitiated)
   }
 }
