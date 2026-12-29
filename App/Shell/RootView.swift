@@ -25,15 +25,24 @@ struct RootView: View {
     case .opening: OpeningView(time: model.services.time)
     case .trouble: TroubleView(model: model)
     default:
-      NavigationStack(path: Binding { model.path } set: { model.stackChanged(to: $0) }) {
-        GalleryScreen(model: model)
-          .navigationDestination(for: Page.self) { page($0.screen).modifier(PageBack(model: model)).id($0) }
-      }
-      .background(WindowBack(action: model.path.isEmpty ? nil : { model.backPressed() }))
+      GalleryScreen(model: model)
+        .background(WindowBack(action: model.path.isEmpty ? nil : { model.backPressed() }))
+        #if DEBUG
+        .background(EarlyFocus())
+        #endif
     }
   }
+}
 
-  @ViewBuilder private func page(_ screen: Screen) -> some View {
+struct PageScreen: View {
+  let model: AppModel
+  let screen: Screen
+
+  var body: some View {
+    page.modifier(PageBack(model: model))
+  }
+
+  @ViewBuilder private var page: some View {
     switch screen {
     case .opening, .trouble, .gallery, .coveredVideo, .coveredPictures: Palette.nearBlack.ignoresSafeArea()
     case let .player(player):
@@ -109,5 +118,25 @@ private final class SlowFrames: NSObject {
   }
 
   @objc private func wait() { Thread.sleep(forTimeInterval: seconds) }
+}
+
+/// Asks for focus in the whole window while nothing has it, as the system can do when the app becomes active.
+private struct EarlyFocus: UIViewRepresentable {
+  func makeUIView(context: Context) -> Asking { Asking() }
+  func updateUIView(_ view: Asking, context: Context) {}
+
+  final class Asking: UIView {
+    override func didMoveToWindow() {
+      super.didMoveToWindow()
+      guard UserDefaults.standard.bool(forKey: "AATEarlyFocus"), let window else { return }
+      RunLoop.main.perform {
+        MainActor.assumeIsolated {
+          guard let system = UIFocusSystem.focusSystem(for: window), system.focusedItem == nil else { return }
+          system.requestFocusUpdate(to: window)
+          system.updateFocusIfNeeded()
+        }
+      }
+    }
+  }
 }
 #endif

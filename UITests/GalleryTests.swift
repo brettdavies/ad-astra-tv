@@ -87,6 +87,13 @@ final class GalleryTests: XCTestCase, Polling {
     XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Back from the first still did not leave the app")
   }
 
+  func testTheFirstStillHasFocusAtTheStartEvenWhenFocusComesEarly() async throws {
+    app.launchArguments += ["-AATEarlyFocus", "YES"]
+    try await openTheGallery(app, scenario: "nothing-live")
+    settle()
+    assertFocus(still(1), "the first still does not have focus")
+  }
+
   func testBackFromAPageThatACardOpenedShowsTheFirstStillAgain() async throws {
     try await openTheGallery(app, scenario: "nothing-live")
     let (title, place) = (hero.label, still(1).frame.minX)
