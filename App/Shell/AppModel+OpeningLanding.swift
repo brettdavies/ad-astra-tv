@@ -10,6 +10,7 @@ extension AppModel {
     case together(Video, Video)
     case gallery(focus: String)
     case allVideos(focus: String?)
+    case page(Video)
   }
 
   /// Counts every screen change, so asking for the screen already shown builds it again.
@@ -25,8 +26,9 @@ extension AppModel {
       guard video.isLive else { return .watch(video, showsStill: false) }
       return playable.filter(\.isLive).count > 1 ? .multiview(soundOn: id) : .watch(video, showsStill: true)
     case let .video(id):
-      guard playable.contains(where: { $0.id == id }) else { return nil }
-      return shownLanding(of: id, in: catalog, now: now)
+      guard let video = playable.first(where: { $0.id == id }) else { return nil }
+      if video.isLive { return landing(for: .play(id), in: catalog, now: now) }
+      return video.isFinishedBroadcast ? .page(video) : shownLanding(of: id, in: catalog, now: now)
     case let .countdown(launchID):
       return catalog.launches.contains { $0.id == launchID } ? .countdown(launchID) : nil
     case let .together(first, second):
@@ -57,15 +59,10 @@ extension AppModel {
 
   func perform(_ landing: Landing) {
     switch landing {
-    case .rules(.gallery):
-      if case .gallery = screen { return }
-      show(.gallery(focus: nil))
-    case let .rules(.player(video)):
-      open(video, options: WatchOptions(), origin: currentOrigin, showsStill: true)
+    case let .rules(opening):
+      follow(opening)
     case let .watch(video, showsStill):
       open(video, options: WatchOptions(), origin: .gallery, showsStill: showsStill)
-    case let .rules(.multiview(videos)):
-      showMultiview(.live(soundOn: videos[0].id))
     case let .multiview(id):
       showMultiview(.live(soundOn: id))
     case let .countdown(launchID):
@@ -80,6 +77,20 @@ extension AppModel {
       viewerActed = true
       launchChoice = choice(showing: id)
       show(.allVideos(focus: id))
+    case let .page(video):
+      show(.mission(MissionPlace(video: video, from: .gallery)))
+    }
+  }
+
+  private func follow(_ opening: Opening) {
+    switch opening {
+    case .gallery:
+      if case .gallery = screen { return }
+      show(.gallery(focus: nil))
+    case let .player(video):
+      open(video, options: WatchOptions(), origin: currentOrigin, showsStill: true)
+    case let .multiview(videos):
+      showMultiview(.live(soundOn: videos[0].id))
     }
   }
 }

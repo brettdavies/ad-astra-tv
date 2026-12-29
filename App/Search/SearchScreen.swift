@@ -65,7 +65,7 @@ struct SearchScreen: View {
         results: results, described: results?.first { $0.id == described }, notice: TroubleRules.notice(for: services.catalog.state, filters: VideoFilters(), now: now),
         columns: columns, now: now, calendar: .autoupdatingCurrent, places: services.savedPlaces,
         returnTarget: held ?? results?.first?.id, focus: $focused, position: $position, gridWidth: $gridWidth,
-        onAppearing: focusIfReturning, onSelect: { play($0) }, onNoticeButton: { await services.perform($0) }
+        onAppearing: focusIfReturning, onSelect: { model.openPage(of: $0) }, onNoticeButton: { await services.perform($0) }
       )
       .id(rebuilds)
       .searchable(text: $model.searchText, prompt: "Titles and descriptions")

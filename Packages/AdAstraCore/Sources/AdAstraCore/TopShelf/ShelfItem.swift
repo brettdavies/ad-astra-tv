@@ -22,8 +22,11 @@ public struct ShelfItem: Sendable, Equatable {
   /// Plays after the picture in the full-screen style.
   public internal(set) var clipURL: URL?
 
-  /// What Select does on a card: play when it can, else the screen the card names.
-  public var selectLink: URL { playLink ?? moreInfoLink }
+  /// Whether Select on a card opens the video's page, though it could play.
+  var opensPage = false
+
+  /// What Select does on a card: play when it can and has no page to open, else the screen the card names.
+  public var selectLink: URL { opensPage ? moreInfoLink : playLink ?? moreInfoLink }
 
   /// What the system draws, so two shelves compare equal when only their expiry times moved.
   public var withoutExpiry: ShelfItem {

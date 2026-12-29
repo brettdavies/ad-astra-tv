@@ -28,7 +28,7 @@ struct MissionPlace: Equatable {
 extension AppModel {
   /// A finished broadcast has a page. Anything else plays.
   func openPage(of video: Video) {
-    guard video.kind == .broadcast, video.state == .ended else { return handle(.watch(video, WatchOptions())) }
+    guard video.isFinishedBroadcast else { return handle(.watch(video, WatchOptions())) }
     noteViewerActed()
     show(.mission(MissionPlace(video: video, from: currentOrigin)))
   }

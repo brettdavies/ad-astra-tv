@@ -63,15 +63,15 @@ final class ShelfSectionTests: XCTestCase {
     XCTAssertEqual(sections, ["Next Launch, December 27"])
   }
 
-  func testSelectPlaysALiveAndARecentCardAndOpensTheCountdownOnTheNextLaunch() {
+  func testSelectPlaysALiveCardAndOpensTheScreenOfARecentOneAndOfTheNextLaunch() {
     let catalog = Shelf.catalog([live("now", minutesAgo: 5)] + Shelf.past(1).videos, launches: [next])
     let items = Shelf.items(catalog)
     XCTAssertEqual(items.map(\.identifier), ["live-now", "launch-next", "video-b1"])
     XCTAssertEqual(items[0].selectLink, Shelf.link("adastratv://play/now"))
-    XCTAssertEqual(items[2].selectLink, Shelf.link("adastratv://play/b1"))
+    XCTAssertEqual(items[2].selectLink, Shelf.link("adastratv://video/b1"))
     XCTAssertEqual(items[1].selectLink, Shelf.link("adastratv://countdown/next"))
     XCTAssertNil(items[1].playLink, "Play/Pause does nothing on the next launch")
-    XCTAssertEqual(items[2].moreInfoLink, Shelf.link("adastratv://video/b1"), "the Gallery link stays for videos")
+    XCTAssertEqual(items[2].playLink, Shelf.link("adastratv://play/b1"), "Play/Pause no longer plays")
   }
 
   func testARecentCardKeepsItsDateInTheContextLine() {
