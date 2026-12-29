@@ -27,16 +27,10 @@ struct RootView: View {
     default:
       NavigationStack(path: Binding { model.path } set: { model.stackChanged(to: $0) }) {
         GalleryScreen(model: model)
-          .navigationDestination(for: Page.self) { page($0.screen).id($0) }
+          .navigationDestination(for: Page.self) { page($0.screen).modifier(PageBack(model: model)).id($0) }
       }
-      // A page hears Back first and answers only what it does itself, such as going to its top.
-      .onExitCommand(perform: back)
-      .background(WindowBack(action: back))
+      .background(WindowBack(action: model.path.isEmpty ? nil : { model.backPressed() }))
     }
-  }
-
-  private var back: (() -> Void)? {
-    model.path.isEmpty ? nil : { model.backPressed() }
   }
 
   @ViewBuilder private func page(_ screen: Screen) -> some View {
@@ -53,6 +47,16 @@ struct RootView: View {
     case .search: SearchScreen(model: model)
     case let .mission(video): MissionScreen(model: model, opened: video)
     }
+  }
+}
+
+/// Answers Back for every page. An `onExitCommand` inside a page, such as going to its top, comes first. On the stack this
+/// one would come before those and before the player's bar.
+private struct PageBack: ViewModifier {
+  let model: AppModel
+
+  func body(content: Content) -> some View {
+    content.onExitCommand(perform: model.leavesBackToTheSystem ? nil : { model.backPressed() })
   }
 }
 

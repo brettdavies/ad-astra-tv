@@ -10,6 +10,11 @@ extension AppModel {
     }
   }
 
+  /// The player hides its own bar.
+  var leavesBackToTheSystem: Bool {
+    if case let .player(model) = screen { model.playerHandlesBack } else { false }
+  }
+
   /// Leads out of the page on screen, whether the app or the stack itself answered the Back.
   func goBack() {
     noteViewerActed()
