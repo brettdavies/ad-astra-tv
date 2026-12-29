@@ -135,7 +135,7 @@ final class CatalogStoreOpeningTests: XCTestCase {
       ok = await waitUntil { harness.store.state != .waiting }
       XCTAssertTrue(ok)
       guard case let .ready(catalog, .saved) = harness.store.state else { return XCTFail("not ready") }
-      let ids = VideoList.videos(in: catalog, filters: VideoFilters(), now: harness.corrected.now).map(\.id)
+      let ids = VideoList.videos(in: catalog, now: harness.corrected.now).map(\.id)
       XCTAssertEqual(ids, shown ? ["now", "past"] : ["past"])
     }
   }

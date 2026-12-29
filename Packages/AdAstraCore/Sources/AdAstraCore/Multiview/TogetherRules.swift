@@ -151,7 +151,7 @@ public enum TogetherRules {
         launch.url != nil && (mode.landingKind.map { LandingRules.offers(launch, kind: $0) } ?? launch.isLiftoffSignedOff)
       }.map(\.id)
     )
-    let past = VideoList.videos(in: catalog, filters: VideoFilters(), now: now).filter { video in
+    let past = VideoList.videos(in: catalog, now: now).filter { video in
       !video.isLive && !showing.contains(video.id) && video.launchID.map(addresses.contains) == true
     }
     return Array(past.prefix(ControlRules.rowLimit))

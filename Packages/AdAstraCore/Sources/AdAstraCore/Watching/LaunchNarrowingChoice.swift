@@ -18,11 +18,6 @@ public struct LaunchChoice: Sendable, Equatable {
   }
 
   public var isNarrowing: Bool { rocket != nil || site != nil }
-
-  /// No posted video has a rocket or a landing site, so showing them gives both up.
-  public func showing(_ kinds: VideoFilters) -> LaunchChoice {
-    kinds.showsVideos ? LaunchChoice(year: year) : self
-  }
 }
 
 public struct LaunchPage: Sendable, Equatable {
@@ -41,11 +36,6 @@ public struct LaunchPage: Sendable, Equatable {
   public let kinds: [LandingKind]
   /// The kind in use, or nil when the page is not Land Together's.
   public let kind: LandingKind?
-  /// The kinds of video in use. A chosen rocket or landing site has only broadcasts, whatever the saved choice. Nil on
-  /// the mode pages.
-  public let videoKinds: VideoFilters?
-  /// Shown only while there is a video of each kind.
-  public let showsVideoKindsMenu: Bool
   let videoLine: String?
 
   public var restWindow: YearOption { offersRecent ? .recent : .allYears }
@@ -56,7 +46,7 @@ public struct LaunchPage: Sendable, Equatable {
   /// Shown only while both kinds have a launch.
   public var showsKindMenu: Bool { kinds.count > 1 }
 
-  /// Browse Videos' line beside the title: `countLabel`, or the broadcasts and posted videos the choice shows or hides.
+  /// Browse Videos' line beside the title: `countLabel`, or the livestreams the page shows.
   public var countLine: String { videoLine ?? countLabel }
 
   public var countLabel: String {

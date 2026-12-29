@@ -11,7 +11,6 @@ struct AllVideosHeader: View {
   let notice: TroubleNotice?
   let focus: FocusState<String?>.Binding
   let choose: (LaunchChoice) -> Void
-  let chooseVideos: (VideoFilters) -> Void
   let onNoticeButton: (TroubleButton) async -> Void
   let onSearch: () -> Void
   let onRightOfSearch: () -> Void
@@ -26,14 +25,14 @@ struct AllVideosHeader: View {
       titleLine.zIndex(1)
       if !isDimmed {
         LaunchMenus(
-          page: page, focus: focus, choose: choose, chooseVideos: chooseVideos, onSearch: onSearch,
+          page: page, focus: focus, choose: choose, onSearch: onSearch,
           onRightOfSearch: onRightOfSearch
         )
         .frame(maxWidth: .infinity, alignment: .leading)
         .focusSection()
       }
       if let notice {
-        TroubleNoticeView(notice: notice, wantsFocus: notice.button == .tryAgain, onButton: onNoticeButton)
+        TroubleNoticeView(notice: notice, wantsFocus: notice.button != nil, onButton: onNoticeButton)
       }
       if !isDimmed, !isLarge { videoLine.padding(.top, Self.lineGap - TogetherLayout.menusGap) }
     }

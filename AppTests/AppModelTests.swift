@@ -12,7 +12,7 @@ final class AppModelTests: XCTestCase {
 
   func testNothingPlayingOpensTheListAndPlaysNothing() async throws {
     let fixture = try AppFixture(test: self)
-    fixture.serve(Feed.data([Feed.video("old"), Feed.video("clip", kind: "posted-video")]))
+    fixture.serve(Feed.data([Feed.video("old"), Feed.video("older")]))
     fixture.model.start()
     let ok = await waitUntil { fixture.model.screen.name == "gallery" }
     XCTAssertTrue(ok)

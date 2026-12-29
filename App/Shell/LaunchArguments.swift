@@ -5,7 +5,6 @@ import Foundation
 enum LaunchArguments {
   static var isOffline: Bool { flag("AATOffline") }
   static var resetsSavedState: Bool { flag("AATReset") }
-  static var showsVideos: Bool { flag("AATShowsVideos") }
 
   private static func flag(_ key: String) -> Bool {
     UserDefaults.standard.string(forKey: key).map { ["YES", "TRUE", "1"].contains($0.uppercased()) } ?? false
@@ -30,7 +29,6 @@ extension AppServices {
     try? FileManager.default.removeItem(at: folder.appending(path: CatalogStore.savedHistoryFolder))
     try? FileManager.default.removeItem(at: folder.appending(path: CatalogStore.savedPhotosName))
     ImageStore.shared.cache.removeAllCachedResponses()
-    if LaunchArguments.showsVideos { Preferences(defaults: .standard).filters.showsVideos = true }
   }
 }
 #endif

@@ -33,7 +33,7 @@ struct TroubleNoticeView: View {
       if let button = notice.button, let onButton {
         Button(button.title) {
           Task {
-            isBusy = button == .tryAgain
+            isBusy = true
             triedWords = notice.afterFailedTry
             await onButton(button)
             isBusy = false
@@ -41,11 +41,11 @@ struct TroubleNoticeView: View {
         }
         .buttonStyle(.capsuleGlass)
         .focused($buttonIsFocused)
-        .accessibilityIdentifier(button == .tryAgain ? "tryAgain" : "showAll")
-        .accessibilityValue(isBusy && button == .tryAgain ? "Loading" : "")
+        .accessibilityIdentifier("tryAgain")
+        .accessibilityValue(isBusy ? "Loading" : "")
         .overlay(alignment: isCentered ? .bottom : .trailing) {
           ZStack {
-            if isBusy, button == .tryAgain {
+            if isBusy {
               ProgressView()
             } else if let words = notice.afterFailedTry, words == triedWords {
               Text(words)
@@ -90,7 +90,6 @@ extension AppServices {
       retry = task
       await task.value
       retry = nil
-    case .showAll: preferences.filters = VideoFilters()
     }
   }
 }

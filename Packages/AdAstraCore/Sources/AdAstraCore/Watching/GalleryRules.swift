@@ -3,8 +3,8 @@ import Foundation
 public enum GalleryRules {
   public static let rowLimit = 20
 
-  public static func row(in catalog: Catalog, filters: VideoFilters, now: Date) -> [Video] {
-    Array(VideoList.videos(in: catalog, filters: filters, now: now).prefix(rowLimit))
+  public static func row(in catalog: Catalog, now: Date) -> [Video] {
+    Array(VideoList.videos(in: catalog, now: now).prefix(rowLimit))
   }
 
   /// With two or more live, Watch Live already opens them side by side, so Multiview is there only when `hasArrangement`

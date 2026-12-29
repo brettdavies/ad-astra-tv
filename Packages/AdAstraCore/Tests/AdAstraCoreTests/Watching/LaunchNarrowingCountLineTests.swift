@@ -4,61 +4,27 @@ import XCTest
 final class LaunchNarrowingCountLineTests: XCTestCase {
   private typealias Build = NarrowingBuilder
 
-  private let broadcasts = VideoFilters.firstChoice
-  private let postedOnly = VideoFilters(showsBroadcasts: false, showsVideos: true)
-
-  private func line(_ catalog: Catalog, _ filters: VideoFilters, _ choice: LaunchChoice = LaunchChoice()) -> String {
-    Build.page(catalog, filters: filters, choice).countLine
+  private func line(_ catalog: Catalog, _ choice: LaunchChoice = LaunchChoice()) -> String {
+    Build.page(catalog, choice).countLine
   }
 
-  func testBroadcastsAloneCountAsBroadcasts() {
-    XCTAssertEqual(line(Build.fleet(), broadcasts), "7 recent livestreams")
-  }
-
-  func testPostedVideosAloneCountAsPostedVideos() {
-    XCTAssertEqual(line(Build.fleet(), postedOnly), "1 recent clip")
-  }
-
-  func testBothKindsCountAsVideos() {
-    XCTAssertEqual(line(Build.fleet(), VideoFilters()), "8 recent videos")
+  func testThePageCountsLivestreams() {
+    XCTAssertEqual(line(Build.fleet()), "7 recent livestreams")
   }
 
   func testAYearMenuOffRecentDoesNotSayRecent() {
     let choice = LaunchChoice(year: .allYears)
 
-    XCTAssertEqual(line(Build.fleet(), broadcasts, choice), "9 livestreams")
+    XCTAssertEqual(line(Build.fleet(), choice), "9 livestreams")
   }
 
-  func testOneOfAKindIsSingular() {
-    let one = Build.catalog([Build.broadcast("a", "2026-12-20T18:00:00Z"), Build.posted("b", "2026-12-21T18:00:00Z")])
-
-    XCTAssertEqual(line(one, broadcasts), "1 livestream")
-    XCTAssertEqual(line(one, postedOnly), "1 clip")
-    XCTAssertEqual(line(Build.catalog([Build.broadcast("a", "2026-12-20T18:00:00Z")]), VideoFilters()), "1 livestream")
+  func testOneIsSingular() {
+    XCTAssertEqual(line(Build.catalog([Build.broadcast("a", "2026-12-20T18:00:00Z")])), "1 livestream")
   }
 
-  func testWithNoPostedVideoAtAllNothingIsSaidAboutThem() {
-    let three = Build.catalog((1 ... 3).map { Build.broadcast("b\($0)", "2026-12-1\($0)T18:00:00Z") })
-
-    XCTAssertEqual(line(three, broadcasts), "3 livestreams")
-    XCTAssertEqual(line(three, VideoFilters()), "3 livestreams")
-    XCTAssertEqual(line(Build.catalog([Build.broadcast("a", "2026-12-20T18:00:00Z")]), broadcasts), "1 livestream")
-  }
-
-  func testALiveBroadcastOnAPostedOnlyPageMakesTheWordVideos() {
-    let catalog = Build.catalog([
-      Build.broadcast("now", "2026-12-23T17:00:00Z", state: .live), Build.posted("a", "2026-12-20T18:00:00Z"),
-      Build.posted("b", "2026-12-21T18:00:00Z"),
-    ])
-
-    XCTAssertEqual(line(catalog, postedOnly), "3 videos")
-  }
-
-  func testARocketOrSiteCountsLaunchesWhateverTheChoice() {
-    for filters in [broadcasts, VideoFilters(), postedOnly] {
-      XCTAssertEqual(line(Build.fleet(), filters, LaunchChoice(rocket: .falconHeavy)), "1 launch")
-      XCTAssertEqual(line(Build.fleet(), filters, LaunchChoice(rocket: .falcon9)), "4 launches")
-    }
+  func testARocketOrSiteCountsLaunches() {
+    XCTAssertEqual(line(Build.fleet(), LaunchChoice(rocket: .falconHeavy)), "1 launch")
+    XCTAssertEqual(line(Build.fleet(), LaunchChoice(rocket: .falcon9)), "4 launches")
   }
 
   func testTheModePagesKeepTheirCounts() {

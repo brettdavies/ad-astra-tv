@@ -7,7 +7,6 @@ struct LaunchMenus: View {
   static let rocketID = idPrefix + "rocket"
   static let siteID = idPrefix + "site"
   static let yearID = idPrefix + "year"
-  static let videosID = idPrefix + "videos"
   static let searchID = idPrefix + "search"
   private static let largestTextSpacing: CGFloat = 20
 
@@ -15,14 +14,12 @@ struct LaunchMenus: View {
   let focus: FocusState<String?>.Binding
   let choose: (LaunchChoice) -> Void
   var chooseKind: (LandingKind) -> Void = { _ in }
-  var chooseVideos: (VideoFilters) -> Void = { _ in }
   var onSearch: (() -> Void)?
   var onRightOfSearch: () -> Void = {}
   @Environment(\.dynamicTypeSize) private var textSize
 
   static func shownIDs(on page: LaunchPage) -> [String] {
     (page.showsKindMenu ? [kindID] : []) + (page.rockets.isEmpty ? [] : [rocketID]) + (page.sites.isEmpty ? [] : [siteID]) + (page.showsYearMenu ? [yearID] : [])
-      + (page.showsVideoKindsMenu ? [videosID] : [])
   }
 
   /// With no focus, the focus engine takes its default: the last menu that had focus while it is still on the page,
@@ -38,7 +35,6 @@ struct LaunchMenus: View {
       if shown.contains(Self.rocketID) { rocketMenu }
       if shown.contains(Self.siteID) { siteMenu }
       if shown.contains(Self.yearID) { yearMenu }
-      if shown.contains(Self.videosID) { videosMenu }
       if let onSearch { searchButton(onSearch) }
     }
   }
@@ -96,16 +92,6 @@ struct LaunchMenus: View {
       selection: binding(page.window) { $0.year = $1 }
     ) {
       ForEach(options, id: \.self) { Text($0.words).tag($0) }
-    }
-  }
-
-  private var videosMenu: some View {
-    let kinds = page.videoKinds ?? .firstChoice
-    return ChoiceMenu(
-      name: "Kind of video", id: "videos", title: kinds.title, isChosen: kinds != .firstChoice, focus: focus,
-      selection: Binding(get: { kinds }, set: { chooseVideos($0) })
-    ) {
-      ForEach(VideoFilters.choices, id: \.self) { Text($0.title).tag($0) }
     }
   }
 

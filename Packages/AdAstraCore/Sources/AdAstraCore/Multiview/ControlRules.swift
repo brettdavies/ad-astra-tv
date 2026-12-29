@@ -138,8 +138,8 @@ public enum ControlRules {
     videos.min { $0.date != $1.date ? $0.date > $1.date : $0.id < $1.id }
   }
 
-  public static func row(in catalog: Catalog, filters: VideoFilters, showing: [String], lead: String?, now: Date) -> [Video] {
-    var videos = VideoList.videos(in: catalog, filters: filters, now: now).filter { !showing.contains($0.id) }
+  public static func row(in catalog: Catalog, showing: [String], lead: String?, now: Date) -> [Video] {
+    var videos = VideoList.videos(in: catalog, now: now).filter { !showing.contains($0.id) }
     if let lead, let at = videos.firstIndex(where: { $0.id == lead }) {
       videos.insert(videos.remove(at: at), at: 0)
     }

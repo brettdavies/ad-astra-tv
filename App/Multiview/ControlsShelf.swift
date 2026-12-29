@@ -13,7 +13,6 @@ struct ControlsShelf: View {
 
   var body: some View {
     let controls = multiview.controls
-    let emptyWords = AddVideoRow.emptyWords(in: multiview)
     VStack(alignment: .leading, spacing: 0) {
       HStack(alignment: .firstTextBaseline, spacing: 40) {
         ShelfTitle(multiview: multiview, id: controls.subjectID, title: controls.title, asks: multiview.incoming != nil)
@@ -42,7 +41,7 @@ struct ControlsShelf: View {
       // The title names another picture while the viewer chooses the one to replace.
       .opacity(multiview.incoming == nil ? 1 : 0)
       .disabled(multiview.incoming != nil)
-      if !controls.row.isEmpty || emptyWords != nil {
+      if !controls.row.isEmpty {
         Text(controls.heading)
           .typeStyle(.small)
           .foregroundStyle(Palette.text(.supporting, increaseContrast: assistive.increaseContrast))
@@ -54,7 +53,7 @@ struct ControlsShelf: View {
           .padding(.horizontal, Self.margin)
       }
       AddVideoRow(
-        videos: controls.row, emptyWords: emptyWords, services: multiview.services,
+        videos: controls.row, services: multiview.services,
         focus: focus, pending: $pending, backHint: multiview.backHintTarget,
         isReplacing: controls.replaces, onChoose: { multiview.add($0) }
       )

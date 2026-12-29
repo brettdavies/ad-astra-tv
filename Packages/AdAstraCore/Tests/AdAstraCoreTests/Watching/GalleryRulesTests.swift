@@ -45,7 +45,7 @@ final class GalleryRulesTests: XCTestCase {
     videos.append(video("liveA", state: .live, at: "2026-11-02T10:00:00Z"))
     videos.append(video("liveB", state: .live, at: "2026-11-03T10:00:00Z"))
 
-    let row = GalleryRules.row(in: catalog(videos), filters: VideoFilters(), now: now)
+    let row = GalleryRules.row(in: catalog(videos), now: now)
 
     XCTAssertEqual(row.count, 20)
     XCTAssertEqual(row.prefix(2).map(\.id), ["liveB", "liveA"])
@@ -53,22 +53,12 @@ final class GalleryRulesTests: XCTestCase {
     XCTAssertEqual(row.last?.id, "v8")
   }
 
-  func testBothFiltersOffWithOneLiveLeavesOnlyTheLiveStill() {
-    let all = catalog([video("cast"), video("clip", .postedVideo), video("now", state: .live)])
-
-    let row = GalleryRules.row(
-      in: all, filters: VideoFilters(showsBroadcasts: false, showsVideos: false), now: now
-    )
-
-    XCTAssertEqual(row.map(\.id), ["now"])
-  }
-
   func testALiveEntryDropsOutOfTheRowWithTimeAloneWhenItsCopyGrowsOld() {
     let all = catalog([video("now", state: .live), video("past")], generatedAt: "2026-12-23T19:59:00Z")
 
-    let early = GalleryRules.row(in: all, filters: VideoFilters(), now: now)
+    let early = GalleryRules.row(in: all, now: now)
     let late = GalleryRules.row(
-      in: all, filters: VideoFilters(), now: now.addingTimeInterval(VideoList.liveEntryLifetime)
+      in: all, now: now.addingTimeInterval(VideoList.liveEntryLifetime)
     )
 
     XCTAssertEqual(early.map(\.id), ["now", "past"])

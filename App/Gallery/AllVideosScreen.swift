@@ -45,7 +45,6 @@ struct AllVideosScreen: View {
     let now = now
     let calendar = Calendar.autoupdatingCurrent
     let state = services.catalog.state
-    let filters = services.preferences.filters
     let page = services.launchPage(model.launchChoice, at: now, calendar: calendar)
     let list = page.videos
     let isDimmed = TroubleRules.dimsStills(in: state)
@@ -59,9 +58,8 @@ struct AllVideosScreen: View {
         AllVideosHeader(
           page: page, described: lastMenu == nil ? list.first { $0.id == target } : nil,
           isUnderNotice: showsNotice(live) && (!atTop || textSize.isAccessibilitySize), isDimmed: isDimmed,
-          notice: TroubleRules.notice(for: state, filters: filters, now: now),
+          notice: TroubleRules.notice(for: state, now: now),
           focus: $focused, choose: { choose($0, now: now, calendar: calendar) },
-          chooseVideos: { choose(videos: $0, from: page.choice, now: now, calendar: calendar) },
           onNoticeButton: { await services.perform($0) }, onSearch: { model.handle(.search) },
           onRightOfSearch: { if showsNotice(live) { focused = Self.noticeID } }
         )
@@ -150,11 +148,6 @@ struct AllVideosScreen: View {
     model.launchChoice = next.choice
     lastStill = nil
     Announcer.post(next.countLine)
-  }
-
-  private func choose(videos kinds: VideoFilters, from choice: LaunchChoice, now: Date, calendar: Calendar) {
-    services.preferences.filters = kinds
-    choose(choice.showing(kinds), now: now, calendar: calendar)
   }
 
   private func back(groups: [MonthGroup], hasYearMenu: Bool) {

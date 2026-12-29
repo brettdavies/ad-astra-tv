@@ -19,19 +19,19 @@ final class VideoListTests: XCTestCase {
     Catalog(generatedAt: ManifestBuilder.date(generatedAt), refreshSeconds: 60, videos: videos, launches: [])
   }
 
-  private func ids(_ catalog: Catalog, _ filters: VideoFilters = VideoFilters(), now: Date? = nil) -> [String] {
-    VideoList.videos(in: catalog, filters: filters, now: now ?? self.now).map(\.id)
+  private func ids(_ catalog: Catalog, now: Date? = nil) -> [String] {
+    VideoList.videos(in: catalog, now: now ?? self.now).map(\.id)
   }
 
   func testLiveComesFirstNewestStartFirstThenEverythingElseNewestFirst() {
     let all = catalog([
       video("old", at: "2026-10-01T10:00:00Z"),
       video("liveEarly", state: .live, at: "2026-12-23T18:00:00Z"),
-      video("posted", .postedVideo, at: "2026-12-10T10:00:00Z"),
+      video("between", at: "2026-12-10T10:00:00Z"),
       video("liveLate", state: .live, at: "2026-12-23T19:00:00Z"),
       video("recent", at: "2026-12-20T10:00:00Z"),
     ])
-    XCTAssertEqual(ids(all), ["liveLate", "liveEarly", "recent", "posted", "old"])
+    XCTAssertEqual(ids(all), ["liveLate", "liveEarly", "recent", "between", "old"])
   }
 
   func testUpcomingAndFinishedWithoutAStreamAreHidden() {
@@ -41,18 +41,6 @@ final class VideoListTests: XCTestCase {
       video("ok"),
     ])
     XCTAssertEqual(ids(all), ["ok"])
-  }
-
-  func testEachFilterHidesItsKind() {
-    let all = catalog([video("cast"), video("clip", .postedVideo, at: "2026-12-02T10:00:00Z")])
-    XCTAssertEqual(ids(all, VideoFilters(showsBroadcasts: false)), ["clip"])
-    XCTAssertEqual(ids(all, VideoFilters(showsVideos: false)), ["cast"])
-    XCTAssertEqual(ids(all, VideoFilters(showsBroadcasts: false, showsVideos: false)), [])
-  }
-
-  func testBothFiltersOffWithOneLiveVideoLeavesThatOne() {
-    let all = catalog([video("cast"), video("clip", .postedVideo), video("now", state: .live)])
-    XCTAssertEqual(ids(all, VideoFilters(showsBroadcasts: false, showsVideos: false)), ["now"])
   }
 
   func testACopyElevenMinutesOldHidesItsLiveVideosAndNineMinutesKeepsThem() {

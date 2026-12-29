@@ -52,7 +52,7 @@ struct SearchScreen: View {
   }
 
   static func videos(in services: AppServices, now: Date) -> [Video] {
-    services.catalog.state.catalog.map { VideoList.videos(in: $0, filters: VideoFilters(), now: now) } ?? []
+    services.catalog.state.catalog.map { VideoList.videos(in: $0, now: now) } ?? []
   }
 
   var body: some View {
@@ -61,7 +61,7 @@ struct SearchScreen: View {
     let columns = SearchContent.columnCount(for: textSize, width: gridWidth)
     let held = returnTarget.flatMap { id in results?.contains { $0.id == id } == true ? id : nil }
     SearchContent(
-      results: results, described: results?.first { $0.id == described }, notice: TroubleRules.notice(for: services.catalog.state, filters: VideoFilters(), now: now),
+      results: results, described: results?.first { $0.id == described }, notice: TroubleRules.notice(for: services.catalog.state, now: now),
       columns: columns, now: now, calendar: .autoupdatingCurrent, places: services.savedPlaces,
       returnTarget: held ?? results?.first?.id, focus: $focused, position: $position, gridWidth: $gridWidth,
       onAppearing: focusIfReturning, onSelect: { model.openPage(of: $0) }, onNoticeButton: { await services.perform($0) }

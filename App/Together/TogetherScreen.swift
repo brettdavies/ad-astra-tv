@@ -129,7 +129,7 @@ struct TogetherScreen: View {
       VStack(alignment: .leading, spacing: 0) {
         TogetherHeader(
           page: page, isDimmed: isDimmed,
-          notice: TroubleRules.notice(for: services.catalog.state, filters: services.preferences.filters, now: now),
+          notice: TroubleRules.notice(for: services.catalog.state, now: now),
           focus: $focused, choose: { choose($0, together, now: now, calendar: calendar) },
           chooseKind: { choose(kind: $0, together) }, onNoticeButton: { await services.perform($0) }
         )

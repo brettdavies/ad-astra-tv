@@ -60,7 +60,7 @@ final class GoLiveOffer: PlayerFeature {
 
   private var newestLive: Video? {
     guard !context.video.isLive, let catalog = context.services.catalog.state.catalog else { return nil }
-    return VideoList.videos(in: catalog, filters: VideoFilters(), now: context.services.time.now)
+    return VideoList.videos(in: catalog, now: context.services.time.now)
       .first { $0.isLive && $0.id != context.video.id }
   }
 

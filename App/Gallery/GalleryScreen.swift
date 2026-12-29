@@ -40,8 +40,8 @@ struct GalleryScreen: View {
     let target = focusTarget(in: row, start: start)
     let startID = start.flatMap(Self.videoID)
     let hero = row.first { $0.id == (shownID ?? startID) } ?? row.first
-    let notice = TroubleRules.notice(for: state, filters: services.preferences.filters, now: now)
-    let isEmptyLibrary = notice?.button == .tryAgain && !isDimmed
+    let notice = TroubleRules.notice(for: state, now: now)
+    let isEmptyLibrary = notice?.button != nil && !isDimmed
     let onCard = textSize.isAccessibilitySize && cards.contains { $0.focus == focused }
     ZStack(alignment: .topLeading) {
       GalleryBackdrop(video: hero, textFrame: textFrame)
@@ -135,7 +135,7 @@ struct GalleryScreen: View {
     Group {
       if let notice {
         TroubleNoticeView(
-          notice: notice, size: isDimmed ? .hero : .message, wantsFocus: notice.button == .tryAgain,
+          notice: notice, size: isDimmed ? .hero : .message, wantsFocus: notice.button != nil,
           onButton: { await services.perform($0) }
         )
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(GalleryCardLayout.page)) } action: { textFrame = $0 }
