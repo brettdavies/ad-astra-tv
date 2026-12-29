@@ -63,7 +63,7 @@ public struct Video: Sendable, Equatable, Hashable, Identifiable {
   public var shortName: String { shortTitle ?? title }
   public var isLive: Bool { state == .live }
   /// What has a page of its own in the app.
-  public var isFinishedBroadcast: Bool { state == .ended }
+  public var isEnded: Bool { state == .ended }
 
   public var playbackURLs: [URL] {
     [captionedStreamURL, streamURL].compactMap(\.self)
