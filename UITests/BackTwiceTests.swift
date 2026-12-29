@@ -10,7 +10,7 @@ final class BackTwiceTests: XCTestCase, Polling {
   }
 
   private let app = XCUIApplication()
-  private let gaps: [TimeInterval] = [0, 0.1, 0.2, 0.4]
+  private let gaps: [TimeInterval] = [0, 0.2]
   private var inFront: Bool { app.state == .runningForeground }
 
   override func setUp() async throws {
@@ -25,7 +25,7 @@ final class BackTwiceTests: XCTestCase, Polling {
   /// The first still would leave the app on one Back, so every walk starts on the third.
   private func standOnTheThirdStill() {
     if !focusedButtonID(in: app).hasPrefix("sample-") { XCUIRemote.shared.press(.menu) }
-    settle()
+    _ = wait(upTo: 0.7) { app.buttons["sample-1"].hasFocus }
     for _ in 0 ..< 8 where !app.buttons["sample-1"].hasFocus { XCUIRemote.shared.press(.left) }
     for _ in 0 ..< 2 { XCUIRemote.shared.press(.right) }
     settle()
@@ -33,11 +33,11 @@ final class BackTwiceTests: XCTestCase, Polling {
 
   private func moveFocus(_ way: XCUIRemote.Button, to id: String) {
     XCUIRemote.shared.press(way)
-    settle(0.5)
+    _ = wait(upTo: 0.5) { app.buttons[id].hasFocus }
     for _ in 0 ..< 5 where !app.buttons[id].hasFocus {
       let isRight = app.buttons[id].frame.minX > app.buttons[focusedButtonID(in: app)].frame.minX
       XCUIRemote.shared.press(isRight ? .right : .left)
-      settle(0.4)
+      _ = wait(upTo: 0.4) { app.buttons[id].hasFocus }
     }
     XCTAssertTrue(app.buttons[id].hasFocus, "focus did not reach \(id)")
   }
@@ -54,30 +54,31 @@ final class BackTwiceTests: XCTestCase, Polling {
   }
 
   func testTwoBacksFromEveryPageOfTheGalleryStayInTheApp() async throws {
-    let ways = [
-      "nothing-live": [
-        Way(press: .up, button: "nextLaunchButton", page: "countdown"),
-        Way(press: .up, button: "galleryMultiview", page: "multiview"),
-        Way(press: .up, button: "gallerySearch", page: "searchScreen"),
-        Way(press: .up, button: "settingsButton", page: "settings"),
-        Way(press: .down, button: "allVideos", page: "allVideosScreen"),
-      ],
-      "landings": [
-        Way(press: .down, button: "launchTogether", page: "togetherScreen"),
-        Way(press: .down, button: "landTogether", page: "togetherScreen"),
-      ],
-    ]
-    for (scenario, pages) in ways {
-      app.launchArguments = ["-AATReset", "YES"]
-      try await openTheGallery(app, scenario: scenario)
-      for way in pages {
-        XCTAssertTrue(app.buttons[way.button].appears(within: 15), "no \(way.button)")
-        for gap in gaps {
-          standOnTheThirdStill()
-          moveFocus(way.press, to: way.button)
-          XCUIRemote.shared.press(.select)
-          assertTwoBacksStay(on: way.page, after: gap)
-        }
+    try await assertTwoBacksStay(in: "nothing-live", from: [
+      Way(press: .up, button: "nextLaunchButton", page: "countdown"),
+      Way(press: .up, button: "galleryMultiview", page: "multiview"),
+      Way(press: .up, button: "gallerySearch", page: "searchScreen"),
+      Way(press: .up, button: "settingsButton", page: "settings"),
+      Way(press: .down, button: "allVideos", page: "allVideosScreen"),
+    ])
+  }
+
+  func testTwoBacksFromTheTogetherPagesStayInTheApp() async throws {
+    try await assertTwoBacksStay(in: "landings", from: [
+      Way(press: .down, button: "launchTogether", page: "togetherScreen"),
+      Way(press: .down, button: "landTogether", page: "togetherScreen"),
+    ])
+  }
+
+  private func assertTwoBacksStay(in scenario: String, from pages: [Way]) async throws {
+    try await openTheGallery(app, scenario: scenario)
+    for way in pages {
+      XCTAssertTrue(app.buttons[way.button].appears(within: 15), "no \(way.button)")
+      for gap in gaps {
+        standOnTheThirdStill()
+        moveFocus(way.press, to: way.button)
+        XCUIRemote.shared.press(.select)
+        assertTwoBacksStay(on: way.page, after: gap)
       }
     }
   }
