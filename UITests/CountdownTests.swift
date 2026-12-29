@@ -38,7 +38,8 @@ final class CountdownTests: XCTestCase {
     XCTAssertTrue(screens.detail.label.hasPrefix("Planned for "), "the line reads \(screens.detail.label)")
     XCTAssertEqual(screens.any("countdownName").frame.minX, 80, accuracy: 1, "the name is not at the left margin")
     XCTAssertEqual(screens.any("countdownPromise").label, "The livestream starts here automatically.")
-    XCTAssertTrue(screens.goToGallery.hasFocus, "Go to Gallery does not have focus")
+    // The button still grows into focus when it first reports it.
+    XCTAssertTrue(focusHolds(on: screens.goToGallery, for: 1), "Go to Gallery does not have focus")
     let button = screens.goToGallery.frame
     XCTAssertTrue(screens.any("countdownCredit").appears(within: 10), "no credit")
     XCTAssertEqual(screens.any("countdownCredit").frame.maxY, 1020, accuracy: 1, "the credit is not at the bottom")
