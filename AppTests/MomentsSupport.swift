@@ -42,10 +42,6 @@ enum MomentsData {
     return event
   }
 
-  static func moments(_ entries: [(String, Int)]) -> Data {
-    json(["schemaVersion": 1, "videoId": "sample-3", "moments": entries.map { ["title": $0.0, "at": $0.1] }])
-  }
-
   private static func json(_ object: [String: Any]) -> Data {
     do { return try JSONSerialization.data(withJSONObject: object) } catch { preconditionFailure("\(error)") }
   }
@@ -59,15 +55,6 @@ extension Video {
       id: id, title: "Sample Flight", description: "About the flight.",
       date: Date(timeIntervalSince1970: 1_800_000_000), state: live ? .live : .ended,
       streamURL: URL(string: PlaybackManifest.address(id)), durationSeconds: live ? nil : seconds, launchID: launch
-    )
-  }
-
-  static func listed(momentsURL: URL) -> Video {
-    Video(
-      id: "sample-3", title: "A talk", description: "About the talk.",
-      date: Date(timeIntervalSince1970: 1_800_000_000), state: .ended,
-      streamURL: URL(string: PlaybackManifest.address("sample-3")),
-      durationSeconds: 600, momentsURL: momentsURL
     )
   }
 }

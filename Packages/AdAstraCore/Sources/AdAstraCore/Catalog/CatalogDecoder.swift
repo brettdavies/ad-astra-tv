@@ -80,7 +80,6 @@ public struct CatalogDecoder: Sendable {
         wide: Self.url(raw.images?.wide, allowedBy: hosts.allowsCatalogFile),
         small: Self.url(raw.images?.small, allowedBy: hosts.allowsCatalogFile)
       ),
-      momentsURL: Self.url(raw.momentsUrl, allowedBy: hosts.allowsCatalogFile),
       captionedStreamURL: streamURL == nil
         ? nil : Self.url(raw.captionedStreamUrl, allowedBy: hosts.allowsCatalogFile)
     )

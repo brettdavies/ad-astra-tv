@@ -6,8 +6,6 @@ REQUIRED_VIDEO = ("id", "kind", "title", "description", "date", "images")
 REQUIRED_IMAGES = ("wide", "small")
 REQUIRED_LAUNCH_ENTRY = ("id", "title", "url")
 REQUIRED_EVENT = ("kind", "title", "at")
-REQUIRED_MOMENT = ("title", "at")
-REQUIRED_MOMENTS_FILE = ("schemaVersion", "videoId", "moments")
 
 
 def problems(files):
@@ -51,19 +49,14 @@ def problems(files):
             found.append(where + " has fields that do not fit its state")
         if state != "upcoming" and v["date"] > catalog["generatedAt"]:
             found.append(where + " starts after generatedAt")
-        for key in ("momentsUrl", "captionedStreamUrl"):
-            if key in v:
-                tail = "videos/%s/%s" % (
-                    v["id"],
-                    "moments.json" if key == "momentsUrl" else "captions/master.m3u8",
-                )
-                if tail not in files or not v[key].endswith("/v1/" + tail):
-                    found.append(where + " " + key + " has no file")
+        key = "captionedStreamUrl"
+        if key in v:
+            tail = "videos/%s/captions/master.m3u8" % v["id"]
+            if tail not in files or not v[key].endswith("/v1/" + tail):
+                found.append(where + " " + key + " has no file")
     for path, doc in files.items():
         if path.startswith("launches/"):
             found += launch_problems(path, doc)
-        if path.endswith("/moments.json"):
-            found += moments_problems(path, doc)
     return found
 
 
@@ -92,13 +85,4 @@ def launch_problems(path, doc):
         e.get("confirmed") for e in doc.get("events", [])
     ):
         found.append(path + " confirmed before liftoff")
-    return found
-
-
-def moments_problems(path, doc):
-    found = [path + " lacks " + k for k in REQUIRED_MOMENTS_FILE if k not in doc]
-    for moment in doc.get("moments", []):
-        found += [
-            path + " moment lacks " + k for k in REQUIRED_MOMENT if k not in moment
-        ]
     return found

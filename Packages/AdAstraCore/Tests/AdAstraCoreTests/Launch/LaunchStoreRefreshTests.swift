@@ -95,19 +95,6 @@ final class LaunchStoreRefreshTests: XCTestCase {
     XCTAssertEqual(harness.corrected.offsetSeconds, 45)
   }
 
-  func testAMomentsFileThatFailsIsTriedAgainUntilItArrives() async throws {
-    let harness = try LaunchStoreHarness(test: self)
-    harness.fetcher.reply(.failure(URLError(.timedOut)))
-    harness.store.request(moments: "talk-1", at: harness.momentsURL)
-    var ok = await harness.sleepers(1)
-    XCTAssertTrue(ok)
-    harness.serve(harness.momentsData)
-    await harness.time.advance(by: 5)
-    ok = await waitUntil { harness.store.momentsFile("talk-1") != nil }
-    XCTAssertTrue(ok)
-    XCTAssertNil(harness.store.launchFile("talk-1"))
-  }
-
   func testAScreenWatchingTheStoreIsToldWhenTheFileArrives() async throws {
     let harness = try LaunchStoreHarness(test: self)
     harness.serve(harness.launch())

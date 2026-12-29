@@ -87,19 +87,6 @@ final class LaunchStoreRequestTests: XCTestCase {
     XCTAssertNotNil(harness.store.launchFile("launch-b"))
   }
 
-  func testAMomentsFileIsReadOnceAndKeptWhileAskedFor() async throws {
-    let harness = try LaunchStoreHarness(test: self)
-    harness.serve(harness.momentsData)
-    harness.store.request(moments: "talk-1", at: harness.momentsURL)
-    var ok = await waitUntil { harness.store.momentsFile("talk-1") != nil }
-    XCTAssertTrue(ok)
-    ok = await harness.sleepers(0)
-    XCTAssertTrue(ok)
-    XCTAssertEqual(harness.fetcher.requests.count, 1)
-    harness.store.release(moments: "talk-1")
-    XCTAssertNil(harness.store.momentsFile("talk-1"))
-  }
-
   func testTheBundledSampleServesLaunchFilesFromTheApp() async throws {
     let harness = try LaunchStoreHarness(address: nil, test: self)
     harness.fetcher.reply(.hang)

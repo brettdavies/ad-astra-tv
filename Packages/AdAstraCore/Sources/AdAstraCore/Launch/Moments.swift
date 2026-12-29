@@ -6,7 +6,7 @@ public enum VideoPlace: Sendable, Equatable {
 }
 
 public enum MomentKind: Sendable, Equatable {
-  case start, liftoff, listed
+  case start, liftoff
   case event(EventKind)
 }
 
@@ -24,7 +24,6 @@ public struct Moment: Sendable, Equatable, Identifiable {
 }
 
 public enum Moments {
-  public static let leadSeconds: Double = 10
   public static let trailSeconds: Double = 35
   /// Enough to hear the last of the count and see Starship's water system start, 17 seconds before.
   static let liftoffLeadSeconds = 20
@@ -51,16 +50,6 @@ public enum Moments {
     return ([start, takeoff] + events).filter { moment in
       guard case let .date(date) = moment.place, let liveEdge else { return true }
       return date <= liveEdge
-    }
-  }
-
-  public static func list(from file: MomentsFile) -> [Moment] {
-    file.entries.enumerated().map { index, entry in
-      Moment(
-        id: "moment-\(index)", title: entry.title, kind: .listed, launchSeconds: nil,
-        place: .position(Double(entry.at)), startPlace: .position(max(0, Double(entry.at) - leadSeconds)),
-        clipBefore: LaunchEvent.defaultClipBefore, clipAfter: LaunchEvent.defaultClipAfter
-      )
     }
   }
 

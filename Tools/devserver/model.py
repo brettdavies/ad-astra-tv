@@ -57,7 +57,6 @@ class Video:
     state: Optional[str] = None
     duration: Optional[int] = None
     launch: Optional[str] = None
-    moments: Optional[List[Dict[str, object]]] = None
     captions: bool = False
     ended: Optional[int] = None
     listed: bool = True

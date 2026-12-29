@@ -167,17 +167,9 @@ def past_launch(b: Builder) -> None:
 def extras(b: Builder) -> None:
     film = b.finished(1)
     film.duration, film.captions = 120, True
-    film.moments = [
-        {"title": "Opening", "at": 0},
-        {"title": "The Return", "at": 65, "clipAfter": 20},
-    ]
     captioned = b.finished(2)
     captioned.captions = True
-    talk = b.finished(3)
-    talk.moments = [
-        {"title": "Introduction", "at": 30},
-        {"title": "Questions", "at": 300, "clipBefore": 0},
-    ]
+    b.finished(3)
     b.finished(4)
     with_spare(b)
 
@@ -408,7 +400,7 @@ SCENARIOS: Dict[str, Entry] = {
         past_launch,
         "four finished launches at different liftoff offsets, the first 24 hours long",
     ),
-    "extras": (extras, "videos with moments and captions"),
+    "extras": (extras, "videos with captions"),
     "short-title": (short_title, "videos with and without short titles"),
     "long-titles": (long_titles, "12 videos with 80-character titles, one live"),
     "large": (large, "300 finished videos"),

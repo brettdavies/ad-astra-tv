@@ -32,7 +32,6 @@ public struct Video: Sendable, Equatable, Hashable, Identifiable {
   public var durationSeconds: Int?
   public var launchID: String?
   public var images: VideoImages
-  public var momentsURL: URL?
   public var captionedStreamURL: URL?
 
   public init(
@@ -46,7 +45,6 @@ public struct Video: Sendable, Equatable, Hashable, Identifiable {
     durationSeconds: Int? = nil,
     launchID: String? = nil,
     images: VideoImages = VideoImages(),
-    momentsURL: URL? = nil,
     captionedStreamURL: URL? = nil
   ) {
     self.id = id
@@ -59,7 +57,6 @@ public struct Video: Sendable, Equatable, Hashable, Identifiable {
     self.durationSeconds = durationSeconds
     self.launchID = launchID
     self.images = images
-    self.momentsURL = momentsURL
     self.captionedStreamURL = captionedStreamURL
   }
 

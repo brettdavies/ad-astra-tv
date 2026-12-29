@@ -140,7 +140,6 @@ class CommandLineTests(unittest.TestCase):
                     for v in catalog["videos"]
                 )
             )
-            self.assertTrue((target / "videos" / "sample-1" / "moments.json").is_file())
             self.assertTrue(
                 (target / "videos" / "sample-1" / "captions" / "master.m3u8").is_file()
             )

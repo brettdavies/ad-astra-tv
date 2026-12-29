@@ -59,8 +59,6 @@ def video_entry(state: State, video: Video, urls: Urls) -> dict:
         "wide": "%s/images/%s-wide.jpg" % (urls.api, video.id),
         "small": "%s/images/%s-small.jpg" % (urls.api, video.id),
     }
-    if video.moments:
-        entry["momentsUrl"] = "%s/videos/%s/moments.json" % (urls.api, video.id)
     if video.captions and link and video.duration is not None:
         entry["captionedStreamUrl"] = "%s/videos/%s/captions/master.m3u8" % (
             urls.api,
@@ -164,10 +162,6 @@ def launch_file(state: State, launch: Launch, now: int) -> dict:
     return doc
 
 
-def moments_file(video: Video) -> dict:
-    return {"schemaVersion": 1, "videoId": video.id, "moments": video.moments}
-
-
 def caption_files(video: Video, urls: Urls) -> Dict[str, str]:
     span = video.duration or 6
     return {
@@ -251,8 +245,6 @@ def files(state: State, now: int, urls: Urls) -> Dict[str, Document]:
     for launch in state.launches:
         out["launches/%s.json" % launch.id] = launch_file(state, launch, now)
     for video in state.videos:
-        if video.listed and video.moments:
-            out["videos/%s/moments.json" % video.id] = moments_file(video)
         if video.listed and video.captions:
             for name, text in caption_files(video, urls).items():
                 out["videos/%s/captions/%s" % (video.id, name)] = text
@@ -274,8 +266,6 @@ def document(state: State, path: str, now: int, urls: Urls) -> Optional[Document
     video = state.video(parts[1]) if len(parts) > 2 and parts[0] == "videos" else None
     if not video or not video.listed:
         return None
-    if parts[2:] == ["moments.json"]:
-        return moments_file(video) if video.moments else None
     if len(parts) == 4 and parts[2] == "captions" and video.captions:
         return caption_files(video, urls).get(parts[3])
     return None

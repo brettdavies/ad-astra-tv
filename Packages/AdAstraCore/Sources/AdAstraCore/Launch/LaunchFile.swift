@@ -97,13 +97,3 @@ public struct LaunchFile: Sendable, Equatable {
     clockCheckedAt.map { StampFreshness.isFresh($0, within: Self.freshSeconds, now: now) } ?? false
   }
 }
-
-public struct MomentsFile: Sendable, Equatable {
-  public struct Entry: Sendable, Equatable {
-    public var title: String
-    public var at: Int
-  }
-
-  public var videoID: String
-  public var entries: [Entry]
-}

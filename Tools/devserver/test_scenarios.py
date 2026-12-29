@@ -210,9 +210,8 @@ class ContentTests(unittest.TestCase):
         served = json.dumps(catalog, indent=2) + "\n"
         self.assertLess(len(served.encode()), 1_000_000)
 
-    def test_extras_has_moments_and_captions(self):
+    def test_extras_has_captions(self):
         _, files = build("extras")
-        self.assertTrue([p for p in files if p.endswith("/moments.json")])
         captions = [p for p in files if "/captions/" in p]
         self.assertEqual(
             {p.rsplit("/", 1)[1] for p in captions},
@@ -340,20 +339,10 @@ class FieldCheckTests(unittest.TestCase):
             doc = next(d for p, d in files.items() if p.startswith("launches/"))
             del doc["events"][0]["at"]
 
-        def moment_title(files):
-            doc = next(d for p, d in files.items() if p.endswith("moments.json"))
-            del doc["moments"][0]["title"]
-
-        def moments_video(files):
-            doc = next(d for p, d in files.items() if p.endswith("moments.json"))
-            del doc["videoId"]
-
         cases = (
             ("one-live", small_image),
             ("one-live", launch_url),
             ("one-live", event_time),
-            ("extras", moment_title),
-            ("extras", moments_video),
         )
         for name, change in cases:
             with self.subTest(change.__name__):

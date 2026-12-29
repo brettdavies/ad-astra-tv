@@ -15,7 +15,6 @@ final class CatalogDecoderTests: XCTestCase {
         "shortTitle": "Short",
         "launchId": "l-1",
         "captionedStreamUrl": "\(Build.serverRoot)/videos/a1/captions/master.m3u8",
-        "momentsUrl": "\(Build.serverRoot)/videos/a1/moments.json",
       ]
     )
     let launch: [String: Any] = [
@@ -34,7 +33,6 @@ final class CatalogDecoderTests: XCTestCase {
     XCTAssertEqual(decoded.launchID, "l-1")
     XCTAssertEqual(decoded.streamURL?.absoluteString, Build.broadcastStream)
     XCTAssertEqual(decoded.images.wide?.absoluteString, "\(Build.serverRoot)/images/a1-wide.jpg")
-    XCTAssertEqual(decoded.momentsURL?.absoluteString, "\(Build.serverRoot)/videos/a1/moments.json")
     XCTAssertEqual(decoded.playbackURLs.map(\.absoluteString), [
       "\(Build.serverRoot)/videos/a1/captions/master.m3u8", Build.broadcastStream,
     ])

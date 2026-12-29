@@ -44,29 +44,4 @@ final class LaunchStoreRetryTests: XCTestCase {
     harness.fetcher.reply(.failure(URLError(.timedOut)))
     await retries(harness, from: 5, through: 7, after: 5)
   }
-
-  func testAMomentsFileForAnotherVideoCountsAsAFailure() async throws {
-    let harness = try LaunchStoreHarness(test: self)
-    harness.serve(Fixture.json(["schemaVersion": 1, "videoId": "talk-2", "moments": []]))
-    harness.store.request(moments: "talk-1", at: harness.momentsURL)
-    var ok = await harness.sleepers(1)
-    XCTAssertTrue(ok)
-    XCTAssertNil(harness.store.momentsFile("talk-1"))
-    harness.serve(harness.momentsData)
-    await harness.time.advance(by: 5)
-    ok = await waitUntil { harness.store.momentsFile("talk-1") != nil }
-    XCTAssertTrue(ok)
-  }
-
-  func testAMomentsFileIsNotReadAgainWhateverTheTime() async throws {
-    let harness = try LaunchStoreHarness(test: self)
-    harness.serve(harness.momentsData)
-    harness.store.request(moments: "talk-1", at: harness.momentsURL)
-    var ok = await waitUntil { harness.store.momentsFile("talk-1") != nil }
-    XCTAssertTrue(ok)
-    await harness.time.advance(by: 7200)
-    ok = await harness.requests(1)
-    XCTAssertTrue(ok)
-    XCTAssertEqual(harness.fetcher.requests.count, 1)
-  }
 }
