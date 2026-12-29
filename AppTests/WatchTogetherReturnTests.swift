@@ -72,7 +72,8 @@ final class WatchTogetherReturnTests: XCTestCase {
     try await openPage(rig, play: "twin")
 
     XCTAssertEqual(rig.model.together?.choices.ids, ["a"])
-    XCTAssertEqual(rig.model.together?.playerReturn?.video.id, "twin", "Back must return to the video watched")
+    guard case let .video(back) = rig.model.together?.wayBack else { return XCTFail("the page has no way back to the video") }
+    XCTAssertEqual(back.video.id, "twin", "Back must return to the video watched")
   }
 
   func testASecondBackFromThePageAfterTheVideoReopenedLeavesTheVideoShowing() async throws {

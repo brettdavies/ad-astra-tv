@@ -49,10 +49,6 @@ final class TogetherModel {
     self.wayBack = wayBack
   }
 
-  var playerReturn: MultiviewModel.PlayerReturn? {
-    if case let .video(back) = wayBack { back } else { nil }
-  }
-
   /// Where focus goes after a launch leaves the list: the next one, else Start, else the launch left, else a still.
   static func target(afterRemovingAt index: Int, remaining: [String], hasPair: Bool) -> ListTarget {
     if remaining.indices.contains(index) { return .row(remaining[index]) }
