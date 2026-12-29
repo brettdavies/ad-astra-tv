@@ -29,16 +29,21 @@ struct RootView: View {
         GalleryScreen(model: model)
           .navigationDestination(for: Page.self) { page($0.screen).id($0) }
       }
+      // A page hears Back first and answers only what it does itself, such as going to its top.
+      .onExitCommand(perform: back)
+      .background(WindowBack(action: back))
     }
+  }
+
+  private var back: (() -> Void)? {
+    model.path.isEmpty ? nil : { model.backPressed() }
   }
 
   @ViewBuilder private func page(_ screen: Screen) -> some View {
     switch screen {
     case .opening, .trouble, .gallery, .coveredVideo, .coveredPictures: Palette.nearBlack.ignoresSafeArea()
     case let .player(player):
-      PlayerStage(
-        player: player, still: model.openingStill, pictureShown: { model.openingStill != nil }, time: model.services.time
-      )
+      PlayerStage(player: player, still: model.openingStill, time: model.services.time)
     case .multiview: MultiviewScreen(model: model)
     case let .countdown(launchID): CountdownScreen(model: model, launchID: launchID)
     case .settings: SettingsScreen(model: model)
@@ -56,7 +61,6 @@ private struct PlayerStage: View {
 
   let player: PlayerModel
   let still: Video?
-  let pictureShown: @MainActor () -> Bool
   let time: any TimeSource
 
   var body: some View {
@@ -72,7 +76,6 @@ private struct PlayerStage: View {
       }
     }
     .animation(.easeOut(duration: Self.fadeSeconds), value: still?.id)
-    .background(BackGuard(player: player, pictureShown: pictureShown))
   }
 }
 

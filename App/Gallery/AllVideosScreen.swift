@@ -80,7 +80,7 @@ struct AllVideosScreen: View {
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("allVideosScreen")
     .onAppear(perform: takeReturnFocus)
-    .onBack { back(groups: groups, hasYearMenu: page.showsYearMenu && !isDimmed) }
+    .onExitCommand(perform: climb(groups: groups, hasYearMenu: page.showsYearMenu && !isDimmed))
     .onPlayPauseCommand { if let id = focused, let video = list.first(where: { $0.id == id }) { play(video) } }
     .onChange(of: groups.map { $0.videos.map(\.id) }) { old, new in
       keepStillInFocus(from: old.flatMap(\.self), to: new.flatMap(\.self))
@@ -132,14 +132,17 @@ struct AllVideosScreen: View {
     choose(choice.showing(kinds), now: now, calendar: calendar)
   }
 
-  private func back(groups: [MonthGroup], hasYearMenu: Bool) {
+  /// The way to the top of the page, while the still in focus is below the first row.
+  private func climb(groups: [MonthGroup], hasYearMenu: Bool) -> (() -> Void)? {
     let destination = AllVideosBack.destination(
       focused: focused, groups: groups, columns: AllVideosGrid.columnCount(for: textSize), hasYearMenu: hasYearMenu
     )
-    guard destination == .top else { return model.goBack() }
-    showHeader()
-    lastStill = nil
-    focused = LaunchMenus.yearID
+    guard destination == .top else { return nil }
+    return {
+      showHeader()
+      lastStill = nil
+      focused = LaunchMenus.yearID
+    }
   }
 
   /// The lazy grid only estimates the height of what it has not drawn, so a jump to the top edge can stop above it.

@@ -24,7 +24,6 @@ struct SettingsPageScreen: View {
       // The text takes focus itself when the page shows again.
       SettingsNotice(model: model) {}
     }
-    .onExitCommand { model.goBack() }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("settingsPage")
   }

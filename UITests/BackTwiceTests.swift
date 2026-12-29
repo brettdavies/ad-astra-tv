@@ -42,7 +42,8 @@ final class BackTwiceTests: XCTestCase, Polling {
     XCTAssertTrue(app.buttons[id].hasFocus, "focus did not reach \(id)")
   }
 
-  private func assertTwoBacksStay(on page: String, after gap: TimeInterval) {
+  /// `isDeep`: the page lies over another one, or its first Back can hide the player's bar.
+  private func assertTwoBacksStay(on page: String, after gap: TimeInterval, isDeep: Bool = false) {
     XCTAssertTrue(any(page).appears(within: 15), "\(page) did not open")
     settle(1.2)
     XCUIRemote.shared.press(.menu)
@@ -50,6 +51,7 @@ final class BackTwiceTests: XCTestCase, Polling {
     XCUIRemote.shared.press(.menu)
     settle(1.5)
     XCTAssertTrue(inFront, "two Backs \(gap) s apart on \(page) left the app")
+    if isDeep { pressBackUntil(any("gallery"), in: app) }
     XCTAssertTrue(any("gallery").appears(within: 5), "two Backs \(gap) s apart on \(page) did not reach the Gallery")
   }
 
@@ -80,6 +82,29 @@ final class BackTwiceTests: XCTestCase, Polling {
         XCUIRemote.shared.press(.select)
         assertTwoBacksStay(on: way.page, after: gap)
       }
+    }
+  }
+
+  func testTwoBacksFromAPageOverAnotherStayInTheApp() async throws {
+    try await openTheGallery(app, scenario: "nothing-live")
+    for gap in gaps {
+      standOnTheThirdStill()
+      moveFocus(.up, to: "settingsButton")
+      XCUIRemote.shared.press(.select)
+      settle(1.5)
+      for _ in 0 ..< 2 {
+        XCUIRemote.shared.press(.down)
+        settle(0.5)
+      }
+      XCUIRemote.shared.press(.select)
+      assertTwoBacksStay(on: "helpPage", after: gap, isDeep: true)
+
+      standOnTheThirdStill()
+      XCUIRemote.shared.press(.select)
+      XCTAssertTrue(any("mission").appears(within: 15), "the page did not open")
+      settle()
+      XCUIRemote.shared.press(.select)
+      assertTwoBacksStay(on: "playerPosition", after: gap, isDeep: true)
     }
   }
 

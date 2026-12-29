@@ -58,7 +58,6 @@ struct MissionScreen: View {
     .onChange(of: focus) { _, new in
       if let new { lastButton = new }
     }
-    .onBack { model.goBack() }
     .onPlayPauseCommand { model.press(.first) }
     .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty)
     .accessibilityElement(children: .contain)

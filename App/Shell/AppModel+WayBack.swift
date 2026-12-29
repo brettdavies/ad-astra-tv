@@ -1,12 +1,21 @@
 import AdAstraCore
 
 extension AppModel {
-  /// Back from the page on screen, whether the page or the stack itself answered it.
+  /// A Back that the page on screen has no use for itself.
+  func backPressed() {
+    switch screen {
+    case let .player(model): model.backPressed()
+    case .multiview: exitPressedOnSplit()
+    default: goBack()
+    }
+  }
+
+  /// Leads out of the page on screen, whether the app or the stack itself answered the Back.
   func goBack() {
     noteViewerActed()
     switch screen {
     case .player: leavePlayer(nil)
-    case .multiview: exitPressedOnSplit()
+    case .multiview: leavePictures()
     case let .mission(video): goBack(to: path.dropLast(), on: .video(video.id))
     case .countdown: goBack(to: path.dropLast(), on: .nextLaunch)
     case .settings, .settingsPage, .search: goBack(to: path.dropLast(), on: nil)

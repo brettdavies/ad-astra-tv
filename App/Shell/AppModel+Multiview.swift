@@ -66,15 +66,14 @@ extension AppModel {
   }
 
   func exitPressedOnSplit() {
-    if case .player = screen { return handle(.leavePlayer(alert: nil)) }
     noteViewerActed()
-    if let multiview {
-      if multiview.closeControlsOnBack() || leaveMode() { return }
-      if let back = multiview.returnToPlayer() {
-        return open(back.video, options: back.options, over: pathUnderVideo, showsStill: false)
-      }
-    }
-    leaveSplit()
+    if multiview?.closeControlsOnBack() == true || leaveMode() { return }
+    leavePictures()
+  }
+
+  func leavePictures() {
+    guard let back = multiview?.returnToPlayer() else { return leaveSplit() }
+    open(back.video, options: back.options, over: pathUnderVideo, showsStill: false)
   }
 
   func returnToMultiview() {

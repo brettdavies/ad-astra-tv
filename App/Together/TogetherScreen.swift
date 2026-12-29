@@ -64,7 +64,7 @@ struct TogetherScreen: View {
       if together.choosesFocus { startAtTheTop() }
       leaveEndedNotice(live: live, still: still)
     }
-    .onBack { back(page: page, isDimmed: isDimmed) }
+    .onExitCommand(perform: climb(page: page, isDimmed: isDimmed))
     .onPlayPauseCommand { if plan.canStart || isDimmed { model.startTogether() } else { askForMore(plan: plan) } }
     .onChange(of: isDimmed) { _, dimmed in
       if dimmed { position.scrollTo(edge: .top) }
@@ -220,15 +220,18 @@ struct TogetherScreen: View {
     Announcer.post(plan.line.isEmpty ? plan.heading : plan.line)
   }
 
-  private func back(page: LaunchPage, isDimmed: Bool) {
+  /// The way to the top of the page, while the still in focus is below the first row.
+  private func climb(page: LaunchPage, isDimmed: Bool) -> (() -> Void)? {
     let destination = AllVideosBack.destination(
       focused: focused, groups: MonthGroups.groups(from: page.videos, calendar: .autoupdatingCurrent, byYear: page.groupsByYear),
       columns: TogetherLayout.columns(for: textSize), hasYearMenu: page.showsYearMenu && !isDimmed
     )
-    guard destination == .top else { return model.goBack() }
-    showHeader()
-    lastStill = nil
-    focused = LaunchMenus.yearID
+    guard destination == .top else { return nil }
+    return {
+      showHeader()
+      lastStill = nil
+      focused = LaunchMenus.yearID
+    }
   }
 
   private func moveToMenus(page: LaunchPage, live: [Video]) {

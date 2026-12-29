@@ -62,7 +62,7 @@ struct SearchScreen: View {
     .searchable(text: $model.searchText, prompt: "Titles and descriptions")
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("searchScreen")
-    .onExitCommand { back(results: results, columns: columns) }
+    .onExitCommand(perform: climb(results: results, columns: columns))
     .onPlayPauseCommand { if let id = focused, let video = results?.first(where: { $0.id == id }) { play(video) } }
     .onChange(of: model.searchText) { stills.wanted = nil }
     .onChange(of: results?.map(\.id)) { old, new in
@@ -92,13 +92,16 @@ struct SearchScreen: View {
     Announcer.post(results.isEmpty ? SearchContent.noMatch.title : SearchContent.countLine(results.count))
   }
 
-  private func back(results: [Video]?, columns: Int) {
+  /// The way to the first still, while the one in focus is below the first row.
+  private func climb(results: [Video]?, columns: Int) -> (() -> Void)? {
     let groups = results.map { [MonthGroups.single(title: "", videos: $0)] } ?? []
     guard AllVideosBack.destination(focused: focused, groups: groups, columns: columns, hasYearMenu: true) == .top else {
-      return model.goBack()
+      return nil
     }
-    withTransaction(Transaction(animation: nil)) { position.scrollTo(edge: .top) }
-    stills.wanted = results?.first?.id
+    return {
+      withTransaction(Transaction(animation: nil)) { position.scrollTo(edge: .top) }
+      stills.wanted = results?.first?.id
+    }
   }
 
   /// The stack gives focus back to the still that had it. Another video can have played since.

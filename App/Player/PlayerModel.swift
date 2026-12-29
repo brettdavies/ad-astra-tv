@@ -134,6 +134,8 @@ final class PlayerModel: PlayerContext {
   }
 
   func backPressed() {
+    // The system hides the bar. A press that misses it is used up.
+    if playerHandlesBack { return }
     if !closeOffer() { request(.leavePlayer(alert: nil)) }
   }
 

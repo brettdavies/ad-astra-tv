@@ -43,7 +43,6 @@ private struct CountdownContent: View {
       if hasNotice { notice }
     }
     .defaultFocus($focus, .gallery)
-    .onExitCommand { model.goBack() }
     .task { countdown.start() }
     .onDisappear { countdown.stop() }
     .accessibilityElement(children: .contain)

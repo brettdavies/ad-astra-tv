@@ -26,7 +26,6 @@ struct SettingsScreen: View {
       guard let new else { return }
       lastRow = new
     }
-    .onExitCommand { model.goBack() }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("settings")
   }
