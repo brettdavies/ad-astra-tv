@@ -55,8 +55,9 @@ extension AppModel {
   private func next(afterTheEndOf video: Video) -> AlertAction? {
     guard let catalog = services.catalog.state.catalog else { return nil }
     let hasPictures = if case .multiview = screen { true } else { false }
-    let live = OpeningRules.liveVideos(in: catalog, now: services.time.now).filter { $0.id != video.id }
-    if !(hasPictures && live.count > 1), let request = AppRequest.watchLive(live) {
+    let offered = services.offered(OpeningRules.liveVideos(in: catalog, now: services.time.now).filter { $0.id != video.id })
+    let live = offered.videos
+    if !(hasPictures && live.count > 1), let request = AppRequest.watchLive(offered) {
       let words = live.count == 1 ? "\(live[0].shortName) is live." : "\(live.count) livestreams are on."
       return AlertAction(title: ControlButton.watchLive.title, message: words, request: request)
     }
@@ -71,6 +72,7 @@ extension AppModel {
   private func nextVideo(after video: Video) -> AlertAction? {
     guard let catalog = services.catalog.state.catalog else { return nil }
     let list = VideoList.videos(in: catalog, filters: services.preferences.filters, now: services.time.now)
+      .filter { !$0.isLive || !services.offered([$0]).isEmpty }
     let later = list.firstIndex { $0.id == video.id }.map { list[($0 + 1)...] } ?? []
     guard let next = later.first ?? list.first(where: { $0.id != video.id }) else { return nil }
     return AlertAction(

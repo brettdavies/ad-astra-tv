@@ -50,6 +50,17 @@ final class EndingAlertTests: XCTestCase {
     }
   }
 
+  func testNothingLiveIsOfferedInTheAlertOnceTheConnectionIsLost() async throws {
+    let fixture = try await opened(["v1"], onto: "player")
+    await end(fixture.bin.players, in: fixture, now: [Feed.video("v1", stream: false), Feed.live("v2")])
+    let online = try await buttons(fixture)
+    XCTAssertEqual(online, ["Title v1 has ended", "Watch Live"])
+    fixture.reachability.set(isOnline: false)
+    _ = await waitUntil { !fixture.catalogIsFresh }
+    let offline = try await buttons(fixture)
+    XCTAssertEqual(offline, ["Title v1 has ended"])
+  }
+
   func testAnAlertThatChangesWhileItSlidesInOrOutIsReplacedAndNothingIsLeftOverTheApp() async throws {
     for slidesOut in [false, true] {
       let fixture = try AppFixture(test: self)

@@ -107,7 +107,7 @@ struct GalleryScreen: View {
           wanted: model.topLine(live: live, nextLaunch: nextLaunch, hasVideos: hero != nil),
           focus: $focused,
           onNextLaunch: { model.handle(.countdown(launchID: $0)) },
-          onWatchLive: { if let request = AppRequest.watchLive(live) { model.handle(request) } },
+          onWatchLive: { if let request = AppRequest.watchLive(services.offered(live)) { model.handle(request) } },
           onMultiview: { if let hero { model.handle(.multiview(.with(hero))) } },
           onSearch: { model.handle(.search) },
           onSettings: { model.handle(.settings) }
