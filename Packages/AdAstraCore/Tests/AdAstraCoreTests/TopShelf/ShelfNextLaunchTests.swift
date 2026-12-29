@@ -31,7 +31,10 @@ final class ShelfNextLaunchTests: XCTestCase {
     XCTAssertEqual(try card(in: Shelf.catalog(launches: [next()])).clipURL, clip)
     XCTAssertEqual(try card(in: Shelf.catalog(launches: [next(at: "2026-12-23T18:05:00Z")])).clipURL, clip)
     XCTAssertNil(try card(in: Shelf.catalog(launches: [next(precision: .day)])).clipURL, "only a date")
-    XCTAssertNil(try card(in: Shelf.catalog(launches: [next(at: "2026-12-26T18:00:00Z")])).clipURL, "days away")
-    XCTAssertNil(try card(in: Shelf.catalog(launches: [next()], generatedSecondsAgo: 10801)).clipURL, "an old list")
+    let daysAway = next(at: "2026-12-26T18:00:00Z")
+    XCTAssertEqual(try card(in: Shelf.catalog(launches: [daysAway])).clipURL, clip)
+    for launch in [next(), daysAway] {
+      XCTAssertNil(try card(in: Shelf.catalog(launches: [launch], generatedSecondsAgo: 10801)).clipURL, "an old list")
+    }
   }
 }
