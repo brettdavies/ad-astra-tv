@@ -165,8 +165,8 @@ def past_launch(b: Builder) -> None:
 
 
 def extras(b: Builder) -> None:
-    film = b.finished(1)
-    film.duration, film.captions = 120, True
+    short_captioned = b.finished(1)
+    short_captioned.duration, short_captioned.captions = 120, True
     captioned = b.finished(2)
     captioned.captions = True
     b.finished(3)
