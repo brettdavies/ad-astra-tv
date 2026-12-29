@@ -1,9 +1,11 @@
 import AdAstraCore
 import Foundation
+import notify
 
 #if DEBUG
 enum LaunchArguments {
   static var isOffline: Bool { flag("AATOffline") }
+  static var losesConnection: Bool { flag("AATLosesConnection") }
   static var resetsSavedState: Bool { flag("AATReset") }
   static var showsVideos: Bool { flag("AATShowsVideos") }
 
@@ -12,11 +14,15 @@ enum LaunchArguments {
   }
 }
 
+/// Offline from the start, or from the moment a UI test posts the notification.
 struct OfflineReachability: Reachability {
-  var isOnline: Bool { false }
+  let isOnline: Bool
 
   func changes() -> AsyncStream<Bool> {
-    AsyncStream { _ in }
+    AsyncStream { continuation in
+      var token: Int32 = 0
+      notify_register_dispatch("AATLoseConnection", &token, .main) { _ in continuation.yield(false) }
+    }
   }
 }
 

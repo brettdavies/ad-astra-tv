@@ -10,12 +10,8 @@ struct SettingsNotice: View {
     _words = State(initialValue: NoticeWords(time: model.services.time))
   }
 
-  private var live: [Video] {
-    model.services.catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: model.services.time.now) } ?? []
-  }
-
   var body: some View {
-    let live = live
+    let live = model.services.offeredLive(at: model.services.time.now)
     Group {
       if !live.isEmpty {
         WatchLiveNotice(live: live, showsWords: words.isShowing, model: model)

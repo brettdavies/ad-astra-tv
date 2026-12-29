@@ -47,7 +47,7 @@ struct TogetherScreen: View {
     let isDimmed = TroubleRules.dimsStills(in: state)
     let page = services.togetherPage(together.choice, mode: together.mode, at: now, calendar: calendar)
     let plan = together.plan(on: page, in: state.catalog, isDimmed: isDimmed)
-    let live = isDimmed ? [] : liveVideos(at: now)
+    let live = services.offeredLive(at: now)
     let still = isDimmed ? nil : stillToReturnTo(on: page)
     let listTarget = plan.canStart ? TogetherLayout.startID : plan.chosen.first.map { TogetherLayout.rowID($0.id) }
     let syncKey = plan.start.map(\.id) + [String(state.catalog?.generatedAt.timeIntervalSince1970 ?? 0)]
@@ -158,10 +158,6 @@ struct TogetherScreen: View {
     }
   }
 
-  private func liveVideos(at now: Date) -> [Video] {
-    services.catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: now) } ?? []
-  }
-
   private func stillToReturnTo(on page: LaunchPage) -> String? {
     lastStill.flatMap { id in page.videos.contains { $0.id == id } ? id : nil } ?? page.videos.first?.id
   }
@@ -240,7 +236,7 @@ struct TogetherScreen: View {
     focused = LaunchMenus.yearID
   }
 
-  private func moveToMenus(page: LaunchPage, live: [Video]) {
+  private func moveToMenus(page: LaunchPage, live: OfferedLive) {
     guard !showsNotice(live), let last = LaunchMenus.shownIDs(on: page).last else { return }
     showHeader()
     focused = last
@@ -260,12 +256,12 @@ struct TogetherScreen: View {
     withTransaction(Transaction(animation: nil)) { position.scrollTo(id: Self.headerID, anchor: .top) }
   }
 
-  private func showsNotice(_ live: [Video]) -> Bool {
+  private func showsNotice(_ live: OfferedLive) -> Bool {
     !live.isEmpty && (words.isShowing || atTop || focused == AllVideosScreen.noticeID)
   }
 
   /// As wide as the page, so that Up from any menu reaches it.
-  @ViewBuilder private func liveNotice(_ live: [Video]) -> some View {
+  @ViewBuilder private func liveNotice(_ live: OfferedLive) -> some View {
     if showsNotice(live) {
       WatchLiveNotice(live: live, showsWords: words.isShowing, model: model)
         .focused($focused, equals: AllVideosScreen.noticeID)

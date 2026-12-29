@@ -34,7 +34,7 @@ struct GalleryScreen: View {
     let state = services.catalog.state
     let isDimmed = TroubleRules.dimsStills(in: state)
     let row = services.galleryRow(at: now)
-    let live = isDimmed ? [] : row.filter(\.isLive)
+    let live = row.filter(\.isLive)
     let cards = GalleryCards.shown(
       hasStills: !row.isEmpty, isDimmed: isDimmed, offersTogether: services.offersTogether,
       offersLanding: services.offersLanding

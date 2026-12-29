@@ -15,7 +15,7 @@ final class CountdownModel {
   private(set) var turns = CountdownTurns()
   /// The picture on screen, which trails the one whose turn it is while that one loads.
   var shownPicture: CountdownImage?
-  private(set) var liveElsewhere: [Video] = []
+  private(set) var liveElsewhere = OfferedLive.none
   /// When the page first said that the launch had lifted off with no livestream.
   private(set) var liftoffShownAt: Date?
 
@@ -126,7 +126,7 @@ final class CountdownModel {
   }
 
   private func refreshLive(in catalog: Catalog) {
-    let others = OpeningRules.liveVideos(in: catalog, now: now).filter { $0.launchID != launchID }
+    let others = services.offered(OpeningRules.liveVideos(in: catalog, now: now).filter { $0.launchID != launchID })
     if others != liveElsewhere { liveElsewhere = others }
     if others.isEmpty { notice.hide() }
   }

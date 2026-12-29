@@ -28,10 +28,6 @@ struct MissionScreen: View {
   private var launch: LaunchEntry? { services.catalog.state.catalog?.launches.first { $0.id == video.launchID } }
   private var details: MissionDetails? { video.launchID.flatMap { services.launches.launchFile($0)?.mission } }
 
-  private var live: [Video] {
-    services.catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: services.time.now) } ?? []
-  }
-
   private var photo: Photo? {
     details?.photoID.flatMap(services.catalog.photos.photo).flatMap { $0.id == failedPhoto ? nil : $0 }
   }
@@ -42,7 +38,7 @@ struct MissionScreen: View {
   }
 
   var body: some View {
-    let live = live
+    let live = services.offeredLive(at: services.time.now)
     ZStack {
       CountdownPicture(
         picture: picture, textWidth: isLargestText ? Self.largestTextWidth : nil, shown: $shownPicture,
@@ -66,7 +62,7 @@ struct MissionScreen: View {
     .accessibilityIdentifier("mission")
   }
 
-  private func notice(_ live: [Video]) -> some View {
+  private func notice(_ live: OfferedLive) -> some View {
     HStack {
       Spacer(minLength: 0)
       WatchLiveNotice(live: live, showsWords: words.isShowing, model: model)

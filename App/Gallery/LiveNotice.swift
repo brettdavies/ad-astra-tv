@@ -54,15 +54,36 @@ struct LiveNotice: View {
   }
 }
 
+/// The livestreams that a page offers with Watch Live. Only `AppServices` can fill it, so no page can skip its rule.
+struct OfferedLive: Equatable {
+  static let none = OfferedLive(videos: [])
+
+  let videos: [Video]
+  var isEmpty: Bool { videos.isEmpty }
+
+  fileprivate init(videos: [Video]) { self.videos = videos }
+}
+
+extension AppServices {
+  /// The saved list still names livestreams when the connection is gone, and none of them can play.
+  func offered(_ live: [Video]) -> OfferedLive {
+    TroubleRules.dimsStills(in: catalog.state) ? .none : OfferedLive(videos: live)
+  }
+
+  func offeredLive(at now: Date) -> OfferedLive {
+    offered(catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: now) } ?? [])
+  }
+}
+
 struct WatchLiveNotice: View {
-  let live: [Video]
+  let live: OfferedLive
   let showsWords: Bool
   let model: AppModel
 
   var body: some View {
-    if let newest = live.first {
+    if let newest = live.videos.first {
       LiveNotice(name: newest.shortName, showsWords: showsWords) {
-        model.watchLive(live)
+        model.watchLive(live.videos)
       }
     }
   }
