@@ -31,7 +31,9 @@ final class PanelActionTests: ShortVersionCase {
   }
 
   func testWatchLiveOnInfoClosesThePanelAndOpensTheLiveVideo() async throws {
-    try await openBroadcast()
+    try await DevServer.control(["scenario": "one-live"])
+    app.launch()
+    XCTAssertTrue(position.appears(within: 15), "the livestream did not open")
     try app.open(XCTUnwrap(URL(string: "adastratv://play/sample-6")))
     XCTAssertTrue(position.appears(within: 15), "the player did not open")
     XCTAssertTrue(wait(until: { (1 ..< 300).contains(seconds()) }, upTo: 20), "the recording did not start")

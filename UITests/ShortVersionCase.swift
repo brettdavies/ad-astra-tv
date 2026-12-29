@@ -195,8 +195,7 @@ extension XCUIApplication {
   private func chooseTheCard(_ title: String) -> String? {
     guard Poll.until(upTo: 3, { shortVersionCard.exists }) else { return "the panel has no \(title) card; \(readout)" }
     for _ in 0 ..< 12 where !shortVersionCard.hasFocus {
-      XCUIRemote.shared.press(.left)
-      _ = Poll.until(upTo: 1) { shortVersionCard.hasFocus }
+      press(.left, until: { shortVersionCard.hasFocus }, upTo: 1)
     }
     guard shortVersionCard.hasFocus, shortVersionCard.label.hasPrefix(title) else {
       return "focus never reached the \(title) card; \(readout)"

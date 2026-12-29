@@ -137,7 +137,8 @@ print(s["passedTests"], s["failedTests"], s["skippedTests"])' <<<"$summary") || 
       "$skipped" "${TEST_RUNNER_DEVSERVER:-not set}" "$(devserver_log)" >&2
     tests_with_result "$bundle" Skipped
   fi
-  [ "$failed" -eq 0 ] && [ "$skipped" -eq 0 ]
+  [ "$failed" -eq 0 ] && [ "$skipped" -eq 0 ] || return 1
+  app_test_times "$bundle" >"$APP_TEST_TIMES"
 }
 
 # DESTINATION names the simulator; a builder sets the one it was given. The
@@ -198,19 +199,32 @@ for test in json.load(open(sys.argv[1]))["values"][0]["enabledTests"]:
         print(test["identifier"])' .build/enumerated.json | sort
 }
 
+# The seconds each test took in the last run that passed, `target/class/method() seconds` per line.
+APP_TEST_TIMES=.build/app-test-times.txt
+
 # Reads the test list on stdin and prints the classes the first simulator runs,
 # one `target/class` per line (a unit-test target whole, in one piece): the two
-# sides get the same load, a UI test counting 1 and a unit test 1/75, about the
-# ratio of the time they take (0.23 s against 13.6 s per test).
+# sides get the same load by the seconds in $APP_TEST_TIMES. A test missing there
+# counts as the average of its kind. With no times at all a UI test counts 1 and
+# a unit test 1/75, about the ratio of the time they take.
 app_first_side() {
-  python3 -B -I -c 'import collections, sys
+  python3 -B -I -c 'import collections, os, sys
+def is_ui(test):
+    return test.split("/")[0].endswith("UITests")
+seconds = {}
+if os.path.exists(sys.argv[1]):
+    for line in open(sys.argv[1]):
+        test, taken = line.rsplit(" ", 1)
+        seconds[test] = float(taken)
+average = {True: 1, False: 1 / 75}
+if seconds:
+    ui = [taken for test, taken in seconds.items() if is_ui(test)]
+    unit = [taken for test, taken in seconds.items() if not is_ui(test)]
+    average = {True: sum(ui) / max(len(ui), 1), False: sum(unit) / max(len(unit), 1)}
 cost = collections.Counter()
-for line in sys.stdin:
-    target, name, _ = line.strip().split("/")
-    if target.endswith("UITests"):
-        cost[target + "/" + name] += 1
-    else:
-        cost[target] += 1 / 75
+for test in sys.stdin.read().splitlines():
+    target, name, _ = test.split("/")
+    cost[target + "/" + name if is_ui(test) else target] += seconds.get(test, average[is_ui(test)])
 load, first = [0, 0], []
 for item, weight in sorted(cost.items(), key=lambda pair: (-pair[1], pair[0])):
     side = 0 if load[0] <= load[1] else 1
@@ -218,20 +232,25 @@ for item, weight in sorted(cost.items(), key=lambda pair: (-pair[1], pair[0])):
     if side == 0:
         first.append(item)
 print("\n".join(sorted(first)))
-print("app tests: planned load %.0f and %.0f" % tuple(load), file=sys.stderr)'
+print("app tests: planned load %.0f and %.0f" % tuple(load), file=sys.stderr)' "$APP_TEST_TIMES"
 }
 
-# The tests a result bundle holds, one `target/class/method()` per line.
-app_ran_tests() {
+# The tests a result bundle holds, one `target/class/method() seconds` per line.
+app_test_times() {
   xcrun xcresulttool get test-results tests --path "$1" | python3 -B -I -c 'import json, sys
 def walk(nodes, target=""):
     for node in nodes:
         if node.get("nodeType", "").endswith("test bundle"):
             target = node["name"]
         if node.get("nodeType") == "Test Case":
-            print(target + "/" + node["nodeIdentifier"])
+            print("%s/%s %.3f" % (target, node["nodeIdentifier"], node.get("durationInSeconds", 0)))
         walk(node.get("children", []), target)
-walk(json.load(sys.stdin)["testNodes"])' | sort
+walk(json.load(sys.stdin)["testNodes"])'
+}
+
+# The tests a result bundle holds, one `target/class/method()` per line.
+app_ran_tests() {
+  app_test_times "$1" | sed 's/ [^ ]*$//' | sort
 }
 
 # app_check_coverage <all> <ran 1> <ran 2>: files of test names. Every test of the

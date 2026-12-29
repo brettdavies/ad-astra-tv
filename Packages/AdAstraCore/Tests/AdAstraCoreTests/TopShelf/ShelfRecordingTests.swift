@@ -11,7 +11,7 @@ final class ShelfRecordingTests: XCTestCase {
     ]
     let catalog = Shelf.catalog(videos)
     let listed = Set(VideoList.videos(in: catalog, filters: VideoFilters(), now: Shelf.now).filter { !$0.isLive }.map(\.id))
-    XCTAssertEqual(Set(videos.filter(ShelfPlan.isRecording).map(\.id)), listed)
+    XCTAssertEqual(Set(videos.filter(VideoList.isRecording).map(\.id)), listed)
     XCTAssertEqual(listed, ["ended", "posted"])
   }
 }

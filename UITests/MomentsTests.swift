@@ -45,13 +45,12 @@ final class MomentsTests: XCTestCase, Polling {
     XCTAssertTrue(element.hasFocus, "focus never reached \(element)")
   }
 
-  func testTheLabelAfterTheOfferNamesThePressThatOpensThePanel() async throws {
-    try await play("sample-1", scenario: "past-launch")
+  private func assertTheLabelNamesThePressThatOpensThePanel() {
     let label = app.otherElements["momentsLabel"]
     XCTAssertTrue(wait(until: { label.value as? String == "shown" }, upTo: 4), "no label after the offer")
     XCUIRemote.shared.press(.down)
-    XCTAssertTrue(anyCard.appears(within: 5), "one Down did not open the panel")
-    XCTAssertEqual(label.value as? String, "hidden")
+    XCTAssertTrue(anyCard.appears(within: 5), "one Down did not open the panel on Moments")
+    XCTAssertEqual(label.value as? String, "hidden", "the label stayed over the panel")
   }
 
   func testThePanelOpensOnTheCardForWhereTheViewerIs() async throws {
@@ -106,14 +105,11 @@ final class MomentsTests: XCTestCase, Polling {
   }
 
   /// Measured before any card has focus, because a card in focus grows.
-  func testTheCardsAreFortyApartAndThreeHundredTwentyByOneHundredSixtyEight() async throws {
-    try await play("sample-1", scenario: "past-launch")
-    XCUIRemote.shared.press(.down)
-    XCTAssertTrue(anyCard.appears(within: 5), "the panel did not open on Moments")
+  private func assertTheCardsAreFortyApartAndThreeHundredTwentyByOneHundredSixtyEight() {
     XCTAssertTrue(shortVersionCard.exists, "no Short Version card")
     let frames = [shortVersionCard, card("start"), card("liftoff")].map(\.frame)
     XCTAssertEqual([frames[1].minX - frames[0].maxX, frames[2].minX - frames[1].maxX], [40, 40], "\(frames)")
-    XCTAssertEqual(frames[0].size, CGSize(width: 320, height: 168))
+    XCTAssertEqual(frames[0].size, CGSize(width: 320, height: 168), "the size of a card")
     XCTAssertEqual(frames[0].minX, 80, accuracy: 1, "the row does not start at the left margin")
   }
 
@@ -164,14 +160,16 @@ final class MomentsTests: XCTestCase, Polling {
   }
 
   /// AVKit sizes a tab from the hosting view's fitting size, which includes a bottom inset left over from the last time the panel closed.
-  func testASecondOpeningDrawsEachTabAtTheHeightOfTheFirst() async throws {
+  func testTheLabelNamesTheDownThatOpensThePanelTheCardsAreFortyApartAndASecondOpeningKeepsEachTabsHeight() async throws {
     try await play("sample-1", scenario: "past-launch")
-    for tab in [shortVersionCard, videosTab] {
+    assertTheLabelNamesThePressThatOpensThePanel()
+    assertTheCardsAreFortyApartAndThreeHundredTwentyByOneHundredSixtyEight()
+    for (index, tab) in [shortVersionCard, videosTab].enumerated() {
+      if index > 0 { closeThePanel() }
       let first = try openThePanelAndMeasure(tab)
       closeThePanel()
       let second = try openThePanelAndMeasure(tab)
       XCTAssertEqual(second, first, "the second opening put \(tab) \(first - second) points off the first")
-      closeThePanel()
     }
   }
 

@@ -15,7 +15,6 @@ public enum TileOutcome: Sendable, Equatable {
 }
 
 public struct TilePlayback: Sendable, Equatable {
-  public static let steadySeconds: Double = 30
   /// Longer than an ordinary short buffer, which ends by itself.
   public static let stoppedAfter: Double = 3
 
@@ -31,8 +30,6 @@ public struct TilePlayback: Sendable, Equatable {
   public private(set) var isRelapsing = false
 
   private var reconnector = Reconnector()
-  private var played: Double?
-  private var waited: Double = 0
   private var hasStarted = false
   private var catalogSaysEnded = false
   private var isRemoved = false
@@ -46,11 +43,11 @@ public struct TilePlayback: Sendable, Equatable {
 
   public var secondsDown: Double { reconnector.secondsDown }
   public var isStopped: Bool {
-    isLive && !isLent && phase == .playing && max(reconnector.waited, waited) >= Self.stoppedAfter
+    isLive && !isLent && phase == .playing && reconnector.waited >= Self.stoppedAfter
   }
 
   /// False from a drop until the stream has held again.
-  public var isSteady: Bool { played == nil && !isRelapsing }
+  public var isSteady: Bool { !reconnector.isProving && !isRelapsing }
   public var isOver: Bool { phase == .ended || phase == .cannotPlay }
   private var ownsFailures: Bool { isLive || hasStarted }
 
@@ -62,9 +59,9 @@ public struct TilePlayback: Sendable, Equatable {
     guard !awaitsReplacement else { return .none }
     let wasReconnecting = phase == .reconnecting
     phase = .playing
-    if reconnector.isDown {
-      if wasReconnecting { played = 0 }
-    } else {
+    if wasReconnecting {
+      reconnector.returned()
+    } else if !reconnector.isProving {
       reconnector.recovered()
     }
     return wasReconnecting ? .recovered : .none
@@ -81,7 +78,6 @@ public struct TilePlayback: Sendable, Equatable {
     address.failed(on: video, beforeStart: !hasStarted, closedByRedirect: closedByRedirect)
     let triesPlain = !wasPlain && address.usesPlain && video.captionedStreamURL != nil
     guard ownsFailures || triesPlain else { return finish(.cannotPlay) }
-    if played != nil, phase == .playing { return relapse() }
     return outcome(of: reconnector.itemFailed())
   }
 
@@ -106,8 +102,8 @@ public struct TilePlayback: Sendable, Equatable {
   @discardableResult
   public mutating func tick(isWaiting: Bool, holds: Bool = false) -> TileOutcome {
     guard !isOver, !holds else { return .none }
-    if let seconds = played, phase == .playing { return watchRecovery(after: seconds, isWaiting: isWaiting) }
-    return outcome(of: reconnector.tick(isWaiting: isWaiting && ownsFailures, isHeld: isLent))
+    let isHeld = isLent && !reconnector.isProving
+    return outcome(of: reconnector.tick(isWaiting: isWaiting && ownsFailures, isHeld: isHeld))
   }
 
   @discardableResult
@@ -121,7 +117,6 @@ public struct TilePlayback: Sendable, Equatable {
   public mutating func handedOver() -> TileOutcome {
     guard !isOver else { return .none }
     if !isLent { awaitsReplacement = true }
-    if played != nil, phase == .playing { return relapse() }
     return outcome(of: reconnector.itemFailed())
   }
 
@@ -130,8 +125,6 @@ public struct TilePlayback: Sendable, Equatable {
     phase = .opening
     reconnector = Reconnector()
     held = nil
-    played = nil
-    waited = 0
     isRelapsing = false
     catalogSaysEnded = false
     awaitsReplacement = false
@@ -163,8 +156,6 @@ public struct TilePlayback: Sendable, Equatable {
     guard phase == .cannotPlay else { return .none }
     reconnector = Reconnector()
     held = nil
-    played = nil
-    waited = 0
     isRelapsing = false
     isRemoved = false
     phase = .reconnecting
@@ -187,32 +178,13 @@ public struct TilePlayback: Sendable, Equatable {
     }
   }
 
-  private mutating func watchRecovery(after seconds: Double, isWaiting: Bool) -> TileOutcome {
-    guard !isWaiting else {
-      waited += 1
-      return waited >= Reconnector.waitLimit ? relapse() : .none
-    }
-    waited = 0
-    played = seconds + 1
-    if seconds + 1 >= Self.steadySeconds {
-      reconnector.recovered()
-      played = nil
-      isRelapsing = false
-    }
-    return .none
-  }
-
-  private mutating func relapse() -> TileOutcome {
-    played = nil
-    waited = 0
-    isRelapsing = true
-    phase = .reconnecting
-    return .none
-  }
-
   private mutating func outcome(of step: Reconnector.Step) -> TileOutcome {
     switch step {
     case .none:
+      if phase == .playing, !reconnector.isProving {
+        isRelapsing = reconnector.isDown
+        if isRelapsing { phase = .reconnecting }
+      }
       return .none
     case .attempt:
       if catalogSaysEnded { return finish(.ended) }

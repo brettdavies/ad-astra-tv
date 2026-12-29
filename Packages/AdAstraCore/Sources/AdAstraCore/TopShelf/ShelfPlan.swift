@@ -1,7 +1,6 @@
 import Foundation
 
 public enum ShelfPlan {
-  public static let linkScheme = "adastratv"
   /// Cards in all, Launch Together included.
   public static let itemLimit = 6
   public static let titleLimit = 80
@@ -48,17 +47,8 @@ public enum ShelfPlan {
       + recent.others.compactMap { recentItem($0, section: recentVideosTitle, pictures: pictures) }
   }
 
-  /// A finished video that plays, by the same rule as `VideoList`.
-  static func isRecording(_ video: Video) -> Bool {
-    switch video.state {
-    case .live, .upcoming: false
-    case .ended: video.streamURL != nil
-    case nil: true
-    }
-  }
-
   private static func liveVideos(in catalog: Catalog, now: Date) -> [Video] {
-    guard StampFreshness.isFresh(catalog.generatedAt, within: VideoList.liveEntryLifetime, now: now) else { return [] }
+    guard VideoList.trustsLive(in: catalog, now: now) else { return [] }
     var newest = NewestVideos(limit: sharedLimit)
     for video in catalog.videos where video.isLive { newest.offer(video) }
     return newest.videos
@@ -70,7 +60,7 @@ public enum ShelfPlan {
     guard slots > 0 else { return ([], []) }
     var launches = NewestVideos(limit: slots)
     var others = NewestVideos(limit: slots)
-    for video in catalog.videos where isRecording(video) {
+    for video in catalog.videos where VideoList.isRecording(video) {
       if let launchID, video.launchID == launchID { continue }
       if video.kind == .broadcast, video.launchID != nil { launches.offer(video) } else { others.offer(video) }
     }
@@ -90,14 +80,14 @@ public enum ShelfPlan {
     for video: Video, identifier: String, section: String, context: String,
     pictures: ShelfPictures.Found, firstLine: String? = nil, expiration: Date? = nil
   ) -> ShelfItem? {
-    guard let more = link("video", video.id), let play = link("play", video.id) else { return nil }
+    guard let more = DeepLink.video(video.id).url, let play = DeepLink.play(video.id).url else { return nil }
     let title = String(video.title.prefix(titleLimit))
     return ShelfItem(
       identifier: identifier, section: section, contextTitle: context, title: title,
       label: video.isLive ? "\(context), \(title)" : "\(title), \(context)",
       fullImageURL: pictures.full ?? video.images.wide, cardImageURL: pictures.card ?? video.images.wide, expiration: expiration,
       playLink: play, moreInfoLink: more, summary: summary([firstLine, about(video)]), creationDate: video.date,
-      duration: isRecording(video) ? length(of: video) : nil, opensPage: video.isFinishedBroadcast
+      duration: VideoList.isRecording(video) ? length(of: video) : nil, opensPage: video.isFinishedBroadcast
     )
   }
 
@@ -122,7 +112,7 @@ public enum ShelfPlan {
   }
 
   private static func togetherItem(_ pair: TogetherPair, in catalog: Catalog, pictures: ShelfPictures) -> ShelfItem? {
-    guard let link = link("together", pair.first.id, pair.second.id) else { return nil }
+    guard let link = DeepLink.together(pair.first.id, pair.second.id).url else { return nil }
     let names = [pair.firstLaunch, pair.secondLaunch].map { String(($0.shortTitle ?? $0.title).prefix(togetherNameLimit)) }
     let title = names.joined(separator: " and ")
     let dated = zip(names, [pair.first, pair.second]).map { name, video in
@@ -151,7 +141,7 @@ public enum ShelfPlan {
     var next = NextLaunch()
     next.update(catalog: narrowed, file: nil, now: now, calendar: calendar)
     guard let id = next.launchID, let entry = narrowed.launches.first(where: { $0.id == id }),
-          let planned = entry.plannedLiftoffAt, let more = link("countdown", id)
+          let planned = entry.plannedLiftoffAt, let more = DeepLink.countdown(id).url
     else { return nil }
     let isDay = entry.plannedPrecision == .day
     let day = LaunchDateText.day(planned, calendar: calendar)
@@ -188,13 +178,5 @@ public enum ShelfPlan {
     case let .clockOld(planned): isListFresh && planned.timeIntervalSince(now) <= LaunchFile.countdownWindow
     default: false
     }
-  }
-
-  private static func link(_ host: String, _ ids: String...) -> URL? {
-    var parts = URLComponents()
-    parts.scheme = linkScheme
-    parts.host = host
-    parts.path = ids.map { "/" + $0 }.joined()
-    return parts.url
   }
 }

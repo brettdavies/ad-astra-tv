@@ -32,11 +32,9 @@ final class SearchTests: XCTestCase, Polling {
   }
 
   private func press(_ button: XCUIRemote.Button, times: Int = 1) {
-    for _ in 0 ..< times {
-      app.waitForFocus()
-      XCUIRemote.shared.press(button)
-      settleFocus()
-    }
+    app.waitForFocus()
+    for _ in 0 ..< times { XCUIRemote.shared.press(button) }
+    settleFocus()
   }
 
   private func assertFocus(_ element: XCUIElement, _ message: String) {
@@ -106,6 +104,15 @@ final class SearchTests: XCTestCase, Polling {
     XCTAssertTrue(keyboard.hasFocus, "focus left the keyboard when the cards came back")
   }
 
+  /// A key never reports focus, but the one that has it stands on a white tile, taller than any letter.
+  private func assertAKeyInTheRightHalfHasFocus() throws {
+    let row = keyboard.frame
+    let bitmap = try Bitmap(XCUIScreen.main.screenshot().image)
+    let tops = CGRect(x: row.midX, y: row.minY, width: row.width / 2, height: 6)
+    let light = bitmap.brightest(in: tops, scale: CGFloat(bitmap.width) / 1920)
+    XCTAssertGreaterThan(light, 0.6, "no key in the right half has focus")
+  }
+
   func testAllVideosButtonOpensSearchDownFindsTheFirstCardBackClimbsAndThenLeavesToItsButton() async throws {
     try await DevServer.control(["scenario": "years"])
     app.launch()
@@ -129,6 +136,7 @@ final class SearchTests: XCTestCase, Polling {
     type("sample")
     XCTAssertTrue(still(1).appears(within: 5), "nothing was found")
     press(.right, times: 15)
+    try assertAKeyInTheRightHalfHasFocus()
     press(.down)
     assertFocus(still(1), "Down from a key far to the right did not reach the first result")
     let left = still(1).frame.minX
@@ -136,6 +144,7 @@ final class SearchTests: XCTestCase, Polling {
     press(.down, times: 5)
     let deep = focusedButtonID(in: app)
     XCTAssertTrue(deep.hasPrefix("sample-") && deep != "sample-1", "Down did not move on; focus is on '\(deep)'")
+    XCTAssertFalse(isInView(still(1)), "Down did not reach a low row; focus is on '\(deep)'")
     press(.playPause)
     XCTAssertTrue(app.otherElements["playerPosition"].appears(within: 15), "Play/Pause did not play the card")
     pressBackUntil(search, in: app)
@@ -168,6 +177,7 @@ final class SearchTests: XCTestCase, Polling {
     XCTAssertTrue(still(1).appears(within: 5), "nothing was found")
     press(.down, times: 8)
     let deep = focusedButtonID(in: app)
+    XCTAssertFalse(isInView(still(1)), "Down did not reach a low row; focus is on '\(deep)'")
     press(.playPause)
     XCTAssertTrue(app.otherElements["playerPosition"].appears(within: 15), "Play/Pause did not play the card")
     pressBackUntil(search, in: app)
