@@ -3,13 +3,13 @@ import UIKit
 
 struct StillCard: View {
   let title: String
-  let kind: String
+  let caption: String
   let pictureURL: URL?
   let isLive: Bool
   let progress: Double?
   var width: CGFloat = 320
   var titleLines = 2
-  var kindLines = 1
+  var captionLines = 1
   var isDimmed = false
   var isChosen = false
 
@@ -30,7 +30,7 @@ struct StillCard: View {
     }
     .frame(width: width, alignment: .leading)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(kind.isEmpty && !isLive ? title : "\(title), \(isLive ? "live now" : kind)")
+    .accessibilityLabel(caption.isEmpty && !isLive ? title : "\(title), \(isLive ? "live now" : caption)")
     .task(id: pictureURL) { await loadPicture() }
   }
 
@@ -91,10 +91,10 @@ struct StillCard: View {
         .typeStyle(.caption)
         .lineLimit(titleLines)
         .truncationMode(.tail)
-      if !kind.isEmpty {
-        Text(kind)
+      if !caption.isEmpty {
+        Text(caption)
           .typeStyle(.captionSmall)
-          .lineLimit(kindLines)
+          .lineLimit(captionLines)
       }
     }
     .foregroundStyle(color)
