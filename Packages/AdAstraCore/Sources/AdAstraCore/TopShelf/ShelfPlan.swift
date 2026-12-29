@@ -15,7 +15,7 @@ public enum ShelfPlan {
   static let recentVideosTitle = "Recent Videos"
 
   /// Live broadcasts, then the next launch, then Launch Together, then the most recent launches' broadcasts, and
-  /// recordings of other kinds only when those run short. Live, next and recent cards share `sharedLimit` places; the
+  /// recordings without a launch only when those run short. Live, next and recent cards share `sharedLimit` places; the
   /// one place kept for Launch Together stays empty without a pair. `clockOffset` is the server's time minus the
   /// device's: system code compares expiry with the device's clock.
   public static func items(
