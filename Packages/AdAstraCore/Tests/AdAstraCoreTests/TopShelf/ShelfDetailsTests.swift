@@ -78,10 +78,10 @@ final class ShelfDetailsTests: XCTestCase {
     XCTAssertEqual(item.creationDate, Fixture.date("2026-12-23T20:02:00Z"))
   }
 
-  func testLaunchTogetherSaysWhatItDoesAndHasNoDateOrLength() throws {
+  func testLaunchTogetherNamesItsLaunchesAndHasNoDateOrLength() throws {
     let past = Shelf.past(2)
     let item = try card("together-b1-b2", in: Shelf.catalog(past.videos, launches: past.launches))
-    XCTAssertEqual(item.summary, "Two past launches, lined up so they lift off at the same instant.")
+    XCTAssertEqual(item.summary, "The two most recent launches, Launch p1 from December 22 and Launch p2 from December 21.")
     XCTAssertNil(item.creationDate)
     XCTAssertNil(item.duration)
   }

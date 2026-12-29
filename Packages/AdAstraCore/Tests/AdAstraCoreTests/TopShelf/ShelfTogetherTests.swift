@@ -119,4 +119,14 @@ final class ShelfTogetherTests: XCTestCase {
     XCTAssertFalse(TogetherPair.canPair(video("b2"), video("b1"), in: catalog))
     XCTAssertTrue(TogetherPair.canPair(video("b2"), video("b3"), in: catalog))
   }
+
+  func testOnlyTheTwoNewestLaunchesFlownAreCalledTheMostRecent() throws {
+    let past = Shelf.past(3)
+    let summary = { (first: LaunchEntry) in
+      try XCTUnwrap(self.together(Shelf.catalog(past.videos, launches: [first] + past.launches.dropFirst())).first?.summary)
+    }
+    XCTAssertTrue(try summary(Shelf.flown("p1", signed: false)).hasPrefix("Two recent launches, Launch p2 from "))
+    let calledOff = Shelf.launch("p1", at: "2026-12-24T20:00:00Z")
+    XCTAssertTrue(try summary(calledOff).hasPrefix("The two most recent launches, Launch p2 from "))
+  }
 }

@@ -12,7 +12,6 @@ public enum ShelfPlan {
   static let liveTitle = "Live Now"
   static let nextTitle = "Next Launch"
   static let togetherTitle = "Launch Together"
-  static let togetherSummary = "Two past launches, lined up so they lift off at the same instant."
   static let recentLaunchesTitle = "Recent Launches"
   static let recentVideosTitle = "Recent Videos"
 
@@ -43,7 +42,7 @@ public enum ShelfPlan {
       ) : nil
     let slots = sharedLimit - liveItems.count - (launch == nil ? 0 : 1)
     let recent = recentVideos(in: catalog, slots: slots, skipping: launch?.id)
-    let together = TogetherPair.newest(in: catalog).flatMap { togetherItem($0, pictures: pictures) }
+    let together = TogetherPair.newest(in: catalog).flatMap { togetherItem($0, in: catalog, pictures: pictures) }
     return liveItems + [launch?.item, together].compactMap(\.self)
       + recent.launches.compactMap { recentItem($0, section: recentLaunchesTitle, pictures: pictures) }
       + recent.others.compactMap { recentItem($0, section: recentVideosTitle, pictures: pictures) }
@@ -122,17 +121,21 @@ public enum ShelfPlan {
     video.durationSeconds.flatMap { $0 > 0 ? Double($0) : nil }
   }
 
-  private static func togetherItem(_ pair: TogetherPair, pictures: ShelfPictures) -> ShelfItem? {
+  private static func togetherItem(_ pair: TogetherPair, in catalog: Catalog, pictures: ShelfPictures) -> ShelfItem? {
     guard let link = link("together", pair.first.id, pair.second.id) else { return nil }
     let names = [pair.firstLaunch, pair.secondLaunch].map { String(($0.shortTitle ?? $0.title).prefix(togetherNameLimit)) }
     let title = names.joined(separator: " and ")
+    let dated = zip(names, [pair.first, pair.second]).map { name, video in
+      "\(name) from \(GalleryRules.caption(for: video, now: pictures.now, calendar: pictures.calendar))"
+    }.joined(separator: " and ")
+    let opening = pair.isMostRecent(in: catalog) ? "The two most recent launches" : "Two recent launches"
     let identifier = "together-\(pair.first.id)-\(pair.second.id)"
     let still = pair.second.images.wide
     return ShelfItem(
       identifier: identifier, section: togetherTitle, contextTitle: togetherTitle, title: title,
       label: "\(togetherTitle), \(title)", fullImageURL: pictures.full(identifier) ?? still,
       cardImageURL: pictures.card(identifier) ?? still, expiration: nil, playLink: link, moreInfoLink: link,
-      summary: togetherSummary, creationDate: nil, duration: nil
+      summary: "\(opening), \(dated).", creationDate: nil, duration: nil
     )
   }
 
