@@ -11,6 +11,7 @@ struct MissionScreen: View {
   @State private var shownPicture: CountdownImage?
   @State private var failedPhoto: String?
   @State private var words: NoticeWords
+  @State private var clock = 0
   @State private var lastButton: MissionButton
   @FocusState private var focus: MissionButton?
   @Environment(\.dynamicTypeSize) private var textSize
@@ -28,8 +29,9 @@ struct MissionScreen: View {
   private var launch: LaunchEntry? { services.catalog.state.catalog?.launches.first { $0.id == video.launchID } }
   private var details: MissionDetails? { video.launchID.flatMap { services.launches.launchFile($0)?.mission } }
 
-  private var live: [Video] {
-    services.catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: services.time.now) } ?? []
+  private var now: Date {
+    _ = clock
+    return services.time.now
   }
 
   private var photo: Photo? {
@@ -42,7 +44,7 @@ struct MissionScreen: View {
   }
 
   var body: some View {
-    let live = live
+    let live = services.offeredLive(at: now)
     ZStack {
       CountdownPicture(
         picture: picture, textWidth: isLargestText ? Self.largestTextWidth : nil, shown: $shownPicture,
@@ -64,11 +66,12 @@ struct MissionScreen: View {
     .onBack { model.leaveMission() }
     .onPlayPauseCommand { model.press(.first) }
     .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty)
+    .movesWithTime(services: services, clock: $clock)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("mission")
   }
 
-  private func notice(_ live: [Video]) -> some View {
+  private func notice(_ live: OfferedLive) -> some View {
     HStack {
       Spacer(minLength: 0)
       WatchLiveNotice(live: live, showsWords: words.isShowing, model: model)

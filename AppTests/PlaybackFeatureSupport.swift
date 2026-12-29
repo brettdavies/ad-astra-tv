@@ -67,6 +67,7 @@ struct PlaybackFixture {
   let places: SavedPlaces
   let fetcher: StubFetcher
   let catalog: CatalogStore
+  let reachability: StubReachability
   let made: MadePlayers
 
   static func make(
@@ -108,7 +109,7 @@ struct PlaybackFixture {
     }
     return PlaybackFixture(
       model: model, player: player, surface: FakeSurface(), time: time, requests: log, places: places,
-      fetcher: fetcher, catalog: catalog, made: made
+      fetcher: fetcher, catalog: catalog, reachability: reachability, made: made
     )
   }
 

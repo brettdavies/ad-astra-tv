@@ -48,7 +48,7 @@ struct AllVideosScreen: View {
     let page = services.launchPage(model.launchChoice, at: now, calendar: calendar)
     let list = page.videos
     let isDimmed = TroubleRules.dimsStills(in: state)
-    let live = isDimmed ? [] : list.filter(\.isLive)
+    let live = services.offered(list.filter(\.isLive))
     let groups = MonthGroups.groups(from: list, calendar: calendar, byYear: page.groupsByYear)
     let target = isDimmed ? nil : stillToReturnTo(in: list)
     let returnMenu = lastMenu == Self.noticeID && live.isEmpty ? menuBeforeNotice : lastMenu
@@ -165,10 +165,10 @@ struct AllVideosScreen: View {
     withTransaction(Transaction(animation: nil)) { position.scrollTo(id: Self.headerID, anchor: .top) }
   }
 
-  private func showsNotice(_ live: [Video]) -> Bool { !live.isEmpty && (words.isShowing || atTop || focused == Self.noticeID) }
+  private func showsNotice(_ live: OfferedLive) -> Bool { !live.isEmpty && (words.isShowing || atTop || focused == Self.noticeID) }
 
   /// The notice lies over the grid, where the focus engine finds a still behind it, or nothing at all.
-  private func moveToNotice(from id: String, _ direction: MoveCommandDirection, groups: [MonthGroup], live: [Video]) {
+  private func moveToNotice(from id: String, _ direction: MoveCommandDirection, groups: [MonthGroup], live: OfferedLive) {
     let columns = AllVideosGrid.columnCount(for: textSize)
     func isInLastColumn(_ id: String) -> Bool { MonthGroups.place(of: id, in: groups, columns: columns)?.column == columns - 1 }
     guard showsNotice(live), let place = MonthGroups.place(of: id, in: groups, columns: columns) else { return }
@@ -179,7 +179,7 @@ struct AllVideosScreen: View {
   }
 
   /// As wide as the page, so that Up from any menu reaches it.
-  @ViewBuilder private func liveNotice(_ live: [Video]) -> some View {
+  @ViewBuilder private func liveNotice(_ live: OfferedLive) -> some View {
     if showsNotice(live) {
       WatchLiveNotice(live: live, showsWords: words.isShowing, model: model)
         .focused($focused, equals: Self.noticeID)

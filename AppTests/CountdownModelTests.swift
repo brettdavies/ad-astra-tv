@@ -68,7 +68,7 @@ final class CountdownModelTests: CountdownTestCase {
     await fixture.refreshCatalog()
 
     XCTAssertEqual(fixture.model.screen.name, "countdown", "an unrelated broadcast closed the countdown")
-    XCTAssertEqual(bed.countdown.liveElsewhere.map(\.id), ["other"])
+    XCTAssertEqual(bed.countdown.liveElsewhere.videos.map(\.id), ["other"])
     XCTAssertTrue(bed.countdown.notice.isShowing)
     XCTAssertEqual(bed.spoken.words, ["Title other is live."])
 

@@ -31,7 +31,7 @@ struct GalleryScreen: View {
     let state = services.catalog.state
     let isDimmed = TroubleRules.dimsStills(in: state)
     let row = services.galleryRow(at: now)
-    let live = isDimmed ? [] : row.filter(\.isLive)
+    let live = row.filter(\.isLive)
     let cards = GalleryCards.shown(
       hasStills: !row.isEmpty, isDimmed: isDimmed, offersTogether: services.offersTogether,
       offersLanding: services.offersLanding
@@ -109,7 +109,7 @@ struct GalleryScreen: View {
           wanted: model.topLine(live: live, nextLaunch: nextLaunch, hasVideos: hero != nil),
           focus: $focused,
           onNextLaunch: { model.handle(.countdown(launchID: $0)) },
-          onWatchLive: { if let request = AppRequest.watchLive(live) { model.handle(request) } },
+          onWatchLive: { if let request = AppRequest.watchLive(services.offered(live)) { model.handle(request) } },
           onMultiview: { if let hero { model.handle(.multiview(.with(hero))) } },
           onSearch: { model.handle(.search) },
           onSettings: { model.handle(.settings) }

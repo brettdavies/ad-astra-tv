@@ -96,6 +96,23 @@ final class PlaybackGoLiveTests: XCTestCase {
     XCTAssertFalse(fixture.overlayShown)
   }
 
+  func testWithoutAConnectionTheOfferAndTheBarDropWatchLiveUntilItReturns() async throws {
+    let fixture = try await openedRecording()
+    let live = entries(other: "live", newer: "ended")
+    await fixture.publish(live, started: true)
+    XCTAssertEqual(fixture.contextual, ["Watch Live", "Keep Watching"])
+    fixture.reachability.set(isOnline: false)
+    await fixture.tick()
+    XCTAssertEqual(fixture.contextual, [], "the offer stayed")
+    XCTAssertFalse(fixture.overlayShown)
+    XCTAssertEqual(fixture.infoTitles, [], "the panel kept its button")
+    XCTAssertTrue(fixture.surface.transportBarCustomMenuItems.isEmpty, "the bar kept its button")
+    fixture.reachability.set(isOnline: true)
+    await fixture.publish(live, started: true)
+    await fixture.tick()
+    XCTAssertEqual(fixture.infoTitles, ["Watch Live"], "the button did not return")
+  }
+
   func testWhileAnotherBroadcastIsLiveWatchLiveStaysInTheInfoPanelAndTheBar() async throws {
     let fixture = try await openedRecording()
     XCTAssertEqual(fixture.infoTitles, [])

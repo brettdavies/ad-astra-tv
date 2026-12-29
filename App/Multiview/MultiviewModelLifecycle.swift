@@ -70,6 +70,7 @@ extension MultiviewModel {
     }
     refreshLive()
     refreshControls()
+    leaveSpentButton()
   }
 
   private func wentLive(_ videos: [Video]) {
@@ -106,7 +107,7 @@ extension MultiviewModel {
     together.tick()
     if controls.isOpen {
       refreshControls()
-      leaveSpentNextMoment()
+      leaveSpentButton()
     }
   }
 }

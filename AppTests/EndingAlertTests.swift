@@ -50,6 +50,17 @@ final class EndingAlertTests: XCTestCase {
     }
   }
 
+  func testNothingLiveIsOfferedInTheAlertOnceTheConnectionIsLost() async throws {
+    let fixture = try await opened(["v1"], onto: "player")
+    await end(fixture.bin.players, in: fixture, now: [Feed.video("v1", stream: false), Feed.live("v2")])
+    let online = try await buttons(fixture)
+    XCTAssertEqual(online, ["Title v1 has ended", "Watch Live"])
+    fixture.reachability.set(isOnline: false)
+    _ = await waitUntil { !fixture.catalogIsFresh }
+    let offline = try await buttons(fixture)
+    XCTAssertEqual(offline, ["Title v1 has ended"])
+  }
+
   func testAnAlertThatChangesWhileItSlidesInOrOutIsReplacedAndNothingIsLeftOverTheApp() async throws {
     for slidesOut in [false, true] {
       let fixture = try AppFixture(test: self)
@@ -191,5 +202,35 @@ final class EndingAlertTests: XCTestCase {
     XCTAssertTrue(rig.model.multiview === multiview)
     XCTAssertTrue(multiview.together.isOn)
     XCTAssertFalse(multiview.controls.isOpen)
+  }
+
+  private func onWatchLiveOfAModeWithoutAConnection() async throws -> (rig: TogetherPageRig, multiview: MultiviewModel) {
+    let rig = try TogetherPageRig(live: true, test: self)
+    try rig.serveFiles()
+    let multiview = try await rig.opened(choosing: ["a", "b"])
+    rig.giveDates(to: ["a", "b"])
+    await rig.walk(1)
+    multiview.liveLine = LiveLine(videoID: "now", title: "Title now", canAdd: false)
+    multiview.openControls(.first)
+    XCTAssertEqual(multiview.focusRequest?.target, .button(.watchBroadcast))
+    multiview.focusMoved(to: .button(.watchBroadcast))
+    rig.fixture.reachability.set(isOnline: false)
+    _ = await waitUntil { !rig.fixture.catalogIsFresh }
+    return (rig, multiview)
+  }
+
+  func testWithoutAConnectionTheControlsOfAModeDropWatchLiveAndFocusGoesToTheModesButton() async throws {
+    let (rig, multiview) = try await onWatchLiveOfAModeWithoutAConnection()
+    await rig.walk(1)
+    XCTAssertFalse(multiview.controls.buttons.contains(.watchBroadcast), "the button stayed")
+    XCTAssertEqual(multiview.focusRequest?.target, .button(.liftoff))
+  }
+
+  func testAPicturesProblemBeforeTheTickSendsFocusFromWatchLiveToTheModesButtonToo() async throws {
+    let (rig, multiview) = try await onWatchLiveOfAModeWithoutAConnection()
+    rig.fake("b").fail("gone")
+    await settle()
+    XCTAssertFalse(multiview.controls.buttons.contains(.watchBroadcast), "the problem did not refresh the controls")
+    XCTAssertEqual(multiview.focusRequest?.target, .button(.liftoff))
   }
 }
