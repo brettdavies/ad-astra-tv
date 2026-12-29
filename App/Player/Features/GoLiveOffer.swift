@@ -47,6 +47,8 @@ final class GoLiveOffer: PlayerFeature {
       offer(videos)
     case let .catalog(.ended(videos)), let .catalog(.removed(videos)):
       withdraw(ifIn: videos)
+    case .tick:
+      withdrawIfNotOffered()
     default:
       break
     }
@@ -58,10 +60,12 @@ final class GoLiveOffer: PlayerFeature {
 
   private var isPlaying: Bool { context.player.state == .playing }
 
+  private var live: OfferedLive {
+    context.services.offeredLive(at: context.services.time.now) { $0.id != context.video.id }
+  }
+
   private var newestLive: Video? {
-    guard !context.video.isLive, let catalog = context.services.catalog.state.catalog else { return nil }
-    return VideoList.videos(in: catalog, filters: VideoFilters(), now: context.services.time.now)
-      .first { $0.isLive && $0.id != context.video.id }
+    context.video.isLive ? nil : live.videos.first
   }
 
   private func offer(_ videos: [Video]) {
@@ -74,6 +78,11 @@ final class GoLiveOffer: PlayerFeature {
       announcement: "\(video.title) is live."
     )
     presenter.update(isPlaying: isPlaying)
+  }
+
+  private func withdrawIfNotOffered() {
+    guard let offered, !live.videos.contains(where: { $0.id == offered.id }) else { return }
+    withdraw(ifIn: [offered])
   }
 
   private func withdraw(ifIn videos: [Video]) {

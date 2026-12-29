@@ -1,9 +1,7 @@
 import AdAstraCore
 import SwiftUI
 
-struct LiveNotice: View {
-  static let width: CGFloat = 646
-  static let largestTextWidth: CGFloat = 790
+private struct LiveNotice: View {
   private static let nameWidth: CGFloat = 308
 
   let name: String
@@ -30,7 +28,7 @@ struct LiveNotice: View {
     .background {
       if showsWords { Color.clear.glassSurface(in: Capsule()) }
     }
-    .frame(maxWidth: textSize.isAccessibilitySize ? Self.largestTextWidth : Self.width, alignment: .trailing)
+    .frame(maxWidth: textSize.isAccessibilitySize ? WatchLiveNotice.largestTextWidth : WatchLiveNotice.width, alignment: .trailing)
     .animation(.easeOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.4), value: showsWords)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("liveNotice")
@@ -70,12 +68,15 @@ extension AppServices {
     TroubleRules.dimsStills(in: catalog.state) ? .none : OfferedLive(videos: live)
   }
 
-  func offeredLive(at now: Date) -> OfferedLive {
-    offered(catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: now) } ?? [])
+  func offeredLive(at now: Date, where isWanted: (Video) -> Bool = { _ in true }) -> OfferedLive {
+    offered(catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: now).filter(isWanted) } ?? [])
   }
 }
 
 struct WatchLiveNotice: View {
+  static let width: CGFloat = 646
+  static let largestTextWidth: CGFloat = 790
+
   let live: OfferedLive
   let showsWords: Bool
   let model: AppModel
@@ -83,7 +84,7 @@ struct WatchLiveNotice: View {
   var body: some View {
     if let newest = live.videos.first {
       LiveNotice(name: newest.shortName, showsWords: showsWords) {
-        model.watchLive(live.videos)
+        model.watchLive(live)
       }
     }
   }

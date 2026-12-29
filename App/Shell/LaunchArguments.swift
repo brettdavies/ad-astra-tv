@@ -1,6 +1,7 @@
 import AdAstraCore
 import Foundation
 import notify
+import os
 
 #if DEBUG
 enum LaunchArguments {
@@ -16,12 +17,19 @@ enum LaunchArguments {
 
 /// Offline from the start, or from the moment a UI test posts the notification.
 struct OfflineReachability: Reachability {
-  let isOnline: Bool
+  private let online: OSAllocatedUnfairLock<Bool>
+
+  init(isOnline: Bool) { online = OSAllocatedUnfairLock(initialState: isOnline) }
+
+  var isOnline: Bool { online.withLock { $0 } }
 
   func changes() -> AsyncStream<Bool> {
     AsyncStream { continuation in
       var token: Int32 = 0
-      notify_register_dispatch("AATLoseConnection", &token, .main) { _ in continuation.yield(false) }
+      notify_register_dispatch("AATLoseConnection", &token, .main) { _ in
+        online.withLock { $0 = false }
+        continuation.yield(false)
+      }
     }
   }
 }

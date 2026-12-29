@@ -55,7 +55,7 @@ extension AppModel {
   private func next(afterTheEndOf video: Video) -> AlertAction? {
     guard let catalog = services.catalog.state.catalog else { return nil }
     let hasPictures = if case .multiview = screen { true } else { false }
-    let offered = services.offered(OpeningRules.liveVideos(in: catalog, now: services.time.now).filter { $0.id != video.id })
+    let offered = services.offeredLive(at: services.time.now) { $0.id != video.id }
     let live = offered.videos
     if !(hasPictures && live.count > 1), let request = AppRequest.watchLive(offered) {
       let words = live.count == 1 ? "\(live[0].shortName) is live." : "\(live.count) livestreams are on."

@@ -203,4 +203,21 @@ final class EndingAlertTests: XCTestCase {
     XCTAssertTrue(multiview.together.isOn)
     XCTAssertFalse(multiview.controls.isOpen)
   }
+
+  func testWithoutAConnectionTheControlsOfAModeDropWatchLiveAndFocusGoesToTheModesButton() async throws {
+    let rig = try TogetherPageRig(live: true, test: self)
+    try rig.serveFiles()
+    let multiview = try await rig.opened(choosing: ["a", "b"])
+    rig.giveDates(to: ["a", "b"])
+    await rig.walk(1)
+    multiview.liveLine = LiveLine(videoID: "now", title: "Title now", canAdd: false)
+    multiview.openControls(.first)
+    XCTAssertEqual(multiview.focusRequest?.target, .button(.watchBroadcast))
+    multiview.focusMoved(to: .button(.watchBroadcast))
+    rig.fixture.reachability.set(isOnline: false)
+    _ = await waitUntil { !rig.fixture.catalogIsFresh }
+    await rig.walk(1)
+    XCTAssertFalse(multiview.controls.buttons.contains(.watchBroadcast), "the button stayed")
+    XCTAssertEqual(multiview.focusRequest?.target, .button(.liftoff))
+  }
 }
