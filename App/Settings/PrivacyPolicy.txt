@@ -1,13 +1,13 @@
 # Privacy Policy
 
-Effective December 23, 2026. This policy covers Ad Astra TV, an Apple TV app made by Brett Davies, and its website, adastratv.davies.fyi.
+Effective December 29, 2026. This policy covers Ad Astra TV, an Apple TV app made by Brett Davies, and its website, adastratv.davies.fyi.
 
 The app does not ask who you are. It has no account, sign-in, analytics, crash reporting, ads, purchases, or tracking.
 
 ## What the app saves on your Apple TV
 
 - Your place in a video, so you can carry on where you stopped. It is kept on that Apple TV only.
-- Your settings and the kinds of video you choose to see, so they are the same next time.
+- Your settings, so they are the same next time.
 - A copy of the video list and its pictures, so they can show when there is no connection.
 
 The app does not send these to Brett Davies or anyone else.
