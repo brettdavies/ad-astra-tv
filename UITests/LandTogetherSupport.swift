@@ -34,8 +34,7 @@ extension LaunchTogetherUITestCase {
       _ = wait(upTo: 1) { videoHasFocus }
       trace.append("down \(focusedIDs)")
     }
-    moveFocus(to: "add-\(id)", pressing: .right, upTo: 8)
-    moveFocus(to: "add-\(id)", pressing: .left, upTo: 8)
+    moveFocusAlongTheRow(to: "add-\(id)")
     trace.append("end \(focusedIDs)")
     XCTAssertTrue(
       element("add-\(id)").hasFocus, "focus did not reach the button that adds \(id): \(trace.joined(separator: " > "))"

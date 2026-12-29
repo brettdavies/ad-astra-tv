@@ -10,9 +10,9 @@ extension XCUIApplication {
   func focusAllVideosCard() -> Bool {
     let card = buttons["allVideos"]
     waitForFocus()
-    XCUIRemote.shared.press(.down)
-    for _ in 0 ..< Self.mostRightPresses where !Poll.until(upTo: 3, { card.hasFocus }) {
-      XCUIRemote.shared.press(.right)
+    press(.down, until: { card.hasFocus }, upTo: 3)
+    for _ in 0 ..< Self.mostRightPresses where !card.hasFocus {
+      press(.right, until: { card.hasFocus }, upTo: 3)
     }
     return card.hasFocus
   }

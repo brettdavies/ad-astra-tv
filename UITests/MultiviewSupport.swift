@@ -106,8 +106,7 @@ class MultiviewUITestCase: XCTestCase, Polling {
     XCTAssertTrue(button.appears(within: 10), "the list has no button for it")
     XCUIRemote.shared.press(.up)
     for _ in 0 ..< 4 where !button.hasFocus {
-      XCUIRemote.shared.press(.right)
-      _ = wait(upTo: 1) { button.hasFocus }
+      app.press(.right, until: { button.hasFocus }, upTo: 1)
     }
     XCTAssertTrue(button.hasFocus, "focus did not reach the button")
     XCUIRemote.shared.press(.select)
@@ -116,8 +115,15 @@ class MultiviewUITestCase: XCTestCase, Polling {
 
   func moveFocus(to id: String, pressing direction: XCUIRemote.Button, upTo presses: Int = 6) {
     for _ in 0 ..< presses where !element(id).hasFocus {
-      XCUIRemote.shared.press(direction)
-      _ = wait(upTo: 1) { element(id).hasFocus }
+      app.press(direction, until: { element(id).hasFocus }, upTo: 1)
+    }
+  }
+
+  /// Left or Right, whichever leads to `id` from the element in focus.
+  func moveFocusAlongTheRow(to id: String) {
+    for _ in 0 ..< 12 where !element(id).hasFocus {
+      let isRight = element(id).frame.minX > app.focusedFrame?.minX ?? 0
+      app.press(isRight ? .right : .left, until: { element(id).hasFocus }, upTo: 1)
     }
   }
 
