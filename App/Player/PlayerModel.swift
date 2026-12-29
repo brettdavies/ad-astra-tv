@@ -67,7 +67,7 @@ final class PlayerModel: PlayerContext {
     onRequest = request
     surfaceWriter = PlayerSurfaceWriter(isLive: video.isLive)
     let placeKeeper = PlaceKeeper(places: services.savedPlaces, videoID: video.id)
-    if !options.savesPlace { placeKeeper.setPolicy(.never) }
+    if !options.savesPlace || options.startsShortVersion { placeKeeper.setPolicy(.never) }
     keeper = placeKeeper
     let holds = MomentsTab.mayHaveMoments(video)
     holdsInfoBack = holds

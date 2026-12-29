@@ -38,14 +38,17 @@ final class MissionPageTests: XCTestCase {
     let read = await waitUntil { rig.services.launches.launchFile("launch-a") != nil }
     XCTAssertTrue(read, "the page did not ask for the launch file")
 
-    rig.model.press(.fromStart)
-    guard case let .player(player, _) = rig.model.screen else { return XCTFail(rig.model.screen.name) }
-    XCTAssertEqual(player.options.startAt, 0)
-    XCTAssertFalse(player.options.showsOffer)
-    rig.model.handle(.leavePlayer(alert: nil))
+    for button in [MissionButton.fromStart, .shortVersion] {
+      rig.model.press(button)
+      guard case let .player(player, _) = rig.model.screen else { return XCTFail(rig.model.screen.name) }
+      XCTAssertEqual(player.options.startAt, 0)
+      XCTAssertFalse(player.options.showsOffer)
+      XCTAssertEqual(player.options.startsShortVersion, button == .shortVersion)
+      rig.model.handle(.leavePlayer(alert: nil))
 
-    XCTAssertEqual(rig.model.missionPlace?.focus, .fromStart, "Back led to \(rig.model.screen.name)")
-    XCTAssertNotNil(rig.services.launches.launchFile("launch-a"), "the page let its file go")
+      XCTAssertEqual(rig.model.missionPlace?.focus, button, "Back led to \(rig.model.screen.name)")
+      XCTAssertNotNil(rig.services.launches.launchFile("launch-a"), "the page let its file go")
+    }
 
     rig.model.leaveMission()
     guard case let .gallery(focus) = rig.model.screen else { return XCTFail(rig.model.screen.name) }

@@ -116,10 +116,14 @@ struct MissionScreen: View {
   private var facts: [MissionFact] { MissionFacts.list(launch: launch, details: details) }
   private var placeSeconds: Double? { services.savedPlaces.place(for: video.id) }
 
-  private var row: [MissionButton] { MissionButton.row(hasPlace: placeSeconds != nil) }
+  private var reel: ClipReel? { video.launchID.flatMap { ShortVersionOffer.reel(of: $0, in: services) } }
+  private var row: [MissionButton] { MissionButton.row(hasPlace: placeSeconds != nil, hasShortVersion: reel != nil) }
 
   private var buttons: some View {
-    MissionButtons(row: row, hasPlace: placeSeconds != nil, focus: $focus) {
+    MissionButtons(
+      row: row, hasPlace: placeSeconds != nil,
+      shortVersion: reel.map { ShortVersionCard(reel: $0, isLive: false, isRunning: false) }, focus: $focus
+    ) {
       model.press($0)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
