@@ -35,6 +35,7 @@ struct RootView: View {
     case let .allVideos(focus): AllVideosScreen(model: model, focus: focus)
     case .launchTogether: TogetherScreen(model: model)
     case let .search(focus): SearchScreen(model: model, focus: focus)
+    case let .mission(place): MissionScreen(model: model, place: place).id(model.screenNumber)
     }
   }
 }

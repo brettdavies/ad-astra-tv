@@ -1,0 +1,71 @@
+import XCTest
+
+@MainActor
+final class MissionTests: XCTestCase {
+  func testSelectOnAStillOpensThePageWatchPlaysAndEachBackReturnsToWhatWasPressed() async throws {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    let page = app.descendants(matching: .any)["mission"]
+    let watch = app.buttons["mission-first"]
+    let position = app.otherElements["playerPosition"]
+    try await openTheGallery(app, scenario: "nothing-live", extra: ["-AATReset", "YES"])
+    XCUIRemote.shared.press(.right)
+    XCTAssertTrue(eventually { app.buttons["sample-3"].hasFocus }, "Right did not move focus")
+
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(page.appears(within: 5), "Select did not open the page")
+    XCTAssertTrue(eventually { watch.hasFocus }, "Watch has no focus")
+    XCTAssertEqual(watch.label, "Watch")
+    XCTAssertFalse(position.exists, "the page started the video")
+
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(position.appears(within: 15), "Watch did not play the video")
+    pressBackUntil(page, in: app)
+    XCTAssertTrue(eventually { watch.hasFocus }, "focus did not return to Watch")
+
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(eventually(10) { app.buttons["sample-3"].hasFocus }, "Back did not return to the still")
+  }
+
+  func testAButtonThatIsGoneLeavesFocusOnWatchWhileSomethingElseIsLive() async throws {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    let page = app.descendants(matching: .any)["mission"], position = app.otherElements["playerPosition"]
+    let watch = app.buttons["mission-first"], fromStart = app.buttons["mission-fromStart"]
+    let watchLive = app.buttons["watchLive"]
+    try await openTheGallery(app, scenario: "nothing-live", extra: ["-AATReset", "YES"])
+    XCUIRemote.shared.press(.right)
+    XCTAssertTrue(eventually { app.buttons["sample-3"].hasFocus }, "Right did not move focus")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(eventually { watch.hasFocus }, "Watch has no focus")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(position.appears(within: 15), "Watch did not play the video")
+    let seconds = { Double(position.value as? String ?? "") ?? 0 }
+    XCTAssertTrue(eventually(15) { seconds() > 1 }, "the video did not start")
+    for _ in 0 ..< 12 where seconds() < 65 {
+      let before = seconds()
+      XCUIRemote.shared.press(.right)
+      _ = eventually(3) { seconds() > before + 5 }
+    }
+    // A place is kept only after ten seconds of watching.
+    XCTAssertTrue(eventually(25) { seconds() > 78 }, "Right did not skip ahead")
+    pressBackUntil(page, in: app)
+    XCTAssertTrue(fromStart.appears(within: 5), "no place was saved")
+
+    try await DevServer.control(["scenario": "one-live"])
+    XCTAssertTrue(watchLive.appears(within: 30), "the notice did not come")
+    XCUIRemote.shared.press(.right)
+    XCTAssertTrue(eventually { fromStart.hasFocus }, "Right did not reach Watch from Start")
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(eventually { watchLive.hasFocus }, "Up did not reach Watch Live")
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(eventually { fromStart.hasFocus }, "Down did not return to the button that had focus")
+
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(position.appears(within: 15), "Watch from Start did not play the video")
+    XCTAssertTrue(eventually(25) { (11 ..< 60).contains(seconds()) }, "the video did not start over")
+    pressBackUntil(page, in: app)
+    XCTAssertTrue(eventually { !fromStart.exists }, "the place stayed")
+    XCTAssertTrue(eventually { watch.hasFocus }, "focus is on \(focusedButtonID(in: app)), not on Watch")
+  }
+}

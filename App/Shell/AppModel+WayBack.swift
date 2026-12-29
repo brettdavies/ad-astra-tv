@@ -10,6 +10,7 @@ extension AppModel {
     case .search: .search
     case .launchTogether: .launchTogether
     case let .countdown(launchID): .countdown(launchID)
+    case let .mission(place): .mission(missionPlace ?? place)
     default: .gallery
     }
   }
@@ -23,6 +24,7 @@ extension AppModel {
     case .multiview: returnToMultiview()
     case let .countdown(launchID): returnToCountdown(launchID, on: videoID)
     case .leftOpen: reopenWhatWasOpen(on: videoID)
+    case let .mission(place): returnToMission(place)
     }
   }
 

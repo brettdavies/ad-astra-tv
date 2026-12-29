@@ -2,6 +2,7 @@ import AdAstraCore
 
 enum Origin: Equatable {
   case gallery, allVideos, launchTogether, multiview, search, countdown(String), leftOpen
+  indirect case mission(MissionPlace)
 }
 
 enum Screen {
@@ -16,6 +17,7 @@ enum Screen {
   case allVideos(focus: String?)
   case launchTogether
   case search(focus: String?)
+  case mission(MissionPlace)
 
   var isTrouble: Bool {
     if case .trouble = self { true } else { false }
@@ -40,6 +42,7 @@ enum Screen {
     case .allVideos: "allVideos"
     case .launchTogether: "launchTogether"
     case .search: "search"
+    case .mission: "mission"
     }
   }
 }

@@ -70,7 +70,8 @@ struct GalleryScreen: View {
             focus: $focused,
             start: start,
             isDimmed: isDimmed,
-            onSelect: { model.handle(.watch($0, WatchOptions())) }
+            onPlayPause: { model.handle(.watch($0, WatchOptions())) },
+            onSelect: { model.openPage(of: $0) }
           )
           .frame(minHeight: textSize.isAccessibilitySize ? nil : GalleryCardLayout.rowHeight, alignment: .top)
         }

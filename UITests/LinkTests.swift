@@ -74,7 +74,12 @@ final class LinkTests: XCTestCase {
     XCTAssertTrue(eventually(10) { app.buttons["sample-4"].hasFocus }, "the same link did not move focus after leaving")
 
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(position.appears(within: 15), "Select did not play the video")
+    let page = app.descendants(matching: .any)["mission"]
+    XCTAssertTrue(page.appears(within: 10), "Select did not open the page")
+    app.waitForFocus()
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(position.appears(within: 15), "Watch did not play the video")
+    pressBackUntil(page, in: app)
     pressBackUntilTheGallery(in: app)
     XCTAssertTrue(gallery.exists, "Back did not return to the Gallery")
     XCTAssertTrue(eventually(5) { app.buttons["sample-4"].hasFocus }, "focus did not return to the video")

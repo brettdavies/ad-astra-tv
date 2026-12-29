@@ -8,6 +8,7 @@ struct StillRow: View {
   let items: [StillRowItem]
   let focus: FocusState<GalleryFocus?>.Binding
   let onSelect: (Video) -> Void
+  let onPlayPause: ((Video) -> Void)?
   let layout: StillRowLayout
   let isDimmed: Bool
 
@@ -18,13 +19,15 @@ struct StillRow: View {
 
   init(
     items: [StillRowItem], focus: FocusState<GalleryFocus?>.Binding, start: GalleryFocus?,
-    layout: StillRowLayout = .gallery, isDimmed: Bool = false, onSelect: @escaping (Video) -> Void
+    layout: StillRowLayout = .gallery, isDimmed: Bool = false,
+    onPlayPause: ((Video) -> Void)? = nil, onSelect: @escaping (Video) -> Void
   ) {
     self.items = items
     self.focus = focus
     self.layout = layout
     self.isDimmed = isDimmed
     self.onSelect = onSelect
+    self.onPlayPause = onPlayPause
     _lastStill = State(initialValue: start)
     let held = items.dropFirst().first { start == .video($0.id) }
     _position = State(initialValue: held.map { ScrollPosition(id: $0.id, anchor: .center) } ?? ScrollPosition(edge: .leading))
@@ -93,7 +96,7 @@ struct StillRow: View {
 
   private func playFocused() {
     guard case let .video(id) = focus.wrappedValue, let item = items.first(where: { $0.id == id }) else { return }
-    onSelect(item.video)
+    (onPlayPause ?? onSelect)(item.video)
   }
 
   private func stillButton(_ item: StillRowItem) -> some View {

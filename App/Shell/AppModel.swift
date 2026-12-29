@@ -26,6 +26,7 @@ final class AppModel {
   @ObservationIgnored var lateWindowIsOpen = true
   @ObservationIgnored var watchers: [Task<Void, Never>] = []
   @ObservationIgnored var launchFiles = LaunchFileRequests()
+  @ObservationIgnored var missionFiles = LaunchFileRequests()
   @ObservationIgnored var isTickingNextLaunch = false
   @ObservationIgnored var linkedLaunch: String?
   @ObservationIgnored var searchOrigin = Origin.gallery
@@ -34,6 +35,8 @@ final class AppModel {
   /// The page on screen, with what has focus on it.
   @ObservationIgnored var placeOnPage: Screen?
   @ObservationIgnored var leftOpen: [LeftOpen] = []
+  /// What a complete list has dropped since the app opened.
+  @ObservationIgnored var removedIDs: Set<String> = []
   /// The still the viewer was last on in the Gallery.
   @ObservationIgnored var galleryStill: String?
   var multiview: MultiviewModel?
@@ -75,6 +78,7 @@ final class AppModel {
     for watcher in watchers { watcher.cancel() }
     watchers = []
     releaseLaunchFiles()
+    missionFiles.releaseAll(store: services.launches)
     releaseTogether()
     stillWatch?.cancel()
     retirePlayer()
@@ -143,6 +147,7 @@ final class AppModel {
     if next.endsSearch { searchText = "" }
     keepTogether(for: next)
     screen = next
+    keepMissionFile()
     history.append(next.name)
     DebugLog.write("screen shown: \(next.name)")
   }
