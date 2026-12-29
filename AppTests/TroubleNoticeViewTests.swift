@@ -6,9 +6,9 @@ import XCTest
 
 @MainActor
 final class TroubleNoticeViewTests: XCTestCase {
-  private let offline = TroubleNotice(title: "Offline", message: nil, button: .tryAgain, afterFailedTry: "Still offline.")
-  private let unavailable = TroubleNotice(title: "Down", message: nil, button: .tryAgain, afterFailedTry: "Still down.")
-  private let ended = TroubleNotice(title: "Over", message: nil, button: .tryAgain)
+  private let offline = TroubleNotice(title: "Offline", message: nil, afterFailedTry: "Still offline.")
+  private let unavailable = TroubleNotice(title: "Down", message: nil, afterFailedTry: "Still down.")
+  private let ended = TroubleNotice(title: "Over", message: nil)
 
   /// SwiftUI builds its accessibility elements, the way to press a button here, only while automation is on.
   private func setAutomation(_ isOn: Bool) throws {
@@ -25,13 +25,13 @@ final class TroubleNoticeViewTests: XCTestCase {
   func testAFailedTryIsToldOnlyForTheTroubleThatWasTried() async throws {
     try setAutomation(true)
     defer { try? setAutomation(false) }
-    let host = UIHostingController(rootView: TroubleNoticeView(notice: offline) { _ in })
+    let host = UIHostingController(rootView: TroubleNoticeView(notice: offline) {})
     let window = try UIWindow(windowScene: XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
     window.rootViewController = host
     window.isHidden = false
     func says(_ words: String) -> Bool { elements(under: host.view).contains { $0.accessibilityLabel == words } }
     func show(_ notice: TroubleNotice) async {
-      host.rootView = TroubleNoticeView(notice: notice) { _ in }
+      host.rootView = TroubleNoticeView(notice: notice) {}
       let isShown = await waitUntil { says(notice.title) }
       XCTAssertTrue(isShown, "\(notice.title) is not on screen")
       await settle()

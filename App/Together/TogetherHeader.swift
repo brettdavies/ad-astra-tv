@@ -8,7 +8,7 @@ struct TogetherHeader: View {
   let focus: FocusState<String?>.Binding
   let choose: (LaunchChoice) -> Void
   let chooseKind: (LandingKind) -> Void
-  let onNoticeButton: (TroubleButton) async -> Void
+  let onTryAgain: () async -> Void
   @Environment(\.dynamicTypeSize) private var textSize
   private let assistive = AssistiveState.shared
 
@@ -37,7 +37,7 @@ struct TogetherHeader: View {
           .focusSection()
       }
       if let notice {
-        TroubleNoticeView(notice: notice, wantsFocus: notice.button != nil, onButton: onNoticeButton)
+        TroubleNoticeView(notice: notice, wantsFocus: notice.offersTryAgain, onTryAgain: onTryAgain)
       }
     }
     .padding(.top, TogetherLayout.titleTop)

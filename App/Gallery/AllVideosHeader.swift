@@ -11,7 +11,7 @@ struct AllVideosHeader: View {
   let notice: TroubleNotice?
   let focus: FocusState<String?>.Binding
   let choose: (LaunchChoice) -> Void
-  let onNoticeButton: (TroubleButton) async -> Void
+  let onTryAgain: () async -> Void
   let onSearch: () -> Void
   let onRightOfSearch: () -> Void
 
@@ -32,7 +32,7 @@ struct AllVideosHeader: View {
         .focusSection()
       }
       if let notice {
-        TroubleNoticeView(notice: notice, wantsFocus: notice.button != nil, onButton: onNoticeButton)
+        TroubleNoticeView(notice: notice, wantsFocus: notice.offersTryAgain, onTryAgain: onTryAgain)
       }
       if !isDimmed, !isLarge { videoLine.padding(.top, Self.lineGap - TogetherLayout.menusGap) }
     }

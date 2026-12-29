@@ -8,7 +8,7 @@ struct TroubleNoticeView: View {
   var size = Size.message
   var wantsFocus = false
   var isCentered = false
-  var onButton: ((TroubleButton) async -> Void)?
+  var onTryAgain: (() async -> Void)?
 
   @FocusState private var buttonIsFocused: Bool
   @State private var isBusy = false
@@ -30,12 +30,12 @@ struct TroubleNoticeView: View {
           .frame(maxWidth: 900, alignment: edge)
           .fixedSize(horizontal: false, vertical: true)
       }
-      if let button = notice.button, let onButton {
-        Button(button.title) {
+      if notice.offersTryAgain, let onTryAgain {
+        Button(TroubleRules.tryAgain) {
           Task {
             isBusy = true
             triedWords = notice.afterFailedTry
-            await onButton(button)
+            await onTryAgain()
             isBusy = false
           }
         }
@@ -78,18 +78,15 @@ extension AppServices {
   private static let shortestRetrySeconds: Double = 1
 
   /// A second Try Again while one is running joins it.
-  func perform(_ button: TroubleButton) async {
-    switch button {
-    case .tryAgain:
-      if let retry { return await retry.value }
-      let task = Task {
-        async let shortest: Void? = try? time.sleep(for: Self.shortestRetrySeconds)
-        await catalog.refresh()
-        _ = await shortest
-      }
-      retry = task
-      await task.value
-      retry = nil
+  func tryAgain() async {
+    if let retry { return await retry.value }
+    let task = Task {
+      async let shortest: Void? = try? time.sleep(for: Self.shortestRetrySeconds)
+      await catalog.refresh()
+      _ = await shortest
     }
+    retry = task
+    await task.value
+    retry = nil
   }
 }
