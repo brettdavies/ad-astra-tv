@@ -100,9 +100,9 @@ final class VideoLinkTests: XCTestCase {
   func testAskingForTheScreenAlreadyShownBuildsItAgain() async throws {
     let fixture = try await openApp([Feed.video("old"), Feed.video("older", minutesAgo: 90)])
     try await follow("adastratv://video/old", in: fixture)
-    let first = fixture.model.screenNumber
+    let first = fixture.model.path
     try await follow("adastratv://video/old", in: fixture)
-    XCTAssertNotEqual(fixture.model.screenNumber, first, "the same link left the shown screen as it was")
+    XCTAssertNotEqual(fixture.model.path, first, "the same link left the shown screen as it was")
     XCTAssertTrue(showsPage(of: "old", in: fixture))
   }
 

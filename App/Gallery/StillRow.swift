@@ -11,6 +11,8 @@ struct StillRow: View {
   let onPlayPause: ((Video) -> Void)?
   let layout: StillRowLayout
   let isDimmed: Bool
+  /// Each change puts the row back at its first still.
+  let resets: Int
 
   @Environment(\.dynamicTypeSize) private var textSize
   @State private var position: ScrollPosition
@@ -19,13 +21,14 @@ struct StillRow: View {
 
   init(
     items: [StillRowItem], focus: FocusState<GalleryFocus?>.Binding, start: GalleryFocus?,
-    layout: StillRowLayout = .gallery, isDimmed: Bool = false,
+    layout: StillRowLayout = .gallery, isDimmed: Bool = false, resets: Int = 0,
     onPlayPause: ((Video) -> Void)? = nil, onSelect: @escaping (Video) -> Void
   ) {
     self.items = items
     self.focus = focus
     self.layout = layout
     self.isDimmed = isDimmed
+    self.resets = resets
     self.onSelect = onSelect
     self.onPlayPause = onPlayPause
     _lastStill = State(initialValue: start)
@@ -49,6 +52,10 @@ struct StillRow: View {
     .scrollPosition($position)
     .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x + $0.contentInsets.leading } action: { _, new in offset = new }
     .onChange(of: items.map(\.id)) { old, new in keepInPlace(old: old, new: new) }
+    .onChange(of: resets) {
+      lastStill = nil
+      withTransaction(Transaction(animation: nil)) { position.scrollTo(edge: .leading) }
+    }
     .focusSection()
     .defaultFocus(focus, returnTarget, priority: .userInitiated)
     .onChange(of: focus.wrappedValue) { _, new in

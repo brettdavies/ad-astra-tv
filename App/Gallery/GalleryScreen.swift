@@ -3,25 +3,22 @@ import SwiftUI
 
 struct GalleryScreen: View {
   let model: AppModel
-  let focus: GalleryFocus?
 
   @Environment(\.dynamicTypeSize) private var textSize
   @FocusState private var focused: GalleryFocus?
   @State private var shownID: String?
+  @State private var visit = 0
+  @State private var rowResets = 0
   @State private var clock = 0
   @State private var textFrame = CGRect.zero
   private let assistive = AssistiveState.shared
 
-  init(model: AppModel, focus: GalleryFocus?) {
-    self.model = model
-    self.focus = focus
-    guard focus == .settings || focus == .nextLaunch || focus == .search else { return }
-    let row = model.services.galleryRow(at: model.services.time.now)
-    guard row.first?.isLive == false, let last = model.galleryStill, row.contains(where: { $0.id == last }) else { return }
-    _shownID = State(initialValue: last)
-  }
-
   private var services: AppServices { model.services }
+
+  /// What the way here named for focus.
+  private var wanted: GalleryFocus? {
+    if case let .gallery(focus) = model.base { focus } else { nil }
+  }
 
   private var now: Date {
     _ = clock
@@ -40,6 +37,7 @@ struct GalleryScreen: View {
       offersLanding: services.offersLanding
     )
     let start = startTarget(in: row, cards: cards)
+    let target = focusTarget(in: row, start: start)
     let startID = start.flatMap(Self.videoID)
     let hero = row.first { $0.id == (shownID ?? startID) } ?? row.first
     let notice = TroubleRules.notice(for: state, filters: services.preferences.filters, now: now)
@@ -70,6 +68,7 @@ struct GalleryScreen: View {
             focus: $focused,
             start: start,
             isDimmed: isDimmed,
+            resets: rowResets,
             onPlayPause: { model.handle(.watch($0, WatchOptions())) },
             onSelect: { model.openPage(of: $0) }
           )
@@ -87,17 +86,20 @@ struct GalleryScreen: View {
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("gallery")
     .onExitCommand(perform: backToFirst(in: row, isDimmed: isDimmed))
-    .onChange(of: shownID, initial: true) { _, new in model.galleryStill = new }
+    // A Back while nothing has focus leaves the app, so focus can't wait for the page to appear.
+    .defaultFocus($focused, target, priority: .userInitiated)
+    .onAppear { takeFocus(in: row, cards: cards) }
+    .onChange(of: model.galleryVisits) { takeFocus(in: row, cards: cards) }
     .onChange(of: focused) { _, new in
+      guard model.path.isEmpty else { return }
       if let id = Self.videoID(new) { shownID = id }
       if let new { model.placeOnPage = .gallery(focus: new) }
     }
     .onChange(of: isDimmed) { _, dimmed in
-      if !dimmed { focused = Self.refocus(on: shownID, in: row, fallback: start) }
+      if !dimmed, model.path.isEmpty { focused = Self.refocus(on: shownID, in: row, fallback: start) }
     }
     .announcesGoingLive(services: services)
     .movesWithTime(services: services, clock: $clock)
-    .task { await focusRequestedButton() }
   }
 
   private func topLine(live: [Video], hero: Video?, isDimmed: Bool) -> some View {
@@ -156,8 +158,8 @@ struct GalleryScreen: View {
   }
 
   private func startTarget(in row: [Video], cards: [GalleryCard]) -> GalleryFocus? {
-    if case let .video(id)? = focus, row.contains(where: { $0.id == id }) { return focus }
-    if let focus, cards.contains(where: { $0.focus == focus }) { return focus }
+    if case let .video(id)? = wanted, row.contains(where: { $0.id == id }) { return wanted }
+    if let wanted, cards.contains(where: { $0.focus == wanted }) { return wanted }
     return Self.refocus(on: shownID, in: row, fallback: row.first.map { .video($0.id) })
   }
 
@@ -177,19 +179,26 @@ struct GalleryScreen: View {
     if case let .video(id)? = target { id } else { nil }
   }
 
-  private func focusRequestedButton() async {
-    let row = services.galleryRow(at: now)
-    let hasLive = row.contains(where: \.isLive)
-    let cards = GalleryCards.shown(
-      hasStills: !row.isEmpty, isDimmed: TroubleRules.dimsStills(in: services.catalog.state),
-      offersTogether: services.offersTogether, offersLanding: services.offersLanding
-    )
-    switch focus {
-    case .nextLaunch where model.nextLaunchText != nil && !hasLive: await Task.yield(); focused = .nextLaunch
-    case .settings: await Task.yield(); focused = .settings
-    case .search: await Task.yield(); focused = .search
-    case let target? where cards.contains(where: { $0.focus == target }): await Task.yield(); focused = target
-    default: break
+  /// The stack gives focus back only to what had it, and a link or a video can lead to something else.
+  private func takeFocus(in row: [Video], cards: [GalleryCard]) {
+    guard model.path.isEmpty, visit != model.galleryVisits else { return }
+    visit = model.galleryVisits
+    let keeps = keepsStill(in: row)
+    if !keeps { shownID = nil }
+    let target = focusTarget(in: row, start: startTarget(in: row, cards: cards))
+    if let id = Self.videoID(target) { shownID = id } else if !keeps { rowResets += 1 }
+    focused = target
+  }
+
+  /// A page opened from the top line leads back to the still that showed, unless something is live.
+  private func keepsStill(in row: [Video]) -> Bool {
+    [.settings, .nextLaunch, .search].contains(wanted) && row.first?.isLive == false
+  }
+
+  private func focusTarget(in row: [Video], start: GalleryFocus?) -> GalleryFocus? {
+    switch wanted {
+    case .nextLaunch where model.nextLaunchText != nil && !row.contains(where: \.isLive), .settings, .search: wanted
+    default: start
     }
   }
 }

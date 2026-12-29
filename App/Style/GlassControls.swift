@@ -17,22 +17,24 @@ private struct GlassSurface<S: InsettableShape>: ViewModifier {
   let isFocused: Bool
   private let assistive = AssistiveState.shared
 
+  private var isSolid: Bool { assistive.reduceTransparency || assistive.increaseContrast }
+
+  /// The content stays one view in every state. A button that is replaced as it gains focus is lost to VoiceOver when a
+  /// video over the page closes.
   func body(content: Content) -> some View {
-    if isFocused {
-      content.background(shape.fill(Palette.focusWhite))
-    } else if assistive.reduceTransparency || assistive.increaseContrast {
-      content
-        .background(shape.fill(Palette.solidControl))
-        .overlay(outline)
-    } else {
-      content
-        .background(shape.fill(Palette.nearBlack.opacity(GlassMetrics.restShadeOpacity)))
-        .glassEffect(.regular, in: shape)
-    }
+    content
+      .background(shape.fill(fill))
+      .overlay(outline)
+      .glassEffect(isFocused || isSolid ? .identity : .regular, in: shape)
+  }
+
+  private var fill: Color {
+    if isFocused { return Palette.focusWhite }
+    return isSolid ? Palette.solidControl : Palette.nearBlack.opacity(GlassMetrics.restShadeOpacity)
   }
 
   @ViewBuilder private var outline: some View {
-    if assistive.increaseContrast {
+    if assistive.increaseContrast, !isFocused {
       shape.strokeBorder(Palette.coolWhite, lineWidth: GlassMetrics.outlineWidth)
     }
   }

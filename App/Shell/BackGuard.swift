@@ -3,8 +3,8 @@ import UIKit.UIGestureRecognizerSubclass
 
 /// Decides what a Back press does when it reaches the window, before any view sees it.
 enum BackGuardRule {
-  /// `controller`: an item inside a view controller other than the window's root (the player, its info panel, an
-  /// alert), which answers Back itself. `hosted`: an item of the SwiftUI tree under the root.
+  /// `controller`: an item inside a view controller other than the window's root or a page of the stack (the player, its
+  /// info panel, an alert), which answers Back itself. `hosted`: an item of the SwiftUI tree under either.
   enum Focus { case none, controller, hosted }
   enum Verdict { case pass, absorb, leave }
 
@@ -29,7 +29,10 @@ enum BackGuardRule {
     guard let item else { return .none }
     var environment: (any UIFocusEnvironment)? = item
     while let current = environment {
-      if let controller = current as? UIViewController, controller !== root { return .controller }
+      if let controller = current as? UIViewController, controller !== root {
+        // AVKit's menus have navigation controllers of their own.
+        return (controller.parent as? UINavigationController)?.parent === root ? .hosted : .controller
+      }
       environment = current.parentFocusEnvironment
     }
     return .hosted

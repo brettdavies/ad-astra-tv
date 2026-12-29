@@ -13,9 +13,6 @@ extension AppModel {
     case page(Video)
   }
 
-  /// Counts every screen change, so asking for the screen already shown builds it again.
-  var screenNumber: Int { history.count }
-
   func landing(for link: DeepLink, in catalog: Catalog, now: Date) -> Landing? {
     let playable = VideoList.videos(in: catalog, filters: VideoFilters(), now: now)
     switch link {
