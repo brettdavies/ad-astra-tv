@@ -2,7 +2,6 @@ import AdAstraCore
 import SwiftUI
 
 struct AllVideosHeader: View {
-  /// Small enough that a still in focus in the second row shows its date with the page at its top.
   private static let lineGap: CGFloat = 14
 
   let page: LaunchPage
