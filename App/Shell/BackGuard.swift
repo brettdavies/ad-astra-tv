@@ -30,7 +30,8 @@ enum BackGuardRule {
     var environment: (any UIFocusEnvironment)? = item
     while let current = environment {
       if let controller = current as? UIViewController, controller !== root {
-        return controller.parent is UINavigationController ? .hosted : .controller
+        // AVKit's menus have navigation controllers of their own.
+        return (controller.parent as? UINavigationController)?.parent === root ? .hosted : .controller
       }
       environment = current.parentFocusEnvironment
     }

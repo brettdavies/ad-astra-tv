@@ -84,6 +84,7 @@ final class BackGuardTests: XCTestCase {
     let onPage = UIView()
     page.view.addSubview(onPage)
     XCTAssertEqual(BackGuardRule.focus(of: onPage, root: root), .hosted)
+    XCTAssertEqual(BackGuardRule.focus(of: onPage, root: child), .controller)
   }
 
   @MainActor
