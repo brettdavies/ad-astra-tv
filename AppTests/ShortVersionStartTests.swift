@@ -26,7 +26,7 @@ final class ShortVersionStartTests: XCTestCase {
     XCTAssertFalse(reel.isRunning, "it began again")
   }
 
-  func testWithNoReelInTimeTheVideoPlaysOnAndTheSavedPlaceStays() async throws {
+  func testWithNoReelInTimeTheVideoPlaysOnAndOnlyALongViewingReplacesTheSavedPlace() async throws {
     let rig = try await StartOfferRig.make(options: Self.options, place: 2700, fileArrives: false, test: self)
     let reel = try XCTUnwrap(rig.model.feature(ShortVersion.self))
     await rig.playing()
@@ -36,11 +36,13 @@ final class ShortVersionStartTests: XCTestCase {
 
     XCTAssertTrue(reel.isOffered, "the file did not arrive")
     XCTAssertFalse(reel.isRunning, "it began long after the viewer asked")
-    rig.model.close()
     XCTAssertEqual(place(rig), 2700)
+
+    await rig.tick(Int(MomentsJump.keepSeconds))
+    XCTAssertNotEqual(place(rig), 2700, "a long viewing saved no place")
   }
 
-  func testAReelThatFailsLeavesTheSavedPlaceAndTheViewersOwnMoveReplacesIt() async throws {
+  func testAReelThatFailsLeavesTheSavedPlaceUntilTheViewerHasWatchedForLong() async throws {
     let rig = try await StartOfferRig.make(options: Self.options, place: 2700, firstFrame: false, test: self)
     rig.player.seeksSucceed = false
     rig.player.send(.firstFrame)
@@ -52,10 +54,8 @@ final class ShortVersionStartTests: XCTestCase {
     await rig.tick(20)
     XCTAssertEqual(place(rig), 2700, "a viewing that the viewer did not choose took the saved place")
 
-    rig.model.userMoved(to: 400)
-    rig.player.position = 400
-    await rig.tick(20)
-    XCTAssertNotEqual(place(rig), 2700, "the viewer's own place was not saved")
+    await rig.tick(Int(MomentsJump.keepSeconds))
+    XCTAssertNotEqual(place(rig), 2700, "a long viewing saved no place")
   }
 
   func testAMoveBeforeItBeginsLetsThisViewingSaveItsPlace() async throws {
