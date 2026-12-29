@@ -8,6 +8,7 @@ struct GalleryScreen: View {
   @FocusState private var focused: GalleryFocus?
   @State private var shownID: String?
   @State private var visit = 0
+  @State private var rowResets = 0
   @State private var clock = 0
   @State private var textFrame = CGRect.zero
   private let assistive = AssistiveState.shared
@@ -67,6 +68,7 @@ struct GalleryScreen: View {
             focus: $focused,
             start: start,
             isDimmed: isDimmed,
+            resets: rowResets,
             onPlayPause: { model.handle(.watch($0, WatchOptions())) },
             onSelect: { model.openPage(of: $0) }
           )
@@ -180,9 +182,10 @@ struct GalleryScreen: View {
   private func takeFocus(in row: [Video], cards: [GalleryCard]) {
     guard model.path.isEmpty, visit != model.galleryVisits else { return }
     visit = model.galleryVisits
-    if !keepsStill(in: row) { shownID = nil }
+    let keeps = keepsStill(in: row)
+    if !keeps { shownID = nil }
     let target = focusTarget(in: row, start: startTarget(in: row, cards: cards))
-    if let id = Self.videoID(target) { shownID = id }
+    if let id = Self.videoID(target) { shownID = id } else if !keeps { rowResets += 1 }
     focused = target
   }
 

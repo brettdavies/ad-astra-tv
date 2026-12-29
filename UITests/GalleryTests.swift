@@ -87,6 +87,28 @@ final class GalleryTests: XCTestCase, Polling {
     XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "Back from the first still did not leave the app")
   }
 
+  func testBackFromAPageThatACardOpenedShowsTheFirstStillAgain() async throws {
+    try await openTheGallery(app, scenario: "nothing-live")
+    let (title, place) = (hero.label, still(1).frame.minX)
+    press(.right, times: 7)
+    assertFocus(still(9), "the eighth still did not get focus")
+    settle()
+    press(.down)
+    settle()
+    if !app.buttons["allVideos"].hasFocus { press(.right) }
+    assertFocus(app.buttons["allVideos"], "focus did not reach Browse Videos")
+    press(.select)
+    XCTAssertTrue(gallery.vanishes(within: 15), "Browse Videos did not open")
+    settle()
+    press(.menu)
+    assertFocus(app.buttons["allVideos"], "Back did not return to the card")
+    XCTAssertEqual(hero.label, title, "the picture is not the first still's")
+    XCTAssertEqual(still(1).frame.minX, place, accuracy: 40, "the row is not at its start")
+    settle()
+    press(.up)
+    assertFocus(still(1), "Up went to \(focusedButtonID(in: app))")
+  }
+
   func testBackFromEveryCardAndEveryButtonGoesToTheFirstStillAndTheNextBackLeaves() async throws {
     try await openTheGallery(app, scenario: "landings")
     press(.right, times: 3)
