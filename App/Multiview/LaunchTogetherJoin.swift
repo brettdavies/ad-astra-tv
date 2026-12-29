@@ -88,8 +88,10 @@ extension LaunchTogether {
     defer { lift() }
     _ = await mappedZero(of: tile)
     guard isJoining(tile, serial: mine) else { return }
-    guard let now = leader(among: members).flatMap(clock(of:)) ?? knownClock else { return finishJoin(tile, place: nil) }
-    let target = now + (viewerWantsPlay ? Self.joinLeadSeconds : 0)
+    let lead = leader(among: members)
+    guard let now = lead.flatMap(clock(of:)) ?? knownClock else { return finishJoin(tile, place: nil) }
+    let ahead = Self.joinLeadSeconds - (lead.map { shortfall(of: $0, at: $0.player.hostTime) } ?? 0)
+    let target = now + (viewerWantsPlay ? ahead : 0)
     if passesEnd(tile, clock: target) { return finishJoin(tile, place: nil, endsHere: true) }
     let place = await placeAfterJump(of: tile, at: target)
     guard mine == serial, !Task.isCancelled else { return }

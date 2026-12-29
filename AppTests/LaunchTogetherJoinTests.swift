@@ -97,8 +97,8 @@ final class LaunchTogetherJoinTests: XCTestCase {
       candidate.position = try XCTUnwrap(candidate.seekTargets.last)
     }
     XCTAssertEqual(rig.model.soundID, "b")
-    XCTAssertEqual(lines[1], lines[0], accuracy: 1e-6)
-    XCTAssertEqual(lines[2], lines[0], accuracy: 1e-6)
+    for other in lines { XCTAssertEqual(other, lines[0], accuracy: 1e-6) }
+    XCTAssertEqual(rig.fake("c").position - (rig.lastStart("c")?.seconds ?? 0), 1, accuracy: 1e-6, "c moved back too far")
   }
 
   func testPressingPlayWhenNoPictureIsSteadyStillLetsTheNextOneBackStart() async throws {
