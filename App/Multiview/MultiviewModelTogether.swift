@@ -17,20 +17,24 @@ extension MultiviewModel {
     together.nextMoment()
     if let words = together.comingWords { announce(words) }
     refreshControls()
-    leaveSpentNextMoment()
+    leaveSpentButton()
   }
 
-  /// The button leaves with the last moment. Focus would go to the nearest control, where the next press could add or
-  /// remove a video.
-  func leaveSpentNextMoment() {
-    guard controls.isOpen, together.isOn, focus == .button(.nextMoment), !stillThere(focus) else { return }
+  /// Next Moment leaves with the last moment, and Watch Live with the livestream or the connection. Focus would go to the
+  /// nearest control, where the next press could add or remove a video.
+  @discardableResult
+  func leaveSpentButton() -> Bool {
+    guard controls.isOpen, together.isOn, !stillThere(focus),
+          focus == .button(.nextMoment) || focus == .button(.watchBroadcast)
+    else { return false }
     requestFocus(.button(together.mode == .launch ? .liftoff : .landing))
+    return true
   }
 
   /// What is live while a mode is on, the one a line has just named first. A mode takes no live picture.
   var broadcast: Video? {
-    guard together.isOn, let catalog = services.catalog.state.catalog else { return nil }
-    let live = OpeningRules.liveVideos(in: catalog, now: services.time.now)
+    guard together.isOn else { return nil }
+    let live = services.offeredLive(at: services.time.now).videos
     return live.first { $0.id == controlsLead } ?? ControlRules.newest(live)
   }
 

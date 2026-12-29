@@ -43,7 +43,9 @@ extension AppModel {
   }
 
   /// The Watch Live of a page, which Back leads to again.
-  func watchLive(_ live: [Video]) {
+  func watchLive(_ offered: OfferedLive) {
+    let live = offered.videos
+    guard !live.isEmpty else { return }
     noteViewerActed()
     startLive(live.count == 1 ? .player(live[0]) : .multiview(live), showsStill: false)
   }

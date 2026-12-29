@@ -33,6 +33,18 @@ final class TroubleTests: XCTestCase {
     XCTAssertEqual(fixture.model.openingStill?.id, "now")
   }
 
+  func testNothingLiveIsOfferedWithoutAConnection() async throws {
+    let fixture = try AppFixture(test: self)
+    fixture.serve(liveAndOld)
+    fixture.model.start()
+    _ = await waitUntil { fixture.catalogIsFresh }
+    let services = fixture.model.services
+    XCTAssertEqual(services.offeredLive(at: services.time.now).videos.map(\.id), ["now"])
+    fixture.reachability.set(isOnline: false)
+    _ = await waitUntil { !fixture.catalogIsFresh }
+    XCTAssertEqual(services.offeredLive(at: services.time.now).videos.map(\.id), [])
+  }
+
   func testTryAgainStaysBusyForASecondEvenOffline() async throws {
     let fixture = try await offlineOnTheMessage()
     var finished = false

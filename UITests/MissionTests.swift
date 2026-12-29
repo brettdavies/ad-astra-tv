@@ -1,3 +1,4 @@
+import notify
 import XCTest
 
 @MainActor
@@ -70,6 +71,26 @@ final class MissionTests: XCTestCase {
     pressBackUntil(page, in: app)
     XCTAssertTrue(eventually { !fromStart.exists }, "the place stayed")
     XCTAssertTrue(eventually { watch.hasFocus }, "focus is on \(focusedButtonID(in: app)), not on Watch")
+  }
+
+  func testALostConnectionWithFocusOnTheNoticeLeavesFocusOnTheFirstButton() async throws {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    let shortVersion = app.buttons["mission-shortVersion"], watchLive = app.buttons["watchLive"]
+    try await openTheGallery(app, scenario: "past-launch", extra: ["-AATReset", "YES", "-AATLosesConnection", "YES"])
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(shortVersion.appears(within: 10), "the page has no Short Version")
+    XCUIRemote.shared.press(.right)
+    XCTAssertTrue(eventually { shortVersion.hasFocus }, "Right did not reach Short Version")
+    try await DevServer.control(["golive": "sample-2"])
+    XCTAssertTrue(watchLive.appears(within: 30), "the notice did not come")
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(eventually { watchLive.hasFocus }, "Up did not reach Watch Live")
+    notify_post("AATLoseConnection")
+    XCTAssertTrue(watchLive.vanishes(within: 5), "Watch Live stayed without a connection")
+    XCTAssertTrue(
+      eventually { app.buttons["mission-first"].hasFocus }, "focus is on \(focusedButtonID(in: app)), not on the first button"
+    )
   }
 
   func testBackTwiceWhileTheMultiviewMenuClosesStaysInTheAppAndAModesPageLeadsBack() async throws {

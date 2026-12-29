@@ -105,6 +105,7 @@ extension AppModel {
   }
 
   func topLine(live: [Video], nextLaunch: TopLineContent.First?, hasVideos: Bool) -> TopLineContent {
+    let live = services.offered(live).videos
     let arranged = arrangement(live: live).map { Set($0.videos.map(\.id)) }
     let opened = Set(MultiviewSession(live: live).videos.map(\.id))
     return GalleryRules.topLine(

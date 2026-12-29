@@ -55,7 +55,9 @@ extension AppServices {
     let reachability: any Reachability
     #if DEBUG
     if LaunchArguments.resetsSavedState { resetSavedState(folder: folder) }
-    reachability = LaunchArguments.isOffline ? OfflineReachability() : NetworkReachability()
+    let losesConnection = LaunchArguments.losesConnection
+    reachability = LaunchArguments.isOffline || losesConnection
+      ? OfflineReachability(isOnline: losesConnection) : NetworkReachability()
     ImageStore.shared.isOffline = LaunchArguments.isOffline
     #else
     reachability = NetworkReachability()
