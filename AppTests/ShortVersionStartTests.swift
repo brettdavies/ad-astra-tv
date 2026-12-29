@@ -39,4 +39,34 @@ final class ShortVersionStartTests: XCTestCase {
     rig.model.close()
     XCTAssertEqual(place(rig), 2700)
   }
+
+  func testAReelThatFailsLeavesTheSavedPlaceAndTheViewersOwnMoveReplacesIt() async throws {
+    let rig = try await StartOfferRig.make(options: Self.options, place: 2700, firstFrame: false, test: self)
+    rig.player.seeksSucceed = false
+    rig.player.send(.firstFrame)
+    await rig.playing()
+    await rig.tick()
+    await rig.finishFades()
+    XCTAssertEqual(rig.model.feature(ShortVersion.self)?.isRunning, false, "the reel did not fail")
+
+    await rig.tick(20)
+    XCTAssertEqual(place(rig), 2700, "a viewing that the viewer did not choose took the saved place")
+
+    rig.model.userMoved(to: 400)
+    rig.player.position = 400
+    await rig.tick(20)
+    XCTAssertNotEqual(place(rig), 2700, "the viewer's own place was not saved")
+  }
+
+  func testAMoveBeforeItBeginsLetsThisViewingSaveItsPlace() async throws {
+    let rig = try await StartOfferRig.make(options: Self.options, place: 2700, firstFrame: false, test: self)
+    rig.model.userMoved(to: 400)
+    rig.player.position = 400
+    rig.player.send(.firstFrame)
+    await rig.playing()
+    await rig.tick(20)
+
+    XCTAssertEqual(rig.model.feature(ShortVersion.self)?.isRunning, false, "it began after the viewer moved")
+    XCTAssertNotEqual(place(rig), 2700, "the viewing saved no place")
+  }
 }

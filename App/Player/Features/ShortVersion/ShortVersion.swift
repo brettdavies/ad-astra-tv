@@ -15,6 +15,9 @@ final class ShortVersion: PlayerFeature {
   private var hasNamedAPart = false
   /// Until the reel has begun, or the wait for it is over.
   private var startsByItself: Bool
+  /// A viewing opened for the Short Version plays from 0 without the viewer having chosen that place, so the saved one
+  /// stays until the viewer moves or stops the reel. A reel that never begins or fails changes nothing.
+  private var keepsSavedPlace: Bool
   private var firstFrameAt: Date?
   private var nameTimer = LiveOfferTimer(lifetime: nameSeconds)
   private lazy var overlay = AnyView(ShortVersionOverlay(state: state))
@@ -37,6 +40,7 @@ final class ShortVersion: PlayerFeature {
     self.context = context
     offer = ShortVersionOffer(context: context)
     startsByItself = context.options.startsShortVersion
+    keepsSavedPlace = context.options.startsShortVersion
     refreshOffer()
   }
 
@@ -55,6 +59,7 @@ final class ShortVersion: PlayerFeature {
       reel?.skip(forward: forward)
     case .userMoved:
       startsByItself = false
+      if reel == nil, keepsSavedPlace { savePlaces(.save) }
       reel?.scrub()
     default:
       break
@@ -140,12 +145,17 @@ final class ShortVersion: PlayerFeature {
   private func ended(_ ending: ReelPlayer.Ending) {
     reel = nil
     state.show(name: nil)
-    if let policy = ending.placePolicy { context.setPlacePolicy(policy) }
+    if let policy = ending.placePolicy, !(ending == .failed && keepsSavedPlace) { savePlaces(policy) }
     switch ending {
     case .finished: context.request(.leavePlayer(alert: nil))
     case .reachedLive: Self.announce("\(context.video.title), live.")
     default: break
     }
+  }
+
+  private func savePlaces(_ policy: PlacePolicy) {
+    keepsSavedPlace = false
+    context.setPlacePolicy(policy)
   }
 
   private func tickName() {
