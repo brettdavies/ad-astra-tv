@@ -83,4 +83,14 @@ final class TilePlaybackRetryTests: XCTestCase {
     XCTAssertEqual(tile.retry(), .attempt(isFirst: false))
     XCTAssertEqual(tile.secondsDown, 0)
   }
+
+  func testAPictureLentAfterADropGoesOnCountingTheSecondsItHolds() {
+    var tile = TilePlayback(isLive: true)
+    tile.started()
+    tile.failed(on: live, closedByRedirect: false)
+    tile.started()
+    tile.lend()
+    for _ in 0 ..< 30 { tile.tick(isWaiting: false) }
+    XCTAssertTrue(tile.isSteady)
+  }
 }

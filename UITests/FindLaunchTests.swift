@@ -58,8 +58,8 @@ final class FindLaunchTests: XCTestCase {
     press(.select)
     XCTAssertTrue(choice(words).appears(within: 5), "\(words) is not on offer in \(menu)")
     _ = eventually(1) { false }
-    for _ in 0 ..< 24 where !choice(words).hasFocus { press(.down) }
-    for _ in 0 ..< 24 where !choice(words).hasFocus { press(.up) }
+    var presses = Array(repeating: XCUIRemote.Button.up, count: 24) + Array(repeating: .down, count: 24)
+    while !choice(words).hasFocus, let button = presses.popLast() { press(button) }
     XCTAssertTrue(choice(words).hasFocus, "\(words) did not get focus; focus is on \(focusedLabel)")
     press(.select)
     XCTAssertTrue(choice(words).vanishes(within: 5), "the menu did not close")

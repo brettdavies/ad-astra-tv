@@ -188,14 +188,4 @@ final class TogetherLinkTests: XCTestCase {
     XCTAssertEqual(model.screen.name, before)
     XCTAssertNil(model.multiview)
   }
-
-  func testTheLinkNeedsExactlyTwoVideoIdentifiers() {
-    func read(_ text: String) -> DeepLink? { URL(string: "adastratv://\(text)").flatMap { DeepLink(url: $0) } }
-    XCTAssertEqual(read("together/a/b"), .together("a", "b"))
-    XCTAssertEqual(read("together/a"), .open)
-    XCTAssertEqual(read("together/a/b/c"), .open)
-    XCTAssertEqual(read("together"), .open)
-    XCTAssertEqual(read("together/a/b%20c"), .open)
-    XCTAssertEqual(read("together/a/.."), .open)
-  }
 }

@@ -21,10 +21,6 @@ public enum OpeningRules {
     liveVideos(in: catalog, now: now).contains { $0.id == id }
   }
 
-  public static func isCatalogID(_ id: String) -> Bool {
-    CatalogDecoder.isValidID(id)
-  }
-
   public static func liveVideos(in catalog: Catalog, now: Date) -> [Video] {
     VideoList.videos(in: catalog, filters: VideoFilters(), now: now).filter(\.isLive)
   }

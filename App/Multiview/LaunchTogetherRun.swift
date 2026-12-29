@@ -127,7 +127,7 @@ extension LaunchTogether {
       } else if tile.isLent {
         tile.player.play()
       } else {
-        tile.player.start(at: done.placed[tile.id] ?? 0, hostTime: host + StepKeeper.headStart)
+        start(tile, at: done.placed[tile.id] ?? 0, hostTime: host + StepKeeper.headStart)
       }
     }
     keeper.started(at: host)

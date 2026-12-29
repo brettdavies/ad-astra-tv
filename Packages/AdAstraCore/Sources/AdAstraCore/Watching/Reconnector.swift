@@ -7,6 +7,7 @@ public struct Reconnector: Sendable, Equatable {
   public static let quickSpan: Double = 60
   public static let slowGap: Double = 15
   public static let giveUpAfter: Double = 3600
+  private static let steadySeconds: Double = 30
 
   public enum Phase: Sendable, Equatable { case watching, trying, longTrying, gaveUp }
   public enum Step: Sendable, Equatable { case none, attempt, giveUp }
@@ -22,6 +23,8 @@ public struct Reconnector: Sendable, Equatable {
   public init() {}
 
   public var isDown: Bool { phase == .trying || phase == .longTrying }
+  /// The stream plays again but hasn't held yet.
+  var isProving: Bool { steady != nil }
 
   public mutating func tick(isWaiting: Bool, isHeld: Bool = false) -> Step {
     guard !isHeld else { return .none }
@@ -63,7 +66,7 @@ public struct Reconnector: Sendable, Equatable {
       waited = 0
       if let seconds = steady {
         steady = seconds + 1
-        if seconds + 1 >= TilePlayback.steadySeconds { recovered() }
+        if seconds + 1 >= Self.steadySeconds { recovered() }
       }
       return .none
     }
