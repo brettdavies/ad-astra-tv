@@ -19,7 +19,7 @@ struct FocusedVideoLine: View {
 
   private var noticeRoom: CGFloat {
     guard isUnderNotice else { return 0 }
-    return (textSize.isAccessibilitySize ? LiveNotice.largestTextWidth : LiveNotice.width) + 40
+    return (textSize.isAccessibilitySize ? WatchLiveNotice.largestTextWidth : WatchLiveNotice.width) + 40
   }
 
   /// At the largest text the page can rest a little below its top, with the menus right under the line.
