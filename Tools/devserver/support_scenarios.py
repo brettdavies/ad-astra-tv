@@ -41,9 +41,7 @@ def problems(files):
         if v.get("launchId", None) not in listed | {None}:
             found.append(where + " names an unlisted launch")
         state = v.get("state")
-        if v["kind"] == "posted-video":
-            ok = state is None and "streamUrl" in v and "durationSeconds" in v
-        elif state == "upcoming":
+        if state == "upcoming":
             ok = "streamUrl" not in v and "durationSeconds" not in v
         elif state == "live":
             ok = "streamUrl" in v and "durationSeconds" not in v

@@ -171,12 +171,6 @@ def scenario(state: State, value, now: int) -> State:
 
 def golive(state: State, value, now: int) -> None:
     video = find_video(state, value)
-    if video.kind != "broadcast":
-        raise ControlError(
-            "not-a-broadcast",
-            "%s is a posted video, which is never live." % video.id,
-            value,
-        )
     if video.state == "live":
         raise ControlError("already-live", "%s is already live." % video.id, value)
     video.state, video.duration, video.ended, video.fault = "live", None, None, None

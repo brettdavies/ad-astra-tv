@@ -30,14 +30,10 @@ class Builder:
         self.state = State(scenario=name, base=int(now))
         self.number = 1
 
-    def video(
-        self, n: int, kind: str, state: Optional[str], date: int, **fields
-    ) -> Video:
-        word = "Film" if kind == "posted-video" else "Flight"
+    def video(self, n: int, state: str, date: int, **fields) -> Video:
         video = Video(
             id="sample-%d" % n,
-            title="Sample %s %d" % (word, n),
-            kind=kind,
+            title="Sample Flight %d" % n,
             state=state,
             date=date,
             **fields,
@@ -50,19 +46,17 @@ class Builder:
         self.number += 2 if n == 1 else 1
         return n
 
-    def finished(self, age: int, kind: str = "broadcast") -> Video:
+    def finished(self, age: int) -> Video:
         n = self.next_number()
         duration = 6 * (300 + (n * 97) % 1200)
-        state = "ended" if kind == "broadcast" else None
-        return self.video(
-            n, kind, state, -(age * DAY + HOUR * (n % 7)), duration=duration
-        )
+        date = -(age * DAY + HOUR * (n % 7))
+        return self.video(n, "ended", date, duration=duration)
 
     def live(self, started_ago: int) -> Video:
-        return self.video(self.next_number(), "broadcast", "live", -started_ago)
+        return self.video(self.next_number(), "live", -started_ago)
 
     def spare(self, date: int) -> Video:
-        return self.video(SPARE, "broadcast", "upcoming", date)
+        return self.video(SPARE, "upcoming", date)
 
     def attach(self, video: Video, **fields) -> Launch:
         n = video.id.split("-")[1]
@@ -84,9 +78,8 @@ def past_events(n: int) -> List[Event]:
 
 def library(b: Builder, count: int, flown: int = 3) -> None:
     for age in range(1, count + 1):
-        posted = age % 5 == 0
-        video = b.finished(age, "posted-video" if posted else "broadcast")
-        if not posted and age <= flown:
+        video = b.finished(age)
+        if age % 5 and age <= flown:
             n = int(video.id.split("-")[1])
             b.flown(video, video.date + 20 * MINUTE, plan_events(" %d" % n))
 
@@ -172,7 +165,7 @@ def past_launch(b: Builder) -> None:
 
 
 def extras(b: Builder) -> None:
-    film = b.finished(1, "posted-video")
+    film = b.finished(1)
     film.duration, film.captions = 120, True
     film.moments = [
         {"title": "Opening", "at": 0},
@@ -180,12 +173,12 @@ def extras(b: Builder) -> None:
     ]
     captioned = b.finished(2)
     captioned.captions = True
-    talk = b.finished(3, "posted-video")
+    talk = b.finished(3)
     talk.moments = [
         {"title": "Introduction", "at": 30},
         {"title": "Questions", "at": 300, "clipBefore": 0},
     ]
-    b.finished(4, "posted-video")
+    b.finished(4)
     with_spare(b)
 
 
@@ -234,9 +227,8 @@ def vehicle(index: int) -> Tuple[str, Optional[str]]:
 
 def years(b: Builder) -> None:
     for count, age in enumerate(range(1, 1200, 2), start=1):
-        posted = count % 5 == 0
-        video = b.finished(age, "posted-video" if posted else "broadcast")
-        if not posted:
+        video = b.finished(age)
+        if count % 5:
             n = int(video.id.split("-")[1])
             b.flown(video, video.date + 20 * MINUTE, plan_events(" %d" % n))
     for index, launch in enumerate(b.state.launches):

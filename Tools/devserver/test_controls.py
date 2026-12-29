@@ -36,7 +36,7 @@ class VideoControlTests(unittest.TestCase):
         self.assertEqual(entry(state, "sample-3")["state"], "live")
         self.assertEqual(problems(files_of(state)), [])
 
-    def test_golive_refuses_a_live_video_a_posted_video_and_an_unknown_one(self):
+    def test_golive_refuses_a_live_video_and_an_unknown_one(self):
         state = fresh()
         for value, reason in (
             ("sample-1", "already-live"),
@@ -45,10 +45,6 @@ class VideoControlTests(unittest.TestCase):
             with self.assertRaises(controls.ControlError) as caught:
                 controls.apply(state, "golive", value, NOW)
             self.assertEqual(caught.exception.reason, reason)
-        posted = next(v for v in state.videos if v.kind == "posted-video")
-        with self.assertRaises(controls.ControlError) as caught:
-            controls.apply(state, "golive", posted.id, NOW)
-        self.assertEqual(caught.exception.reason, "not-a-broadcast")
 
     def test_unknown_video_error_lists_the_ones_that_exist(self):
         with self.assertRaises(controls.ControlError) as caught:

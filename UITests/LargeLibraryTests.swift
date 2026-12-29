@@ -10,24 +10,27 @@ final class LargeLibraryTests: XCTestCase {
 
   override func setUp() async throws {
     continueAfterFailure = false
-    app.launchArguments = ["-AATReset", "YES", "-AATShowsVideos", "YES"]
+    app.launchArguments = ["-AATReset", "YES"]
     try await DevServer.control(["scenario": "years"])
   }
 
-  func testAVideoFarDownTheListTakesFocusAndBackReturnsToItsStill() throws {
+  func testAVideoFarDownTheListTakesFocusAndBackReturnsToItsStill() {
     app.launch()
-    XCTAssertTrue(gallery.appears(within: 20), "no list")
-    try app.open(XCTUnwrap(URL(string: "adastratv://video/sample-601")))
-
-    XCTAssertTrue(allVideos.appears(within: 15), "Browse Videos did not open")
-    XCTAssertTrue(eventually(10) { self.still("sample-601").hasFocus }, "sample-601 has no focus")
-    XCTAssertFalse(still("sample-1").exists, "the grid is at the top")
+    XCTAssertTrue(still("sample-1").appears(within: 20), "no list")
+    XCTAssertTrue(app.focusAllVideosCard(), "the Browse Videos card did not get focus")
     XCUIRemote.shared.press(.select)
+    XCTAssertTrue(allVideos.appears(within: 15), "Browse Videos did not open")
+    XCTAssertTrue(eventually(10) { self.still("sample-1").hasFocus }, "the first still has no focus")
+    for _ in 0 ..< 9 { XCUIRemote.shared.press(.down) }
+    XCTAssertTrue(eventually(10) { !self.still("sample-1").exists }, "the grid is at the top")
+    let deep = focusedButtonID(in: app)
+    XCTAssertTrue(deep.hasPrefix("sample-"), "no still has focus: \(deep)")
+    XCUIRemote.shared.press(.playPause)
     XCTAssertTrue(position.appears(within: 20), "the video did not play")
     pressBackUntil(allVideos, in: app)
 
     XCTAssertTrue(allVideos.exists, "Back did not return to Browse Videos")
-    XCTAssertTrue(eventually(10) { self.still("sample-601").hasFocus }, "focus is not on sample-601")
+    XCTAssertTrue(eventually(10) { self.still(deep).hasFocus }, "focus is not on \(deep)")
     XCTAssertFalse(still("sample-1").exists, "the grid is at the top, not at the still that was left")
   }
 }
