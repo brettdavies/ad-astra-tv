@@ -15,12 +15,12 @@ enum TogetherBuilder {
   }
 
   static func video(
-    _ id: String, _ date: String = "2026-12-20T18:00:00Z", launch: String? = nil, kind: VideoKind = .broadcast,
-    state: BroadcastState? = .ended, stream: Bool = true, short: String? = nil
+    _ id: String, _ date: String = "2026-12-20T18:00:00Z", launch: String? = nil,
+    state: BroadcastState = .ended, stream: Bool = true, short: String? = nil
   ) -> Video {
     Video(
-      id: id, kind: kind, title: "Title \(id)", shortTitle: short, description: "", date: ManifestBuilder.date(date),
-      state: kind == .postedVideo ? nil : state, streamURL: stream ? NarrowingBuilder.stream : nil, launchID: launch
+      id: id, title: "Title \(id)", shortTitle: short, description: "", date: ManifestBuilder.date(date),
+      state: state, streamURL: stream ? NarrowingBuilder.stream : nil, launchID: launch
     )
   }
 

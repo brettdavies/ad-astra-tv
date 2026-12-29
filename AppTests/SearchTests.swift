@@ -12,11 +12,10 @@ final class SearchTests: XCTestCase {
     let fixture = try AppFixture(test: self)
     fixture.serve(
       Feed.data([
-        Feed.video("recent", minutesAgo: 60), Feed.video("clip", kind: "posted-video", minutesAgo: 120),
+        Feed.video("recent", minutesAgo: 60), Feed.video("other", minutesAgo: 120),
         Feed.video("ancient", minutesAgo: 60 * 24 * 900),
       ])
     )
-    fixture.model.services.preferences.filters = .firstChoice
     fixture.model.start()
     let ok = await waitUntil { fixture.model.screen.name == "gallery" }
     XCTAssertTrue(ok)
@@ -27,25 +26,24 @@ final class SearchTests: XCTestCase {
     try XCTUnwrap(fixture.catalog.state.catalog?.videos.first { $0.id == id })
   }
 
-  func testAPostedVideoAndAnOldOneAreFoundWithBroadcastsOnlyChosen() async throws {
+  func testAnOldVideoIsFoundThoughBrowseVideosDoesNotListIt() async throws {
     let fixture = try await inTheList()
     let services = fixture.model.services
     let now = services.time.now
-    XCTAssertEqual(services.launchPage(LaunchChoice(), at: now, calendar: .current).videos.map(\.id), ["recent"])
+    XCTAssertEqual(services.launchPage(LaunchChoice(), at: now, calendar: .current).videos.map(\.id), ["recent", "other"])
     let search = VideoSearch(videos: SearchScreen.videos(in: services, now: now))
-    XCTAssertEqual(search.results(for: "clip")?.map(\.id), ["clip"])
     XCTAssertEqual(search.results(for: "ancient")?.map(\.id), ["ancient"])
   }
 
   func testAVideoPlayedFromHereReturnsToItWithTheTextKept() async throws {
     let fixture = try await inTheList()
     fixture.model.handle(.search)
-    fixture.model.searchText = "clip"
-    try fixture.model.handle(.watch(video("clip", in: fixture), WatchOptions()))
+    fixture.model.searchText = "other"
+    try fixture.model.handle(.watch(video("other", in: fixture), WatchOptions()))
     XCTAssertEqual(fixture.model.trail, ["search", "player"])
     fixture.model.handle(.leavePlayer(alert: nil))
-    XCTAssertEqual(fixture.model.returnVideo, "clip")
-    XCTAssertEqual(fixture.model.searchText, "clip")
+    XCTAssertEqual(fixture.model.returnVideo, "other")
+    XCTAssertEqual(fixture.model.searchText, "other")
   }
 
   func testASplitOpenedFromHereReturnsToTheVideoItOpenedWithAndTheTextKept() async throws {

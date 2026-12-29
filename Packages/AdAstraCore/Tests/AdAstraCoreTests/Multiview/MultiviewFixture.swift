@@ -6,7 +6,7 @@ enum MultiviewFixture {
 
   static func video(_ id: String, minutesAgo: Double = 0, live: Bool = true) -> Video {
     Video(
-      id: id, kind: .broadcast, title: id, description: "",
+      id: id, title: id, description: "",
       date: now.addingTimeInterval(-minutesAgo * 60),
       state: live ? .live : .ended,
       streamURL: URL(string: "https://example.com/\(id).m3u8")

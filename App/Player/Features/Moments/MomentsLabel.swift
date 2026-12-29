@@ -34,7 +34,7 @@ final class MomentsLabel: PlayerFeature {
   init(context: any PlayerContext) {
     self.context = context
     let video = context.video
-    isWanted = video.kind == .broadcast && video.launchID != nil && !context.fromMultiview
+    isWanted = video.launchID != nil && !context.fromMultiview
       && context.services.preferences.momentsLabels < Self.limit
     isSpent = !isWanted
   }

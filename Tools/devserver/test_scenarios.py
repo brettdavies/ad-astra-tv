@@ -71,11 +71,7 @@ class ContentTests(unittest.TestCase):
     def test_nothing_live_holds_25_finished_and_a_countdown_in_ten_minutes(self):
         _, files = build("nothing-live")
         videos = videos_in(files)
-        finished = [
-            v
-            for v in videos.values()
-            if v.get("state") == "ended" or v["kind"] == "posted-video"
-        ]
+        finished = [v for v in videos.values() if v.get("state") == "ended"]
         self.assertEqual(len(finished), 25)
         self.assertEqual(
             [v["id"] for v in videos.values() if v.get("state") == "live"], []
@@ -192,7 +188,6 @@ class ContentTests(unittest.TestCase):
         catalog = files["catalog.json"]
         finished = [v for v in catalog["videos"] if v.get("state") != "upcoming"]
         self.assertEqual(len(finished), 600)
-        self.assertEqual([v["kind"] for v in finished].count("posted-video"), 120)
         flights = [v for v in finished if "launchId" in v]
         self.assertEqual(len(flights), 480)
         self.assertEqual(
@@ -202,8 +197,8 @@ class ContentTests(unittest.TestCase):
         ids = [v["id"] for v in catalog["videos"]]
         self.assertIn("sample-1", ids)
         self.assertIn("sample-601", ids)
-        films = [v["id"] for v in finished if v["kind"] == "posted-video"]
-        self.assertEqual(films[:3], ["sample-6", "sample-11", "sample-16"])
+        unflown = [v["id"] for v in finished if "launchId" not in v]
+        self.assertEqual(unflown[:3], ["sample-6", "sample-11", "sample-16"])
 
     def test_years_spans_forty_months_newest_first_inside_the_size_limit(self):
         _, files = build("years")
@@ -260,7 +255,7 @@ class TwoListsTests(unittest.TestCase):
         cutoff = render.iso(NOW - 14 * self.DAY)
         finished = [v for v in years if v.get("state") != "upcoming"]
         recent = {v["id"] for v in finished if v["date"] >= cutoff}
-        newest = [v["id"] for v in finished if v["kind"] == "broadcast"][:20]
+        newest = [v["id"] for v in finished][:20]
         self.assertLessEqual(recent | set(newest) | {"sample-2"}, held)
         self.assertNotIn("sample-601", held)
         self.assertEqual(len(history["videos"]), 600)

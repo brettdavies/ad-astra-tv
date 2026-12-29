@@ -17,20 +17,24 @@ extension MultiviewModel {
     together.nextMoment()
     if let words = together.comingWords { announce(words) }
     refreshControls()
-    leaveSpentNextMoment()
+    leaveSpentButton()
   }
 
-  /// The button leaves with the last moment. Focus would go to the nearest control, where the next press could add or
-  /// remove a video.
-  func leaveSpentNextMoment() {
-    guard controls.isOpen, together.isOn, focus == .button(.nextMoment), !stillThere(focus) else { return }
+  /// Next Moment leaves with the last moment, and Watch Live with the livestream or the connection. Focus would go to the
+  /// nearest control, where the next press could add or remove a video.
+  @discardableResult
+  func leaveSpentButton() -> Bool {
+    guard controls.isOpen, together.isOn, !stillThere(focus),
+          focus == .button(.nextMoment) || focus == .button(.watchBroadcast)
+    else { return false }
     requestFocus(.button(together.mode == .launch ? .liftoff : .landing))
+    return true
   }
 
   /// What is live while a mode is on, the one a line has just named first. A mode takes no live picture.
   var broadcast: Video? {
-    guard together.isOn, let catalog = services.catalog.state.catalog else { return nil }
-    let live = OpeningRules.liveVideos(in: catalog, now: services.time.now)
+    guard together.isOn else { return nil }
+    let live = services.offeredLive(at: services.time.now).videos
     return live.first { $0.id == controlsLead } ?? ControlRules.newest(live)
   }
 
@@ -42,7 +46,7 @@ extension MultiviewModel {
     }
     guard together.isOn else {
       return leading(ControlRules.row(
-        in: catalog, filters: services.preferences.filters, showing: tiles.map(\.id), lead: controlsLead,
+        in: catalog, showing: tiles.map(\.id), lead: controlsLead,
         now: services.time.now
       ))
     }
@@ -55,11 +59,11 @@ extension MultiviewModel {
     }
   }
 
-  /// The removed picture's video, whatever the viewer's filters and its age, while it can still be played.
+  /// The removed picture's video, whatever its age, while it can still be played.
   private func removedVideo(in catalog: Catalog) -> Video? {
     guard let id = removed?.id else { return nil }
     return ControlRules.row(
-      in: catalog, filters: VideoFilters(), showing: tiles.map(\.id), lead: id, now: services.time.now
+      in: catalog, showing: tiles.map(\.id), lead: id, now: services.time.now
     ).first { $0.id == id }
   }
 }

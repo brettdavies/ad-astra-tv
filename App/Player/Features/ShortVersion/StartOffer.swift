@@ -33,7 +33,7 @@ final class StartOffer: PlayerFeature {
   init(context: any PlayerContext) {
     self.context = context
     let video = context.video
-    isSpent = video.isLive || video.kind != .broadcast || !context.options.showsOffer || context.fromMultiview
+    isSpent = video.isLive || !context.options.showsOffer || context.fromMultiview
       || ResumePlace.place(in: context) != nil
   }
 

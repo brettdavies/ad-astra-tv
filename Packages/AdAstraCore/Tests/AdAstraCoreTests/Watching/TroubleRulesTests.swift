@@ -4,12 +4,11 @@ import XCTest
 final class TroubleRulesTests: XCTestCase {
   private let now = ManifestBuilder.date("2026-12-23T20:00:00Z")
   private let stream = URL(string: "https://example.com/a.m3u8")!
-  private let allOn = VideoFilters()
 
-  private func video(_ id: String, _ kind: VideoKind = .broadcast, state: BroadcastState? = .ended) -> Video {
+  private func video(_ id: String, state: BroadcastState = .ended) -> Video {
     Video(
-      id: id, kind: kind, title: id, description: "", date: ManifestBuilder.date("2026-12-01T10:00:00Z"),
-      state: kind == .postedVideo ? nil : state, streamURL: stream
+      id: id, title: id, description: "", date: ManifestBuilder.date("2026-12-01T10:00:00Z"),
+      state: state, streamURL: stream
     )
   }
 
@@ -19,8 +18,8 @@ final class TroubleRulesTests: XCTestCase {
     )
   }
 
-  private func notice(_ state: CatalogState, _ filters: VideoFilters? = nil) -> TroubleNotice? {
-    TroubleRules.notice(for: state, filters: filters ?? allOn, now: now)
+  private func notice(_ state: CatalogState) -> TroubleNotice? {
+    TroubleRules.notice(for: state, now: now)
   }
 
   func testOfflineWithASavedCopyDimsTheStillsAndOffersTryAgain() {
@@ -65,67 +64,12 @@ final class TroubleRulesTests: XCTestCase {
     XCTAssertFalse(TroubleRules.dimsStills(in: .waiting))
   }
 
-  func testNothingLeftWithBroadcastsOffSaysSoInOneSentenceAndOffersShowAll() {
-    let state = CatalogState.ready(catalog([video("cast"), video("clip", .postedVideo)]), .fresh)
-    let postedOnly = VideoFilters(showsBroadcasts: false, showsVideos: true)
-
-    XCTAssertEqual(notice(ready([video("cast")]), postedOnly)?.title, "Nothing to Show")
-    XCTAssertEqual(notice(ready([video("cast")]), postedOnly)?.message, "Livestreams are off in Browse Videos.")
-    XCTAssertEqual(notice(ready([video("cast")]), postedOnly)?.button, .showAll)
-    XCTAssertNil(notice(state, postedOnly), "a posted video is left to show")
-  }
-
-  func testNothingLeftWithPostedVideosOffSaysSoInOneSentenceAndOffersShowAll() {
-    XCTAssertEqual(
-      notice(ready([video("clip", .postedVideo)]), .firstChoice),
-      TroubleNotice(title: "Nothing to Show", message: "Clips are off in Browse Videos.", button: .showAll)
-    )
-  }
-
-  func testAnEmptyLibrarySaysSoAndOffersTryAgainWhateverTheChoice() {
-    for filters in [allOn, .firstChoice] {
-      let empty = notice(ready([]), filters)
-      XCTAssertEqual(empty?.title, "No Videos Yet")
-      XCTAssertEqual(empty?.button, .tryAgain)
-      XCTAssertEqual(empty?.afterFailedTry, "Checked again. Still empty.")
-      XCTAssertEqual(notice(.ready(catalog([]), .saved), filters)?.afterFailedTry, "Couldn't check. Try again.")
-    }
-  }
-
-  func testALiveVideoShowsWhateverTheFiltersSay() {
-    let state = ready([video("now", state: .live)])
-
-    XCTAssertNil(notice(state, VideoFilters(showsBroadcasts: false, showsVideos: false)))
-  }
-
-  func testTheVideosTabLineSaysWhatTheChoiceHidesAndNothingYetOnlyWhenThereIsNothing() {
-    let postedOnly = catalog([video("clip", .postedVideo)])
-    let broadcastOnly = catalog([video("cast")])
-    func line(_ catalog: Catalog?, _ filters: VideoFilters) -> String {
-      TroubleRules.tabLine(catalog: catalog, filters: filters, now: now)
-    }
-
-    XCTAssertEqual(line(postedOnly, .firstChoice), "Clips are off in Browse Videos.")
-    XCTAssertEqual(line(broadcastOnly, VideoFilters(showsBroadcasts: false)), "Livestreams are off in Browse Videos.")
-    XCTAssertEqual(line(catalog([]), .firstChoice), "Nothing to show yet.")
-    XCTAssertEqual(line(catalog([]), VideoFilters(showsBroadcasts: false)), "Nothing to show yet.")
-    XCTAssertEqual(line(nil, .firstChoice), "Nothing to show yet.")
-    XCTAssertEqual(line(postedOnly, allOn), "Nothing to show yet.", "nothing is hidden, so the words would be wrong")
-  }
-
-  func testTheHiddenWordsNeedAHiddenKindAndAnEmptyShownList() {
-    let cast = video("cast")
-    let clip = video("clip", .postedVideo)
-
-    XCTAssertEqual(
-      TroubleRules.hiddenWords(shown: [], all: [clip], filters: .firstChoice), "Clips are off in Browse Videos."
-    )
-    XCTAssertEqual(
-      TroubleRules.hiddenWords(shown: [], all: [cast], filters: VideoFilters(showsBroadcasts: false)),
-      "Livestreams are off in Browse Videos."
-    )
-    XCTAssertNil(TroubleRules.hiddenWords(shown: [], all: [], filters: .firstChoice))
-    XCTAssertNil(TroubleRules.hiddenWords(shown: [cast], all: [cast, clip], filters: .firstChoice))
+  func testAnEmptyLibrarySaysSoAndOffersTryAgain() {
+    let empty = notice(ready([]))
+    XCTAssertEqual(empty?.title, "No Videos Yet")
+    XCTAssertEqual(empty?.button, .tryAgain)
+    XCTAssertEqual(empty?.afterFailedTry, "Checked again. Still empty.")
+    XCTAssertEqual(notice(.ready(catalog([]), .saved))?.afterFailedTry, "Couldn't check. Try again.")
   }
 
   func testOfflineOutranksAnEmptyList() {

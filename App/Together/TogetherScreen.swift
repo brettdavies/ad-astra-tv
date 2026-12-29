@@ -40,7 +40,7 @@ struct TogetherScreen: View {
     let isDimmed = TroubleRules.dimsStills(in: state)
     let page = services.togetherPage(together.choice, mode: together.mode, at: now, calendar: calendar)
     let plan = together.plan(on: page, in: state.catalog, isDimmed: isDimmed)
-    let live = isDimmed ? [] : liveVideos(at: now)
+    let live = services.offeredLive(at: now)
     let still = isDimmed ? nil : stillToReturnTo(on: page)
     let listTarget = plan.canStart ? TogetherLayout.startID : plan.chosen.first.map { TogetherLayout.rowID($0.id) }
     let syncKey = plan.start.map(\.id) + [String(state.catalog?.generatedAt.timeIntervalSince1970 ?? 0)]
@@ -119,7 +119,7 @@ struct TogetherScreen: View {
       VStack(alignment: .leading, spacing: 0) {
         TogetherHeader(
           page: page, isDimmed: isDimmed,
-          notice: TroubleRules.notice(for: services.catalog.state, filters: services.preferences.filters, now: now),
+          notice: TroubleRules.notice(for: services.catalog.state, now: now),
           focus: $focused, choose: { choose($0, now: now, calendar: calendar) },
           chooseKind: { choose(kind: $0) }, onNoticeButton: { await services.perform($0) }
         )
@@ -147,10 +147,6 @@ struct TogetherScreen: View {
     .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 1 } action: { _, new in
       atTop = new
     }
-  }
-
-  private func liveVideos(at now: Date) -> [Video] {
-    services.catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: now) } ?? []
   }
 
   private func stillToReturnTo(on page: LaunchPage) -> String? {
@@ -234,14 +230,14 @@ struct TogetherScreen: View {
     }
   }
 
-  private func moveToMenus(page: LaunchPage, live: [Video]) {
+  private func moveToMenus(page: LaunchPage, live: OfferedLive) {
     guard !showsNotice(live), let last = LaunchMenus.shownIDs(on: page).last else { return }
     showHeader()
     focused = last
   }
 
   /// A livestream can end while another page covers this one.
-  private func leaveEndedNotice(live: [Video], still: String?) {
+  private func leaveEndedNotice(live: OfferedLive, still: String?) {
     guard live.isEmpty, noticeHasFocus, model.screen.isTogetherPage, let still else { return }
     noticeHasFocus = false
     let place = lastMenu ?? lastPlace ?? still
@@ -255,12 +251,12 @@ struct TogetherScreen: View {
     withTransaction(Transaction(animation: nil)) { position.scrollTo(id: Self.headerID, anchor: .top) }
   }
 
-  private func showsNotice(_ live: [Video]) -> Bool {
+  private func showsNotice(_ live: OfferedLive) -> Bool {
     !live.isEmpty && (words.isShowing || atTop || focused == AllVideosScreen.noticeID)
   }
 
   /// As wide as the page, so that Up from any menu reaches it.
-  @ViewBuilder private func liveNotice(_ live: [Video]) -> some View {
+  @ViewBuilder private func liveNotice(_ live: OfferedLive) -> some View {
     if showsNotice(live) {
       WatchLiveNotice(live: live, showsWords: words.isShowing, model: model) { stills.wanted = lastPlace }
         .focused($focused, equals: AllVideosScreen.noticeID)

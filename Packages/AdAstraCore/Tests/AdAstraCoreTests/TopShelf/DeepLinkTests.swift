@@ -33,15 +33,13 @@ final class DeepLinkTests: XCTestCase {
 
   func testEveryLinkTheShelfBuildsIsOneTheAppReadsAsTheSameThing() {
     let past = Shelf.past(2)
-    let clip = Shelf.video("clip", minutesAgo: 90, kind: .postedVideo)
     let next = Shelf.launch("next", at: "2026-12-23T20:02:00Z")
     let items = Shelf.items(
-      Shelf.catalog([Shelf.video("now", live: true), clip] + past.videos, launches: [next] + past.launches)
+      Shelf.catalog([Shelf.video("now", live: true)] + past.videos, launches: [next] + past.launches)
     )
     let playMoreSelect: [String: [DeepLink?]] = [
       "live-now": [.play("now"), .video("now"), .play("now")],
       "launch-next": [nil, .countdown("next"), .countdown("next")],
-      "video-clip": [.play("clip"), .video("clip"), .play("clip")],
       "together-b1-b2": [.together("b1", "b2"), .together("b1", "b2"), .together("b1", "b2")],
       "video-b1": [.play("b1"), .video("b1"), .video("b1")],
       "video-b2": [.play("b2"), .video("b2"), .video("b2")],

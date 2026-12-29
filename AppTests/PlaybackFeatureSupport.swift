@@ -67,6 +67,7 @@ struct PlaybackFixture {
   let places: SavedPlaces
   let fetcher: StubFetcher
   let catalog: CatalogStore
+  let reachability: StubReachability
   let made: MadePlayers
 
   static func make(
@@ -108,7 +109,7 @@ struct PlaybackFixture {
     }
     return PlaybackFixture(
       model: model, player: player, surface: FakeSurface(), time: time, requests: log, places: places,
-      fetcher: fetcher, catalog: catalog, made: made
+      fetcher: fetcher, catalog: catalog, reachability: reachability, made: made
     )
   }
 
@@ -140,7 +141,7 @@ struct PlaybackFixture {
     _ = await waitUntil {
       guard case let .ready(current, .fresh) = catalog.state else { return false }
       return current.videos.map(\.id) == ids && current.videos.map { $0.streamURL?.absoluteString } == entries.map(\.stream)
-        && current.videos.map { $0.state?.rawValue } == entries.map(\.state)
+        && current.videos.map(\.state.rawValue) == entries.compactMap(\.state)
     }
     await settle()
   }
@@ -195,8 +196,8 @@ extension PlayerMetadata {
 
 extension Video {
   static let captioned = Video(
-    id: "captioned", kind: .postedVideo, title: "With captions", description: "About it.",
-    date: Date(timeIntervalSince1970: 1_800_000_000),
+    id: "captioned", title: "With captions", description: "About it.",
+    date: Date(timeIntervalSince1970: 1_800_000_000), state: .ended,
     streamURL: URL(string: PlaybackManifest.address("plain")), durationSeconds: 600,
     captionedStreamURL: URL(string: PlaybackManifest.address("captioned"))
   )

@@ -37,7 +37,6 @@ final class GalleryTopLineTests: XCTestCase, Polling {
 
   func testTheFirstButtonsWordsFollowWhatIsLiveUnderFocusAndNothingMoves() async throws {
     try await openTheGallery(app, scenario: "nothing-live")
-    XCTAssertFalse(app.buttons["sample-6"].exists, "a posted video is in a new install's row")
     move(.up, to: nextLaunch)
     settle()
     let before = line(first: nextLaunch)

@@ -1,9 +1,7 @@
 import AdAstraCore
 import SwiftUI
 
-struct LiveNotice: View {
-  static let width: CGFloat = 646
-  static let largestTextWidth: CGFloat = 790
+private struct LiveNotice: View {
   private static let nameWidth: CGFloat = 308
 
   let name: String
@@ -30,7 +28,7 @@ struct LiveNotice: View {
     .background {
       if showsWords { Color.clear.glassSurface(in: Capsule()) }
     }
-    .frame(maxWidth: textSize.isAccessibilitySize ? Self.largestTextWidth : Self.width, alignment: .trailing)
+    .frame(maxWidth: textSize.isAccessibilitySize ? WatchLiveNotice.largestTextWidth : WatchLiveNotice.width, alignment: .trailing)
     .animation(.easeOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.4), value: showsWords)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("liveNotice")
@@ -54,8 +52,32 @@ struct LiveNotice: View {
   }
 }
 
+/// The livestreams that a page offers with Watch Live. Only `AppServices` can fill it, so no page can skip its rule.
+struct OfferedLive: Equatable {
+  static let none = OfferedLive(videos: [])
+
+  let videos: [Video]
+  var isEmpty: Bool { videos.isEmpty }
+
+  fileprivate init(videos: [Video]) { self.videos = videos }
+}
+
+extension AppServices {
+  /// The saved list still names livestreams when the connection is gone, and none of them can play.
+  func offered(_ live: [Video]) -> OfferedLive {
+    TroubleRules.dimsStills(in: catalog.state) ? .none : OfferedLive(videos: live)
+  }
+
+  func offeredLive(at now: Date, where isWanted: (Video) -> Bool = { _ in true }) -> OfferedLive {
+    offered(catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: now).filter(isWanted) } ?? [])
+  }
+}
+
 struct WatchLiveNotice: View {
-  let live: [Video]
+  static let width: CGFloat = 646
+  static let largestTextWidth: CGFloat = 790
+
+  let live: OfferedLive
   let showsWords: Bool
   let model: AppModel
   /// Gives focus back to the place the viewer had before the notice. Without it, the stack would choose the notice.
@@ -63,7 +85,7 @@ struct WatchLiveNotice: View {
   @State private var wasPressed = false
 
   var body: some View {
-    if let newest = live.first {
+    if let newest = live.videos.first {
       LiveNotice(name: newest.shortName, showsWords: showsWords) {
         wasPressed = true
         model.watchLive(live)

@@ -14,7 +14,7 @@ final class GalleryCardLayoutTests: XCTestCase, Polling {
 
   override func setUp() async throws {
     continueAfterFailure = false
-    app.launchArguments = ["-AATReset", "YES", "-AATShowsVideos", "YES"]
+    app.launchArguments = ["-AATReset", "YES"]
   }
 
   private func still(_ number: Int) -> XCUIElement { app.buttons["sample-\(number)"] }

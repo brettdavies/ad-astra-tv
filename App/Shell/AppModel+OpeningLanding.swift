@@ -8,13 +8,11 @@ extension AppModel {
     case multiview(soundOn: String)
     case countdown(String)
     case together(Video, Video)
-    case gallery(focus: String)
-    case allVideos(focus: String?)
     case page(Video)
   }
 
   func landing(for link: DeepLink, in catalog: Catalog, now: Date) -> Landing? {
-    let playable = VideoList.videos(in: catalog, filters: VideoFilters(), now: now)
+    let playable = VideoList.videos(in: catalog, now: now)
     switch link {
     case .open:
       return .rules(openingRules(in: catalog, now: now))
@@ -25,7 +23,7 @@ extension AppModel {
     case let .video(id):
       guard let video = playable.first(where: { $0.id == id }) else { return nil }
       if video.isLive { return landing(for: .play(id), in: catalog, now: now) }
-      return video.isFinishedBroadcast ? .page(video) : shownLanding(of: id, in: catalog, now: now)
+      return .page(video)
     case let .countdown(launchID):
       return catalog.launches.contains { $0.id == launchID } ? .countdown(launchID) : nil
     case let .together(first, second):
@@ -34,24 +32,6 @@ extension AppModel {
       else { return nil }
       return .together(one, two)
     }
-  }
-
-  private func shownLanding(of id: String, in catalog: Catalog, now: Date) -> Landing {
-    let filters = services.preferences.filters
-    if GalleryRules.row(in: catalog, filters: filters, now: now).contains(where: { $0.id == id }) {
-      return .gallery(focus: id)
-    }
-    let listed = VideoList.videos(in: catalog, filters: filters, now: now).contains { $0.id == id }
-    return .allVideos(focus: listed ? id : nil)
-  }
-
-  private func choice(showing id: String?) -> LaunchChoice {
-    guard let id, let catalog = services.catalog.state.catalog, let video = catalog.videos.first(where: { $0.id == id })
-    else { return LaunchChoice() }
-    return LaunchNarrowing.choice(
-      showing: video, in: catalog, filters: services.preferences.filters, now: services.time.now,
-      calendar: .autoupdatingCurrent
-    )
   }
 
   func perform(_ landing: Landing) {
@@ -67,14 +47,6 @@ extension AppModel {
       hold(linkedLaunch: launchID)
     case let .together(first, second):
       showTogether(first, second)
-    case let .gallery(id):
-      viewerActed = true
-      showGallery(on: .video(id))
-    case let .allVideos(id):
-      viewerActed = true
-      launchChoice = choice(showing: id)
-      show(.allVideos, over: [])
-      returnFocus = id.map(GalleryFocus.video)
     case let .page(video):
       show(.mission(video), over: [])
     }

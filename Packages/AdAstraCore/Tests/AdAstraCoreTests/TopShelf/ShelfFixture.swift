@@ -6,14 +6,13 @@ enum ShelfFixture {
   static let root = "https://data.example.org/v1/images"
 
   static func video(
-    _ id: String, live: Bool = false, minutesAgo: Double = 60, kind: VideoKind = .broadcast,
+    _ id: String, live: Bool = false, minutesAgo: Double = 60,
     launch: String? = nil, state: BroadcastState? = nil, pictures: Bool = true, stream: Bool = true,
     title: String? = nil
   ) -> Video {
-    let isPosted = kind == .postedVideo
-    let broadcastState = isPosted ? nil : state ?? (live ? .live : .ended)
+    let broadcastState = state ?? (live ? .live : .ended)
     return Video(
-      id: id, kind: kind, title: title ?? "Title \(id)", description: "About \(id).",
+      id: id, title: title ?? "Title \(id)", description: "About \(id).",
       date: now.addingTimeInterval(-minutesAgo * 60), state: broadcastState,
       streamURL: broadcastState == .upcoming || !stream ? nil : URL(string: ManifestBuilder.broadcastStream),
       durationSeconds: live || broadcastState == .upcoming ? nil : 3600, launchID: launch,

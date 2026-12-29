@@ -6,7 +6,7 @@ enum TogetherFixture {
 
   static func past(_ id: String, launchID: String? = "launch-a", live: Bool = false) -> Video {
     Video(
-      id: id, kind: .broadcast, title: id, description: "", date: liftoff.addingTimeInterval(-3000),
+      id: id, title: id, description: "", date: liftoff.addingTimeInterval(-3000),
       state: live ? .live : .ended, streamURL: URL(string: "https://example.com/\(id).m3u8"), durationSeconds: 7200,
       launchID: launchID
     )

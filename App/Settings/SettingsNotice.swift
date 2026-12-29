@@ -5,6 +5,7 @@ struct SettingsNotice: View {
   let model: AppModel
   let onReturn: () -> Void
   @State private var words: NoticeWords
+  @State private var clock = 0
 
   init(model: AppModel, onReturn: @escaping () -> Void) {
     self.model = model
@@ -12,12 +13,13 @@ struct SettingsNotice: View {
     _words = State(initialValue: NoticeWords(time: model.services.time))
   }
 
-  private var live: [Video] {
-    model.services.catalog.state.catalog.map { OpeningRules.liveVideos(in: $0, now: model.services.time.now) } ?? []
+  private var now: Date {
+    _ = clock
+    return model.services.time.now
   }
 
   var body: some View {
-    let live = live
+    let live = model.services.offeredLive(at: now)
     Group {
       if !live.isEmpty {
         WatchLiveNotice(live: live, showsWords: words.isShowing, model: model, onReturn: onReturn)
@@ -33,5 +35,6 @@ struct SettingsNotice: View {
       if none { words.hide() }
     }
     .task { await GoingLive.announce(services: model.services, whenLive: words.show) }
+    .movesWithTime(services: model.services, clock: $clock)
   }
 }

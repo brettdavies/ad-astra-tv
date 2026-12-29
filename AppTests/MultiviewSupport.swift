@@ -8,7 +8,7 @@ enum MultiviewVideos {
 
   static func video(_ id: String, minutesAgo: Double, live: Bool = true) -> Video {
     Video(
-      id: id, kind: .broadcast, title: "Title \(id)", description: "", date: now.addingTimeInterval(-minutesAgo * 60),
+      id: id, title: "Title \(id)", description: "", date: now.addingTimeInterval(-minutesAgo * 60),
       state: live ? .live : .ended, streamURL: URL(string: PlaybackManifest.address(id)),
       durationSeconds: live ? nil : 3600
     )
@@ -85,7 +85,7 @@ final class MultiviewRig {
     let wanted = Set(entries.map { "\($0.id) \($0.state ?? "")" })
     _ = await waitUntil {
       guard case let .ready(current, .fresh) = self.catalog.state else { return false }
-      return Set(current.videos.map { "\($0.id) \($0.state?.rawValue ?? "")" }) == wanted
+      return Set(current.videos.map { "\($0.id) \($0.state.rawValue)" }) == wanted
     }
     await settle()
   }

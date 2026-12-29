@@ -19,15 +19,11 @@ struct VideosTabView: View {
     let row = services.galleryRow(at: state.now)
     Group {
       if row.isEmpty {
-        Text(
-          TroubleRules.tabLine(
-            catalog: services.catalog.state.catalog, filters: services.preferences.filters, now: state.now
-          )
-        )
-        .typeStyle(.callout)
-        .foregroundStyle(Palette.coolWhite)
-        .padding(.horizontal, StillRowLayout.panel.margin)
-        .frame(maxWidth: .infinity, minHeight: 146, alignment: .leading)
+        Text(TroubleRules.nothingYet)
+          .typeStyle(.callout)
+          .foregroundStyle(Palette.coolWhite)
+          .padding(.horizontal, StillRowLayout.panel.margin)
+          .frame(maxWidth: .infinity, minHeight: 146, alignment: .leading)
       } else {
         StillRow(
           items: items(for: row),

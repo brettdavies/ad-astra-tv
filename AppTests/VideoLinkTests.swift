@@ -7,9 +7,8 @@ import XCTest
 final class VideoLinkTests: XCTestCase {
   typealias Feed = ManifestFeed
 
-  private func openApp(_ videos: [[String: Any]], filters: VideoFilters? = nil) async throws -> AppFixture {
+  private func openApp(_ videos: [[String: Any]]) async throws -> AppFixture {
     let fixture = try AppFixture(test: self)
-    if let filters { fixture.model.services.preferences.filters = filters }
     fixture.serve(Feed.data(videos))
     fixture.model.start()
     let ok = await waitUntil { fixture.catalogIsFresh && fixture.model.screen.name != "opening" }
@@ -27,68 +26,27 @@ final class VideoLinkTests: XCTestCase {
     if case .gallery = fixture.model.screen { fixture.model.returnFocus } else { nil }
   }
 
-  private func allVideosFocus(_ fixture: AppFixture) -> String? {
-    if case .allVideos = fixture.model.screen { fixture.model.returnVideo } else { nil }
-  }
-
   private func showsPage(of id: String, in fixture: AppFixture) -> Bool { fixture.model.missionVideo?.id == id }
 
-  func testAVideoLinkOpensAFinishedBroadcastsPageTheGalleryOnAClipAndPlaysALiveOne() async throws {
-    let fixture = try await openApp(
-      [Feed.live("now"), Feed.video("old"), Feed.video("clip", kind: "posted-video")],
-      filters: VideoFilters(showsBroadcasts: true, showsVideos: true)
-    )
-    let opened = fixture.bin.players.count
+  func testAVideoLinkOpensAFinishedBroadcastsPageAndPlaysALiveOne() async throws {
+    let fixture = try await openApp([Feed.live("now"), Feed.video("old")])
     try await follow("adastratv://video/old", in: fixture)
     XCTAssertTrue(showsPage(of: "old", in: fixture), "it opened \(fixture.model.screen.name)")
     fixture.model.goBack()
     XCTAssertEqual(galleryFocus(fixture), .video("old"))
 
     fixture.model.handle(.settings)
-    try await follow("adastratv://video/clip", in: fixture)
-    XCTAssertEqual(galleryFocus(fixture), .video("clip"))
-    XCTAssertEqual(fixture.bin.players.count, opened, "a link started a video")
-    XCTAssertNil(fixture.model.openingStill)
-
     try await follow("adastratv://video/now", in: fixture)
     XCTAssertEqual(fixture.model.screen.name, "player")
   }
 
-  func testAVideoTheGalleryDoesNotShowOpensAllVideosOnIt() async throws {
-    let videos = (1 ... 25).map { Feed.video("v\($0)", kind: "posted-video", minutesAgo: Double(60 + $0)) }
-    let fixture = try await openApp(videos, filters: VideoFilters(showsBroadcasts: true, showsVideos: true))
-    try await follow("adastratv://video/v25", in: fixture)
-    XCTAssertEqual(allVideosFocus(fixture), "v25")
-    try await follow("adastratv://video/v20", in: fixture)
-    XCTAssertEqual(galleryFocus(fixture), .video("v20"), "the last video of the row is in the row")
-    XCTAssertTrue(fixture.bin.players.isEmpty)
-  }
-
-  func testABroadcastTheViewersFiltersHideOpensItsPage() async throws {
-    let fixture = try await openApp(
-      [Feed.video("old"), Feed.video("clip", kind: "posted-video")],
-      filters: VideoFilters(showsBroadcasts: false, showsVideos: true)
-    )
-    try await follow("adastratv://video/old", in: fixture)
-    XCTAssertTrue(showsPage(of: "old", in: fixture), "it opened \(fixture.model.screen.name)")
-    try await follow("adastratv://video/clip", in: fixture)
-    XCTAssertEqual(galleryFocus(fixture), .video("clip"))
-  }
-
-  func testANewInstallListsNoPostedVideoAndALinkToOneOpensAllVideosWithoutNamingIt() async throws {
-    let fixture = try await openApp([Feed.video("old"), Feed.video("clip", kind: "posted-video")])
-    let services = fixture.model.services
-    XCTAssertEqual(services.galleryRow(at: services.time.now).map(\.id), ["old"])
-    try await follow("adastratv://video/clip", in: fixture)
-    XCTAssertEqual(fixture.model.screen.name, "allVideos")
-    XCTAssertNil(allVideosFocus(fixture), "a video the first choice hides was named")
-    XCTAssertTrue(fixture.bin.players.isEmpty)
-  }
-
   func testAnUnknownRemovedOrUnplayableVideoOpensNothing() async throws {
-    for id in ["missing", "gone", "later"] {
+    for id in ["missing", "gone", "later", "other-kind"] {
       let fixture = try await openApp(
-        [Feed.live("now"), Feed.video("gone", stream: false), Feed.video("later", state: "upcoming")]
+        [
+          Feed.live("now"), Feed.video("gone", stream: false), Feed.video("later", state: "upcoming"),
+          Feed.video("other-kind", kind: "posted-video"),
+        ]
       )
       let opened = fixture.bin.players.count
       try await follow("adastratv://video/\(id)", in: fixture)

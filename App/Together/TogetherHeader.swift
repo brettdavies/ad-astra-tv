@@ -37,7 +37,7 @@ struct TogetherHeader: View {
           .focusSection()
       }
       if let notice {
-        TroubleNoticeView(notice: notice, wantsFocus: notice.button == .tryAgain, onButton: onNoticeButton)
+        TroubleNoticeView(notice: notice, wantsFocus: notice.button != nil, onButton: onNoticeButton)
       }
     }
     .padding(.top, TogetherLayout.titleTop)

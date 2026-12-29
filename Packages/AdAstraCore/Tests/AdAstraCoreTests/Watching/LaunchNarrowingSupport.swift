@@ -14,15 +14,8 @@ enum NarrowingBuilder {
 
   static func broadcast(_ id: String, _ date: String, launch: String? = nil, state: BroadcastState = .ended) -> Video {
     Video(
-      id: id, kind: .broadcast, title: id, description: "", date: ManifestBuilder.date(date), state: state,
+      id: id, title: id, description: "", date: ManifestBuilder.date(date), state: state,
       streamURL: stream, launchID: launch
-    )
-  }
-
-  static func posted(_ id: String, _ date: String, launch: String? = nil) -> Video {
-    Video(
-      id: id, kind: .postedVideo, title: id, description: "", date: ManifestBuilder.date(date), streamURL: stream,
-      launchID: launch
     )
   }
 
@@ -35,10 +28,10 @@ enum NarrowingBuilder {
   }
 
   static func page(
-    _ catalog: Catalog, filters: VideoFilters = VideoFilters(), _ choice: LaunchChoice = LaunchChoice(),
+    _ catalog: Catalog, _ choice: LaunchChoice = LaunchChoice(),
     at time: Date = now, zone: String = "America/Chicago"
   ) -> LaunchPage {
-    LaunchNarrowing.page(in: catalog, filters: filters, choice: choice, now: time, calendar: calendar(zone))
+    LaunchNarrowing.page(in: catalog, choice: choice, now: time, calendar: calendar(zone))
   }
 
   static func ids(_ page: LaunchPage) -> [String] { page.videos.map(\.id) }
@@ -50,7 +43,6 @@ enum NarrowingBuilder {
   ]
 
   static let fleetVideos = [
-    posted("film", "2026-12-22T18:00:00Z", launch: "L-f1"),
     broadcast("s1", "2026-12-21T18:00:00Z", launch: "L-s1"),
     broadcast("f1", "2026-12-20T18:00:00Z", launch: "L-f1"),
     broadcast("n1", "2026-12-15T18:00:00Z", launch: "L-n1"),

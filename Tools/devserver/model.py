@@ -51,7 +51,6 @@ class Launch:
 class Video:
     id: str
     title: str
-    kind: str = "broadcast"
     short: Optional[str] = None
     description: str = "A sample video for testing."
     date: int = 0

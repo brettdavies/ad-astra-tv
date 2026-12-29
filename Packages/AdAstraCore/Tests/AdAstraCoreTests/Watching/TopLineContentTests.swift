@@ -9,7 +9,7 @@ final class TopLineContentTests: XCTestCase {
 
   private func video(_ id: String, short: String? = nil) -> Video {
     Video(
-      id: id, kind: .broadcast, title: "\(id) Mission", shortTitle: short, description: "",
+      id: id, title: "\(id) Mission", shortTitle: short, description: "",
       date: ManifestBuilder.date("2026-12-23T19:00:00Z"), state: .live
     )
   }

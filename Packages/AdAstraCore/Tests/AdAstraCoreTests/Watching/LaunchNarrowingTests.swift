@@ -4,14 +4,14 @@ import XCTest
 final class LaunchNarrowingTests: XCTestCase {
   private typealias Build = NarrowingBuilder
 
-  private func ids(_ choice: LaunchChoice, filters: VideoFilters = VideoFilters()) -> [String] {
-    Build.ids(Build.page(Build.fleet(), filters: filters, choice))
+  private func ids(_ choice: LaunchChoice) -> [String] {
+    Build.ids(Build.page(Build.fleet(), choice))
   }
 
   func testWithNoChoiceThePageIsTheVideoListCutToRecent() {
     let page = Build.page(Build.fleet())
-    XCTAssertEqual(Build.ids(page), ["film", "s1", "f1", "n1", "nolaunch", "f2", "f3", "h1"])
-    XCTAssertEqual(page.countLabel, "8 videos")
+    XCTAssertEqual(Build.ids(page), ["s1", "f1", "n1", "nolaunch", "f2", "f3", "h1"])
+    XCTAssertEqual(page.countLabel, "7 videos")
     XCTAssertEqual(page.choice, LaunchChoice())
     XCTAssertEqual(page.window, .recent)
     XCTAssertFalse(page.groupsByYear)
@@ -80,14 +80,6 @@ final class LaunchNarrowingTests: XCTestCase {
     XCTAssertEqual(Build.ids(Build.page(withLive, LaunchChoice(site: .land))).prefix(2), ["live", "live-s"])
   }
 
-  func testBroadcastsOffThenFalcon9StillListsLaunches() {
-    let noBroadcasts = VideoFilters(showsBroadcasts: false)
-    XCTAssertEqual(ids(LaunchChoice(rocket: .falcon9), filters: noBroadcasts), ["f1", "f2", "f3", "old"])
-    XCTAssertEqual(ids(LaunchChoice(), filters: noBroadcasts), ["film"])
-    let noVideos = VideoFilters(showsVideos: false)
-    XCTAssertEqual(ids(LaunchChoice(rocket: .falcon9), filters: noVideos), ["f1", "f2", "f3", "old"])
-  }
-
   func testAPlannedLaunchAloneOffersNothing() {
     let planned = LaunchEntry(
       id: "L-next", title: "Next", plannedLiftoffAt: Build.now.addingTimeInterval(86400), plannedPrecision: .minute,
@@ -109,7 +101,7 @@ final class LaunchNarrowingTests: XCTestCase {
     XCTAssertEqual(page.videos.count, 3)
     XCTAssertEqual(page.countLabel, "2 launches")
     XCTAssertEqual(Build.page(Build.fleet(), LaunchChoice(rocket: .falconHeavy)).countLabel, "1 launch")
-    XCTAssertEqual(Build.page(Build.catalog([Build.fleetVideos[1]], Build.fleetLaunches)).countLabel, "1 video")
+    XCTAssertEqual(Build.page(Build.catalog([Build.fleetVideos[0]], Build.fleetLaunches)).countLabel, "1 video")
   }
 
   func testAHundredLaunchesGroupByYearAndAHundredAndOneByMonth() {
@@ -118,7 +110,7 @@ final class LaunchNarrowingTests: XCTestCase {
       let videos = (0 ..< count).map { day in
         let date = Build.now.addingTimeInterval(-Double(day) * 5 * 86400)
         return Video(
-          id: "v\(day)", kind: .broadcast, title: "", description: "", date: date, state: .ended,
+          id: "v\(day)", title: "", description: "", date: date, state: .ended,
           streamURL: Build.stream, launchID: "L\(day)"
         )
       }
@@ -137,7 +129,7 @@ final class LaunchNarrowingTests: XCTestCase {
     let page = Build.page(Build.fleet(without: ["s1", "s2"]), choice)
     XCTAssertEqual(page.choice, LaunchChoice())
     XCTAssertEqual(page.window, .recent)
-    XCTAssertEqual(Build.ids(page), ["film", "f1", "n1", "nolaunch", "f2", "f3", "h1"])
+    XCTAssertEqual(Build.ids(page), ["f1", "n1", "nolaunch", "f2", "f3", "h1"])
     let onlySite = Build.page(Build.fleet(without: ["s1"]), LaunchChoice(site: .tower))
     XCTAssertNil(onlySite.choice.site)
   }

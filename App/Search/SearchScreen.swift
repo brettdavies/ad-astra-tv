@@ -45,7 +45,7 @@ struct SearchScreen: View {
   }
 
   static func videos(in services: AppServices, now: Date) -> [Video] {
-    services.catalog.state.catalog.map { VideoList.videos(in: $0, filters: VideoFilters(), now: now) } ?? []
+    services.catalog.state.catalog.map { VideoList.videos(in: $0, now: now) } ?? []
   }
 
   var body: some View {
@@ -53,7 +53,7 @@ struct SearchScreen: View {
     let results = memo.results(for: model.searchText, in: Self.videos(in: services, now: now))
     let columns = SearchContent.columnCount(for: textSize, width: gridWidth)
     SearchContent(
-      results: results, described: results?.first { $0.id == described }, notice: TroubleRules.notice(for: services.catalog.state, filters: VideoFilters(), now: now),
+      results: results, described: results?.first { $0.id == described }, notice: TroubleRules.notice(for: services.catalog.state, now: now),
       columns: columns, now: now, calendar: .autoupdatingCurrent, places: services.savedPlaces,
       returnTarget: results?.first?.id, focus: $focused, position: $position, gridWidth: $gridWidth,
       onSelect: { model.openPage(of: $0) }, onNoticeButton: { await services.perform($0) }

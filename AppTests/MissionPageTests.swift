@@ -15,19 +15,17 @@ final class MissionPageTests: XCTestCase {
     return Dictionary(uniqueKeysWithValues: videos.map { ($0.id, $0) })
   }
 
-  func testAFinishedBroadcastOpensItsPageAndALiveOneAndAClipPlay() async throws {
+  func testAFinishedBroadcastOpensItsPageAndALiveOnePlays() async throws {
     let fixture = try AppFixture(test: self)
-    fixture.serve(Feed.data([Feed.video("old"), Feed.video("clip", kind: "posted-video")]))
+    fixture.serve(Feed.data([Feed.video("old")]))
     let videos = try await start(fixture)
 
     try fixture.model.openPage(of: XCTUnwrap(videos["old"]))
     XCTAssertEqual(fixture.model.missionVideo?.id, "old")
     XCTAssertTrue(fixture.bin.players.isEmpty, "the page started a player")
 
-    for video in try [XCTUnwrap(videos["clip"]), Video.live] {
-      fixture.model.openPage(of: video)
-      XCTAssertEqual(fixture.model.screen.name, "player", video.id)
-    }
+    fixture.model.openPage(of: Video.live)
+    XCTAssertEqual(fixture.model.screen.name, "player")
   }
 
   func testBackFromThePlayerShowsThePageWithItsFileAndThenTheStill() async throws {

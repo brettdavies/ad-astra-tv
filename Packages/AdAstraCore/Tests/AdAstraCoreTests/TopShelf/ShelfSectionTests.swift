@@ -14,8 +14,8 @@ final class ShelfSectionTests: XCTestCase {
     Shelf.video(id, live: true, minutesAgo: minutesAgo)
   }
 
-  private func posted(_ count: Int) -> [Video] {
-    (1 ... count).map { Shelf.video("clip\($0)", minutesAgo: Double(10 * $0), kind: .postedVideo) }
+  private func others(_ count: Int) -> [Video] {
+    (1 ... count).map { Shelf.video("other\($0)", minutesAgo: Double(10 * $0)) }
   }
 
   private func titles(_ catalog: Catalog) -> [String] {
@@ -25,7 +25,7 @@ final class ShelfSectionTests: XCTestCase {
   func testEverySectionShowsWhenThereIsSomethingForIt() {
     let past = Shelf.past(2)
     let catalog = Shelf.catalog(
-      [live("now", minutesAgo: 5), coming()] + past.videos + posted(3), launches: [next] + past.launches
+      [live("now", minutesAgo: 5), coming()] + past.videos + others(3), launches: [next] + past.launches
     )
     XCTAssertEqual(
       titles(catalog),
@@ -49,8 +49,8 @@ final class ShelfSectionTests: XCTestCase {
 
   func testRecentLaunchesAndRecentVideosAreApart() {
     let launchesOnly = Shelf.past(2).videos
-    let items = Shelf.items(Shelf.catalog(launchesOnly + posted(2)))
-    XCTAssertEqual(items.map(\.identifier), ["video-b1", "video-b2", "video-clip1", "video-clip2"])
+    let items = Shelf.items(Shelf.catalog(launchesOnly + others(2)))
+    XCTAssertEqual(items.map(\.identifier), ["video-b1", "video-b2", "video-other1", "video-other2"])
     XCTAssertEqual(items.map(\.section), ["Recent Launches", "Recent Launches", "Recent Videos", "Recent Videos"])
   }
 

@@ -22,6 +22,6 @@ public enum OpeningRules {
   }
 
   public static func liveVideos(in catalog: Catalog, now: Date) -> [Video] {
-    VideoList.videos(in: catalog, filters: VideoFilters(), now: now).filter(\.isLive)
+    VideoList.videos(in: catalog, now: now).filter(\.isLive)
   }
 }

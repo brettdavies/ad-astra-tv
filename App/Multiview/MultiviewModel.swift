@@ -209,7 +209,7 @@ final class MultiviewModel {
       if case .tile = focus, let sound = soundID, focus != .tile(sound) { requestFocus(.tile(sound)) }
     }
     refreshControls()
-    if focus?.isInControls == true, !stillThere(focus) { requestFocus(pressFocus()) }
+    if focus?.isInControls == true, !stillThere(focus), !leaveSpentButton() { requestFocus(pressFocus()) }
   }
 
   private func say(_ words: String) {

@@ -42,13 +42,12 @@ def stream_url(video: Video, urls: Urls) -> Optional[str]:
 
 
 def video_entry(state: State, video: Video, urls: Urls) -> dict:
-    entry: dict = {"id": video.id, "kind": video.kind, "title": video.title}
+    entry: dict = {"id": video.id, "kind": "broadcast", "title": video.title}
     if video.short:
         entry["shortTitle"] = video.short
     entry["description"] = video.description
     entry["date"] = iso(state.at(video.date))
-    if video.kind == "broadcast":
-        entry["state"] = video.state
+    entry["state"] = video.state
     link = stream_url(video, urls)
     if link:
         entry["streamUrl"] = link
@@ -215,8 +214,7 @@ def is_finished(video: Video) -> bool:
 def split_videos(state: State, now: int) -> Tuple[List[Video], List[Video]]:
     listed = [v for v in state.videos if v.listed]
     finished = [v for v in listed if is_finished(v)]
-    broadcasts = [v for v in finished if v.kind == "broadcast"]
-    newest = sorted(broadcasts, key=lambda v: -v.date)[:NEWEST_BROADCASTS]
+    newest = sorted(finished, key=lambda v: -v.date)[:NEWEST_BROADCASTS]
     keep = {v.id for v in newest}
     keep |= {v.id for v in finished if state.at(v.date) >= now - RECENT_SECONDS}
     return [v for v in listed if not is_finished(v) or v.id in keep], finished

@@ -55,4 +55,32 @@ final class TroubleNoticeViewTests: XCTestCase {
     await show(offline)
     XCTAssertFalse(says("Still offline."), "the failed try outlived its trouble")
   }
+
+  func testAPageDropsWatchLiveWhenTheListIsTooOldToTrust() async throws {
+    try setAutomation(true)
+    defer { try? setAutomation(false) }
+    let pages: [(name: String, view: (AppModel) -> AnyView)] = [
+      ("settings", { AnyView(SettingsNotice(model: $0, onReturn: {})) }),
+      ("mission", { AnyView(MissionScreen(model: $0, opened: .recorded)) }),
+    ]
+    for page in pages {
+      let fixture = try AppFixture(test: self)
+      fixture.serve(ManifestFeed.data([ManifestFeed.live("now")]))
+      fixture.model.start()
+      _ = await waitUntil { fixture.catalogIsFresh }
+      fixture.fetcher.reply(.hang)
+      let host = UIHostingController(rootView: page.view(fixture.model))
+      let window = try UIWindow(windowScene: XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
+      window.rootViewController = host
+      window.isHidden = false
+      func offersLive() -> Bool { elements(under: host.view).contains { $0.accessibilityLabel == "Watch Live, Title now" } }
+      let isShown = await waitUntil { offersLive() }
+      XCTAssertTrue(isShown, "\(page.name) shows no Watch Live")
+      await settle()
+      await fixture.advance(by: 600)
+      let isGone = await waitUntil { !offersLive() }
+      XCTAssertTrue(isGone, "\(page.name) still offers an old livestream")
+      window.isHidden = true
+    }
+  }
 }
