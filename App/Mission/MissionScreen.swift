@@ -53,7 +53,7 @@ struct MissionScreen: View {
     .overlay(alignment: .top) {
       if !live.isEmpty { notice(live) }
     }
-    .defaultFocus($focus, place.focus)
+    .defaultFocus($focus, place.focus.ifShown(in: row))
     .onChange(of: focus) { _, new in
       guard let new else { return }
       lastButton = new
@@ -116,11 +116,12 @@ struct MissionScreen: View {
   private var facts: [MissionFact] { MissionFacts.list(launch: launch, details: details) }
   private var placeSeconds: Double? { services.savedPlaces.place(for: video.id) }
 
+  private var reel: ClipReel? { video.launchID.flatMap { ShortVersionOffer.reel(of: $0, in: services) } }
+  private var row: [MissionButton] { MissionButton.row(hasPlace: placeSeconds != nil, hasShortVersion: reel != nil) }
+
   private var buttons: some View {
-    let hasPlace = placeSeconds != nil
-    let reel = video.launchID.flatMap { ShortVersionOffer.reel(of: $0, in: services) }
-    return MissionButtons(
-      row: MissionButton.row(hasPlace: hasPlace, hasShortVersion: reel != nil), hasPlace: hasPlace,
+    MissionButtons(
+      row: row, hasPlace: placeSeconds != nil,
       shortVersion: reel.map { ShortVersionCard(reel: $0, isLive: false, isRunning: false).offer }, focus: $focus
     ) {
       model.press($0)
@@ -128,6 +129,6 @@ struct MissionScreen: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     // Down from the notice and Up from the facts lead to the button that had focus.
     .focusSection()
-    .defaultFocus($focus, lastButton, priority: .userInitiated)
+    .defaultFocus($focus, lastButton.ifShown(in: row), priority: .userInitiated)
   }
 }

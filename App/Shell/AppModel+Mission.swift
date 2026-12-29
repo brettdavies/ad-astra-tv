@@ -10,6 +10,9 @@ enum MissionButton {
     [.first] + (hasPlace ? [.fromStart] : []) + (hasShortVersion ? [.shortVersion] : [])
   }
 
+  /// A button can leave its row while its video plays: a place under a minute isn't kept.
+  func ifShown(in row: [MissionButton]) -> MissionButton { row.contains(self) ? self : .first }
+
   var options: WatchOptions {
     WatchOptions(showsOffer: false, startAt: self == .first ? nil : 0, startsShortVersion: self == .shortVersion)
   }
@@ -50,10 +53,21 @@ extension AppModel {
     goBack(to: place.from, on: place.video.id)
   }
 
-  func leaveMissionIfGone(_ removed: [Video]) {
-    guard let place = missionPlace, removed.contains(where: { $0.id == place.video.id }) else { return }
+  func noteRemoved(_ videos: [Video]) {
+    removedIDs.formUnion(videos.map(\.id))
+    if let place = missionPlace, isGone(place.video) { returnToMission(place) }
+  }
+
+  /// Back to the page, or past it with an alert when its video is gone.
+  func returnToMission(_ place: MissionPlace) {
+    guard isGone(place.video) else { return show(.mission(place)) }
     goBack(to: place.from, on: place.video.id)
     report(.video(place.video.id))
+  }
+
+  private func isGone(_ video: Video) -> Bool {
+    let isListed = services.catalog.state.catalog?.videos.contains { $0.id == video.id } ?? false
+    return removedIDs.contains(video.id) && !isListed
   }
 
   /// The launch file stays while the page shows or Back leads to it, so that the page returns whole.

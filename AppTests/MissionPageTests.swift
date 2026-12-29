@@ -90,4 +90,38 @@ final class MissionPageTests: XCTestCase {
     XCTAssertEqual(fixture.model.screen.name, "gallery")
     XCTAssertEqual(fixture.model.alert?.title, "Video Not Available")
   }
+
+  func testAVideoThatGoesWhileItPlaysLeadsBackPastItsPageWithAnAlert() async throws {
+    let fixture = try AppFixture(test: self)
+    fixture.serve(Feed.data([Feed.video("old"), Feed.video("other")]))
+    let videos = try await start(fixture)
+    try fixture.model.openPage(of: XCTUnwrap(videos["old"]))
+    fixture.model.press(.first)
+
+    fixture.serve(Feed.data([Feed.video("other")], generatedAt: "2026-12-23T19:59:50Z"))
+    await fixture.refreshCatalog()
+    XCTAssertEqual(fixture.model.screen.name, "player")
+    fixture.model.handle(.leavePlayer(alert: nil))
+
+    XCTAssertEqual(fixture.model.screen.name, "gallery")
+    XCTAssertEqual(fixture.model.alert?.title, "Video Not Available")
+  }
+
+  func testAPageThatIsOpenAsksForItsFileWhenTheListGainsTheAddress() async throws {
+    let rig = try TogetherPageRig(ids: ["a"], test: self)
+    try rig.serveFiles()
+    let listed = rig.catalogData()
+    rig.fixture.serve(Feed.data([Feed.video("a", minutesAgo: 600, launchID: "launch-a")]))
+    let videos = try await start(rig.fixture)
+    try rig.model.openPage(of: XCTUnwrap(videos["a"]))
+    XCTAssertNil(rig.services.launches.launchFile("launch-a"))
+
+    var list = try XCTUnwrap(JSONSerialization.jsonObject(with: listed) as? [String: Any])
+    list["generatedAt"] = "2026-12-23T19:59:50Z"
+    try rig.fixture.serve(JSONSerialization.data(withJSONObject: list))
+    await rig.fixture.refreshCatalog()
+
+    let read = await waitUntil { rig.services.launches.launchFile("launch-a") != nil }
+    XCTAssertTrue(read, "the open page did not ask for the launch file")
+  }
 }

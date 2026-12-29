@@ -35,6 +35,8 @@ final class AppModel {
   /// The page on screen, with what has focus on it.
   @ObservationIgnored var placeOnPage: Screen?
   @ObservationIgnored var leftOpen: [LeftOpen] = []
+  /// What a complete list has dropped since the app opened.
+  @ObservationIgnored var removedIDs: Set<String> = []
   /// The still the viewer was last on in the Gallery.
   @ObservationIgnored var galleryStill: String?
   var multiview: MultiviewModel?
