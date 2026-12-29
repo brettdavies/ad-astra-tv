@@ -122,10 +122,10 @@ struct MissionScreen: View {
   private var buttons: some View {
     MissionButtons(
       row: row, hasPlace: placeSeconds != nil,
-      shortVersion: reel.map { ShortVersionCard(reel: $0, isLive: false, isRunning: false) }, focus: $focus
-    ) {
-      model.press($0)
-    }
+      shortVersion: reel.map { ShortVersionCard(reel: $0, isLive: false, isRunning: false) },
+      modes: JoinableMode.all(for: video, in: services.catalog.state.catalog), focus: $focus,
+      press: { model.press($0) }, join: { model.press($0) }
+    )
     .frame(maxWidth: .infinity, alignment: .leading)
     // Down from the notice and Up from the facts lead to the button that had focus.
     .focusSection()

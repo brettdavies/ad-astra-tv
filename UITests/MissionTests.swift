@@ -71,4 +71,42 @@ final class MissionTests: XCTestCase {
     XCTAssertTrue(eventually { !fromStart.exists }, "the place stayed")
     XCTAssertTrue(eventually { watch.hasFocus }, "focus is on \(focusedButtonID(in: app)), not on Watch")
   }
+
+  func testBackTwiceWhileTheMultiviewMenuClosesStaysInTheAppAndAModesPageLeadsBack() async throws {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    let page = app.descendants(matching: .any)["mission"], gallery = app.descendants(matching: .any)["gallery"]
+    let multiview = app.buttons["mission-multiview"]
+    let choice = { app.cells.containing(NSPredicate(format: "label == %@", $0)).firstMatch }
+    let addVideo = choice("Add Video"), launchTogether = choice("Launch Together")
+    try await openTheGallery(app, scenario: "past-launch", extra: ["-AATReset", "YES"])
+    func openTheMenu() {
+      XCUIRemote.shared.press(.select)
+      XCTAssertTrue(app.buttons["mission-shortVersion"].appears(within: 10), "the page has no Short Version")
+      for _ in 0 ..< 3 where !multiview.hasFocusInside {
+        XCUIRemote.shared.press(.right)
+        _ = eventually(1) { multiview.hasFocusInside }
+      }
+      XCUIRemote.shared.press(.select)
+      XCTAssertTrue(addVideo.appears(within: 5), "the menu did not open")
+    }
+
+    openTheMenu()
+    XCUIRemote.shared.press(.menu)
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(eventually(5) { !addVideo.exists && (page.exists || gallery.exists) })
+    XCTAssertEqual(app.state, .runningForeground)
+    if page.exists { pressBackUntil(gallery, in: app) }
+    XCTAssertTrue(eventually(10) { app.buttons["sample-1"].hasFocus }, "Back did not return to the still")
+
+    openTheMenu()
+    XCTAssertTrue(launchTogether.exists, "the menu has no Launch Together")
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(eventually { launchTogether.hasFocus }, "Down did not reach Launch Together")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(app.buttons["chosen-sample-1"].appears(within: 10), "Launch Together did not open its page")
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(page.appears(within: 5), "Back did not return to the page")
+    XCTAssertTrue(eventually { multiview.hasFocusInside }, "focus did not return to Multiview")
+  }
 }
