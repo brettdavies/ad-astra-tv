@@ -41,6 +41,8 @@ struct SearchContent: View {
     .scrollPosition($position)
     // A card in focus grows past the edge. Widening the page for it instead gives it an inset it can scroll sideways into.
     .scrollClipDisabled()
+    // The scroll view grows as wide as its columns. The frame keeps the room there is, so too many columns can't confirm themselves.
+    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
   }
 

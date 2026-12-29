@@ -123,6 +123,19 @@ final class SearchTests: XCTestCase {
     XCTAssertEqual(SearchContent.columnCount(for: .large, width: 0), 4, "an unmeasured width must keep the usual columns")
   }
 
+  func testResultsThatAreThereAtOnceStillTakeOnlyTheRoomBesideTheKeyboard() async throws {
+    let fixture = try await inTheList()
+    let videos = SearchScreen.videos(in: fixture.model.services, now: fixture.model.services.time.now)
+    let measured = MeasuredWidth()
+    let window = try UIWindow(windowScene: XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
+    window.rootViewController = UIHostingController(rootView: ResultsBesideTheKeyboard(videos: videos, measured: measured))
+    window.isHidden = false
+    addTeardownBlock { @MainActor in window.isHidden = true }
+
+    let fits = await waitUntil { measured.width == ResultsBesideTheKeyboard.room }
+    XCTAssertTrue(fits, "the results took \(measured.width) points of \(ResultsBesideTheKeyboard.room)")
+  }
+
   func testTheCountReadsOneVideoOrManyVideos() {
     XCTAssertEqual(SearchContent.countLine(1), "1 video")
     XCTAssertEqual(SearchContent.countLine(12), "12 videos")
@@ -148,5 +161,30 @@ final class SearchTests: XCTestCase {
       let saved = store.dictionaryRepresentation()
       XCTAssertFalse(saved.contains { "\($0.key) \($0.value)".contains("zqxjv") }, "the text reached the saved settings")
     }
+  }
+}
+
+@MainActor
+private final class MeasuredWidth {
+  var width: CGFloat = 0
+}
+
+private struct ResultsBesideTheKeyboard: View {
+  static let room: CGFloat = 1250
+
+  let videos: [Video]
+  let measured: MeasuredWidth
+  @State private var width: CGFloat = 0
+  @State private var position = ScrollPosition()
+  @FocusState private var focused: String?
+
+  var body: some View {
+    SearchContent(
+      results: videos, described: nil, notice: nil, columns: SearchContent.columnCount(for: .large, width: width),
+      now: Date(), calendar: .current, places: nil, returnTarget: nil, focus: $focused, position: $position,
+      gridWidth: $width, onAppearing: { _ in }, onSelect: { _ in }, onNoticeButton: { _ in }
+    )
+    .frame(width: Self.room)
+    .onChange(of: width) { measured.width = width }
   }
 }

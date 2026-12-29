@@ -13,9 +13,12 @@ final class LaunchChoiceTests: XCTestCase {
     ["id": id, "title": "Launch \(id)", "rocket": rocket, "landingSite": "drone-ship"]
   }
 
+  /// A link opens Browse Videos only on a clip, so the two that the tests link to are clips.
   private func videos() -> [[String: Any]] {
-    let recent = (1 ... 25).map { Feed.video("v\($0)", minutesAgo: Double(60 + $0), launchID: "L\($0)") }
-    let old = Feed.video("old", minutesAgo: 500 * minutesPerDay, launchID: "L-old")
+    let recent = (1 ... 25).map {
+      Feed.video("v\($0)", kind: $0 == 25 ? "posted-video" : "broadcast", minutesAgo: Double(60 + $0), launchID: "L\($0)")
+    }
+    let old = Feed.video("old", kind: "posted-video", minutesAgo: 500 * minutesPerDay, launchID: "L-old")
     return recent + [old]
   }
 
@@ -25,6 +28,7 @@ final class LaunchChoiceTests: XCTestCase {
 
   private func openApp() async throws -> AppFixture {
     let fixture = try AppFixture(test: self)
+    fixture.model.services.preferences.filters = VideoFilters(showsBroadcasts: true, showsVideos: true)
     fixture.serve(Feed.data(videos(), launches: launches()))
     fixture.model.start()
     let ok = await waitUntil { fixture.catalogIsFresh && fixture.model.screen.name != "opening" }
@@ -100,7 +104,7 @@ final class LaunchChoiceTests: XCTestCase {
   func testALinkToAVideoTheFiltersHideClearsTheChoiceAndNamesNoYear() async throws {
     let fixture = try await openApp()
     try await follow("adastratv://video/v25", in: fixture)
-    fixture.model.services.preferences.filters = VideoFilters(showsBroadcasts: false, showsVideos: true)
+    fixture.model.services.preferences.filters = VideoFilters(showsBroadcasts: true, showsVideos: false)
     fixture.model.launchChoice = LaunchChoice(rocket: .falcon9)
     try await follow("adastratv://video/old", in: fixture)
     XCTAssertEqual(fixture.model.launchChoice, LaunchChoice())

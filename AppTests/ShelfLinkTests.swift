@@ -37,7 +37,8 @@ final class ShelfLinkTests: XCTestCase {
       let want = try XCTUnwrap(expected[item.identifier])
       XCTAssertEqual(item.playLink.flatMap { DeepLink(url: $0) }, want.play, item.identifier)
       XCTAssertEqual(DeepLink(url: item.moreInfoLink), want.more, item.identifier)
-      XCTAssertEqual(DeepLink(url: item.selectLink), want.play ?? want.more, item.identifier)
+      let opensPage = ["video-old", "video-a", "video-b"].contains(item.identifier)
+      XCTAssertEqual(DeepLink(url: item.selectLink), opensPage ? want.more : want.play ?? want.more, item.identifier)
     }
   }
 }

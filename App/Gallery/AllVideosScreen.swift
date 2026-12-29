@@ -69,7 +69,7 @@ struct AllVideosScreen: View {
         .zIndex(1)
         AllVideosGrid(
           groups: groups, isDimmed: isDimmed, now: now, calendar: calendar, places: services.savedPlaces,
-          returnTarget: target, focus: $focused, onAppearing: { focusIfReturning($0) }, onSelect: { play($0) },
+          returnTarget: target, focus: $focused, onAppearing: { focusIfReturning($0) }, onSelect: { model.openPage(of: $0) },
           onMove: { moveToNotice(from: $0, $1, groups: groups, live: live) }, isCompact: true
         )
       }

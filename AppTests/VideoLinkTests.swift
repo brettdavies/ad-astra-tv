@@ -31,24 +31,32 @@ final class VideoLinkTests: XCTestCase {
     if case let .allVideos(focus) = fixture.model.screen { focus } else { nil }
   }
 
-  func testAVideoLinkOpensTheGalleryOnThatVideoAndStartsNothing() async throws {
+  private func showsPage(of id: String, in fixture: AppFixture) -> Bool { fixture.model.missionPlace?.video.id == id }
+
+  func testAVideoLinkOpensAFinishedBroadcastsPageTheGalleryOnAClipAndPlaysALiveOne() async throws {
     let fixture = try await openApp(
       [Feed.live("now"), Feed.video("old"), Feed.video("clip", kind: "posted-video")],
       filters: VideoFilters(showsBroadcasts: true, showsVideos: true)
     )
     let opened = fixture.bin.players.count
-    for id in ["old", "clip", "now"] {
-      fixture.model.handle(.settings)
-      try await follow("adastratv://video/\(id)", in: fixture)
-      XCTAssertEqual(galleryFocus(fixture), .video(id), id)
-      XCTAssertEqual(fixture.bin.players.count, opened, "\(id) started a video")
-      XCTAssertNil(fixture.model.openingStill, id)
-    }
+    try await follow("adastratv://video/old", in: fixture)
+    XCTAssertTrue(showsPage(of: "old", in: fixture), "it opened \(fixture.model.screen.name)")
+    fixture.model.leaveMission()
+    XCTAssertEqual(galleryFocus(fixture), .video("old"))
+
+    fixture.model.handle(.settings)
+    try await follow("adastratv://video/clip", in: fixture)
+    XCTAssertEqual(galleryFocus(fixture), .video("clip"))
+    XCTAssertEqual(fixture.bin.players.count, opened, "a link started a video")
+    XCTAssertNil(fixture.model.openingStill)
+
+    try await follow("adastratv://video/now", in: fixture)
+    XCTAssertEqual(fixture.model.screen.name, "player")
   }
 
   func testAVideoTheGalleryDoesNotShowOpensAllVideosOnIt() async throws {
-    let videos = (1 ... 25).map { Feed.video("v\($0)", minutesAgo: Double(60 + $0)) }
-    let fixture = try await openApp(videos)
+    let videos = (1 ... 25).map { Feed.video("v\($0)", kind: "posted-video", minutesAgo: Double(60 + $0)) }
+    let fixture = try await openApp(videos, filters: VideoFilters(showsBroadcasts: true, showsVideos: true))
     try await follow("adastratv://video/v25", in: fixture)
     XCTAssertEqual(allVideosFocus(fixture), "v25")
     try await follow("adastratv://video/v20", in: fixture)
@@ -56,14 +64,13 @@ final class VideoLinkTests: XCTestCase {
     XCTAssertTrue(fixture.bin.players.isEmpty)
   }
 
-  func testAVideoTheViewersFiltersHideOpensAllVideosWithoutNamingIt() async throws {
+  func testABroadcastTheViewersFiltersHideOpensItsPage() async throws {
     let fixture = try await openApp(
       [Feed.video("old"), Feed.video("clip", kind: "posted-video")],
       filters: VideoFilters(showsBroadcasts: false, showsVideos: true)
     )
     try await follow("adastratv://video/old", in: fixture)
-    XCTAssertEqual(fixture.model.screen.name, "allVideos")
-    XCTAssertNil(allVideosFocus(fixture), "a video the filters hide was named")
+    XCTAssertTrue(showsPage(of: "old", in: fixture), "it opened \(fixture.model.screen.name)")
     try await follow("adastratv://video/clip", in: fixture)
     XCTAssertEqual(galleryFocus(fixture), .video("clip"))
   }
@@ -96,7 +103,7 @@ final class VideoLinkTests: XCTestCase {
     let first = fixture.model.screenNumber
     try await follow("adastratv://video/old", in: fixture)
     XCTAssertNotEqual(fixture.model.screenNumber, first, "the same link left the shown screen as it was")
-    XCTAssertEqual(galleryFocus(fixture), .video("old"))
+    XCTAssertTrue(showsPage(of: "old", in: fixture))
   }
 
   func testAVideoLinkLandedFromASavedCopyIsNotFollowedByTheOpeningRules() async throws {
@@ -104,13 +111,13 @@ final class VideoLinkTests: XCTestCase {
     try await fixture.startHanging(sleepers: 3)
     try await follow("adastratv://video/old", in: fixture)
     await fixture.advance(by: 3)
-    var ok = await waitUntil { self.galleryFocus(fixture) == .video("old") }
+    var ok = await waitUntil { self.showsPage(of: "old", in: fixture) }
     XCTAssertTrue(ok, "the link did not land on the saved copy")
     fixture.answer(Feed.data([Feed.live("now"), Feed.video("old")]))
     ok = await waitUntil { fixture.catalogIsFresh }
     XCTAssertTrue(ok)
     await settle()
-    XCTAssertEqual(fixture.model.screen.name, "gallery", "the fresh copy moved the viewer on to live")
+    XCTAssertTrue(showsPage(of: "old", in: fixture), "the fresh copy moved the viewer on to live")
     XCTAssertTrue(fixture.bin.players.isEmpty)
   }
 }
