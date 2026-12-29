@@ -204,7 +204,7 @@ final class EndingAlertTests: XCTestCase {
     XCTAssertFalse(multiview.controls.isOpen)
   }
 
-  func testWithoutAConnectionTheControlsOfAModeDropWatchLiveAndFocusGoesToTheModesButton() async throws {
+  private func onWatchLiveOfAModeWithoutAConnection() async throws -> (rig: TogetherPageRig, multiview: MultiviewModel) {
     let rig = try TogetherPageRig(live: true, test: self)
     try rig.serveFiles()
     let multiview = try await rig.opened(choosing: ["a", "b"])
@@ -216,8 +216,21 @@ final class EndingAlertTests: XCTestCase {
     multiview.focusMoved(to: .button(.watchBroadcast))
     rig.fixture.reachability.set(isOnline: false)
     _ = await waitUntil { !rig.fixture.catalogIsFresh }
+    return (rig, multiview)
+  }
+
+  func testWithoutAConnectionTheControlsOfAModeDropWatchLiveAndFocusGoesToTheModesButton() async throws {
+    let (rig, multiview) = try await onWatchLiveOfAModeWithoutAConnection()
     await rig.walk(1)
     XCTAssertFalse(multiview.controls.buttons.contains(.watchBroadcast), "the button stayed")
+    XCTAssertEqual(multiview.focusRequest?.target, .button(.liftoff))
+  }
+
+  func testAPicturesProblemBeforeTheTickSendsFocusFromWatchLiveToTheModesButtonToo() async throws {
+    let (rig, multiview) = try await onWatchLiveOfAModeWithoutAConnection()
+    rig.fake("b").fail("gone")
+    await settle()
+    XCTAssertFalse(multiview.controls.buttons.contains(.watchBroadcast), "the problem did not refresh the controls")
     XCTAssertEqual(multiview.focusRequest?.target, .button(.liftoff))
   }
 }

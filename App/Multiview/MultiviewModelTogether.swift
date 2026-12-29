@@ -22,11 +22,13 @@ extension MultiviewModel {
 
   /// Next Moment leaves with the last moment, and Watch Live with the livestream or the connection. Focus would go to the
   /// nearest control, where the next press could add or remove a video.
-  func leaveSpentButton() {
+  @discardableResult
+  func leaveSpentButton() -> Bool {
     guard controls.isOpen, together.isOn, !stillThere(focus),
           focus == .button(.nextMoment) || focus == .button(.watchBroadcast)
-    else { return }
+    else { return false }
     requestFocus(.button(together.mode == .launch ? .liftoff : .landing))
+    return true
   }
 
   /// What is live while a mode is on, the one a line has just named first. A mode takes no live picture.
