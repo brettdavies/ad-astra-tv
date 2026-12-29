@@ -15,6 +15,7 @@ final class CatalogDecoderTests: XCTestCase {
         "shortTitle": "Short",
         "launchId": "l-1",
         "captionedStreamUrl": "\(Build.serverRoot)/videos/a1/captions/master.m3u8",
+        "momentsUrl": "\(Build.serverRoot)/videos/a1/moments.json",
       ]
     )
     let launch: [String: Any] = [
@@ -34,6 +35,7 @@ final class CatalogDecoderTests: XCTestCase {
     XCTAssertEqual(decoded.launchID, "l-1")
     XCTAssertEqual(decoded.streamURL?.absoluteString, Build.broadcastStream)
     XCTAssertEqual(decoded.images.wide?.absoluteString, "\(Build.serverRoot)/images/a1-wide.jpg")
+    XCTAssertEqual(decoded.momentsURL?.absoluteString, "\(Build.serverRoot)/videos/a1/moments.json")
     XCTAssertEqual(decoded.playbackURLs.map(\.absoluteString), [
       "\(Build.serverRoot)/videos/a1/captions/master.m3u8", Build.broadcastStream,
     ])
@@ -60,10 +62,9 @@ final class CatalogDecoderTests: XCTestCase {
     }
   }
 
-  func testUnknownVideoKindIsSkipped() throws {
-    let catalog = try decode(
-      Build.manifest(videos: [Build.video("a", ["kind": "podcast"]), Build.video("b")])
-    )
+  func testOnlyABroadcastIsRead() throws {
+    let others = ["posted-video", "podcast"].map { Build.video($0, ["kind": $0, "state": nil]) }
+    let catalog = try decode(Build.manifest(videos: others + [Build.video("b")]))
     XCTAssertEqual(catalog.videos.map(\.id), ["b"])
   }
 
@@ -124,10 +125,9 @@ final class CatalogDecoderTests: XCTestCase {
     XCTAssertEqual(try decode(Build.manifest(videos: [ended])).videos.map(\.id), ["a"])
   }
 
-  func testLiveAndPostedVideosNeedAStream() throws {
+  func testALiveVideoNeedsAStream() throws {
     let live = Build.video("a", ["state": "live", "streamUrl": nil, "durationSeconds": nil])
-    let posted = Build.video("b", ["kind": "posted-video", "state": nil, "streamUrl": nil])
-    XCTAssertTrue(try decode(Build.manifest(videos: [live, posted, Build.video("c")])).videos.map(\.id) == ["c"])
+    XCTAssertEqual(try decode(Build.manifest(videos: [live, Build.video("c")])).videos.map(\.id), ["c"])
   }
 
   func testNonPositiveDurationIsDropped() throws {

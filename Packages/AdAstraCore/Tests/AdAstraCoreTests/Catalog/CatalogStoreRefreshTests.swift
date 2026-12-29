@@ -260,7 +260,7 @@ final class CatalogStoreRefreshTests: XCTestCase {
     let ok = await waitUntil { store.state != .waiting }
     XCTAssertTrue(ok)
     guard case let .ready(catalog, .fresh) = store.state else { return XCTFail("\(store.state)") }
-    XCTAssertEqual(catalog.videos.count, 24)
+    XCTAssertEqual(catalog.videos.count, 20)
     XCTAssertEqual(catalog.launches.count, 2)
   }
 }
