@@ -29,7 +29,7 @@ public enum ShelfPlan {
       let identifier = "live-\(video.id)"
       return item(
         for: video, identifier: identifier, section: liveTitle, context: liveTitle,
-        picture: pictures.full(identifier), card: pictures.card(identifier),
+        pictures: pictures.find(identifier),
         firstLine: catalog.launches.first { $0.id == video.launchID }.flatMap {
           plannedLine(for: $0, now: now, calendar: calendar)
         },
@@ -82,20 +82,20 @@ public enum ShelfPlan {
     let day = GalleryRules.day(of: video, now: pictures.now, calendar: pictures.calendar)
     return item(
       for: video, identifier: identifier, section: section, context: day,
-      picture: pictures.full(identifier, recorded: video.date), card: pictures.card(identifier)
+      pictures: pictures.find(identifier, on: .recorded(video.date))
     )
   }
 
   private static func item(
-    for video: Video, identifier: String, section: String, context: String, picture: URL?,
-    card: URL? = nil, firstLine: String? = nil, expiration: Date? = nil
+    for video: Video, identifier: String, section: String, context: String,
+    pictures: ShelfPictures.Found, firstLine: String? = nil, expiration: Date? = nil
   ) -> ShelfItem? {
     guard let more = link("video", video.id), let play = link("play", video.id) else { return nil }
     let title = String(video.title.prefix(titleLimit))
     return ShelfItem(
       identifier: identifier, section: section, contextTitle: context, title: title,
       label: video.isLive ? "\(context), \(title)" : "\(title), \(context)",
-      fullImageURL: picture ?? video.images.wide, cardImageURL: card ?? video.images.wide, expiration: expiration,
+      fullImageURL: pictures.full ?? video.images.wide, cardImageURL: pictures.card ?? video.images.wide, expiration: expiration,
       playLink: play, moreInfoLink: more, summary: summary([firstLine, about(video)]), creationDate: video.date,
       duration: isRecording(video) ? length(of: video) : nil
     )
@@ -131,10 +131,11 @@ public enum ShelfPlan {
     let opening = pair.isMostRecent(in: catalog) ? "The two most recent launches" : "Two recent launches"
     let identifier = "together-\(pair.first.id)-\(pair.second.id)"
     let still = pair.second.images.wide
+    let found = pictures.find(identifier)
     return ShelfItem(
       identifier: identifier, section: togetherTitle, contextTitle: togetherTitle, title: title,
-      label: "\(togetherTitle), \(title)", fullImageURL: pictures.full(identifier) ?? still,
-      cardImageURL: pictures.card(identifier) ?? still, expiration: nil, playLink: link, moreInfoLink: link,
+      label: "\(togetherTitle), \(title)", fullImageURL: found.full ?? still,
+      cardImageURL: found.card ?? still, expiration: nil, playLink: link, moreInfoLink: link,
       summary: "\(opening), \(dated).", creationDate: nil, duration: nil
     )
   }
@@ -161,16 +162,16 @@ public enum ShelfPlan {
     let identifier = "launch-\(id)"
     let title = String(entry.title.prefix(titleLimit))
     let clip = countsDown(next.state(now: now, calendar: calendar), in: catalog, now: now) ? entry.countdownClipURL : nil
-    let titled = pictures.full(identifier, planned: planned)
+    let found = pictures.find(identifier, on: .planned(planned))
     let picture = LaunchPicture.video(for: id, in: catalog)
     let borrowed = picture.flatMap { LaunchPicture.line(for: $0, launchID: id, now: now, calendar: calendar) }
     let plannedLine = clip == nil ? plannedLine(for: entry, now: now, calendar: calendar) : nil
     var item = ShelfItem(
       identifier: identifier, section: heading, contextTitle: clip == nil ? heading : nextTitle, title: title,
-      label: "\(nextTitle), \(title), \(when)", fullImageURL: titled ?? picture?.images.wideOrSmall,
-      cardImageURL: pictures.card(identifier) ?? (borrowed == nil ? picture?.images.wideOrSmall : nil),
+      label: "\(nextTitle), \(title), \(when)", fullImageURL: found.full ?? picture?.images.wideOrSmall,
+      cardImageURL: found.card ?? (borrowed == nil ? picture?.images.wideOrSmall : nil),
       expiration: (end ?? planned).addingTimeInterval(-clockOffset), playLink: nil, moreInfoLink: more,
-      summary: summary([plannedLine, broadcast.map(about), titled == nil ? borrowed : nil]), creationDate: planned,
+      summary: summary([plannedLine, broadcast.map(about), found.full == nil ? borrowed : nil]), creationDate: planned,
       duration: nil
     )
     item.clipURL = clip

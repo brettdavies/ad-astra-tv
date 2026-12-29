@@ -7,19 +7,32 @@ struct ShelfPictures {
   let now: Date
   let calendar: Calendar
 
-  func full(_ identifier: String) -> URL? { addresses[identifier] }
-
-  func full(_ identifier: String, planned date: Date) -> URL? {
-    addresses["\(identifier)/\(day(date).suffix(5))"]
+  /// One item's pictures in both styles, always looked up together.
+  struct Found {
+    let full: URL?
+    let card: URL?
   }
 
-  /// The year is in the key, as it is in the picture, when it isn't this year.
-  func full(_ identifier: String, recorded date: Date) -> URL? {
-    let day = day(date)
-    return addresses["\(identifier)/\(day.prefix(4) == self.day(now).prefix(4) ? day.suffix(5) : day[...])"]
+  enum Day {
+    case none
+    case planned(Date)
+    /// The year is in the key, as it is in the picture, when it isn't this year.
+    case recorded(Date)
   }
 
-  func card(_ identifier: String) -> URL? { addresses["card/\(identifier)"] }
+  func find(_ identifier: String, on day: Day = .none) -> Found {
+    Found(full: addresses[identifier + suffix(day)], card: addresses["card/\(identifier)"])
+  }
+
+  private func suffix(_ day: Day) -> String {
+    switch day {
+    case .none: return ""
+    case let .planned(date): return "/\(self.day(date).suffix(5))"
+    case let .recorded(date):
+      let day = self.day(date)
+      return "/\(day.prefix(4) == self.day(now).prefix(4) ? day.suffix(5) : day[...])"
+    }
+  }
 
   /// Such as "2026-12-29": Gregorian, whatever the viewer's calendar.
   private func day(_ date: Date) -> String {
