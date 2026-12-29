@@ -24,7 +24,7 @@ extension AppModel {
     case .multiview: returnToMultiview()
     case let .countdown(launchID): returnToCountdown(launchID, on: videoID)
     case .leftOpen: reopenWhatWasOpen(on: videoID)
-    case let .mission(place): show(.mission(place))
+    case let .mission(place): returnToMission(place)
     }
   }
 
