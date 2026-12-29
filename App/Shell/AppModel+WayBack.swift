@@ -15,6 +15,23 @@ extension AppModel {
     }
   }
 
+  /// The stack takes a page off by itself for a Back that no view hears.
+  func stackChanged(to pages: [Page]) {
+    guard pages.count < path.count else { return }
+    noteViewerActed()
+    switch screen {
+    case .opening, .trouble, .gallery: break
+    case .player: leavePlayer(nil)
+    case .multiview: exitPressedOnSplit()
+    case .countdown: show(.gallery(focus: .nextLaunch))
+    case .settings: show(.gallery(focus: .settings))
+    case .allVideos: show(.gallery(focus: .allVideos))
+    case .launchTogether: leaveTogetherPage()
+    case .search: leaveSearch()
+    case .mission: leaveMission()
+    }
+  }
+
   func goBack(to origin: Origin, on videoID: String?) {
     switch origin {
     case .gallery: show(.gallery(focus: videoID.map(GalleryFocus.video)))

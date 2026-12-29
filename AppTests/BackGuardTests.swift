@@ -75,6 +75,15 @@ final class BackGuardTests: XCTestCase {
     XCTAssertEqual(BackGuardRule.focus(of: nil, root: root), .none)
     XCTAssertEqual(BackGuardRule.focus(of: underRoot, root: root), .hosted)
     XCTAssertEqual(BackGuardRule.focus(of: underChild, root: root), .controller)
+
+    let page = UIViewController()
+    let stack = UINavigationController(rootViewController: page)
+    root.addChild(stack)
+    root.view.addSubview(stack.view)
+    stack.view.layoutIfNeeded()
+    let onPage = UIView()
+    page.view.addSubview(onPage)
+    XCTAssertEqual(BackGuardRule.focus(of: onPage, root: root), .hosted)
   }
 
   @MainActor

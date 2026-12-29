@@ -54,6 +54,8 @@ struct MissionScreen: View {
       if !live.isEmpty { notice(live) }
     }
     .defaultFocus($focus, place.focus.ifShown(in: row))
+    // Focus was in the Multiview menu when that opened a page, and default focus does not reach the button that opens it.
+    .onAppear { focus = place.focus.ifShown(in: row) }
     .onChange(of: focus) { _, new in
       guard let new else { return }
       lastButton = new

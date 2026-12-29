@@ -4,7 +4,11 @@ import SwiftUI
 
 @MainActor @Observable
 final class AppModel {
-  private(set) var screen = Screen.opening
+  /// What shows while no page is over it.
+  private(set) var base = Screen.opening
+  private(set) var path: [Page] = []
+  /// Counts the times that something led to the Gallery.
+  private(set) var galleryVisits = 0
   private(set) var openingStill: Video?
   private(set) var history = ["opening"]
   private(set) var nextLaunch = NextLaunch()
@@ -12,6 +16,8 @@ final class AppModel {
   var alert: AppAlert?
   var launchChoice = LaunchChoice()
   var searchText = ""
+
+  var screen: Screen { path.last?.screen ?? base }
 
   let services: AppServices
 
@@ -37,8 +43,6 @@ final class AppModel {
   @ObservationIgnored var leftOpen: [LeftOpen] = []
   /// What a complete list has dropped since the app opened.
   @ObservationIgnored var removedIDs: Set<String> = []
-  /// The still the viewer was last on in the Gallery.
-  @ObservationIgnored var galleryStill: String?
   var multiview: MultiviewModel?
   /// The pictures as the viewer last arranged them.
   var keptSplit: MultiviewSession?
@@ -143,13 +147,30 @@ final class AppModel {
     clearStill()
     alert = nil
     placeOnPage = nil
-    if case .gallery = next { launchChoice = LaunchChoice() }
+    if case .gallery = next {
+      launchChoice = LaunchChoice()
+      galleryVisits += 1
+    }
     if next.endsSearch { searchText = "" }
     keepTogether(for: next)
-    screen = next
-    keepMissionFile()
     history.append(next.name)
+    withTransaction(Self.atOnce) {
+      if next.isBase { base = next } else if !isOverGallery { base = .gallery(focus: nil) }
+      path = next.isBase ? [] : [Page(number: history.count, screen: next)]
+    }
+    keepMissionFile()
     DebugLog.write("screen shown: \(next.name)")
+  }
+
+  private var isOverGallery: Bool {
+    if case .gallery = base { true } else { false }
+  }
+
+  /// Pages change with no transition.
+  private static var atOnce: Transaction {
+    var transaction = Transaction(animation: nil)
+    transaction.disablesAnimations = true
+    return transaction
   }
 
   func retirePlayer() {

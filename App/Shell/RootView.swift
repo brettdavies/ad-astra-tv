@@ -21,10 +21,20 @@ struct RootView: View {
   }
 
   @ViewBuilder private var content: some View {
-    switch model.screen {
+    switch model.base {
     case .opening: OpeningView(time: model.services.time)
     case .trouble: TroubleView(model: model)
-    case let .gallery(focus): GalleryScreen(model: model, focus: focus).id(model.screenNumber)
+    default:
+      NavigationStack(path: Binding { model.path } set: { model.stackChanged(to: $0) }) {
+        GalleryScreen(model: model)
+          .navigationDestination(for: Page.self) { page($0.screen).id($0) }
+      }
+    }
+  }
+
+  @ViewBuilder private func page(_ screen: Screen) -> some View {
+    switch screen {
+    case .opening, .trouble, .gallery: EmptyView()
     case let .player(player, _):
       PlayerStage(
         player: player, still: model.openingStill, pictureShown: { model.openingStill != nil }, time: model.services.time
@@ -35,7 +45,7 @@ struct RootView: View {
     case let .allVideos(focus): AllVideosScreen(model: model, focus: focus)
     case .launchTogether: TogetherScreen(model: model)
     case let .search(focus): SearchScreen(model: model, focus: focus)
-    case let .mission(place): MissionScreen(model: model, place: place).id(model.screenNumber)
+    case let .mission(place): MissionScreen(model: model, place: place)
     }
   }
 }
@@ -68,11 +78,16 @@ private struct PlayerStage: View {
 #if DEBUG
 private struct ShellReadout: View {
   let model: AppModel
+  @State private var shownAt = ContinuousClock.now
+  @State private var back = -1
 
+  /// `back`: milliseconds from the last change of page to the last Back.
   var body: some View {
     TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-      DebugReadout(identifier: "shellState", value: "screens=\(model.history.joined(separator: ">")) players=\(StreamPlayer.openCount)")
+      DebugReadout(identifier: "shellState", value: "screens=\(model.history.joined(separator: ">")) players=\(StreamPlayer.openCount) back=\(back)")
     }
+    .onChange(of: model.history.count) { shownAt = .now }
+    .background(PressObserver(pressTypes: [.menu]) { back = Int((ContinuousClock.now - shownAt) / .milliseconds(1)) })
   }
 }
 #endif

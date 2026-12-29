@@ -20,6 +20,8 @@ private struct GalleryClock: ViewModifier {
 
   func body(content: Content) -> some View {
     content
+      // The task below stops while another page is over this one.
+      .onAppear { clock += 1 }
       .onReceive(Self.viewerClockChanges.receive(on: DispatchQueue.main)) { _ in clock += 1 }
       .task(id: services.catalog.state.catalog?.generatedAt) { await keepTimeMoving() }
   }
