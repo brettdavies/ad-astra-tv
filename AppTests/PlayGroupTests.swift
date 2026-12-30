@@ -49,14 +49,20 @@ final class PlayGroupTests: XCTestCase {
       await group.arrive(at: -30, time: time)
       arrived = true
     }
-    await settle()
-    await time.advance(by: 5)
+    await step(time, by: 5)
     XCTAssertFalse(arrived, "it did not wait long enough for the answer")
     for _ in 0 ..< 40 where !arrived {
-      await time.advance(by: 0.1)
+      await step(time, by: 0.1)
+      await settle()
     }
     XCTAssertTrue(arrived, "a move that is never answered was waited for")
     two[0].releaseHeldSeeks()
+  }
+
+  /// Moves the clock only once the wait sleeps on it, so that a busy machine can't make it miss a step.
+  private func step(_ time: ManualTime, by seconds: Double) async {
+    _ = await waitUntil { time.pendingSleepers > 0 }
+    await time.advance(by: seconds)
   }
 
   private func arrival(at clock: Double, time: ManualTime) -> Once {
@@ -77,12 +83,12 @@ final class PlayGroupTests: XCTestCase {
     two[1].position = 200
     let time = ManualTime()
     let arrived = arrival(at: -30, time: time)
-    await settle()
-    await time.advance(by: 1)
+    await step(time, by: 1)
     XCTAssertFalse(arrived.fired, "one had not moved yet")
     two[1].position = 70.5
-    await time.advance(by: 0.1)
-    XCTAssertTrue(arrived.fired, "a group that moved on was waited for")
+    await step(time, by: 0.1)
+    let done = await waitUntil { arrived.fired }
+    XCTAssertTrue(done, "a group that moved on was waited for")
   }
 
   func testAVideoThatStartsAfterThePlaceCountsFromItsFirstSecond() async throws {
@@ -96,9 +102,9 @@ final class PlayGroupTests: XCTestCase {
     two[1].position = 0
     let time = ManualTime()
     let arrived = arrival(at: -30, time: time)
-    await settle()
-    await time.advance(by: 0.1)
-    XCTAssertTrue(arrived.fired, "it was waited for at a place it does not have")
+    await step(time, by: 0.1)
+    let done = await waitUntil { arrived.fired }
+    XCTAssertTrue(done, "it was waited for at a place it does not have")
   }
 
   func testAPressGoesThroughAnotherMemberWhenTheFirstHasNoData() throws {
