@@ -38,6 +38,8 @@ final class StreamPlayer: PlayerControlling {
   private var rateToken: (any NSObjectProtocol)?
   var itemObservation: NSKeyValueObservation?
   var itemTokens: [any NSObjectProtocol] = []
+  var isInGroup = false
+  var suspension: AVCoordinatedPlaybackSuspension?
   private(set) var wantsToPlay = false
   private var isStalled = false
   private var isPausedBySystem = false
@@ -128,6 +130,7 @@ final class StreamPlayer: PlayerControlling {
     guard !isClosed else { return }
     isClosed = true
     wantsToPlay = false
+    leaveGroup()
     avPlayer.pause()
     playerObservation = nil
     if let rateToken { NotificationCenter.default.removeObserver(rateToken) }
@@ -172,7 +175,7 @@ final class StreamPlayer: PlayerControlling {
       }
       setState(.playing)
     case .waitingToPlayAtSpecifiedRate:
-      setState(.waiting)
+      setState(Self.waitingState(for: avPlayer.reasonForWaitingToPlay))
     case .paused:
       if isStallCandidate {
         Task { @MainActor [weak self] in

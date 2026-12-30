@@ -6,7 +6,7 @@ public final class FakePlayer: PlayerControlling {
   public var position: Double = 0
   public var dateOrigin: Date?
   public var dateShift: (@MainActor (Double) -> Double)?
-  public var fixedPlace: Double?
+  public private(set) var fixedPoint: FixedPoint?
   public var seekableRange: ClosedRange<Double>?
   public var duration: Double?
   public var state: PlayState = .paused
@@ -23,6 +23,10 @@ public final class FakePlayer: PlayerControlling {
   public var seekLandsOff: Double = 0
   public var seeksSucceed = true
   public var prerollSucceeds = true
+  public var loadHangs = false
+  public private(set) var group: (any SharedPlayback)?
+  public private(set) var isSteppedOut = false
+  public var log: (@MainActor (String) -> Void)?
 
   public private(set) var loaded: (url: URL, isLive: Bool)?
   public private(set) var seekTargets: [Double] = []
@@ -36,6 +40,9 @@ public final class FakePlayer: PlayerControlling {
 
   private var listeners: [UUID: AsyncStream<PlaybackEvent>.Continuation] = [:]
   private var heldSeeks: [CheckedContinuation<Void, Never>] = []
+
+  private struct Member { weak var player: FakePlayer? }
+  private static var rooms: [ObjectIdentifier: [Member]] = [:]
 
   public var heldSeekCount: Int { heldSeeks.count }
 
@@ -58,6 +65,13 @@ public final class FakePlayer: PlayerControlling {
   public init() {}
 
   public var currentDate: Date? { date(at: position) }
+
+  public var clockZero: Double? {
+    guard let fixedPoint, let dateOrigin else { return nil }
+    return fixedPoint.date.timeIntervalSince(dateOrigin) - fixedPoint.clock
+  }
+
+  public var isReady: Bool { !loadHangs && (fixedPoint == nil ? dateOrigin != nil : clockZero != nil) }
 
   public func date(at place: Double) -> Date? {
     dateOrigin.map { $0.addingTimeInterval(place + (dateShift?(place) ?? 0)) }
@@ -96,22 +110,64 @@ public final class FakePlayer: PlayerControlling {
     }
   }
 
-  public func load(_ url: URL, isLive: Bool, fixedPoint _: FixedPoint?) {
+  public func load(_ url: URL, isLive: Bool, fixedPoint: FixedPoint?) {
     loaded = (url, isLive)
+    self.fixedPoint = fixedPoint
     wantsToPlay = false
-    state = .waiting
+    state = fixedPoint == nil ? .waiting : .paused
     position = 0
     if isLive { duration = nil }
   }
 
   public func play() {
-    wantsToPlay = true
-    state = .playing
+    log?("play")
+    for player in [self] + peers { player.set(playing: true) }
   }
 
   public func pause() {
-    wantsToPlay = false
-    state = .paused
+    log?("pause")
+    for player in [self] + peers { player.set(playing: false) }
+  }
+
+  public func join(_ group: any SharedPlayback) {
+    log?("join")
+    self.group = group
+    if let other = peers.first {
+      set(playing: other.wantsToPlay)
+      follow(other)
+    }
+    Self.rooms[ObjectIdentifier(group), default: []].append(Member(player: self))
+  }
+
+  public func leaveGroup() {
+    guard let group else { return }
+    Self.rooms[ObjectIdentifier(group)]?.removeAll { $0.player === self || $0.player == nil }
+    self.group = nil
+    isSteppedOut = false
+  }
+
+  public func stepOut() {
+    isSteppedOut = true
+  }
+
+  public func stepBack() {
+    isSteppedOut = false
+    for player in peers { player.follow(self) }
+  }
+
+  private var peers: [FakePlayer] {
+    guard let group, !isSteppedOut else { return [] }
+    return (Self.rooms[ObjectIdentifier(group)] ?? []).compactMap(\.player).filter { $0 !== self && !$0.isSteppedOut }
+  }
+
+  private func set(playing: Bool) {
+    wantsToPlay = playing
+    state = playing ? .playing : .paused
+  }
+
+  private func follow(_ other: FakePlayer) {
+    guard let zero = clockZero, let theirs = other.clockZero else { return }
+    position = zero + other.position - theirs
   }
 
   /// Lets the oldest `count` held seeks finish; like a real player's, a held seek does not end when its task is cancelled.
@@ -122,10 +178,12 @@ public final class FakePlayer: PlayerControlling {
   }
 
   public func seek(to seconds: Double, tolerance: Double) async -> Bool {
+    log?("seek")
     seekTargets.append(seconds)
     await holdIfAsked()
     guard seeksSucceed, !failsThisSeek() else { return false }
     position = seconds + seekLandsOff
+    for player in peers { player.follow(self) }
     return true
   }
 
@@ -169,6 +227,7 @@ public final class FakePlayer: PlayerControlling {
   }
 
   public func close() {
+    leaveGroup()
     isClosed = true
     wantsToPlay = false
     state = .paused

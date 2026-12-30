@@ -68,7 +68,7 @@ final class DevServerPlayerTests: XCTestCase {
     try player.load(XCTUnwrap(video.streamURL), isLive: false, fixedPoint: fixed)
     let ready = await eventually(rounds: rounds) { log.events.contains(.ready) }
     XCTAssertTrue(ready, "not ready: \(log.events)")
-    XCTAssertEqual(try XCTUnwrap(player.fixedPlace), 30, accuracy: 0.01)
+    XCTAssertEqual(try XCTUnwrap(player.clockZero), 30, accuracy: 0.01)
 
     let landed = await player.seek(to: 12, tolerance: 0)
     XCTAssertTrue(landed)
@@ -124,6 +124,49 @@ final class DevServerPlayerTests: XCTestCase {
     XCTAssertTrue(failed, "the load did not fail: \(log.events)")
     XCTAssertFalse(log.events.contains(.ready))
     XCTAssertTrue(log.events.contains(.failed(StreamPlayer.redirectFailure)), "not reported as a redirect: \(log.events)")
+  }
+
+  func testThreePlayersStayInStepThroughAPauseAndAJump() async throws {
+    let recordings = try await videos().filter { !$0.isLive && $0.streamURL != nil }
+    let video = try XCTUnwrap(recordings.first)
+    let group = PlayGroup()
+    let players = [makePlayer(), makePlayer(), makePlayer()]
+    for player in players {
+      player.isMuted = true
+      try player.load(XCTUnwrap(video.streamURL), isLive: false, fixedPoint: FixedPoint(date: video.date, clock: 0))
+      group.add(player)
+    }
+    let ready = await eventually(rounds: rounds) { players.allSatisfy(\.isReady) }
+    XCTAssertTrue(ready, "not ready")
+
+    func inStep(beyond clock: Double) async -> Bool {
+      await eventually(rounds: rounds) {
+        players.allSatisfy { $0.state == .playing && $0.wantsToPlay } && (group.spread ?? 1) <= PlayGroup.stepSeconds
+          && (group.clock ?? 0) > clock
+      }
+    }
+    func told() -> String {
+      players.map { "\($0.position) \($0.state) wants \($0.wantsToPlay)" }.joined(separator: ", ")
+    }
+
+    group.seek(to: 30)
+    await group.arrive(at: 30, time: SystemTime())
+    group.play()
+    let started = await inStep(beyond: 31)
+    XCTAssertTrue(started, "after the start: \(told())")
+
+    group.pause()
+    let stopped = await eventually(rounds: rounds) {
+      players.allSatisfy { !$0.wantsToPlay && $0.avPlayer.rate == 0 }
+    }
+    XCTAssertTrue(stopped, "after the pause: \(told())")
+    group.play()
+    let resumed = await inStep(beyond: 32)
+    XCTAssertTrue(resumed, "after play: \(told())")
+
+    group.seek(to: 90)
+    let jumped = await inStep(beyond: 90)
+    XCTAssertTrue(jumped, "after the jump: \(told())")
   }
 
   func testARecordingPlays() async throws {

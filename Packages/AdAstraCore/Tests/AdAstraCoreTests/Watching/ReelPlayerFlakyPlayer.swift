@@ -66,12 +66,18 @@ class FlakyPlayer: PlayerControlling {
     inner.load(url, isLive: isLive, fixedPoint: fixedPoint)
   }
 
-  var fixedPlace: Double? { inner.fixedPlace }
+  var fixedPoint: FixedPoint? { inner.fixedPoint }
+  var clockZero: Double? { inner.clockZero }
+  var isReady: Bool { inner.isReady }
   func date(at place: Double) -> Date? { inner.date(at: place) }
   func play() { inner.play() }
   func pause() { inner.pause() }
   func preroll() async -> Bool { await inner.preroll() }
   func start(at seconds: Double, hostTime: Double) { inner.start(at: seconds, hostTime: hostTime) }
+  func join(_ group: any SharedPlayback) { inner.join(group) }
+  func leaveGroup() { inner.leaveGroup() }
+  func stepOut() { inner.stepOut() }
+  func stepBack() { inner.stepBack() }
   func close() { inner.close() }
 
   var isHolding: Bool { gate != nil }

@@ -17,7 +17,9 @@ final class GapPlayer: PlayerControlling {
   private(set) var tolerances: [Double] = []
 
   var currentDate: Date? { date(at: position) }
-  var fixedPlace: Double? { nil }
+  var fixedPoint: FixedPoint? { nil }
+  var clockZero: Double? { nil }
+  var isReady: Bool { true }
   var seekableRange: ClosedRange<Double>? { nil }
   var duration: Double? { 90000 }
   var state: PlayState = .playing
@@ -37,6 +39,10 @@ final class GapPlayer: PlayerControlling {
   func pause() {}
   func preroll() async -> Bool { true }
   func start(at seconds: Double, hostTime: Double) {}
+  func join(_: any SharedPlayback) {}
+  func leaveGroup() {}
+  func stepOut() {}
+  func stepBack() {}
   func close() {}
 
   func seek(to date: Date) async -> Bool {

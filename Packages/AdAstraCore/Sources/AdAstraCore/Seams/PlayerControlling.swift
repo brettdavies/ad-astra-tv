@@ -17,10 +17,15 @@ public struct FixedPoint: Sendable, Equatable {
   }
 }
 
+/// What players share to stay in step; each kind of player knows how to join its own.
+@MainActor public protocol SharedPlayback: AnyObject {}
+
 @MainActor public protocol PlayerControlling: AnyObject {
   var position: Double { get }
   var currentDate: Date? { get } // the recording's own
-  var fixedPlace: Double? { get } // where the loaded fixed point is; nil without one
+  var fixedPoint: FixedPoint? { get } // the one the video was loaded with
+  var clockZero: Double? { get } // where the shared clock's 0 is in the video; nil without a fixed point
+  var isReady: Bool { get } // loaded, and with a fixed point also dated from it
   var seekableRange: ClosedRange<Double>? { get }
   var duration: Double? { get } // nil while live
   var state: PlayState { get }
@@ -42,6 +47,10 @@ public struct FixedPoint: Sendable, Equatable {
   func seek(to date: Date) async -> Bool
   func preroll() async -> Bool
   func start(at seconds: Double, hostTime: Double)
+  func join(_ group: any SharedPlayback) // from then on play, pause and seek reach every member
+  func leaveGroup()
+  func stepOut() // stays a member that sends nothing and follows nothing
+  func stepBack() // proposes its own place to the others
   func close()
 }
 

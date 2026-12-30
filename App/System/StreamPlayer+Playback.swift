@@ -1,3 +1,4 @@
+import AdAstraCore
 import AVFoundation
 import CoreMedia
 
@@ -30,7 +31,13 @@ extension StreamPlayer {
     return avPlayer.currentItem?.currentDate()
   }
 
-  var fixedPlace: Double? { loader?.fixedPlace }
+  var fixedPoint: FixedPoint? { loader?.fixedPoint }
+
+  var clockZero: Double? { loader?.clockZero }
+
+  var isReady: Bool {
+    avPlayer.currentItem?.status == .readyToPlay && (loader == nil || loader?.clockZero != nil)
+  }
 
   func date(at place: Double) -> Date? { loader?.date(at: place) }
 
@@ -112,7 +119,7 @@ extension StreamPlayer {
     if item.status != .unknown, loader?.isRefused == true { return closeAsRedirected() }
     switch item.status {
     case .readyToPlay:
-      if let loader, loader.fixedPlace == nil {
+      if let loader, loader.clockZero == nil {
         fail("The video has no steady dates.")
       } else if checkRedirect() {
         send(.ready)
