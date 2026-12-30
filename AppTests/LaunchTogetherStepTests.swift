@@ -13,80 +13,62 @@ final class LaunchTogetherStepTests: XCTestCase {
     return rig
   }
 
-  func testTheFirstCheckAfterTheStartWaitsForTheSettleWindowAndThenCorrectsAPictureThatIsOff() async throws {
+  /// A new start loads every video again, so the count of loads says how often one was made.
+  private func loads(_ rig: TogetherRig) -> ObjectIdentifier { ObjectIdentifier(rig.together.group) }
+
+  func testAGroupOutOfStepAfterAStartIsStartedAgainOnce() async throws {
     let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
     await rig.turnOn()
+    let first = loads(rig)
     rig.fake("b").position += 0.3
     await rig.play(1)
-    XCTAssertEqual(rig.startsCount("b"), 1, "it compared inside the settle window")
+    XCTAssertEqual(loads(rig), first, "it compared before the videos had played for a second")
     await rig.play(1)
-    XCTAssertEqual(rig.startsCount("b"), 2)
-    XCTAssertEqual(rig.startsCount("a"), 1)
-  }
-
-  func testACorrectionKeepsTheLeaderOnItsOwnPlaceAndMovesTheOtherByTheMiss() async throws {
-    let rig = try await running()
-    let leader = rig.fake("a").position
+    let second = loads(rig)
+    XCTAssertNotEqual(second, first)
+    XCTAssertEqual(rig.clock("a"), rig.clock("b"), accuracy: 0.02)
     rig.fake("b").position += 0.3
-    let other = rig.fake("b").position
-    await rig.stall("b")
-    XCTAssertEqual(rig.lastStart("a")?.seconds ?? 0, leader, accuracy: 1e-6)
-    XCTAssertEqual(rig.lastStart("b")?.seconds ?? 0, other - 0.3, accuracy: 1e-6)
-    XCTAssertEqual(rig.lastStart("a")?.hostTime, rig.lastStart("b")?.hostTime)
-    XCTAssertEqual(rig.lastStart("a")?.hostTime, 1061)
-    XCTAssertEqual(rig.clock("a"), rig.clock("b"), accuracy: 1e-6)
-  }
-
-  func testAStallWithThePicturesAHundredthOffAlignsNothing() async throws {
-    let rig = try await running()
-    rig.fake("b").position += 0.01
-    let before = (rig.fake("a").position, rig.fake("b").position)
-    await rig.stall("b")
-    XCTAssertEqual(rig.startsCount("a"), 2)
-    XCTAssertEqual(rig.lastStart("a")?.seconds ?? 0, before.0, accuracy: 1e-6)
-    XCTAssertEqual(rig.lastStart("b")?.seconds ?? 0, before.1, accuracy: 1e-6)
-  }
-
-  func testTwoCorrectionsInARowBothWork() async throws {
-    let rig = try await running()
-    rig.fake("b").position += 0.3
-    await rig.stall("b")
     await rig.play(5)
-    rig.fake("b").position -= 0.4
-    let place = rig.fake("b").position
-    await rig.stall("a")
-    XCTAssertEqual(rig.startsCount("a"), 3)
-    XCTAssertEqual(rig.lastStart("b")?.seconds ?? 0, place + 0.4, accuracy: 1e-6)
-    XCTAssertEqual(rig.clock("a"), rig.clock("b"), accuracy: 1e-6)
+    XCTAssertEqual(loads(rig), second, "a second new start was made")
   }
 
-  func testMoreThanFiveSecondsOffStartsEverythingAgainAtTheSoundPicturesSecond() async throws {
+  func testAJumpThatTakesLongPutsTheCheckOffAndDoesNotSkipIt() async throws {
     let rig = try await running()
-    rig.fake("b").position += 6
-    let jumps = rig.fake("b").dateTargets.count
-    await rig.stall("b")
-    XCTAssertEqual(rig.startsCount("a"), 2)
-    XCTAssertEqual(rig.fake("b").dateTargets.count, jumps, "the kept zero places it, with no jump by date")
-    XCTAssertEqual(rig.lastStart("a")?.seconds, rig.place("a", atClock: 30))
-    XCTAssertEqual(rig.lastStart("b")?.seconds, rig.place("b", atClock: 30))
-    XCTAssertEqual(rig.lastStart("a")?.hostTime, 1061)
-  }
-
-  func testPausingAndPlayingStartsEveryPictureAtOneHostTimeAndAlignsTheOnesThatDrifted() async throws {
-    let rig = try await running()
-    rig.model.togglePlayPause()
-    XCTAssertFalse(rig.fake("a").wantsToPlay)
-    XCTAssertFalse(rig.fake("b").wantsToPlay)
+    await rig.perform(.liftoff)
+    let group = loads(rig)
     rig.fake("b").position += 0.3
-    let place = rig.fake("b").position
-    rig.model.togglePlayPause()
-    XCTAssertEqual(rig.startsCount("a"), 2)
-    XCTAssertEqual(rig.lastStart("b")?.seconds ?? 0, place - 0.3, accuracy: 1e-6)
-    XCTAssertEqual(rig.lastStart("a")?.hostTime, 1061)
-    XCTAssertEqual(rig.lastStart("b")?.hostTime, 1061)
+    rig.fake("b").state = .waiting
+    await rig.play(8)
+    XCTAssertEqual(loads(rig), group, "it compared a video that does not play")
+    rig.fake("b").state = .playing
+    await rig.play(2)
+    XCTAssertNotEqual(loads(rig), group, "the check was skipped")
   }
 
-  func testAnInterruptionThatEndsStartsEveryPictureTogetherAgain() async throws {
+  func testAStalledVideoDoesNotPauseTheOthersAndAPressGoesThroughOneOfThem() async throws {
+    let rig = try await running()
+    XCTAssertEqual(rig.model.soundID, "a")
+    await rig.stall("a")
+    XCTAssertTrue(rig.fake("b").wantsToPlay, "the others waited")
+    var told: [String] = []
+    for id in ["a", "b"] { rig.fake(id).log = { told.append("\($0) \(id)") } }
+    await rig.perform(.liftoff)
+    XCTAssertEqual(told, ["seek b", "play b"])
+    rig.model.togglePlayPause()
+    XCTAssertEqual(told.last, "pause b")
+  }
+
+  func testPauseAndPlayReachEveryPictureAndMoveNone() async throws {
+    let rig = try await running()
+    let moves = rig.movesByTheApp
+    rig.model.togglePlayPause()
+    XCTAssertFalse(["a", "b"].contains { rig.fake($0).wantsToPlay })
+    rig.model.togglePlayPause()
+    XCTAssertTrue(["a", "b"].allSatisfy { rig.fake($0).wantsToPlay })
+    XCTAssertEqual(rig.movesByTheApp, moves)
+  }
+
+  func testAnInterruptionThatEndsPlaysEveryPictureAgain() async throws {
     let rig = try await running()
     NotificationCenter.default.post(
       name: AVAudioSession.interruptionNotification, object: nil,
@@ -102,34 +84,18 @@ final class LaunchTogetherStepTests: XCTestCase {
         AVAudioSessionInterruptionOptionKey: AVAudioSession.InterruptionOptions.shouldResume.rawValue,
       ]
     )
-    let started = await waitUntil { rig.startsCount("a") == 2 }
-    XCTAssertTrue(started, "the pictures did not start through the shared start")
-    XCTAssertEqual(rig.startsCount("b"), 2)
-    XCTAssertEqual(rig.lastStart("a")?.hostTime, rig.lastStart("b")?.hostTime)
-    XCTAssertFalse(try XCTUnwrap(rig.lastStart("b")).waited)
+    let playing = await waitUntil { ["a", "b"].allSatisfy { rig.fake($0).state == .playing } }
+    XCTAssertTrue(playing)
   }
 
-  func testComingBackFromTheBackgroundStartsEveryPictureTogetherAgain() async throws {
+  func testComingBackFromTheBackgroundPlaysEveryPictureAgainWithoutLoadingIt() async throws {
     let rig = try await running()
+    let group = loads(rig)
     rig.model.scenePhaseChanged(.background)
     rig.model.resume()
     await settle()
-    XCTAssertEqual(rig.startsCount("a"), 2)
-    XCTAssertEqual(rig.startsCount("b"), 2)
-    XCTAssertEqual(rig.lastStart("a")?.hostTime, rig.lastStart("b")?.hostTime)
-  }
-
-  func testComingBackFromFullScreenComparesOnceAndCorrectsAPictureThatMoved() async throws {
-    let rig = try await running()
-    _ = rig.model.enterFullScreen("b")
-    rig.fake("b").position += 0.3
-    rig.model.exitFullScreen()
-    await rig.play(2)
-    XCTAssertEqual(rig.startsCount("a"), 2)
-    XCTAssertEqual(rig.startsCount("b"), 1)
-    rig.fake("b").position += StepKeeper.headStart
-    await rig.play(60)
-    XCTAssertEqual(rig.startsCount("a"), 2)
+    XCTAssertTrue(["a", "b"].allSatisfy { rig.fake($0).state == .playing })
+    XCTAssertEqual(loads(rig), group)
   }
 
   func testComingBackFromFullScreenSavesNoPlace() async throws {

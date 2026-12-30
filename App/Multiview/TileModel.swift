@@ -55,6 +55,8 @@ final class TileModel: Identifiable {
   @ObservationIgnored var isClosed = false
   @ObservationIgnored var wasPlayingBeforeBackground = false
   @ObservationIgnored var isTogether = false
+  /// Where a mode wants this video dated from.
+  @ObservationIgnored var fixedPoint: FixedPoint?
   @ObservationIgnored var isHeldByTogether = false
   @ObservationIgnored var isHoldingStill = false
   @ObservationIgnored let report: @MainActor (TileModel, TileReport) -> Void
@@ -120,7 +122,6 @@ final class TileModel: Identifiable {
 
   func configure(hasSound: Bool, maximumHeight: Int?, buffer: Double) {
     player.isMuted = !hasSound
-    player.waitsToMinimizeStalling = !isTogether || isLent
     player.hasHighNetworkPriority = hasSound
     player.maximumHeight = maximumHeight
     player.forwardBuffer = buffer
@@ -214,7 +215,6 @@ final class TileModel: Identifiable {
 
   func adopt(_ new: any PlayerControlling) {
     let old = player
-    new.waitsToMinimizeStalling = !isTogether || isLent
     player = new
     swaps += 1
     playback.replaced()

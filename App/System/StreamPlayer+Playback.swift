@@ -15,11 +15,6 @@ extension StreamPlayer {
     set { avPlayer.volume = newValue }
   }
 
-  var waitsToMinimizeStalling: Bool {
-    get { avPlayer.automaticallyWaitsToMinimizeStalling }
-    set { avPlayer.automaticallyWaitsToMinimizeStalling = newValue }
-  }
-
   var position: Double {
     let seconds = avPlayer.currentTime().seconds
     return seconds.isFinite ? seconds : 0
@@ -56,10 +51,6 @@ extension StreamPlayer {
     return seconds.isFinite && seconds > 0 ? seconds : nil
   }
 
-  var hostTime: Double {
-    CMClockGetTime(CMClockGetHostTimeClock()).seconds
-  }
-
   func seek(to seconds: Double, tolerance: Double) async -> Bool {
     let target = CMTime(seconds: seconds, preferredTimescale: Self.timescale)
     let slack = tolerance > 0 ? CMTime(seconds: tolerance, preferredTimescale: Self.timescale) : .zero
@@ -72,11 +63,6 @@ extension StreamPlayer {
     if loader != nil, currentDate == nil { return false }
     guard let now = currentDate else { return await avPlayer.seek(to: date) }
     return await seek(to: position + date.timeIntervalSince(now), tolerance: 1)
-  }
-
-  func preroll() async -> Bool {
-    guard avPlayer.currentItem?.status == .readyToPlay, avPlayer.rate == 0 else { return false }
-    return await avPlayer.preroll(atRate: 1)
   }
 
   func closeAsRedirected() {

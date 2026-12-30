@@ -5,55 +5,73 @@ import XCTest
 
 @MainActor
 final class LaunchTogetherStartTests: XCTestCase {
-  private func started(_ shown: [Flight] = [Flights.a, Flights.b], also: [Flight] = []) async throws -> TogetherRig {
-    try await TogetherRig.make(showing: shown, also: also, test: self)
+  private func started(_ shown: [Flight] = [Flights.a, Flights.b]) async throws -> TogetherRig {
+    try await TogetherRig.make(showing: shown, test: self)
   }
 
-  func testEveryPictureStartsThirtySecondsBeforeItsOwnLiftoffAtOneHostTimeReadFromThePictureWithTheSound() async throws {
+  func testEveryVideoStartsThirtySecondsBeforeItsOwnLiftoffWithOneMovedAndAllPlaying() async throws {
     let rig = try await started()
-    rig.setHost("a", 500)
-    rig.setHost("b", 777)
     await rig.turnOn()
     XCTAssertTrue(rig.together.isOn)
-    XCTAssertEqual(rig.fake("a").starts, [FakePlayer.Start(seconds: 2786, hostTime: 501, waited: false)])
-    XCTAssertEqual(rig.fake("b").starts, [FakePlayer.Start(seconds: 2942, hostTime: 501, waited: false)])
-  }
-
-  func testTheSoundPictureSetsTheHostTimeEvenWhenItIsNotTheFirstPicture() async throws {
-    let rig = try await started()
-    rig.model.moved(to: "b")
-    rig.setHost("a", 500)
-    rig.setHost("b", 777)
-    await rig.turnOn()
-    XCTAssertEqual(rig.lastStart("a")?.hostTime, 778)
-    XCTAssertEqual(rig.lastStart("b")?.hostTime, 778)
-  }
-
-  func testTheClockShowsMinusThirtyAfterTheStart() async throws {
-    let rig = try await started()
-    await rig.turnOn()
     XCTAssertEqual(rig.clock("a"), -30, accuracy: 0.001)
     XCTAssertEqual(rig.clock("b"), -30, accuracy: 0.001)
+    XCTAssertTrue(["a", "b"].allSatisfy { rig.fake($0).wantsToPlay && rig.tile($0).showsPicture })
+    XCTAssertEqual(rig.movesByTheApp, 1)
     XCTAssertTrue(rig.together.readout.isVisible)
     XCTAssertEqual(rig.together.readout.text, "Liftoff in 0:30")
   }
 
-  func testLiftoffStartsEveryPictureAgainThirtySecondsBeforeLiftoff() async throws {
+  func testAModeLoadsThePlainStreamAlsoOfAVideoWithACaptionedOne() async throws {
+    var captioned = Flights.b
+    captioned.hasCaptions = true
+    let rig = try await started([Flights.a, captioned])
+    await rig.turnOn()
+    XCTAssertNotNil(rig.tile("b").video.captionedStreamURL)
+    XCTAssertEqual(rig.fake("b").loaded?.url, rig.tile("b").video.streamURL)
+    XCTAssertEqual(rig.fake("b").fixedPoint, FixedPoint(date: captioned.liftoff, clock: 0))
+  }
+
+  func testAStillCoversEveryVideoUntilItIsLoaded() async throws {
+    let rig = try await started()
+    rig.fake("b").loadHangs = true
+    await rig.turnOn()
+    XCTAssertTrue(["a", "b"].allSatisfy { !rig.tile($0).showsPicture && !rig.fake($0).wantsToPlay })
+    rig.fake("b").loadHangs = false
+    rig.fake("b").send(.ready)
+    await settle()
+    XCTAssertTrue(["a", "b"].allSatisfy { rig.tile($0).showsPicture && rig.fake($0).wantsToPlay })
+  }
+
+  func testAPressDuringTheStartIsWhereTheStartGoes() async throws {
+    let rig = try await started()
+    rig.fake("b").loadHangs = true
+    await rig.turnOn()
+    rig.together.nextMoment()
+    rig.fake("b").loadHangs = false
+    rig.fake("b").send(.ready)
+    await settle()
+    XCTAssertEqual(rig.clock("a"), -20, accuracy: 0.001)
+    XCTAssertEqual(rig.clock("b"), -20, accuracy: 0.001)
+  }
+
+  func testLiftoffGoesThirtySecondsBeforeLiftoffAgainAndPlays() async throws {
     let rig = try await started()
     await rig.turnOn()
     await rig.play(100)
+    rig.model.togglePlayPause()
     await rig.perform(.liftoff)
-    XCTAssertEqual(rig.fake("a").starts.count, 2)
-    XCTAssertEqual(rig.lastStart("a"), FakePlayer.Start(seconds: 2786, hostTime: 1101, waited: false))
-    XCTAssertEqual(rig.lastStart("b"), FakePlayer.Start(seconds: 2942, hostTime: 1101, waited: false))
+    XCTAssertEqual(rig.clock("a"), -30, accuracy: 0.001)
+    XCTAssertEqual(rig.clock("b"), -30, accuracy: 0.001)
+    XCTAssertTrue(["a", "b"].allSatisfy { rig.fake($0).wantsToPlay })
+    XCTAssertEqual(rig.movesByTheApp, 2)
   }
 
   func testTheStartNeverGoesBeforeTheShortestLeadIn() async throws {
     let short = Flight(id: "s", leadIn: 12, hoursAgo: 4)
     let rig = try await started([Flights.a, short])
     await rig.turnOn()
-    XCTAssertEqual(rig.lastStart("a")?.seconds, 2816 - 12)
-    XCTAssertEqual(rig.lastStart("s")?.seconds, 0)
+    XCTAssertEqual(rig.clock("a"), -12, accuracy: 0.001)
+    XCTAssertEqual(rig.fake("s").position, 0, accuracy: 0.001)
   }
 
   func testNextMomentGoesToTenSecondsBeforeTheEarliestMomentAcrossThePictures() async throws {
@@ -62,9 +80,8 @@ final class LaunchTogetherStartTests: XCTestCase {
     await rig.play(130)
     XCTAssertEqual(rig.clock("a"), 100, accuracy: 0.001)
     await rig.perform(.nextMoment)
-    XCTAssertEqual(rig.lastStart("a")?.seconds, rig.place("a", atClock: 240))
-    XCTAssertEqual(rig.lastStart("b")?.seconds, rig.place("b", atClock: 240))
-    XCTAssertEqual(rig.fake("a").starts.count, 2)
+    XCTAssertEqual(rig.clock("a"), 240, accuracy: 0.001)
+    XCTAssertEqual(rig.clock("b"), 240, accuracy: 0.001)
   }
 
   func testNextMomentIsNotOfferedOnceNoMomentIsMoreThanTenSecondsAhead() async throws {
@@ -73,23 +90,24 @@ final class LaunchTogetherStartTests: XCTestCase {
     await rig.play(30 + 389 - 10)
     rig.model.openControls(.first)
     XCTAssertFalse(rig.model.controls.buttons.contains(.nextMoment))
-    let before = rig.fake("a").starts.count
+    let before = rig.movesByTheApp
     await rig.perform(.nextMoment)
-    XCTAssertEqual(rig.fake("a").starts.count, before)
+    XCTAssertEqual(rig.movesByTheApp, before)
   }
 
-  func testAPictureStartingPastItsEndEndsInsteadOfJumping() async throws {
+  func testAJumpPastAVideosEndEndsItInsteadOfJumping() async throws {
     let short = Flight(id: "s", leadIn: 2000, hoursAgo: 4, duration: 2200)
     let rig = try await started([Flights.a, short])
     await rig.turnOn()
     await rig.play(130)
     await rig.perform(.nextMoment)
     XCTAssertEqual(rig.tile("s").phase, .ended)
-    XCTAssertEqual(rig.fake("s").starts.count, 1)
-    XCTAssertEqual(rig.fake("a").starts.count, 2)
+    XCTAssertNil(rig.fake("s").group, "the ended video stayed in the group")
+    XCTAssertEqual(rig.clock("a"), 379, accuracy: 0.001)
+    XCTAssertEqual(rig.clock("s"), 100, accuracy: 0.001)
   }
 
-  func testRemovingDownToOneTurnsItOffAndLeavesThatPicturePlayingWhereItIsAndWaitingBackOn() async throws {
+  func testRemovingDownToOneTurnsItOffAndLeavesThatPicturePlayingWhereItIs() async throws {
     let rig = try await started()
     await rig.turnOn()
     await rig.play(50)
@@ -98,9 +116,8 @@ final class LaunchTogetherStartTests: XCTestCase {
     XCTAssertFalse(rig.together.isOn)
     XCTAssertEqual(rig.fake("b").position, place)
     XCTAssertTrue(rig.fake("b").wantsToPlay)
-    XCTAssertTrue(rig.fake("b").waitsToMinimizeStalling)
+    XCTAssertNil(rig.fake("b").group)
     XCTAssertFalse(rig.together.readout.isVisible)
-    XCTAssertEqual(rig.fake("b").starts.count, 1)
   }
 
   func testWhileItIsOnNoPlaceIsSavedAndFiveMinutesAfterTurningItOffTheyAre() async throws {

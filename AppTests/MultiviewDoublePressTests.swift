@@ -62,7 +62,7 @@ final class MultiviewDoublePressTests: XCTestCase {
 
   private func state(_ rig: MultiviewRig) -> String {
     let model = rig.model
-    let tiles = model.tiles.map { "\($0.id):\(rig.fake($0.id).seekTargets.count):\(rig.fake($0.id).starts.count)" }
+    let tiles = model.tiles.map { "\($0.id):\(rig.fake($0.id).seekTargets.count)" }
     return """
     \(tiles) players=\(rig.made.all.count) focus=\(String(describing: model.focusRequest)) open=\(model.controls.isOpen) \
     full=\(model.fullScreenID ?? "none") mode=\(model.together.isOn ? "\(model.together.mode)" : "off")

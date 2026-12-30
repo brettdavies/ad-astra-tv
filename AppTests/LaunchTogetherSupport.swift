@@ -14,6 +14,7 @@ struct Flight {
   var listsLandings = true
   var isListSigned = true
   var isFileSigned = true
+  var hasCaptions = false
 
   var launchID: String { "launch-\(id)" }
   var address: URL { URL(string: "https://catalog.example/v1/launches/\(launchID).json")! }
@@ -24,7 +25,8 @@ struct Flight {
   var video: Video {
     Video(
       id: id, title: "Title \(id)", description: "", date: origin, state: .ended,
-      streamURL: URL(string: PlaybackManifest.address(id)), durationSeconds: duration, launchID: launchID
+      streamURL: URL(string: PlaybackManifest.address(id)), durationSeconds: duration, launchID: launchID,
+      captionedStreamURL: hasCaptions ? URL(string: "https://catalog.example/v1/\(id)-captions.m3u8") : nil
     )
   }
 }
@@ -86,7 +88,6 @@ final class TogetherRig {
       shown.allSatisfy { rig.model.services.launches.launchFile($0.launchID) != nil }
     }
     XCTAssertTrue(files, "the launch files did not load")
-    for tile in rig.model.tiles where together.flights[tile.id] != nil { together.setHost(tile.id, 1000) }
     return together
   }
 
@@ -113,8 +114,6 @@ final class TogetherRig {
   func clock(_ id: String) -> Double { fake(id).position - (flights[id]?.leadIn ?? 0) }
 
   func set(_ id: String, clock: Double) { fake(id).position = (flights[id]?.leadIn ?? 0) + clock }
-
-  func setHost(_ id: String, _ host: Double) { fake(id).hostTime = host }
 
   func place(_ id: String, atClock clock: Double) -> Double { (flights[id]?.leadIn ?? 0) + clock }
 
@@ -144,38 +143,38 @@ final class TogetherRig {
     await settle()
   }
 
-  /// Moves every playing picture and the host clock on together, then lets the model tick through the same time.
+  /// Moves every playing picture on, then lets the model tick through the same time.
   func play(_ seconds: Double) async {
     for tile in model.tiles {
       fake(tile.id).advance(by: seconds)
-      fake(tile.id).hostTime += seconds
     }
     await rig.tick(Int(seconds.rounded(.up)))
   }
 
-  /// Runs `action` once, from inside the first date read after picture `id` has taken a date jump.
-  func onDateJump(of id: String, _ action: @escaping @MainActor (Once) -> Void) -> Once {
-    let player = fake(id)
-    let baseline = player.dateTargets.count
-    let once = Once()
-    player.dateShift = { _ in
-      if !once.fired, player.dateTargets.count > baseline {
-        once.fired = true
-        action(once)
-      }
-      return 0
-    }
-    return once
-  }
-
   func stall(_ id: String) async {
+    fake(id).state = .waiting
     fake(id).send(.stalled)
     await settle()
   }
 
-  func startsCount(_ id: String) -> Int { fake(id).starts.count }
+  /// How often the app itself moved this video; the group moves the others.
+  func moves(_ id: String) -> Int { fake(id).seekTargets.count }
 
-  func lastStart(_ id: String) -> FakePlayer.Start? { fake(id).starts.last }
+  /// How often the app itself moved any of the videos.
+  var movesByTheApp: Int { model.tiles.reduce(0) { $0 + moves($1.id) } }
+
+  /// Makes the player of a reconnect ready as `flight`, and waits until the video uses it.
+  @discardableResult
+  func comeBack(_ flight: Flight, candidate number: Int = 3) async throws -> FakePlayer {
+    let candidate = await rig.candidate(number)
+    candidate.dateOrigin = flight.origin
+    candidate.duration = Double(flight.duration)
+    candidate.send(.ready)
+    let swapped = await waitUntil { self.tile(flight.id).player === candidate }
+    XCTAssertTrue(swapped, "the new player was never used")
+    await settle()
+    return candidate
+  }
 
   /// Publishes a catalog in which `video` has just gone live, and lets the model see it.
   func goLive(_ video: Video) async {
@@ -191,7 +190,7 @@ final class TogetherRig {
         "id": flight.id, "kind": "broadcast", "title": "Title \(flight.id)", "description": "About \(flight.id).",
         "date": flight.origin.formatted(.iso8601), "streamUrl": PlaybackManifest.address(flight.id),
         "state": "ended", "durationSeconds": flight.duration, "launchId": flight.launchID,
-      ]
+      ].merging(flight.hasCaptions ? ["captionedStreamUrl": flight.video.captionedStreamURL?.absoluteString ?? ""] : [:]) { old, _ in old }
     }
     videos += live.map { video in
       [

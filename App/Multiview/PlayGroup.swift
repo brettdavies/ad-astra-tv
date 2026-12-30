@@ -58,11 +58,13 @@ final class PlayGroup: SharedPlayback {
     player.stepBack()
   }
 
+  func isPast(_ player: any PlayerControlling, at clock: Double) -> Bool {
+    player.clockZero.map { TogetherRules.isPast(place: $0 + clock, duration: player.duration) } ?? false
+  }
+
   /// Who cannot make the jump, and so leaves before it: a video that would be past its end.
   func leaving(beforeJumpTo clock: Double) -> [any PlayerControlling] {
-    members.filter { player in
-      player.clockZero.map { TogetherRules.isPast(place: $0 + clock, duration: player.duration) } ?? false
-    }
+    members.filter { isPast($0, at: clock) }
   }
 
   func play() {

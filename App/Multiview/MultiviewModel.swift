@@ -178,7 +178,7 @@ final class MultiviewModel {
       noteActivity()
     case .stalled:
       if session.recordStall(at: services.time.now) { applyToAll() }
-      together.stalled(tile)
+      together.checkIsDue = true
       DebugLog.write("multiview stall on \(tile.id), height limit \(session.maximumHeight)")
     case let .stopped(stopped):
       say(stopped ? TileWords.dropped(tile.video.title) : TileWords.back(tile.video.title))

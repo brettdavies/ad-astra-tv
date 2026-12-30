@@ -12,17 +12,14 @@ public final class FakePlayer: PlayerControlling {
   public var state: PlayState = .paused
   public private(set) var wantsToPlay = false
   public var stallCount = 0
-  public var hostTime: Double = 0
   public var isMuted = false
   public var volume: Float = 1
   public var maximumHeight: Int?
   public var forwardBuffer: Double = 0
   public var hasHighNetworkPriority = false
-  public var waitsToMinimizeStalling = true
 
   public var seekLandsOff: Double = 0
   public var seeksSucceed = true
-  public var prerollSucceeds = true
   public var loadHangs = false
   public private(set) var group: (any SharedPlayback)?
   public private(set) var isSteppedOut = false
@@ -31,9 +28,6 @@ public final class FakePlayer: PlayerControlling {
   public private(set) var loaded: (url: URL, isLive: Bool)?
   public private(set) var seekTargets: [Double] = []
   public private(set) var dateTargets: [Date] = []
-  public private(set) var starts: [Start] = []
-  public var prerollFailures = 0
-  public var prerollHangs = false
   public var seekFailures = 0
   public var holdsSeeks = false
   public private(set) var isClosed = false
@@ -45,22 +39,6 @@ public final class FakePlayer: PlayerControlling {
   private static var rooms: [ObjectIdentifier: [Member]] = [:]
 
   public var heldSeekCount: Int { heldSeeks.count }
-
-  public struct Start: Equatable, Sendable {
-    public let seconds: Double
-    public let hostTime: Double
-    public let waited: Bool
-
-    public init(seconds: Double, hostTime: Double, waited: Bool) {
-      self.seconds = seconds
-      self.hostTime = hostTime
-      self.waited = waited
-    }
-  }
-
-  public var startedAt: (seconds: Double, hostTime: Double)? {
-    starts.last.map { ($0.seconds, $0.hostTime) }
-  }
 
   public init() {}
 
@@ -162,7 +140,11 @@ public final class FakePlayer: PlayerControlling {
 
   private func set(playing: Bool) {
     wantsToPlay = playing
+    // A stalled player takes the press and stays without data.
+    guard state != .waiting || group == nil else { return }
     state = playing ? .playing : .paused
+    // A real player reports that it plays; in a group that is what lifts a still.
+    if playing, group != nil { send(.state(.playing)) }
   }
 
   private func follow(_ other: FakePlayer) {
@@ -193,26 +175,6 @@ public final class FakePlayer: PlayerControlling {
     guard seeksSucceed, !failsThisSeek(), let dateOrigin else { return false }
     position = date.timeIntervalSince(dateOrigin) + seekLandsOff
     return true
-  }
-
-  public func preroll() async -> Bool {
-    if prerollHangs {
-      try? await Task.sleep(for: .seconds(86400))
-      return false
-    }
-    if prerollFailures > 0 {
-      prerollFailures -= 1
-      return false
-    }
-    return prerollSucceeds
-  }
-
-  public func start(at seconds: Double, hostTime: Double) {
-    starts.append(Start(seconds: seconds, hostTime: hostTime, waited: waitsToMinimizeStalling))
-    guard !waitsToMinimizeStalling else { return }
-    position = seconds
-    wantsToPlay = true
-    state = .playing
   }
 
   private func holdIfAsked() async {

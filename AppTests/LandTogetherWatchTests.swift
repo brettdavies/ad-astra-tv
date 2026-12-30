@@ -16,28 +16,27 @@ final class LandTogetherWatchTests: XCTestCase {
 
   func testAVideoThatJoinsWhileTheStartIsBeingPreparedIsStartedSixtySecondsBeforeItsLanding() async throws {
     let rig = try await TogetherRig.make(showing: [LandFlights.a, LandFlights.b], also: [LandFlights.e], test: self)
-    rig.fake("b").prerollHangs = true
+    rig.fake("b").loadHangs = true
     await rig.land()
     try await rig.add(LandFlights.e)
     await rig.rig.advance(10)
     XCTAssertEqual(rig.together.mode, .land(.booster))
-    XCTAssertEqual(rig.startsCount("e"), 1)
-    XCTAssertEqual(rig.lastStart("e")?.seconds, rig.placeAtLanding("e", -60))
-    XCTAssertEqual(rig.lastStart("e")?.hostTime, rig.lastStart("a")?.hostTime)
+    XCTAssertEqual(rig.fake("e").position, rig.placeAtLanding("e", -60), accuracy: 0.001)
+    XCTAssertTrue(rig.fake("e").wantsToPlay)
   }
 
   func testAVideoThatJoinsWhileTheOthersPlayFollowsTheirClockFromItsOwnLanding() async throws {
     let rig = try await started()
     try await rig.add(LandFlights.e)
     await rig.rig.advance(10)
-    XCTAssertEqual(rig.startsCount("e"), 1)
+    XCTAssertTrue(rig.fake("e").wantsToPlay)
     XCTAssertEqual(rig.landingClock("e"), rig.landingClock("a"), accuracy: 3)
     XCTAssertEqual(rig.together.mode, .land(.booster))
   }
 
   func testRemovingOneOfThreeKeepsTheModeAndTheOthersWhereTheyAre() async throws {
     let rig = try await started([LandFlights.a, LandFlights.b, LandFlights.c], also: [])
-    let before = rig.model.tiles.map { (id: $0.id, starts: rig.startsCount($0.id), position: rig.fake($0.id).position) }
+    let before = rig.model.tiles.map { (id: $0.id, moves: rig.moves($0.id), position: rig.fake($0.id).position) }
     rig.model.openControls(.first)
     await rig.perform(.remove)
     XCTAssertTrue(rig.together.isOn)
@@ -46,7 +45,7 @@ final class LandTogetherWatchTests: XCTestCase {
     XCTAssertTrue(rig.together.readout.isVisible)
     for tile in rig.model.tiles {
       let was = try XCTUnwrap(before.first { $0.id == tile.id })
-      XCTAssertEqual(rig.startsCount(tile.id), was.starts, "\(tile.id) was started again")
+      XCTAssertEqual(rig.moves(tile.id), was.moves, "\(tile.id) was moved again")
       XCTAssertEqual(rig.fake(tile.id).position, was.position, accuracy: 0.001, "\(tile.id) moved")
     }
   }
@@ -74,19 +73,6 @@ final class LandTogetherWatchTests: XCTestCase {
     XCTAssertEqual(rig.together.mode, .land(.booster))
   }
 
-  func testAStallHoldsTheOthersAndTheModeSurvivesIt() async throws {
-    let rig = try await started()
-    rig.fake("b").prerollHangs = true
-    await rig.stall("b")
-    XCTAssertEqual(rig.together.holding, "b")
-    XCTAssertFalse(rig.fake("a").wantsToPlay)
-    await rig.rig.advance(10)
-    XCTAssertNil(rig.together.holding)
-    XCTAssertTrue(rig.fake("a").wantsToPlay)
-    XCTAssertEqual(rig.together.mode, .land(.booster))
-    XCTAssertTrue(rig.together.isOn)
-  }
-
   func testAMomentPastTheEndOfAShorterPictureEndsItInsteadOfJumping() async throws {
     let short = Flight(
       id: "s", leadIn: 2000, hoursAgo: 4, duration: 2410, events: [("Max Q", 58)], landings: [("Booster Landing", 400)]
@@ -94,8 +80,7 @@ final class LandTogetherWatchTests: XCTestCase {
     let rig = try await started([LandFlights.a, short], also: [])
     await rig.perform(.nextMoment)
     XCTAssertEqual(rig.tile("s").phase, .ended)
-    XCTAssertEqual(rig.startsCount("s"), 1)
-    XCTAssertEqual(rig.startsCount("a"), 2)
-    XCTAssertEqual(rig.lastStart("a")?.seconds, rig.placeAtLanding("a", 2890))
+    XCTAssertNil(rig.fake("s").group)
+    XCTAssertEqual(rig.fake("a").position, rig.placeAtLanding("a", 2890), accuracy: 0.001)
   }
 }

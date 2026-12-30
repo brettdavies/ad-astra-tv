@@ -31,13 +31,11 @@ public struct FixedPoint: Sendable, Equatable {
   var state: PlayState { get }
   var wantsToPlay: Bool { get } // the app's last request; a system pause leaves it set
   var stallCount: Int { get }
-  var hostTime: Double { get }
   var isMuted: Bool { get set }
   var volume: Float { get set }
   var maximumHeight: Int? { get set } // nil: no limit
   var forwardBuffer: Double { get set } // 0: the player decides
   var hasHighNetworkPriority: Bool { get set }
-  var waitsToMinimizeStalling: Bool { get set }
   func events() -> AsyncStream<PlaybackEvent> // a new stream per call
   func load(_ url: URL, isLive: Bool, fixedPoint: FixedPoint?)
   func date(at place: Double) -> Date? // the recording's own date at a place in the video
@@ -45,8 +43,6 @@ public struct FixedPoint: Sendable, Equatable {
   func pause()
   func seek(to seconds: Double, tolerance: Double) async -> Bool
   func seek(to date: Date) async -> Bool
-  func preroll() async -> Bool
-  func start(at seconds: Double, hostTime: Double)
   func join(_ group: any SharedPlayback) // from then on play, pause and seek reach every member
   func leaveGroup()
   func stepOut() // stays a member that sends nothing and follows nothing

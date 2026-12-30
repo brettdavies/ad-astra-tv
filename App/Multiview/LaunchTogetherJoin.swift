@@ -1,49 +1,6 @@
 import AdAstraCore
 
 extension LaunchTogether {
-  func stalled(_ tile: TileModel) {
-    guard isOn else { return }
-    guard run == nil, holding == nil, joining.isEmpty, viewerWantsPlay, !multiview.isFullScreen,
-          members.contains(where: { $0 === tile })
-    else {
-      pendingCheck = true
-      return
-    }
-    cancelWork()
-    let mine = serial
-    holding = tile.id
-    for member in members {
-      member.isHeldByTogether = true
-      member.player.pause()
-    }
-    jobs.append(Task { [weak self] in await self?.probe(tile, serial: mine) })
-    jobs.append(deadline(mine) { $0.release(mine, handsOver: true) })
-  }
-
-  private func probe(_ tile: TileModel, serial mine: Int) async {
-    let player = tile.player
-    while mine == serial, !Task.isCancelled {
-      let ready = await player.preroll()
-      guard mine == serial, !Task.isCancelled else { return }
-      if ready { return release(mine, handsOver: false) }
-      do { try await services.time.sleep(for: 1) } catch { return }
-    }
-  }
-
-  private func release(_ mine: Int, handsOver: Bool) {
-    guard mine == serial, let id = holding else { return }
-    holding = nil
-    for job in jobs { job.cancel() }
-    jobs = []
-    for member in tiles where !joining.contains(member.id) { member.isHeldByTogether = false }
-    var going = members
-    if handsOver, let tile = tile(id) {
-      tile.handOver()
-      going.removeAll { $0.id == id }
-    }
-    if viewerWantsPlay { resumeAfterPause(going) }
-  }
-
   func added(_ new: [TileModel]) {
     guard isOn else { return }
     for tile in new { join(tile) }
@@ -54,93 +11,83 @@ extension LaunchTogether {
     join(tile)
   }
 
-  /// A picture that arrives while a start is being prepared is prepared with it; otherwise it follows the others.
+  /// Loads the video under its still. During a start it then goes with the others; otherwise the group brings it to them.
   func join(_ tile: TileModel) {
     endJoin(tile.id)
-    tile.isHeldByTogether = true
+    group.remove(tile.player)
+    tile.fixedPoint = fixedPoint(of: tile)
+    tile.holdStill()
     tile.player.pause()
-    if var current = run {
-      current.pending.insert(tile.id)
-      current.placed[tile.id] = nil
-      current.failed.remove(tile.id)
-      run = current
-      jobs.append(Task { [weak self] in await self?.prepare(tile, serial: current.serial, target: current.target) })
-      return
-    }
+    tile.loadFixed()
     let mine = serial
-    joining.insert(tile.id)
-    if holding == tile.id { release(mine, handsOver: false) }
-    joinJobs[tile.id] = [
-      Task { [weak self] in await self?.runJoin(tile, serial: mine) },
-      deadline(mine) { $0.joinExpired(tile, serial: mine) },
+    let player = tile.player
+    joins[tile.id] = [
+      Task { [weak self] in
+        await self?.waitUntilReady(player)
+        guard let self, mine == serial, !Task.isCancelled, tile.player === player else { return }
+        arrived(tile)
+      },
+      deadline(mine) { $0.expired(tile) },
     ]
   }
 
+  func waitUntilReady(_ player: any PlayerControlling) async {
+    let events = player.events()
+    guard !player.isReady else { return }
+    for await event in events where event == .ready { return }
+  }
+
+  private func deadline(_ mine: Int, then act: @escaping @MainActor (LaunchTogether) -> Void) -> Task<Void, Never> {
+    Task { [weak self] in
+      guard let time = self?.services.time else { return }
+      do { try await time.sleep(for: Self.holdSeconds) } catch { return }
+      guard let self, mine == serial else { return }
+      act(self)
+    }
+  }
+
   private func endJoin(_ id: String) {
-    for job in joinJobs[id] ?? [] { job.cancel() }
-    joinJobs[id] = nil
+    for job in joins[id] ?? [] { job.cancel() }
+    joins[id] = nil
   }
 
-  private func runJoin(_ tile: TileModel, serial mine: Int) async {
-    await waitUntilReady(tile.player)
-    guard isJoining(tile, serial: mine) else { return }
-    let lift = coverWhileMapping(tile)
-    defer { lift() }
-    _ = await mappedZero(of: tile)
-    guard isJoining(tile, serial: mine) else { return }
-    let lead = leader(among: members)
-    guard let now = lead.flatMap(clock(of:)) ?? knownClock else { return finishJoin(tile, place: nil) }
-    let ahead = Self.joinLeadSeconds - (lead.map { shortfall(of: $0, at: $0.player.hostTime) } ?? 0)
-    let target = now + (viewerWantsPlay ? ahead : 0)
-    if passesEnd(tile, clock: target) { return finishJoin(tile, place: nil, endsHere: true) }
-    let place = await placeAfterJump(of: tile, at: target)
-    guard mine == serial, !Task.isCancelled else { return }
-    finishJoin(tile, place: place)
+  private func arrived(_ tile: TileModel) {
+    // A press while it loaded asks for another fixed point.
+    guard tile.player.fixedPoint == tile.fixedPoint else { return join(tile) }
+    endJoin(tile.id)
+    if let run, !run.isMoving { return go() }
+    tile.isHeldByTogether = false
+    if let clock = group.clock ?? knownClock, group.isPast(tile.player, at: clock) { return end(tile) }
+    tile.markStarted()
+    checkIsDue = true
+    hasPlayedForACheck = false
+    if tile.isLent {
+      if viewerWantsPlay { tile.player.play() }
+      return
+    }
+    let isFirst = group.members.isEmpty
+    group.add(tile.player)
+    if isFirst {
+      let zeros = [tile.player.clockZero].compactMap(\.self)
+      group.seek(to: knownClock ?? TogetherRules.startClock(leadIns: zeros, mode: mode))
+      if viewerWantsPlay { group.play() }
+    }
+    if !viewerWantsPlay { tile.liftHeldStill() }
   }
 
-  private func isJoining(_ tile: TileModel, serial mine: Int) -> Bool {
-    mine == serial && !Task.isCancelled && joining.contains(tile.id)
-  }
-
-  private func joinExpired(_ tile: TileModel, serial mine: Int) {
-    guard mine == serial, joining.contains(tile.id) else { return }
-    finishJoin(tile, place: nil)
-  }
-
-  private func finishJoin(_ tile: TileModel, place: Double?, endsHere: Bool = false) {
-    guard joining.remove(tile.id) != nil else { return }
+  /// A video that is not ready in time is left to its reconnect, and the others do not wait.
+  private func expired(_ tile: TileModel) {
     endJoin(tile.id)
     tile.isHeldByTogether = false
-    if endsHere { return tile.endAtItsEnd() }
-    guard place != nil else { return tile.handOver() }
-    tile.markStarted()
-    pendingCheck = true
-    guard viewerWantsPlay else { return }
-    if tile.isLent { return tile.player.play() }
-    if let lead = leader(among: steady.filter { $0 !== tile }) {
-      let host = lead.player.hostTime
-      let plan = StepKeeper.plan(readings(of: [lead, tile]), leader: lead.id, isPlaying: true, hostTime: host, aligns: true)
-      if let own = plan.starts.first(where: { $0.id == tile.id }) {
-        start(tile, at: own.at - shortfall(of: lead, at: host), hostTime: plan.hostTime)
-      }
-      keeper.started(at: host)
-    } else if holding == nil {
-      let host = tile.player.hostTime
-      start(tile, at: tile.player.position, hostTime: host + StepKeeper.headStart)
-      keeper.started(at: host)
-    }
+    tile.handOver()
+    go()
   }
 
   func removed(_ id: String) {
-    joining.remove(id)
     droppedJoins.remove(id)
     endJoin(id)
-    if var current = run, current.pending.remove(id) != nil {
-      current.placed[id] = nil
-      run = current
-      if current.pending.isEmpty { finish(current.serial) }
-    }
-    if holding == id { release(serial, handsOver: false) }
-    if tiles.count < 2 { turnOff() }
+    keepWhoCanFollow()
+    if tiles.count < 2 { return turnOff() }
+    go()
   }
 }

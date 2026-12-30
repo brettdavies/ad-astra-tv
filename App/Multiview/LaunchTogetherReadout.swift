@@ -3,7 +3,6 @@ import Foundation
 
 extension LaunchTogether {
   func refreshReadout() {
-    let lead = leader(among: members)
     let seconds = sharedClock
     var names: [String: String] = [:]
     var clocks: [String: Double] = [:]
@@ -15,7 +14,7 @@ extension LaunchTogether {
       }
       if let own = clock(of: tile) { clocks[tile.id] = own }
     }
-    if let seconds, let lead, !lead.isHeldByTogether { knownClock = seconds }
+    if let seconds, run == nil { knownClock = seconds }
     readout.update(seconds: seconds, names: names, clocks: clocks, mode: mode, usesTerms: usesTerms)
   }
 

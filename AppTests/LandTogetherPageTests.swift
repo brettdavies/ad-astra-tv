@@ -167,12 +167,12 @@ final class LandTogetherPageTests: XCTestCase {
 
     await rig.walk(9)
     XCTAssertFalse(multiview.together.isOn)
-    XCTAssertTrue(rig.fake("a").starts.isEmpty, "a picture started before ten seconds")
+    XCTAssertTrue(rig.fake("a").seekTargets.isEmpty, "a picture started before ten seconds")
     await rig.walkUntilStarted(multiview)
 
     XCTAssertTrue(multiview.together.isOn)
     rig.assertLinedUpOnLanding(["a", "b"], kind: .booster)
-    XCTAssertTrue(rig.fake("c").starts.isEmpty)
+    XCTAssertTrue(rig.fake("c").seekTargets.isEmpty)
     XCTAssertEqual(multiview.tile("c")?.phase, .cannotPlay)
   }
 

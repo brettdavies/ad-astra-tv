@@ -17,7 +17,7 @@ extension LaunchTogether {
   private func switchMode(to new: TogetherMode) {
     guard new != mode, TogetherRules.isOffered(for: tiles.map(\.video), mode: new, file: file(of:)) else { return }
     mode = new
-    begin(clock: nil)
+    startOver(clock: nil)
     refreshReadout()
   }
 }

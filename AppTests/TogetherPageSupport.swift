@@ -158,7 +158,7 @@ extension TogetherPageRig {
   func assertLinedUp(_ pictures: [String], file: StaticString = #filePath, line: UInt = #line) {
     for id in pictures {
       XCTAssertEqual(
-        fake(id).starts.last?.seconds ?? -1, Self.leadIn - 30, accuracy: 0.5, "\(id) did not start 30 seconds before liftoff",
+        fake(id).position, Self.leadIn - 30, accuracy: 0.5, "\(id) did not start 30 seconds before liftoff",
         file: file, line: line
       )
     }
@@ -170,7 +170,7 @@ extension TogetherPageRig {
     let landing = kind == .ship ? Self.shipLandingAt : Self.landingAt
     for id in pictures {
       XCTAssertEqual(
-        fake(id).starts.last?.seconds ?? -1, Self.leadIn + Double(landing) - 60, accuracy: 0.5,
+        fake(id).position, Self.leadIn + Double(landing) - 60, accuracy: 0.5,
         "\(id) did not start 60 seconds before its \(kind) landing", file: file, line: line
       )
     }

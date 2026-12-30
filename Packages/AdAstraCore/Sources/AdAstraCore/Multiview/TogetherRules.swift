@@ -91,6 +91,17 @@ public enum TogetherRules {
       .min()
   }
 
+  /// The clock of the event itself for a start that `nextMoment` gave.
+  public static func event(
+    startingAt start: Double, in pictures: [(zero: Date, moments: [Moment])], mode: TogetherMode = .launch
+  ) -> Double? {
+    pictures
+      .flatMap { picture in starts(of: picture.moments, zero: picture.zero, mode: mode) }
+      .filter { $0.start == start }
+      .map { $0.start + Double($0.moment.clipBefore) }
+      .min()
+  }
+
   private static func starts(
     of moments: [Moment], zero: Date, mode: TogetherMode
   ) -> [(moment: Moment, start: Double)] {
