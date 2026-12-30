@@ -59,6 +59,48 @@ final class PlayGroupTests: XCTestCase {
     two[0].releaseHeldSeeks()
   }
 
+  private func arrival(at clock: Double, time: ManualTime) -> Once {
+    let arrived = Once()
+    Task {
+      await group.arrive(at: clock, time: time)
+      arrived.fired = true
+    }
+    return arrived
+  }
+
+  func testAGroupThatPlaysHasArrivedOnceAllAreTogetherPastThePlace() async throws {
+    let two = try players(["a", "b"])
+    for player in two { group.add(player) }
+    group.seek(to: -30)
+    await settle()
+    two[0].position = 70.5
+    two[1].position = 200
+    let time = ManualTime()
+    let arrived = arrival(at: -30, time: time)
+    await settle()
+    await time.advance(by: 1)
+    XCTAssertFalse(arrived.fired, "one had not moved yet")
+    two[1].position = 70.5
+    await time.advance(by: 0.1)
+    XCTAssertTrue(arrived.fired, "a group that moved on was waited for")
+  }
+
+  func testAVideoThatStartsAfterThePlaceCountsFromItsFirstSecond() async throws {
+    let two = try players(["a", "b"])
+    let url = try XCTUnwrap(two[1].loaded?.url)
+    two[1].load(url, isLive: false, fixedPoint: FixedPoint(date: origin.addingTimeInterval(20), clock: 0))
+    for player in two { group.add(player) }
+    group.seek(to: -30)
+    await settle()
+    two[0].position = 70
+    two[1].position = 0
+    let time = ManualTime()
+    let arrived = arrival(at: -30, time: time)
+    await settle()
+    await time.advance(by: 0.1)
+    XCTAssertTrue(arrived.fired, "it was waited for at a place it does not have")
+  }
+
   func testAPressGoesThroughAnotherMemberWhenTheFirstHasNoData() throws {
     let two = try players(["a", "b"])
     for player in two { group.add(player) }

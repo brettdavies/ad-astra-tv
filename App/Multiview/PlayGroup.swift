@@ -90,15 +90,23 @@ final class PlayGroup: SharedPlayback {
     }
   }
 
-  private func allStand(at clock: Double) -> Bool {
-    able.allSatisfy { abs((self.clock(of: $0) ?? clock) - clock) <= Self.stepSeconds }
+  /// Together, and no further past `clock` than a group that plays can have got.
+  private func allStand(at clock: Double, since start: Date, time: any TimeSource) -> Bool {
+    // A video that starts after `clock` stands, and runs on, from its own first second.
+    let clocks = able.compactMap { player in
+      player.clockZero.map { player.position - $0 - max(0, -$0 - clock) }
+    }
+    guard let low = clocks.min(), let high = clocks.max() else { return true }
+    return high - low <= Self.stepSeconds && low >= clock - Self.stepSeconds
+      && high <= clock + time.now.timeIntervalSince(start) + Self.stepSeconds
   }
 
-  /// Returns once the move is answered and every member stands at `clock`, or after `arriveSeconds`.
+  /// Returns once the move is answered and every member has got to `clock`, or after `arriveSeconds`.
   /// A player reports the place it was sent to before it is there, and a play sent then can undo the move.
   func arrive(at clock: Double, time: any TimeSource) async {
-    let end = time.now.addingTimeInterval(Self.arriveSeconds)
-    while time.now < end, movesAnswered < movesSent || !allStand(at: clock) {
+    let start = time.now
+    let end = start.addingTimeInterval(Self.arriveSeconds)
+    while time.now < end, movesAnswered < movesSent || !allStand(at: clock, since: start, time: time) {
       do { try await time.sleep(for: Self.pollSeconds) } catch { return }
     }
   }
