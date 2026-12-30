@@ -13,8 +13,8 @@ final class LandTogetherKindTests: XCTestCase {
     let rig = try await TogetherRig.make(showing: [LandFlights.a, LandFlights.d], test: self)
     await rig.land()
     XCTAssertEqual(rig.together.mode, .land(.ship))
-    XCTAssertEqual(rig.lastStart("a")?.seconds, rig.placeAtLanding("a", -60, .ship))
-    XCTAssertEqual(rig.lastStart("d")?.seconds, rig.placeAtLanding("d", -60, .ship))
+    XCTAssertEqual(rig.fake("a").position, rig.placeAtLanding("a", -60, .ship), accuracy: 0.001)
+    XCTAssertEqual(rig.fake("d").position, rig.placeAtLanding("d", -60, .ship), accuracy: 0.001)
     XCTAssertEqual(rig.together.readout.text, "Landing in 1:00")
   }
 
@@ -29,7 +29,7 @@ final class LandTogetherKindTests: XCTestCase {
     XCTAssertEqual(rig.model.controls.row.map(\.id), ["f"])
     try await rig.add(shipOnly)
     XCTAssertEqual(rig.together.mode, .land(.ship))
-    XCTAssertEqual(rig.startsCount("f"), 1)
+    XCTAssertTrue(rig.fake("f").wantsToPlay)
     XCTAssertEqual(rig.landingClock("f", .ship), rig.landingClock("a", .ship), accuracy: 3)
   }
 

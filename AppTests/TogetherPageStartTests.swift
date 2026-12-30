@@ -51,7 +51,7 @@ final class TogetherPageStartTests: XCTestCase {
     XCTAssertEqual(multiview.soundID, "a")
     for id in ["a", "b"] {
       XCTAssertFalse(rig.fake(id).wantsToPlay, "\(id) played before it was lined up")
-      XCTAssertTrue(rig.fake(id).starts.isEmpty)
+      XCTAssertTrue(rig.fake(id).seekTargets.isEmpty)
       XCTAssertTrue(multiview.tile(id)?.isCovered ?? false, "\(id) shows its picture before it is lined up")
     }
 
@@ -131,7 +131,7 @@ final class TogetherPageStartTests: XCTestCase {
 
     XCTAssertTrue(multiview.together.isOn)
     rig.assertLinedUp(["a", "b"])
-    XCTAssertTrue(rig.fake("c").starts.isEmpty)
+    XCTAssertTrue(rig.fake("c").seekTargets.isEmpty)
     XCTAssertEqual(multiview.tile("c")?.phase, .cannotPlay)
     XCTAssertEqual(multiview.tile("c")?.soundPicture(canPlayFromStart: false), .cannotPlay)
     XCTAssertTrue(ControlRules.buttons(for: .cannotPlay, at: 2, of: 3).contains(.tryAgain))
@@ -178,7 +178,9 @@ final class TogetherPageStartTests: XCTestCase {
   func testAPictureThatPlaysLiftsItsStill() async throws {
     let rig = try makeRig()
     let multiview = try await rig.opened(choosing: [])
-    rig.giveDates(to: ["a", "b"])
+    // With a date for only one, the opening is still held and nothing is being lined up.
+    rig.giveDates(to: ["a"])
+    rig.fake("b").loadHangs = true
     await rig.walk(1)
     XCTAssertTrue(multiview.tile("a")?.isCovered ?? false)
 

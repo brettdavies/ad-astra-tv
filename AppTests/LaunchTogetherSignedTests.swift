@@ -18,7 +18,7 @@ final class LaunchTogetherSignedTests: XCTestCase {
     XCTAssertFalse(rig.model.controls.buttons.contains(.launchTogether))
     await rig.perform(.launchTogether)
     XCTAssertFalse(rig.together.isOn)
-    XCTAssertEqual(rig.startsCount("a"), 0)
+    XCTAssertEqual(rig.moves("a"), 0)
   }
 
   func testAFileThatIsNotSignedOffIsNotInTheRowWhileAModeIsOn() async throws {
@@ -37,7 +37,8 @@ final class LaunchTogetherSignedTests: XCTestCase {
     await rig.turnOn()
     await rig.play(60)
     try await rig.republish(Flights.a)
-    let starts = (a: rig.startsCount("a"), b: rig.startsCount("b"))
+    let group = rig.together.group
+    let moves = rig.movesByTheApp
     let clock = try XCTUnwrap(rig.together.sharedClock)
     try await rig.republish(unsigned(Flights.a))
     let file = try XCTUnwrap(rig.model.services.launches.launchFile("launch-a"))
@@ -45,12 +46,11 @@ final class LaunchTogetherSignedTests: XCTestCase {
     XCTAssertTrue(rig.together.isOn)
     XCTAssertEqual(rig.together.mode, .launch)
     XCTAssertEqual(try XCTUnwrap(rig.together.sharedClock), clock, accuracy: 1e-6)
-    XCTAssertEqual(rig.startsCount("a"), starts.a)
-    XCTAssertEqual(rig.startsCount("b"), starts.b)
-    XCTAssertEqual(rig.together.members.map(\.id), ["a", "b"])
+    XCTAssertEqual(rig.movesByTheApp, moves)
+    XCTAssertEqual(rig.together.active.map(\.id), ["a", "b"])
     await rig.perform(.liftoff)
-    XCTAssertEqual(rig.startsCount("a"), starts.a + 1)
-    XCTAssertEqual(rig.startsCount("b"), starts.b + 1)
+    XCTAssertEqual(rig.movesByTheApp, moves + 1)
+    XCTAssertTrue(rig.together.group === group)
   }
 
   func testLandTogetherStaysOnWithTheSameClockWhenANewFileLosesTheSignOff() async throws {
@@ -59,7 +59,8 @@ final class LaunchTogetherSignedTests: XCTestCase {
     XCTAssertEqual(rig.together.mode, .land(.booster))
     await rig.play(30)
     try await rig.republish(LandFlights.a)
-    let starts = (a: rig.startsCount("a"), c: rig.startsCount("c"))
+    let group = rig.together.group
+    let moves = rig.movesByTheApp
     let clock = try XCTUnwrap(rig.together.sharedClock)
     try await rig.republish(unsigned(LandFlights.a))
     let file = try XCTUnwrap(rig.model.services.launches.launchFile("launch-a"))
@@ -67,11 +68,10 @@ final class LaunchTogetherSignedTests: XCTestCase {
     XCTAssertTrue(rig.together.isOn)
     XCTAssertEqual(rig.together.mode, .land(.booster))
     XCTAssertEqual(try XCTUnwrap(rig.together.sharedClock), clock, accuracy: 1e-6)
-    XCTAssertEqual(rig.startsCount("a"), starts.a)
-    XCTAssertEqual(rig.startsCount("c"), starts.c)
-    XCTAssertEqual(rig.together.members.map(\.id), ["a", "c"])
+    XCTAssertEqual(rig.movesByTheApp, moves)
+    XCTAssertEqual(rig.together.active.map(\.id), ["a", "c"])
     await rig.perform(.landing)
-    XCTAssertEqual(rig.startsCount("a"), starts.a + 1)
-    XCTAssertEqual(rig.startsCount("c"), starts.c + 1)
+    XCTAssertEqual(rig.movesByTheApp, moves + 1)
+    XCTAssertTrue(rig.together.group === group)
   }
 }

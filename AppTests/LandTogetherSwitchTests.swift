@@ -16,9 +16,9 @@ final class LandTogetherSwitchTests: XCTestCase {
     await rig.perform(.landTogether)
     XCTAssertTrue(rig.together.isOn)
     XCTAssertEqual(rig.together.mode, .land(.booster))
-    XCTAssertEqual(rig.fake("a").starts.count, 2)
-    XCTAssertEqual(rig.lastStart("a"), FakePlayer.Start(seconds: 3156, hostTime: 1101, waited: false))
-    XCTAssertEqual(rig.lastStart("b"), FakePlayer.Start(seconds: 3292, hostTime: 1101, waited: false))
+    XCTAssertEqual(rig.fake("a").fixedPoint?.date, try rig.together.zero(of: XCTUnwrap(rig.model.tile("a"))))
+    XCTAssertEqual(rig.fake("a").position, 3156, accuracy: 0.001)
+    XCTAssertEqual(rig.fake("b").position, 3292, accuracy: 0.001)
     XCTAssertEqual(rig.together.readout.text, "Landing in 1:00")
     rig.model.openControls(.first)
     XCTAssertEqual(rig.model.controls.buttons, [.launchTogether, .landing, .nextMoment, .remove])
@@ -31,9 +31,8 @@ final class LandTogetherSwitchTests: XCTestCase {
     await rig.perform(.launchTogether)
     XCTAssertTrue(rig.together.isOn)
     XCTAssertEqual(rig.together.mode, .launch)
-    XCTAssertEqual(rig.fake("a").starts.count, 2)
-    XCTAssertEqual(rig.lastStart("a"), FakePlayer.Start(seconds: 2786, hostTime: 1101, waited: false))
-    XCTAssertEqual(rig.lastStart("b"), FakePlayer.Start(seconds: 2942, hostTime: 1101, waited: false))
+    XCTAssertEqual(rig.fake("a").position, 2786, accuracy: 0.001)
+    XCTAssertEqual(rig.fake("b").position, 2942, accuracy: 0.001)
     XCTAssertEqual(rig.together.readout.text, "Liftoff in 0:30")
     XCTAssertEqual(rig.together.readout.label, "Launch clock")
     rig.model.openControls(.first)
@@ -50,10 +49,10 @@ final class LandTogetherSwitchTests: XCTestCase {
     await rig.turnOn()
     rig.model.openControls(.first)
     XCTAssertEqual(rig.model.controls.buttons, [.liftoff, .nextMoment, .remove])
-    let starts = rig.fake("a").starts.count
+    let group = rig.together.group
     await rig.perform(.landTogether)
     XCTAssertEqual(rig.together.mode, .launch)
-    XCTAssertEqual(rig.fake("a").starts.count, starts)
+    XCTAssertTrue(rig.together.group === group, "it was started again")
   }
 
   func testTurningOnInAModeThePicturesCannotShareDoesNothing() async throws {
@@ -71,6 +70,6 @@ final class LandTogetherSwitchTests: XCTestCase {
     await rig.perform(.launchTogether)
     XCTAssertEqual(rig.model.tiles.map(\.id), order)
     for id in ["a", "b", "c"] { XCTAssertTrue(rig.fake(id).wantsToPlay, id) }
-    XCTAssertEqual(rig.lastStart("a")?.hostTime, rig.lastStart("c")?.hostTime)
+    XCTAssertEqual(rig.landingClock("c") + LandFlights.c.landingAt(.booster), rig.clock("a"), accuracy: 0.001)
   }
 }

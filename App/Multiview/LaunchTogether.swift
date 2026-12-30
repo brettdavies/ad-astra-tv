@@ -2,18 +2,18 @@ import AdAstraCore
 import Foundation
 import Observation
 
-/// Keeps past launches in step: one start for all, one clock, and a correction only when something moved them.
+/// Keeps past launches in step: every video is dated from the same moment, and one group moves and plays them all.
 @MainActor @Observable
 final class LaunchTogether {
   static let holdSeconds: Double = 10
-  static let joinLeadSeconds: Double = 2
+  static let jumpSeconds: Double = 1
 
   struct Run {
-    let serial: Int
-    let target: Double
-    var pending: Set<String>
-    var placed: [String: Double] = [:]
-    var failed: Set<String> = []
+    /// Nil until the videos have loaded, when the mode's own start is wanted.
+    var target: Double?
+    var isMoving = false
+    /// The videos the move waits for. One that loads for another reason holds nothing up.
+    var waitsFor: Set<String> = []
   }
 
   private(set) var isOn = false
@@ -21,22 +21,27 @@ final class LaunchTogether {
   let readout = SharedClock()
 
   @ObservationIgnored unowned let multiview: MultiviewModel
-  @ObservationIgnored var keeper = StepKeeper()
+  @ObservationIgnored var group = PlayGroup()
   @ObservationIgnored var viewerWantsPlay = true
-  @ObservationIgnored var pendingCheck = false
   @ObservationIgnored var serial = 0
   @ObservationIgnored var run: Run?
-  @ObservationIgnored var holding: String?
-  @ObservationIgnored var joining: Set<String> = []
   @ObservationIgnored var jobs: [Task<Void, Never>] = []
-  @ObservationIgnored var joinJobs: [String: [Task<Void, Never>]] = [:]
+  @ObservationIgnored var joins: [String: [Task<Void, Never>]] = [:]
+  /// The event last pressed, on the shared clock. A video that loads is dated from it.
+  @ObservationIgnored var event: Double = 0
+  @ObservationIgnored var checkIsDue = false
+  @ObservationIgnored var hasPlayedForACheck = false
+  @ObservationIgnored var hasStartedAgain = false
+  /// Where the last start or jump sent the group, and when it played, until it has been looked at.
+  @ObservationIgnored var sentTo: (clock: Double, at: Date)?
+  /// Where the background found the videos: their pauses can leave one behind.
+  @ObservationIgnored var leftAt: Double?
   @ObservationIgnored var knownClock: Double?
-  @ObservationIgnored private var lastStarts: [String: (at: Double, hostTime: Double)] = [:]
   /// Where on the shared clock the last press on Next Moment went.
   @ObservationIgnored var jumpedTo: Double?
+  @ObservationIgnored var droppedRun: Run?
   @ObservationIgnored var droppedJoins: Set<String> = []
   @ObservationIgnored var rowFiles = LaunchFileRequests()
-  @ObservationIgnored var zeros: [String: Zero] = [:]
 
   init(multiview: MultiviewModel) {
     self.multiview = multiview
@@ -45,12 +50,10 @@ final class LaunchTogether {
   var services: AppServices { multiview.services }
   var usesTerms: Bool { services.preferences.spaceflightTerms }
   var tiles: [TileModel] { multiview.tiles }
+  var joining: Set<String> { Set(joins.keys) }
   var active: [TileModel] {
     tiles.filter { !$0.playback.isOver && !$0.isLent && $0.phase != .reconnecting && zero(of: $0) != nil }
   }
-
-  var members: [TileModel] { active.filter { !joining.contains($0.id) } }
-  var steady: [TileModel] { members.filter { !$0.isHeldByTogether } }
 
   var controls: TogetherControls {
     if isOn { return .on(hasNextMoment: nextMomentSeconds != nil, mode: mode) }
@@ -59,8 +62,8 @@ final class LaunchTogether {
 
   var canLaunch: Bool { TogetherRules.isOffered(for: tiles.map(\.video), mode: .launch, file: file(of:)) }
 
-  /// The target while a start is prepared, as the pictures sit at their own zeros then; otherwise the sound picture's.
-  var sharedClock: Double? { run?.target ?? leader(among: members).flatMap(clock(of:)) }
+  /// The target while a start is prepared, as the videos are not there yet; otherwise where the group is.
+  var sharedClock: Double? { run.map { $0.target ?? knownClock } ?? group.clock ?? knownClock }
 
   private var nextMomentSeconds: Double? {
     guard let now = sharedClock else { return nil }
@@ -79,19 +82,19 @@ final class LaunchTogether {
     TogetherRules.zero(of: tile.video, file: file(of: tile.video), mode: mode)
   }
 
+  func fixedPoint(of tile: TileModel) -> FixedPoint? {
+    zero(of: tile).map { FixedPoint(date: $0.addingTimeInterval(event), clock: event) }
+  }
+
+  /// By place once the video is dated from a fixed point; a video that plays with its own dates is read by them.
+  func clock(of tile: TileModel) -> Double? {
+    if let clock = group.clock(of: tile.player) { return clock }
+    guard let zero = zero(of: tile), let date = tile.player.currentDate else { return nil }
+    return TogetherRules.clock(of: date, liftoff: zero)
+  }
+
   func moments(of tile: TileModel) -> [Moment] {
     Moments.list(from: file(of: tile.video), liveEdge: nil, words: services.launchWords(for: tile.video.launchID))
-  }
-
-  func leader(among group: [TileModel]) -> TileModel? {
-    group.first { $0.id == multiview.soundID } ?? group.first
-  }
-
-  func readings(of group: [TileModel]) -> [StepReading] {
-    group.map { tile in
-      let position = tile.player.position
-      return StepReading(id: tile.id, position: position, clock: clock(of: tile, at: position))
-    }
   }
 
   func tile(_ id: String) -> TileModel? { multiview.tile(id) }
@@ -107,7 +110,15 @@ final class LaunchTogether {
     for tile in tiles { tile.setTogether(true) }
     let first = resuming ? tiles.first : nil
     let plays = first?.player.wantsToPlay ?? viewerWantsPlay
-    begin(clock: first.flatMap(clock(of:)), plays: plays)
+    startOver(clock: first.flatMap(clock(of:)), plays: plays)
+  }
+
+  /// A mode turned on or switched: nothing pressed before it counts.
+  func startOver(clock: Double?, plays: Bool = true) {
+    event = 0
+    jumpedTo = nil
+    hasStartedAgain = false
+    begin(clock: clock, plays: plays)
   }
 
   func turnOff() {
@@ -115,6 +126,7 @@ final class LaunchTogether {
     cancelWork()
     isOn = false
     mode = .launch
+    group.removeAll()
     for tile in tiles {
       tile.setTogether(false)
       tile.spot.wantsToPlay = viewerWantsPlay
@@ -122,12 +134,11 @@ final class LaunchTogether {
     if viewerWantsPlay {
       for tile in tiles where !tile.playback.isOver && !tile.isLent && !tile.player.wantsToPlay { tile.player.play() }
     }
-    keeper = StepKeeper()
     viewerWantsPlay = true
-    pendingCheck = false
+    checkIsDue = false
     knownClock = nil
     jumpedTo = nil
-    zeros = [:]
+    droppedRun = nil
     droppedJoins = []
     readout.hide()
     releaseRowFiles()
@@ -135,88 +146,102 @@ final class LaunchTogether {
 
   func close() {
     cancelWork()
+    group.removeAll()
     releaseRowFiles()
   }
 
+  /// Liftoff and Landing.
   func startAgain() {
-    guard isOn else { return }
-    begin(clock: nil)
+    jumpedTo = nil
+    jump(to: nil, event: 0)
   }
 
   func nextMoment() {
-    guard isOn, let now = sharedClock, let start = TogetherRules.nextMoment(after: now, in: momentPictures, mode: mode)
+    guard isOn, let now = sharedClock,
+          let start = TogetherRules.nextMoment(after: now, in: momentPictures, mode: mode),
+          let moment = TogetherRules.event(startingAt: start, in: momentPictures, mode: mode)
     else { return }
     jumpedTo = start
-    begin(clock: start)
+    jump(to: start, event: moment)
     refreshReadout()
   }
 
-  /// A press while the pictures are being lined up is kept, and decides whether they play once they are.
+  /// A press while the videos are being lined up is kept, and decides whether they play once they are.
   func togglePlayPause() {
-    guard !multiview.holdsStart, run == nil, holding == nil else { return viewerWantsPlay.toggle() }
-    if viewerWantsPlay {
-      viewerWantsPlay = false
-      for tile in active { tile.player.pause() }
-    } else {
-      viewerWantsPlay = true
-      resumeAfterPause(steady)
+    viewerWantsPlay.toggle()
+    guard !multiview.holdsStart else { return }
+    // A pause never waits. During a jump's wait some still show the old moment; at a start all wait to be placed.
+    let isShown = run.map { !$0.isMoving && tiles.contains { !$0.awaitsPlace && group.contains($0.player) } } ?? true
+    if !viewerWantsPlay {
+      group.pause()
+    } else if isShown {
+      group.play()
+      checkIsDue = true
     }
+  }
+
+  /// Leaves before it is paused, so that the pause is its own.
+  func ended(_ tile: TileModel) {
+    guard isOn else { return }
+    group.remove(tile.player)
+    tile.player.pause()
+    if run == nil, !multiview.isInBackground { resendPress() }
   }
 
   func tick() {
     guard isOn else { return }
+    keepWhoCanFollow()
+    if run == nil { resendPress() }
     refreshReadout()
-    guard pendingCheck, viewerWantsPlay, run == nil, holding == nil, joining.isEmpty, !multiview.isFullScreen,
-          !multiview.isInBackground
-    else { return }
     check()
   }
 
-  private func check() {
-    let group = steady
-    guard let lead = leader(among: group) else { return }
-    let host = lead.player.hostTime
-    let readings = readings(of: group)
-    let verdict = keeper.check(readings, leader: lead.id, isPlaying: true, hostTime: host)
-    if verdict != .settling { logCheck(group, readings: readings, leader: lead.id) }
-    switch verdict {
-    case .settling:
-      break
-    case .inStep:
-      pendingCheck = false
-    case let .correct(plan):
-      send(plan)
-    case let .startAgain(clock):
-      pendingCheck = false
-      begin(clock: clock)
+  /// A video that was paused by itself or had no data when a press was made gets it on its own.
+  private func resendPress() {
+    for tile in tiles where !tile.isLent && group.contains(tile.player) && tile.player.isReady {
+      guard tile.player.wantsToPlay != viewerWantsPlay else { continue }
+      if viewerWantsPlay { tile.player.play() } else { tile.player.pause() }
     }
   }
 
-  func send(_ plan: StepPlan) {
-    for start in plan.starts { tile(start.id).map { self.start($0, at: start.at, hostTime: plan.hostTime) } }
+  /// Videos that cannot follow leave; one whose old player got going again comes back.
+  func keepWhoCanFollow() {
+    group.removeAll { player in
+      !tiles.contains { $0.player === player && $0.phase != .reconnecting && !$0.playback.isOver }
+    }
+    guard run == nil, !multiview.isInBackground else { return }
+    for tile in active where !group.contains(tile.player) && !joining.contains(tile.id) { join(tile) }
   }
 
-  func start(_ tile: TileModel, at place: Double, hostTime: Double) {
-    lastStarts[tile.id] = (place, hostTime)
-    tile.player.start(at: place, hostTime: hostTime)
-  }
-
-  /// How far `tile` is short of a picture already moving from the same place, as its own start is not due yet.
-  func shortfall(of tile: TileModel, at hostTime: Double) -> Double {
-    guard let last = lastStarts[tile.id], hostTime < last.hostTime else { return 0 }
-    return last.hostTime - hostTime + tile.player.position - last.at
-  }
-
-  func resumeAfterPause(_ members: [TileModel]) {
-    guard let lead = leader(among: members) else { return }
-    let group = readings(of: members)
-    let miss = StepKeeper.largestMiss(group, leader: lead.id)
-    if miss > StepKeeper.startAgainSeconds, let clock = clock(of: lead) { return begin(clock: clock) }
-    let host = lead.player.hostTime
-    let aligns = miss > StepKeeper.toleranceSeconds
-    send(StepKeeper.plan(group, leader: lead.id, isPlaying: false, hostTime: host, aligns: aligns))
-    keeper.started(at: host)
-    viewerWantsPlay = true
-    pendingCheck = true
+  /// A group that is out of step, or in step in the wrong place, stays so: every change is looked at once the videos
+  /// have played, or stood paused, for a second.
+  private func check() {
+    // The viewer may move the videos there.
+    if multiview.isFullScreen { sentTo = nil }
+    let wanted: PlayState = viewerWantsPlay ? .playing : .paused
+    let isReady = checkIsDue && run == nil && joins.isEmpty && !multiview.isFullScreen && !multiview.isInBackground
+      && group.members.count >= 2 && group.members.allSatisfy { $0.state == wanted }
+    guard isReady, hasPlayedForACheck else {
+      hasPlayedForACheck = isReady
+      return
+    }
+    checkIsDue = false
+    hasPlayedForACheck = false
+    guard let spread = group.spread, let clock = group.clock else { return }
+    // Play only moves a group forward, and no faster than time, from where it was sent.
+    let missed = sentTo.flatMap { sent in
+      let played = services.time.now.timeIntervalSince(sent.at)
+      return (-Self.jumpSeconds ... played + Self.jumpSeconds).contains(clock - sent.clock) ? nil : sent.clock
+    }
+    sentTo = nil
+    guard missed != nil || spread > PlayGroup.stepSeconds else { return }
+    // Paused, one move brings them together and nothing starts again.
+    guard viewerWantsPlay else { return group.seek(to: missed ?? clock) }
+    let words = missed.map { String(format: "sent to %.1f s, at %.1f s", $0, clock) }
+      ?? String(format: "out of step by %.0f ms", spread * 1000)
+    guard !hasStartedAgain else { return DebugLog.write("\(words) after a new start") }
+    DebugLog.write("\(words), starting again")
+    hasStartedAgain = true
+    begin(clock: missed ?? clock)
   }
 }

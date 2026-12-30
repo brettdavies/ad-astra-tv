@@ -1,3 +1,4 @@
+import AdAstraCore
 import AVFoundation
 import CoreMedia
 
@@ -14,11 +15,6 @@ extension StreamPlayer {
     set { avPlayer.volume = newValue }
   }
 
-  var waitsToMinimizeStalling: Bool {
-    get { avPlayer.automaticallyWaitsToMinimizeStalling }
-    set { avPlayer.automaticallyWaitsToMinimizeStalling = newValue }
-  }
-
   var position: Double {
     let seconds = avPlayer.currentTime().seconds
     return seconds.isFinite ? seconds : 0
@@ -30,7 +26,13 @@ extension StreamPlayer {
     return avPlayer.currentItem?.currentDate()
   }
 
-  var fixedPlace: Double? { loader?.fixedPlace }
+  var fixedPoint: FixedPoint? { loader?.fixedPoint }
+
+  var clockZero: Double? { loader?.clockZero }
+
+  var isReady: Bool {
+    avPlayer.currentItem?.status == .readyToPlay && (loader == nil || loader?.clockZero != nil)
+  }
 
   func date(at place: Double) -> Date? { loader?.date(at: place) }
 
@@ -49,10 +51,6 @@ extension StreamPlayer {
     return seconds.isFinite && seconds > 0 ? seconds : nil
   }
 
-  var hostTime: Double {
-    CMClockGetTime(CMClockGetHostTimeClock()).seconds
-  }
-
   func seek(to seconds: Double, tolerance: Double) async -> Bool {
     let target = CMTime(seconds: seconds, preferredTimescale: Self.timescale)
     let slack = tolerance > 0 ? CMTime(seconds: tolerance, preferredTimescale: Self.timescale) : .zero
@@ -65,11 +63,6 @@ extension StreamPlayer {
     if loader != nil, currentDate == nil { return false }
     guard let now = currentDate else { return await avPlayer.seek(to: date) }
     return await seek(to: position + date.timeIntervalSince(now), tolerance: 1)
-  }
-
-  func preroll() async -> Bool {
-    guard avPlayer.currentItem?.status == .readyToPlay, avPlayer.rate == 0 else { return false }
-    return await avPlayer.preroll(atRate: 1)
   }
 
   func closeAsRedirected() {
@@ -112,7 +105,7 @@ extension StreamPlayer {
     if item.status != .unknown, loader?.isRefused == true { return closeAsRedirected() }
     switch item.status {
     case .readyToPlay:
-      if let loader, loader.fixedPlace == nil {
+      if let loader, loader.clockZero == nil {
         fail("The video has no steady dates.")
       } else if checkRedirect() {
         send(.ready)

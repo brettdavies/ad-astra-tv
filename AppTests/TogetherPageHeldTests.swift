@@ -19,12 +19,12 @@ final class TogetherPageHeldTests: XCTestCase {
 
     await rig.walk(9)
     XCTAssertFalse(multiview.together.isOn)
-    XCTAssertTrue(rig.fake("a").starts.isEmpty, "a picture started before ten seconds")
+    XCTAssertTrue(rig.fake("a").seekTargets.isEmpty, "a picture started before ten seconds")
     await rig.walkUntilStarted(multiview)
 
     XCTAssertTrue(multiview.together.isOn)
     rig.assertLinedUp(["a", "b"])
-    XCTAssertTrue(rig.fake("c").starts.isEmpty)
+    XCTAssertTrue(rig.fake("c").seekTargets.isEmpty)
     XCTAssertEqual(multiview.tile("c")?.phase, .cannotPlay)
   }
 
@@ -57,7 +57,7 @@ final class TogetherPageHeldTests: XCTestCase {
 
     XCTAssertTrue(multiview.together.isOn, "the others waited for a picture that cannot play")
     rig.assertLinedUp(["a", "b"])
-    XCTAssertTrue(rig.fake("c").starts.isEmpty)
+    XCTAssertTrue(rig.fake("c").seekTargets.isEmpty)
     XCTAssertTrue(multiview.tile("c")?.isCovered ?? false)
   }
 
@@ -81,7 +81,7 @@ final class TogetherPageHeldTests: XCTestCase {
     let rig = try makeRig()
     let multiview = try await rig.opened(choosing: ["a", "b"])
     rig.giveDates(to: ["a"])
-    rig.fake("a").prerollHangs = true
+    rig.fake("a").loadHangs = true
     rig.fake("b").send(.failed("the picture failed"))
     await rig.walk(9)
     XCTAssertTrue(multiview.holdsStart, "it did not wait for its place")
@@ -99,9 +99,9 @@ final class TogetherPageHeldTests: XCTestCase {
   func testALateFirstFrameFromAHandedOverPictureDoesNotLiftItsStill() async throws {
     let rig = try makeRig()
     let multiview = try await rig.opened(choosing: ["a", "b", "c"])
-    rig.fake("c").seeksSucceed = false
+    rig.fake("c").loadHangs = true
     rig.giveDates(to: ["a", "b", "c"])
-    await rig.walk(1)
+    await rig.walk(12)
     _ = await waitUntil { multiview.tile("c")?.phase == .reconnecting }
     XCTAssertEqual(multiview.tile("c")?.phase, .reconnecting)
 
@@ -119,7 +119,7 @@ final class TogetherPageHeldTests: XCTestCase {
     rig.giveDates(to: ["a", "b"])
     await rig.walk(1)
     XCTAssertFalse(multiview.together.isOn, "it started behind the Home Screen")
-    XCTAssertTrue(["a", "b"].allSatisfy { rig.fake($0).starts.isEmpty && !rig.fake($0).wantsToPlay })
+    XCTAssertTrue(["a", "b"].allSatisfy { rig.fake($0).seekTargets.isEmpty && !rig.fake($0).wantsToPlay })
     multiview.resume()
     await rig.walkUntilStarted(multiview)
     XCTAssertTrue(multiview.together.isOn, "it did not start once the app was back")

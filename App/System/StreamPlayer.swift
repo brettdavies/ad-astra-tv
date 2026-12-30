@@ -34,13 +34,14 @@ final class StreamPlayer: PlayerControlling {
   }
 
   private var listeners: [UUID: AsyncStream<PlaybackEvent>.Continuation] = [:]
-  private var playerObservation: NSKeyValueObservation?
+  private var playerObservations: [NSKeyValueObservation] = []
   private var rateToken: (any NSObjectProtocol)?
   var itemObservation: NSKeyValueObservation?
   var itemTokens: [any NSObjectProtocol] = []
+  var isInGroup = false
+  var suspension: AVCoordinatedPlaybackSuspension?
   private(set) var wantsToPlay = false
   private var isStalled = false
-  private var isPausedBySystem = false
   private var hasShownFirstFrame = false
   var loadedAt = ContinuousClock.now
   private(set) var state: PlayState = .paused
@@ -49,9 +50,11 @@ final class StreamPlayer: PlayerControlling {
     self.hosts = hosts
     avPlayer.audiovisualBackgroundPlaybackPolicy = .pauses
     Self.openCount += 1
-    playerObservation = avPlayer.observe(\.timeControlStatus) { [weak self] _, _ in
-      Task { @MainActor in self?.timeControlChanged() }
-    }
+    // The reason can change while the status stays waiting.
+    playerObservations = [
+      avPlayer.observe(\.timeControlStatus) { [weak self] _, _ in Task { @MainActor in self?.timeControlChanged() } },
+      avPlayer.observe(\.reasonForWaitingToPlay) { [weak self] _, _ in Task { @MainActor in self?.timeControlChanged() } },
+    ]
     let reasonKey = AVPlayer.rateDidChangeReasonKey
     rateToken = NotificationCenter.default.addObserver(
       forName: AVPlayer.rateDidChangeNotification, object: avPlayer, queue: .main
@@ -114,22 +117,13 @@ final class StreamPlayer: PlayerControlling {
     if state == .waiting { setState(.paused) }
   }
 
-  func start(at seconds: Double, hostTime: Double) {
-    guard !isClosed, !avPlayer.automaticallyWaitsToMinimizeStalling else { return }
-    wantsToPlay = true
-    avPlayer.setRate(
-      1,
-      time: CMTime(seconds: seconds, preferredTimescale: Self.timescale),
-      atHostTime: CMTime(seconds: hostTime, preferredTimescale: 1_000_000_000)
-    )
-  }
-
   func close() {
     guard !isClosed else { return }
     isClosed = true
     wantsToPlay = false
+    leaveGroup()
     avPlayer.pause()
-    playerObservation = nil
+    playerObservations = []
     if let rateToken { NotificationCenter.default.removeObserver(rateToken) }
     rateToken = nil
     removeItemObservers()
@@ -160,7 +154,6 @@ final class StreamPlayer: PlayerControlling {
     guard !isClosed else { return }
     switch avPlayer.timeControlStatus {
     case .playing:
-      isPausedBySystem = false
       if isStalled {
         isStalled = false
         send(.resumed)
@@ -172,47 +165,19 @@ final class StreamPlayer: PlayerControlling {
       }
       setState(.playing)
     case .waitingToPlayAtSpecifiedRate:
-      setState(.waiting)
+      setState(Self.waitingState(for: avPlayer.reasonForWaitingToPlay))
     case .paused:
-      if isStallCandidate {
-        Task { @MainActor [weak self] in
-          try? await Task.sleep(for: .milliseconds(200))
-          self?.confirmPause()
-        }
-      } else {
-        setState(.paused)
-      }
+      setState(.paused)
     @unknown default:
       break
     }
   }
 
-  var isStallCandidate: Bool {
-    wantsToPlay && !isPausedBySystem && !avPlayer.automaticallyWaitsToMinimizeStalling && !isAtEnd
-  }
-
-  private func confirmPause() {
-    guard !isClosed, avPlayer.timeControlStatus == .paused else { return }
-    if isStallCandidate { reportStall() } else { setState(.paused) }
-  }
-
   func rateChanged(reason: String?) {
-    guard !isClosed else { return }
-    switch reason {
-    case AVPlayer.RateDidChangeReason.setRateCalled.rawValue:
-      wantsToPlay = avPlayer.rate > 0
-      isPausedBySystem = false
-    case AVPlayer.RateDidChangeReason.audioSessionInterrupted.rawValue,
-         AVPlayer.RateDidChangeReason.appBackgrounded.rawValue:
-      isPausedBySystem = true
-    default:
-      break
-    }
-  }
-
-  private var isAtEnd: Bool {
-    guard let duration else { return false }
-    return position >= duration - 0.5
+    // The group's commands to the other members arrive with no reason.
+    let isAsked = reason == AVPlayer.RateDidChangeReason.setRateCalled.rawValue || (isInGroup && reason == nil)
+    guard !isClosed, isAsked else { return }
+    wantsToPlay = avPlayer.rate > 0
   }
 
   func reportStall() {

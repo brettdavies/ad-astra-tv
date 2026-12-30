@@ -82,7 +82,7 @@ extension TileModel {
       apply(playback.catalogEnded(isStopped: true))
       return
     }
-    guard let url = playback.address.url(for: newest) else {
+    guard let url = isTogether ? newest.streamURL : playback.address.url(for: newest) else {
       if playback.address.isClosed(for: newest) { apply(playback.addressClosed()) }
       return
     }
@@ -92,12 +92,13 @@ extension TileModel {
     second.isMuted = true
     second.maximumHeight = player.maximumHeight
     second.forwardBuffer = player.forwardBuffer
-    second.load(url, isLive: video.isLive)
+    second.load(url, isLive: video.isLive, fixedPoint: isTogether ? fixedPoint : nil)
     let ready = await waitUntilReady(events) { closedByRedirect in
       apply(playback.attemptFailed(on: newest, closedByRedirect: closedByRedirect))
     }
     guard ready, isCurrent(id) else { return discard(second) }
-    await spot.restore(on: second, isLive: video.isLive)
+    // In a mode the group moves the new player, so its old place is not restored.
+    if !isTogether { await spot.restore(on: second, isLive: video.isLive) }
     guard isCurrent(id) else { return discard(second) }
     swapIn(second)
   }

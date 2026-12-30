@@ -9,15 +9,13 @@ final class LandTogetherStartTests: XCTestCase {
     try await TogetherRig.make(showing: shown, also: also, test: self)
   }
 
-  func testEveryPictureStartsSixtySecondsBeforeItsOwnLandingAtOneHostTime() async throws {
+  func testEveryPictureStartsSixtySecondsBeforeItsOwnLandingWithOneMoved() async throws {
     let rig = try await started()
-    rig.setHost("a", 500)
-    rig.setHost("b", 777)
     await rig.land()
     XCTAssertTrue(rig.together.isOn)
     XCTAssertEqual(rig.together.mode, .land(.booster))
-    XCTAssertEqual(rig.fake("a").starts, [FakePlayer.Start(seconds: 3156, hostTime: 501, waited: false)])
-    XCTAssertEqual(rig.fake("b").starts, [FakePlayer.Start(seconds: 3292, hostTime: 501, waited: false)])
+    XCTAssertEqual(rig.fake("a").position, 3156, accuracy: 0.001)
+    XCTAssertEqual(rig.fake("b").position, 3292, accuracy: 0.001)
   }
 
   func testTheClockCountsDownToTheLandingAndNamesItsOwnWords() async throws {
@@ -42,8 +40,8 @@ final class LandTogetherStartTests: XCTestCase {
     await rig.land()
     await rig.play(100)
     await rig.perform(.landing)
-    XCTAssertEqual(rig.fake("a").starts.count, 2)
-    XCTAssertEqual(rig.lastStart("a"), FakePlayer.Start(seconds: 3156, hostTime: 1101, waited: false))
-    XCTAssertEqual(rig.lastStart("b"), FakePlayer.Start(seconds: 3292, hostTime: 1101, waited: false))
+    XCTAssertEqual(rig.movesByTheApp, 2)
+    XCTAssertEqual(rig.fake("a").position, 3156, accuracy: 0.001)
+    XCTAssertEqual(rig.fake("b").position, 3292, accuracy: 0.001)
   }
 }

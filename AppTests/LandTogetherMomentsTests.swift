@@ -14,9 +14,9 @@ final class LandTogetherMomentsTests: XCTestCase {
   func testNextMomentGoesToTenSecondsBeforeTheLandingOfEveryPictureNotTheirLiftoffs() async throws {
     let rig = try await started()
     await rig.perform(.nextMoment)
-    XCTAssertEqual(rig.fake("a").starts.count, 2)
-    XCTAssertEqual(rig.lastStart("a")?.seconds, rig.placeAtLanding("a", -10))
-    XCTAssertEqual(rig.lastStart("b")?.seconds, rig.placeAtLanding("b", -10))
+    XCTAssertEqual(rig.movesByTheApp, 2)
+    XCTAssertEqual(rig.fake("a").position, rig.placeAtLanding("a", -10), accuracy: 0.001)
+    XCTAssertEqual(rig.fake("b").position, rig.placeAtLanding("b", -10), accuracy: 0.001)
   }
 
   func testEachPictureShowsItsOwnLandingNameForTwentySecondsUnderItself() async throws {
@@ -35,8 +35,8 @@ final class LandTogetherMomentsTests: XCTestCase {
     await rig.perform(.nextMoment)
     await rig.play(11)
     await rig.perform(.nextMoment)
-    XCTAssertEqual(rig.lastStart("a")?.seconds, rig.placeAtLanding("a", 2610))
-    XCTAssertEqual(rig.lastStart("b")?.seconds, rig.placeAtLanding("b", 2610))
+    XCTAssertEqual(rig.fake("a").position, rig.placeAtLanding("a", 2610), accuracy: 0.001)
+    XCTAssertEqual(rig.fake("b").position, rig.placeAtLanding("b", 2610), accuracy: 0.001)
   }
 
   func testNextMomentIsNotOfferedOnceNoMomentIsMoreThanTenSecondsAhead() async throws {

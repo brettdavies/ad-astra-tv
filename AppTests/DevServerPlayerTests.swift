@@ -68,7 +68,7 @@ final class DevServerPlayerTests: XCTestCase {
     try player.load(XCTUnwrap(video.streamURL), isLive: false, fixedPoint: fixed)
     let ready = await eventually(rounds: rounds) { log.events.contains(.ready) }
     XCTAssertTrue(ready, "not ready: \(log.events)")
-    XCTAssertEqual(try XCTUnwrap(player.fixedPlace), 30, accuracy: 0.01)
+    XCTAssertEqual(try XCTUnwrap(player.clockZero), 30, accuracy: 0.01)
 
     let landed = await player.seek(to: 12, tolerance: 0)
     XCTAssertTrue(landed)

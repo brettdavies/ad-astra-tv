@@ -8,7 +8,7 @@ final class SteadyLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked Se
   /// The system asks a delegate only for schemes it cannot load itself.
   private static let schemes = ["https": "steadys", "http": "steady"]
 
-  private let fixedPoint: FixedPoint
+  let fixedPoint: FixedPoint
   private let allows: @Sendable (_ asked: URL, _ answered: URL) -> Bool
   private let session: URLSession
   private let queue = DispatchQueue(label: "steady-loader")
@@ -25,8 +25,8 @@ final class SteadyLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked Se
     session = URLSession(configuration: setup)
   }
 
-  /// The fixed point's place in the video, once a media playlist has been read.
-  var fixedPlace: Double? { lock.withLock { playlist?.fixedPlace } }
+  /// Where the shared clock's 0 is in the video, once a media playlist has been read.
+  var clockZero: Double? { lock.withLock { playlist.map { $0.fixedPlace - fixedPoint.clock } } }
 
   /// A playlist came from a host that is not allowed.
   var isRefused: Bool { lock.withLock { hasRefused } }

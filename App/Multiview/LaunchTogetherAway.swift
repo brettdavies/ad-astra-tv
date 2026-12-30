@@ -1,47 +1,94 @@
 import AdAstraCore
 
 extension LaunchTogether {
+  /// Also the way back from the background.
   func resumeAfterInterruption() {
     guard isOn else { return }
-    rejoin(droppedJoins)
+    if let dropped = droppedRun {
+      droppedRun = nil
+      droppedJoins = []
+      return begin(clock: dropped.target, plays: viewerWantsPlay)
+    }
+    for id in droppedJoins { tile(id).map(join) }
     droppedJoins = []
-    guard viewerWantsPlay, run == nil, holding == nil else { return }
-    resumeAfterPause(steady)
+    if !multiview.isInBackground {
+      let place = leftAt
+      leftAt = nil
+      // Under full screen the viewer's place stands, and leaving it brings the others.
+      if let place, run == nil, !multiview.isFullScreen { return move(to: place) }
+    }
+    guard viewerWantsPlay, run == nil else { return }
+    group.play()
+    checkIsDue = true
   }
 
-  /// A picture lent to full screen leaves the hold it was part of; the rest go on without it.
+  /// A video lent to full screen sends the group nothing and follows nothing.
   func entered(_ tile: TileModel) {
-    guard isOn, holding != nil else { return }
-    let waiting = joining.subtracting([tile.id])
-    cancelWork()
-    rejoin(waiting)
-    guard viewerWantsPlay else { return }
-    tile.player.play()
-    resumeAfterPause(members)
+    guard isOn else { return }
+    run?.waitsFor.remove(tile.id)
+    go()
+    // A move still under way would otherwise bring this video back when it ends.
+    if run?.isMoving == true {
+      for job in jobs { job.cancel() }
+      let target = run?.target
+      finish()
+      bringAlong(tile.player, to: target)
+    }
+    group.stepOut(tile.player)
   }
 
   func returned(_ tile: TileModel) {
     guard isOn else { return }
+    let player = tile.player
+    // Read before stepping back, which moves the others and leaves whether they play alone.
+    let wanted = player.wantsToPlay
     if multiview.isInBackground {
       viewerWantsPlay = tile.wasPlayingBeforeBackground
-      return
+      // A plain video starts all again at its moment on the way back.
+      if player.fixedPoint == nil, !tile.playback.isOver { droppedRun = Run(target: clock(of: tile)) }
+      leftAt = clock(of: tile)
+      return group.stepBack(player)
     }
     if tile.playback.isOver || run != nil || joining.contains(tile.id) {
-      pendingCheck = true
+      holdThroughWait(madeOn: tile, plays: wanted)
+      group.stepBack(player)
+      checkIsDue = true
       return
     }
-    viewerWantsPlay = tile.player.wantsToPlay
-    if viewerWantsPlay { pendingCheck = true } else { for other in active { other.player.pause() } }
+    // Full screen can leave a player that loaded the plain video, which the group would match by its own dates.
+    // Or one that never joined, as a video lent since before the start.
+    if player.fixedPoint == nil || !group.contains(player) { return begin(clock: clock(of: tile), plays: wanted) }
+    viewerWantsPlay = wanted
+    let place = clock(of: tile)
+    // The others are stopped before they are brought, so that none plays on the way.
+    if !wanted { group.pause(besides: player) }
+    // One that the place is past would pull the others back to its end.
+    if let place { endThosePast(place) }
+    group.stepBack(player)
+    if wanted {
+      group.play(besides: player)
+    } else if let place {
+      // Coming back with a pause can leave them at another member's place.
+      return move(to: place)
+    }
+    checkIsDue = true
+    hasPlayedForACheck = false
   }
 
-  /// The pictures are paused by the background; work being prepared is dropped and `resume` starts the pictures again.
+  /// A pause made on the video opened alone holds through a jump's wait.
+  private func holdThroughWait(madeOn tile: TileModel, plays wanted: Bool) {
+    guard run?.isMoving == false, !tile.playback.isOver, !joining.contains(tile.id) else { return }
+    viewerWantsPlay = wanted
+    if !wanted { group.pause(besides: tile.player) }
+  }
+
+  /// The videos are paused by the background; work under way is dropped and done again on the way back.
   func backgrounded() {
     guard isOn else { return }
+    let place = run.map(\.target) ?? group.clock
+    droppedRun = run?.isMoving == false ? run : nil
     droppedJoins.formUnion(joining)
     cancelWork()
-  }
-
-  private func rejoin(_ ids: Set<String>) {
-    for id in ids { tile(id).map(join) }
+    if droppedRun == nil { leftAt = place }
   }
 }

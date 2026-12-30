@@ -12,7 +12,10 @@ extension MultiviewModel {
         for tile in tiles where !tile.playback.isOver && tile.player.wantsToPlay { tile.player.play() }
       },
       pause: { [weak self] in
-        for tile in self?.tiles ?? [] where tile.player.state != .playing { tile.player.pause() }
+        guard let self else { return }
+        // Without this the mode's next tick would start the videos again.
+        if together.isOn { together.viewerWantsPlay = false }
+        for tile in tiles where tile.player.state != .playing { tile.player.pause() }
       }
     )
   }
@@ -41,8 +44,9 @@ extension MultiviewModel {
   func scenePhaseChanged(_ phase: ScenePhase) {
     guard phase == .background, !isInBackground, !isClosed else { return }
     isInBackground = true
-    for tile in tiles { tile.pauseForBackground() }
+    // Read before the pauses, while the videos are still together.
     together.backgrounded()
+    for tile in tiles { tile.pauseForBackground() }
   }
 
   func resume() {

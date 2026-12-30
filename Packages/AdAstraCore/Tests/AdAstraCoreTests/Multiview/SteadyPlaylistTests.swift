@@ -40,13 +40,13 @@ final class SteadyPlaylistTests: XCTestCase {
     XCTAssertEqual(steady.fixedPlace, 13, accuracy: 0.001)
   }
 
-  func testADateBetweenSegmentsEndsTheEarlierOneAndADateAfterTheListGivesNoResult() throws {
+  func testADateBetweenSegmentsEndsTheEarlierOneAndADateAfterTheListHasAPlacePastItsEnd() throws {
     let original = list([("10:00:00.000", "0.ts"), (nil, "1.ts"), ("10:00:20.000", "2.ts")])
 
     let between = try FixedPoint(date: date("10:00:13.000"), clock: 0)
     XCTAssertEqual(SteadyPlaylist(original, fixedPoint: between, base: base)?.fixedPlace, 12)
     let after = try FixedPoint(date: date("10:00:30.000"), clock: 0)
-    XCTAssertNil(SteadyPlaylist(original, fixedPoint: after, base: base)?.fixedPlace)
+    XCTAssertEqual(SteadyPlaylist(original, fixedPoint: after, base: base)?.fixedPlace, 22)
   }
 
   func testADateWithManyFractionDigitsIsRead() throws {

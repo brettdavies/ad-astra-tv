@@ -63,66 +63,6 @@ final class StreamPlayerTests: XCTestCase {
     XCTAssertEqual(player.position, 30, accuracy: 0.01)
   }
 
-  func testStartDoesNothingWhileWaitingIsOnAndRaisesNothingWhenItIsOff() async throws {
-    let player = makePlayer()
-    try await loadAndWaitUntilReady(player)
-
-    player.start(at: 5, hostTime: player.hostTime + 0.2)
-    try await Task.sleep(for: .milliseconds(500))
-    XCTAssertEqual(player.position, 0, accuracy: 0.01)
-    XCTAssertEqual(player.state, .paused)
-
-    player.waitsToMinimizeStalling = false
-    let prerolled = await player.preroll()
-    XCTAssertTrue(prerolled)
-    player.start(at: 5, hostTime: player.hostTime + 0.2)
-    let moved = await eventually { player.position > 5.2 }
-    XCTAssertTrue(moved)
-  }
-
-  func testPrerollNeedsAReadyItemAtRateZero() async throws {
-    let player = makePlayer()
-    let beforeLoad = await player.preroll()
-    XCTAssertFalse(beforeLoad)
-    try await loadAndWaitUntilReady(player)
-    player.play()
-    let whilePlaying = await player.preroll()
-    XCTAssertFalse(whilePlaying)
-  }
-
-  func testAPauseFromThePlayerControlsIsNotAStallEvenWithWaitingOff() async throws {
-    let player = makePlayer()
-    player.waitsToMinimizeStalling = false
-    let log = EventLog(player.events())
-    try await loadAndWaitUntilReady(player)
-    player.play()
-    let moving = await eventually { player.position > 0.3 }
-    XCTAssertTrue(moving)
-
-    player.avPlayer.pause()
-    try await Task.sleep(for: .milliseconds(800))
-    XCTAssertEqual(player.stallCount, 0)
-    XCTAssertEqual(player.state, .paused)
-    XCTAssertFalse(log.events.contains(.stalled))
-  }
-
-  func testAPauseTheSystemMakesIsNotAStallEvenWithWaitingOff() async throws {
-    let player = makePlayer()
-    player.waitsToMinimizeStalling = false
-    try await loadAndWaitUntilReady(player)
-    player.play()
-    let moving = await eventually { player.position > 0.3 }
-    XCTAssertTrue(moving)
-    XCTAssertTrue(player.isStallCandidate, "a playing video with waiting off could not stall")
-
-    player.rateChanged(reason: AVPlayer.RateDidChangeReason.audioSessionInterrupted.rawValue)
-    XCTAssertFalse(player.isStallCandidate, "a pause the system made counted as a stall")
-    player.rateChanged(reason: AVPlayer.RateDidChangeReason.setRateCalled.rawValue)
-    XCTAssertTrue(player.isStallCandidate, "asking to play again did not clear the system pause")
-    player.rateChanged(reason: AVPlayer.RateDidChangeReason.appBackgrounded.rawValue)
-    XCTAssertFalse(player.isStallCandidate, "a pause from backgrounding counted as a stall")
-  }
-
   func testPausingEndsTheWaitingStateAndPlayingAgainReportsTheResume() async throws {
     let player = makePlayer()
     let log = EventLog(player.events())
@@ -141,6 +81,22 @@ final class StreamPlayerTests: XCTestCase {
     player.play()
     let resumed = await eventually { log.events.contains(.resumed) }
     XCTAssertTrue(resumed, "playing again did not report the resume")
+  }
+
+  func testARateChangeWithNoReasonCountsOnlyInAGroup() {
+    let player = makePlayer()
+    player.play()
+    player.reportEnded()
+
+    player.rateChanged(reason: nil)
+    XCTAssertFalse(player.wantsToPlay)
+    // A change the system made is no one's asking.
+    player.rateChanged(reason: AVPlayer.RateDidChangeReason.audioSessionInterrupted.rawValue)
+    XCTAssertFalse(player.wantsToPlay)
+
+    PlayGroup().add(player)
+    player.rateChanged(reason: nil)
+    XCTAssertTrue(player.wantsToPlay)
   }
 
   func testAFailureToPlayToTheEndKeepsTheCauseTheSystemGave() async throws {

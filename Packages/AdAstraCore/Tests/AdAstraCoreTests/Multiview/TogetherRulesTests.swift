@@ -54,13 +54,6 @@ final class TogetherRulesTests: XCTestCase {
     XCTAssertEqual(TogetherRules.startClock(leadIns: [0]), 0)
   }
 
-  func testTheStartPlaceCorrectsForWhereTheJumpLanded() {
-    let target = liftoff.addingTimeInterval(-30)
-    XCTAssertEqual(TogetherRules.startPlace(position: 2786.4, date: target.addingTimeInterval(0.4), target: target), 2786.0, accuracy: 1e-3)
-    XCTAssertEqual(TogetherRules.startPlace(position: 2785.7, date: target.addingTimeInterval(-0.3), target: target), 2786.0, accuracy: 1e-3)
-    XCTAssertEqual(TogetherRules.startPlace(position: 2786, date: target, target: target), 2786)
-  }
-
   func testAPlaceAtOrPastTheEndIsPastButOneWithoutADurationIsNot() {
     XCTAssertTrue(TogetherRules.isPast(place: 7200, duration: 7200))
     XCTAssertTrue(TogetherRules.isPast(place: 7300, duration: 7200))

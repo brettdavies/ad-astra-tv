@@ -17,26 +17,29 @@ final class GapPlayer: PlayerControlling {
   private(set) var tolerances: [Double] = []
 
   var currentDate: Date? { date(at: position) }
-  var fixedPlace: Double? { nil }
+  var fixedPoint: FixedPoint? { nil }
+  var clockZero: Double? { nil }
+  var isReady: Bool { true }
+  var isSuspended: Bool { false }
   var seekableRange: ClosedRange<Double>? { nil }
   var duration: Double? { 90000 }
   var state: PlayState = .playing
   var stallCount = 0
-  var hostTime: Double = 0
   var isMuted = false
   var volume: Float = 1
   var maximumHeight: Int?
   var forwardBuffer: Double = 0
   var hasHighNetworkPriority = false
-  var waitsToMinimizeStalling = true
 
   func events() -> AsyncStream<PlaybackEvent> { AsyncStream { $0.finish() } }
   func load(_ url: URL, isLive: Bool, fixedPoint: FixedPoint?) {}
   func date(at place: Double) -> Date? { hasDates ? origin.addingTimeInterval(place) : nil }
   func play() {}
   func pause() {}
-  func preroll() async -> Bool { true }
-  func start(at seconds: Double, hostTime: Double) {}
+  func join(_: any SharedPlayback) {}
+  func leaveGroup() {}
+  func stepOut() {}
+  func stepBack() {}
   func close() {}
 
   func seek(to date: Date) async -> Bool {

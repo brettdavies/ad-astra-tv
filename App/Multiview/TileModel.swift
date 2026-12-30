@@ -55,7 +55,14 @@ final class TileModel: Identifiable {
   @ObservationIgnored var isClosed = false
   @ObservationIgnored var wasPlayingBeforeBackground = false
   @ObservationIgnored var isTogether = false
-  @ObservationIgnored var isHeldByTogether = false
+  /// Where a mode wants this video dated from.
+  @ObservationIgnored var fixedPoint: FixedPoint?
+  @ObservationIgnored var isHeldByTogether = false {
+    didSet { if !isHeldByTogether { awaitsPlace = false } }
+  }
+
+  /// Held by a mode until it is placed: nothing it reports by itself lifts its still or ends it. A held opening is not.
+  @ObservationIgnored var awaitsPlace = false
   @ObservationIgnored var isHoldingStill = false
   @ObservationIgnored let report: @MainActor (TileModel, TileReport) -> Void
   @ObservationIgnored let keeper: PlaceKeeper?
@@ -120,7 +127,6 @@ final class TileModel: Identifiable {
 
   func configure(hasSound: Bool, maximumHeight: Int?, buffer: Double) {
     player.isMuted = !hasSound
-    player.waitsToMinimizeStalling = !isTogether || isLent
     player.hasHighNetworkPriority = hasSound
     player.maximumHeight = maximumHeight
     player.forwardBuffer = buffer
@@ -214,7 +220,6 @@ final class TileModel: Identifiable {
 
   func adopt(_ new: any PlayerControlling) {
     let old = player
-    new.waitsToMinimizeStalling = !isTogether || isLent
     player = new
     swaps += 1
     playback.replaced()
@@ -231,13 +236,14 @@ final class TileModel: Identifiable {
     switch event {
     case .firstFrame, .state(.playing):
       apply(playback.started())
-      if phase == .playing { liftHeldStill() }
+      if phase == .playing, !awaitsPlace { liftHeldStill() }
     case let .failed(message):
       apply(playback.failed(on: opened, closedByRedirect: message == StreamPlayer.redirectFailure))
     case .stalled:
       if !playback.isLent { report(self, .stalled) }
     case .ended:
-      apply(playback.ended())
+      // A video being lined up can stand at its own end for a moment. Where it is placed says whether it is over.
+      if !awaitsPlace { apply(playback.ended()) }
     case .ready, .resumed, .state:
       break
     }

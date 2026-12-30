@@ -62,10 +62,6 @@ public enum TogetherRules {
     return max(-lead, -(leadIns.min() ?? .infinity))
   }
 
-  public static func startPlace(position: Double, date: Date, target: Date) -> Double {
-    position + target.timeIntervalSince(date)
-  }
-
   public static func isPast(place: Double, duration: Double?) -> Bool {
     duration.map { place >= $0 } ?? false
   }
@@ -88,6 +84,17 @@ public enum TogetherRules {
     pictures
       .flatMap { picture in starts(of: picture.moments, zero: picture.zero, mode: mode).map(\.start) }
       .filter { $0 - clock > momentMargin }
+      .min()
+  }
+
+  /// The clock of the event itself for a start that `nextMoment` gave.
+  public static func event(
+    startingAt start: Double, in pictures: [(zero: Date, moments: [Moment])], mode: TogetherMode = .launch
+  ) -> Double? {
+    pictures
+      .flatMap { picture in starts(of: picture.moments, zero: picture.zero, mode: mode) }
+      .filter { $0.start == start }
+      .map { $0.start + Double($0.moment.clipBefore) }
       .min()
   }
 

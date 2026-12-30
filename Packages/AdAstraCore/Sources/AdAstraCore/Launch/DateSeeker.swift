@@ -11,8 +11,7 @@ public struct DateSeeker {
     self.player = player
   }
 
-  /// A `within` under the tolerance keeps correcting at zero tolerance; after the last correction the tolerance still counts.
-  public func jump(to date: Date, within aim: Double = DateSeeker.toleranceSeconds) async -> Bool {
+  public func jump(to date: Date) async -> Bool {
     guard !Task.isCancelled else { return false }
     let start = player.position
     _ = await player.seek(to: date)
@@ -20,7 +19,7 @@ public struct DateSeeker {
       guard !Task.isCancelled else { return false }
       guard let landed = player.currentDate else { break }
       let miss = landed.timeIntervalSince(date)
-      if abs(miss) <= aim || (attempt == Self.corrections && abs(miss) <= Self.toleranceSeconds) { return true }
+      if abs(miss) <= Self.toleranceSeconds { return true }
       guard miss.isFinite, attempt < Self.corrections else { break }
       _ = await player.seek(to: player.position - miss, tolerance: 0)
     }

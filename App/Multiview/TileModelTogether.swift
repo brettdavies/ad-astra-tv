@@ -3,13 +3,20 @@ import AdAstraCore
 extension TileModel {
   func setTogether(_ on: Bool) {
     isTogether = on
-    player.waitsToMinimizeStalling = !on || isLent
+    if !on { fixedPoint = nil }
     keeper?.setPolicy(on ? .never : .after(seconds: Self.returnedPlaceDelay))
+  }
+
+  /// A mode plays the plain stream: a captioned one can't be dated from a fixed point.
+  func loadFixed() {
+    guard let fixedPoint, player.fixedPoint != fixedPoint, let url = video.streamURL else { return }
+    player.load(url, isLive: video.isLive, fixedPoint: fixedPoint)
   }
 
   /// Keeps the picture's still over it until it plays, so a video that loaded but is not lined up never shows.
   func holdStill() {
     isHeldByTogether = true
+    guard !isHoldingStill else { return }
     isHoldingStill = true
     cover(true)
   }
