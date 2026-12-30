@@ -10,7 +10,7 @@ public struct SteadyPlaylist: Sendable {
 
   private static let dateTag = "#EXT-X-PROGRAM-DATE-TIME:"
 
-  /// The playlist to play, with full addresses.
+  /// The playlist to play; its addresses need no other base.
   public private(set) var text = ""
   /// The fixed point's place in the video.
   public let fixedPlace: Double
@@ -101,19 +101,30 @@ public struct SteadyPlaylist: Sendable {
     let port = base.port.map { ":\($0)" } ?? ""
     let host = "\(base.scheme ?? "https")://\(base.host() ?? "")\(port)"
     let folder = host + base.deletingLastPathComponent().path(percentEncoded: true)
+    // Searching the text for "://" is slow, and a segment's name seldom has a colon.
+    func isAbsolute(_ address: Substring) -> Bool { address.utf8.contains(0x3A) && address.contains("://") }
     func full(_ address: Substring) -> String {
-      if address.contains("://") { return String(address) }
+      if isAbsolute(address) { return String(address) }
       return (address.utf8.first == 0x2F ? host : folder) + address
     }
+    // A day-long list is several times as large with the folder written on every segment. A list with variables of
+    // its own keeps full addresses, so that no two names clash.
+    let namesFolder = !lines.contains { $0.utf8.starts(with: "#EXT-X-DEFINE:".utf8) }
+    var version = 8 // the first with EXT-X-DEFINE
     var place = 0.0
     var isDated = false
     var written: [String] = []
     for line in lines {
       if line.utf8.first != 0x23 {
-        written.append(full(line))
+        let isInFolder = namesFolder && line.utf8.first != 0x2F && !isAbsolute(line)
+        written.append(isInFolder ? "{$b}" + line : full(line))
         continue
       }
       if line.utf8.starts(with: dateTag.utf8) { continue }
+      if namesFolder, line.utf8.starts(with: "#EXT-X-VERSION:".utf8) {
+        version = max(version, Int(line.dropFirst("#EXT-X-VERSION:".count)) ?? 0)
+        continue
+      }
       if line == "#EXT-X-DISCONTINUITY" { isDated = false }
       if let length = length(line) {
         // The format cuts off after the milliseconds; the half makes it round.
@@ -125,6 +136,9 @@ public struct SteadyPlaylist: Sendable {
         continue
       }
       written.append(String(line))
+    }
+    if namesFolder {
+      written.insert(contentsOf: ["#EXT-X-VERSION:\(version)", "#EXT-X-DEFINE:NAME=\"b\",VALUE=\"\(folder)\""], at: 1)
     }
     return written.joined(separator: "\n") + "\n"
   }
