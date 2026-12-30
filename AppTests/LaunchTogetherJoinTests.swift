@@ -106,6 +106,26 @@ final class LaunchTogetherJoinTests: XCTestCase {
     XCTAssertNotEqual(rig.tile("e").phase, .ended)
   }
 
+  func testAnEndThatCameWhileAVideoWasLinedUpIsNotLost() async throws {
+    let rig = try await started()
+    rig.fake("a").holdsSeeks = true
+    await rig.perform(.liftoff)
+    try await rig.add(Flights.e, ready: false)
+    let fake = rig.fake("e")
+    fake.dateOrigin = Flights.e.origin
+    fake.duration = Double(Flights.e.duration)
+    fake.send(.ready)
+    let joined = await waitUntil { fake.group != nil }
+    XCTAssertTrue(joined)
+    rig.fake("a").releaseHeldSeeks()
+    await settle()
+    // It stays at its end, so the wait runs out without it.
+    fake.position = Double(Flights.e.duration)
+    fake.send(.ended)
+    await rig.rig.advance(8.1)
+    XCTAssertEqual(rig.tile("e").phase, .ended)
+  }
+
   func testAVideoThatWouldStartAfterItsEndEndsInsteadOfStarting() async throws {
     let short = Flight(id: "s", leadIn: 40, hoursAgo: 4, duration: 60)
     let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], also: [short], test: self)

@@ -125,6 +125,11 @@ extension LaunchTogether {
     for tile in tiles where !tile.playback.isOver && !joining.contains(tile.id) {
       let wasAwaited = tile.awaitsPlace
       tile.isHeldByTogether = false
+      // Its end was not heeded while it was lined up, and is not reported again.
+      if wasAwaited, group.isPast(tile.player, at: clock(of: tile) ?? 0) {
+        tile.endAtItsEnd()
+        continue
+      }
       guard tile.isLent || group.contains(tile.player) else { continue }
       if tile.phase == .reconnecting { tile.markStarted() }
       if !viewerWantsPlay || tile.player.state == .playing { tile.liftHeldStill() }
