@@ -145,7 +145,7 @@ final class Reconnecting: PlayerFeature {
     case .stalled, .state(.waiting):
       playbackStopped()
     case .ended:
-      if context.feature(ResumePlace.self)?.ownsTheEnd != true { leaveEnded() }
+      leaveEnded()
     case .ready, .resumed, .state(.paused):
       break
     }
