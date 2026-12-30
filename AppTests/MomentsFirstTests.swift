@@ -108,17 +108,6 @@ final class MomentsFirstTests: XCTestCase {
     XCTAssertEqual(rig.fixture.model.metadata.description, Self.words(.flown()))
   }
 
-  func testAMomentsFileThatListsNothingIsAnAnswer() async throws {
-    let url = try XCTUnwrap(URL(string: "https://catalog.example/v1/moments/sample-3.json"))
-    let rig = try make(video: .listed(momentsURL: url))
-    rig.serve(MomentsData.moments([]), for: url)
-    rig.fixture.startAndAttach()
-    let loaded = await waitUntil { rig.fixture.services.launches.momentsFile("sample-3") != nil }
-    XCTAssertTrue(loaded, "the Moments file did not load")
-    await rig.tick()
-    XCTAssertEqual(rig.fixture.model.metadata.description, Self.words(.listed(momentsURL: url)))
-  }
-
   func testWhatIsGivenIsNeverTakenBackWhenMomentsArriveLater() async throws {
     let rig = try make()
     await serveNoMoments(rig)

@@ -4,10 +4,10 @@ import XCTest
 
 @MainActor
 final class MomentsFeedTests: XCTestCase {
-  private func video(launch: String? = "launch-a", moments: URL? = nil) -> Video {
+  private func video() -> Video {
     Video(
       id: "talk-1", title: "A talk", description: "About it.",
-      date: Fixture.liftoff, state: .ended, launchID: launch, momentsURL: moments
+      date: Fixture.liftoff, state: .ended, launchID: "launch-a"
     )
   }
 
@@ -67,18 +67,5 @@ final class MomentsFeedTests: XCTestCase {
     feed.ask(in: catalog(url: harness.launchURL))
     await settle()
     XCTAssertTrue(harness.fetcher.requests.isEmpty)
-  }
-
-  func testAMomentsFileIsAskedForInsteadWhenTheVideoHasOne() async throws {
-    let harness = try LaunchStoreHarness(test: self)
-    harness.serve(harness.momentsData)
-    let feed = MomentsFeed(video: video(launch: nil, moments: harness.momentsURL), store: harness.store)
-    feed.ask(in: nil)
-    let ok = await waitUntil { feed.momentsFile != nil }
-    XCTAssertTrue(ok)
-    XCTAssertEqual(feed.momentsFile?.entries.map(\.title), ["Opening"])
-    XCTAssertNil(feed.launchFile)
-    feed.release()
-    XCTAssertNil(harness.store.momentsFile("talk-1"))
   }
 }

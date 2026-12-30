@@ -43,7 +43,6 @@ final class CatalogHostRuleTests: XCTestCase {
       "a",
       [
         "images": ["wide": "https://example.com/w.jpg", "small": "\(Build.serverRoot)/images/s.jpg"],
-        "momentsUrl": "https://example.com/m.json",
       ]
     )
     let launch: [String: Any] = ["id": "l", "title": "T", "url": "https://example.com/l.json"]
@@ -51,7 +50,6 @@ final class CatalogHostRuleTests: XCTestCase {
     let decoded = try XCTUnwrap(catalog.videos.first)
     XCTAssertNil(decoded.images.wide)
     XCTAssertEqual(decoded.images.small?.absoluteString, "\(Build.serverRoot)/images/s.jpg")
-    XCTAssertNil(decoded.momentsURL)
     XCTAssertNil(catalog.launches.first?.url)
     XCTAssertEqual(catalog.launches.first?.title, "T")
   }

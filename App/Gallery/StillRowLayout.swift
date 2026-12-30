@@ -18,7 +18,7 @@ enum StillRowLayout {
 
   var margin: CGFloat { 80 }
   var verticalInset: CGFloat { self == .gallery ? 0 : 22 }
-  var showsKind: Bool { self == .gallery }
+  var showsCaption: Bool { self == .gallery }
   var handlesBack: Bool { self == .gallery }
   var handlesPlayPause: Bool { self == .gallery }
   var clipsContent: Bool { self == .panel }

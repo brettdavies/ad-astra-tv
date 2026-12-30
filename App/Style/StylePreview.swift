@@ -57,18 +57,18 @@ struct StylePreview: View {
 
   private var cards: some View {
     HStack(alignment: .top, spacing: 40) {
-      StillCard(title: "Picture and progress", kind: "Video", pictureURL: samplePicture, isLive: false, progress: 0.4)
-      StillCard(title: "Badge", kind: "Started 1:52 PM", pictureURL: samplePicture, isLive: true, progress: nil)
+      StillCard(title: "Picture and progress", caption: "Video", pictureURL: samplePicture, isLive: false, progress: 0.4)
+      StillCard(title: "Badge", caption: "Started 1:52 PM", pictureURL: samplePicture, isLive: true, progress: nil)
       StillCard(
         title: "A title for a card whose picture address cannot be reached",
-        kind: "Video",
+        caption: "Video",
         pictureURL: Self.brokenPicture,
         isLive: false,
         progress: nil
       )
       .accessibilityIdentifier("card.broken")
       .reportFrame("card.broken")
-      StillCard(title: "No picture address", kind: "Video", pictureURL: nil, isLive: false, progress: nil)
+      StillCard(title: "No picture address", caption: "Video", pictureURL: nil, isLive: false, progress: nil)
     }
   }
 

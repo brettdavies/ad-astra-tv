@@ -2,7 +2,9 @@ import AdAstraCore
 import SwiftUI
 
 struct SearchContent: View {
-  static let noMatch = TroubleNotice(title: "No Videos Found", message: "Check the spelling, or try fewer words.", button: nil)
+  static let noMatch = TroubleNotice(
+    title: "No Videos Found", message: "Check the spelling, or try fewer words.", offersTryAgain: false
+  )
 
   let results: [Video]?
   let described: Video?
@@ -17,7 +19,7 @@ struct SearchContent: View {
   @Binding var gridWidth: CGFloat
   let onAppearing: (String) -> Void
   let onSelect: (Video) -> Void
-  let onNoticeButton: (TroubleButton) async -> Void
+  let onTryAgain: () async -> Void
 
   private let assistive = AssistiveState.shared
 
@@ -48,7 +50,7 @@ struct SearchContent: View {
 
   @ViewBuilder private var content: some View {
     if let notice {
-      TroubleNoticeView(notice: notice, wantsFocus: notice.button != nil, onButton: onNoticeButton)
+      TroubleNoticeView(notice: notice, wantsFocus: notice.offersTryAgain, onTryAgain: onTryAgain)
     } else if let results, results.isEmpty {
       TroubleNoticeView(notice: Self.noMatch, isCentered: true).padding(.top, 120)
     } else if let results {

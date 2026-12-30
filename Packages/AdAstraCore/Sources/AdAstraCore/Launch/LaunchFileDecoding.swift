@@ -58,18 +58,6 @@ extension LaunchFile {
   }
 }
 
-public extension MomentsFile {
-  static func decode(_ data: Data) throws -> MomentsFile {
-    let raw = try LaunchWire.decode(RawMoments.self, from: data)
-    guard CatalogDecoder.isValidID(raw.videoId) else { throw CatalogError.missingField("videoId") }
-    let entries = raw.moments.compactMap(\.value).filter {
-      LaunchWire.momentTimes.contains($0.at) && LaunchWire.isValidTitle($0.title)
-    }
-    let ordered = sorted(entries.map { Entry(title: $0.title, at: $0.at) }, by: \.at)
-    return MomentsFile(videoID: raw.videoId, entries: Array(ordered.prefix(LaunchWire.maxMoments)))
-  }
-}
-
 private func sorted<Item>(_ items: [Item], by key: KeyPath<Item, Int>) -> [Item] {
   items.enumerated().sorted { ($0.element[keyPath: key], $0.offset) < ($1.element[keyPath: key], $1.offset) }
     .map(\.element)
@@ -77,12 +65,10 @@ private func sorted<Item>(_ items: [Item], by key: KeyPath<Item, Int>) -> [Item]
 
 enum LaunchWire {
   static let eventTimes = 1 ... 2_592_000
-  static let momentTimes = 0 ... 2_592_000
   static let clipBefore = 0 ... 300
   static let clipAfter = 5 ... 600
   static let maxBytes = 50000
   static let maxEvents = 20
-  static let maxMoments = 40
   static let maxTitleScalars = 32
   static let exactTimeReach: Double = 1
 
@@ -147,14 +133,4 @@ private struct RawEvent: Decodable {
   let clipAfter: Int?
   let exactAt: Lossy<String>?
   let atSignedOff: Lossy<Bool>?
-}
-
-private struct RawMoments: Decodable {
-  struct Entry: Decodable {
-    let title: String
-    let at: Int
-  }
-
-  let videoId: String
-  let moments: [Lossy<Entry>]
 }

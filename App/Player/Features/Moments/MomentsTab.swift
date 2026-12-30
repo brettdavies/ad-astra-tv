@@ -22,7 +22,7 @@ final class MomentsTab: PlayerFeature {
   var closePanel: () -> Void = {}
 
   static func mayHaveMoments(_ video: Video) -> Bool {
-    video.launchID != nil || video.momentsURL != nil
+    video.launchID != nil
   }
 
   /// True while Moments are on offer, and until the launch file has answered or `answerSeconds` have passed.
@@ -85,19 +85,14 @@ final class MomentsTab: PlayerFeature {
     let isLive = context.video.isLive
     let seekable = player.seekableRange
     let date = player.currentDate
-    let moments: [Moment]
-    if let file = feed.momentsFile {
-      moments = Moments.list(from: file)
-    } else {
-      if isLive, let edge = Moments.liveEdge(currentDate: date, position: player.position, seekable: seekable) {
-        lastLiveEdge = edge
-      }
-      if let date { reached = max(reached ?? date, date) }
-      moments = Moments.list(
-        from: feed.launchFile, isLive: isLive, liveEdge: lastLiveEdge, reached: reached,
-        words: context.services.launchWords(for: context.video.launchID)
-      )
+    if isLive, let edge = Moments.liveEdge(currentDate: date, position: player.position, seekable: seekable) {
+      lastLiveEdge = edge
     }
+    if let date { reached = max(reached ?? date, date) }
+    let moments = Moments.list(
+      from: feed.launchFile, isLive: isLive, liveEdge: lastLiveEdge, reached: reached,
+      words: context.services.launchWords(for: context.video.launchID)
+    )
     let position = Moments.offset(position: player.position, isLive: isLive, seekable: seekable)
     state.update(
       moments: moments,
@@ -112,8 +107,7 @@ final class MomentsTab: PlayerFeature {
   /// A live video lists nothing until its edge is known, so a file that has lifted off and was read before then has not answered.
   private func answered(by catalog: Catalog?, isLive: Bool) -> Bool {
     let video = context.video
-    if feed.momentsFile != nil { return true }
     if let file = feed.launchFile { return file.status != .liftedOff || !isLive || lastLiveEdge != nil }
-    return catalog != nil && video.momentsURL == nil && catalog?.launchFileURL(of: video) == nil
+    return catalog != nil && catalog?.launchFileURL(of: video) == nil
   }
 }

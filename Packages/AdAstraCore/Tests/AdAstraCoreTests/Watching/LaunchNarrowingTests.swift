@@ -11,7 +11,7 @@ final class LaunchNarrowingTests: XCTestCase {
   func testWithNoChoiceThePageIsTheVideoListCutToRecent() {
     let page = Build.page(Build.fleet())
     XCTAssertEqual(Build.ids(page), ["s1", "f1", "n1", "nolaunch", "f2", "f3", "h1"])
-    XCTAssertEqual(page.countLabel, "7 videos")
+    XCTAssertEqual(page.countLine, "7 recent livestreams")
     XCTAssertEqual(page.choice, LaunchChoice())
     XCTAssertEqual(page.window, .recent)
     XCTAssertFalse(page.groupsByYear)
@@ -101,7 +101,7 @@ final class LaunchNarrowingTests: XCTestCase {
     XCTAssertEqual(page.videos.count, 3)
     XCTAssertEqual(page.countLabel, "2 launches")
     XCTAssertEqual(Build.page(Build.fleet(), LaunchChoice(rocket: .falconHeavy)).countLabel, "1 launch")
-    XCTAssertEqual(Build.page(Build.catalog([Build.fleetVideos[0]], Build.fleetLaunches)).countLabel, "1 video")
+    XCTAssertEqual(Build.page(Build.catalog([Build.fleetVideos[0]], Build.fleetLaunches)).countLine, "1 livestream")
   }
 
   func testAHundredLaunchesGroupByYearAndAHundredAndOneByMonth() {

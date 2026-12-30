@@ -18,7 +18,6 @@ final class StreamHostsTests: XCTestCase {
     XCTAssertTrue(hosts.allowsStream(url("https://prod-fastly-p.video.pscp.tv/a/master.m3u8")))
     XCTAssertTrue(hosts.allowsStream(url("https://prod-fastly-a.video.pscp.tv/a/master.m3u8")))
     XCTAssertTrue(hosts.allowsStream(url("https://video.pscp.tv/a/master.m3u8")))
-    XCTAssertTrue(hosts.allowsStream(url("https://video.twimg.com/ext_tw_video/1/pu/pl/a.m3u8")))
   }
 
   func testHostMatchingIgnoresCase() {
@@ -36,8 +35,7 @@ final class StreamHostsTests: XCTestCase {
       "https://user:pw@video.pscp.tv/a.m3u8",
       "https://video.pscp.tv.:443/a.m3u8",
       "https://pscp.tv/a.m3u8",
-      "https://twimg.com/a.m3u8",
-      "https://video.twimg.com.example.com/a.m3u8",
+      "https://video.twimg.com/ext_tw_video/1/pu/pl/a.m3u8",
     ] {
       guard let candidate = URL(string: bad) else { continue }
       XCTAssertFalse(hosts.allowsStream(candidate), bad)
@@ -134,7 +132,7 @@ final class StreamHostsTests: XCTestCase {
     let hosts = hosts()
     XCTAssertTrue(hosts.allowsStream(url("https://video.pscp.tv:443/a.m3u8")))
     XCTAssertFalse(hosts.allowsStream(url("https://video.pscp.tv:8443/a.m3u8")))
-    XCTAssertFalse(hosts.allowsStream(url("https://video.twimg.com:22/a.m3u8")))
+    XCTAssertFalse(hosts.allowsStream(url("https://video.pscp.tv:22/a.m3u8")))
   }
 
   func testLocalAddressesNeedTheManifestsExactHostAndPort() {

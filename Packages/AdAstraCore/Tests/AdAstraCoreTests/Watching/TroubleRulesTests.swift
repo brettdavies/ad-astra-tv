@@ -27,7 +27,7 @@ final class TroubleRulesTests: XCTestCase {
 
     XCTAssertEqual(shown?.title, "No Connection")
     XCTAssertEqual(shown?.message, "Videos will be ready to play when this Apple TV is back online.")
-    XCTAssertEqual(shown?.button, .tryAgain)
+    XCTAssertEqual(shown?.offersTryAgain, true)
     XCTAssertEqual(shown?.afterFailedTry, "Checked again. Still offline.")
     XCTAssertTrue(TroubleRules.dimsStills(in: .noConnection(catalog([video("a")]))))
   }
@@ -37,7 +37,7 @@ final class TroubleRulesTests: XCTestCase {
 
     XCTAssertEqual(shown?.title, "No Connection")
     XCTAssertEqual(shown?.message, "Videos will appear when this Apple TV is back online.")
-    XCTAssertEqual(shown?.button, .tryAgain)
+    XCTAssertEqual(shown?.offersTryAgain, true)
     XCTAssertEqual(shown?.afterFailedTry, "Checked again. Still offline.")
     XCTAssertFalse(TroubleRules.dimsStills(in: .noConnection(nil)))
   }
@@ -47,7 +47,7 @@ final class TroubleRulesTests: XCTestCase {
 
     XCTAssertEqual(shown?.title, "Videos aren't available right now.")
     XCTAssertNil(shown?.message)
-    XCTAssertEqual(shown?.button, .tryAgain)
+    XCTAssertEqual(shown?.offersTryAgain, true)
     XCTAssertEqual(shown?.afterFailedTry, "Checked again. Still unavailable.")
   }
 
@@ -67,7 +67,7 @@ final class TroubleRulesTests: XCTestCase {
   func testAnEmptyLibrarySaysSoAndOffersTryAgain() {
     let empty = notice(ready([]))
     XCTAssertEqual(empty?.title, "No Videos Yet")
-    XCTAssertEqual(empty?.button, .tryAgain)
+    XCTAssertEqual(empty?.offersTryAgain, true)
     XCTAssertEqual(empty?.afterFailedTry, "Checked again. Still empty.")
     XCTAssertEqual(notice(.ready(catalog([]), .saved))?.afterFailedTry, "Couldn't check. Try again.")
   }

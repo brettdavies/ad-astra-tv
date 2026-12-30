@@ -1,7 +1,7 @@
 import Foundation
 
 public struct StreamHosts: Sendable {
-  public static let broadcastHosts = ["video.pscp.tv", "video.twimg.com"]
+  public static let broadcastHosts = ["video.pscp.tv"]
   public static let sampleStreamHost = "devstreaming-cdn.apple.com"
 
   private let catalogHost: String?

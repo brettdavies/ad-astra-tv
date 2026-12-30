@@ -56,21 +56,6 @@ final class MomentsJumpTests: XCTestCase {
     XCTAssertEqual(rig.fixture.player.seekTargets, [120])
   }
 
-  func testAMomentsFileJumpUsesPlainSecondsTenEarly() async throws {
-    let address = try XCTUnwrap(URL(string: "https://catalog.example/v1/videos/sample-3/moments.json"))
-    let rig = try MomentsRig.make(video: .listed(momentsURL: address), test: self)
-    rig.serve(MomentsData.moments([("Opening", 0), ("Demo", 300)]), for: address)
-    rig.fixture.startAndAttach()
-    await rig.tick()
-    let loaded = await waitUntil { rig.fixture.services.launches.momentsFile("sample-3") != nil }
-    XCTAssertTrue(loaded)
-    await rig.tick()
-    try XCTUnwrap(rig.tab).select("moment-1")
-    await finish(rig)
-    XCTAssertEqual(rig.fixture.player.seekTargets, [290])
-    XCTAssertTrue(rig.fixture.player.dateTargets.isEmpty)
-  }
-
   func testLeavingFourMinutesAfterAJumpKeepsTheOldPlaceAndFiveMinutesSavesTheNewOne() async throws {
     let rig = try MomentsRig.make(test: self)
     let tab = try await rig.openTab(events: [landing])

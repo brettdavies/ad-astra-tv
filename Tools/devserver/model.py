@@ -51,13 +51,12 @@ class Launch:
 class Video:
     id: str
     title: str
+    state: str
     short: Optional[str] = None
     description: str = "A sample video for testing."
     date: int = 0
-    state: Optional[str] = None
     duration: Optional[int] = None
     launch: Optional[str] = None
-    moments: Optional[List[Dict[str, object]]] = None
     captions: bool = False
     ended: Optional[int] = None
     listed: bool = True
