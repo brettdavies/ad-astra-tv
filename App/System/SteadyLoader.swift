@@ -22,7 +22,8 @@ final class SteadyLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked Se
     self.allows = allows
     let setup = URLSessionConfiguration.ephemeral
     setup.urlCache = nil
-    session = URLSession(configuration: setup)
+    // Two qualities' lists are asked for together and each is slow to rewrite; a session's own queue is serial.
+    session = URLSession(configuration: setup, delegate: nil, delegateQueue: OperationQueue())
   }
 
   /// Where the shared clock's 0 is in the video, once a media playlist has been read.
