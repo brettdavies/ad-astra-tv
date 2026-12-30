@@ -150,6 +150,17 @@ final class PlayGroupTests: XCTestCase {
     player.close()
   }
 
+  /// The single view sends the group nothing, so its end is its own.
+  func testAMemberPausesAtItsEndWhileItIsSteppedOut() {
+    let player = StreamPlayer(hosts: nil)
+    group.add(player)
+    group.stepOut(player)
+    XCTAssertEqual(player.avPlayer.actionAtItemEnd, .pause)
+    group.stepBack(player)
+    XCTAssertEqual(player.avPlayer.actionAtItemEnd, AVPlayer.ActionAtItemEnd.none)
+    player.close()
+  }
+
   func testAClosedPlayerHasLeft() {
     let player = StreamPlayer(hosts: nil)
     group.add(player)

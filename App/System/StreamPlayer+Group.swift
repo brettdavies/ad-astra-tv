@@ -41,11 +41,14 @@ extension StreamPlayer {
     guard isInGroup, suspension == nil else { return }
     let reason = AVCoordinatedPlaybackSuspension.Reason(rawValue: "full-screen")
     suspension = avPlayer.playbackCoordinator.beginSuspension(for: reason)
+    // Its end is its own now: a pause there reaches nobody.
+    avPlayer.actionAtItemEnd = .pause
   }
 
   func stepBack() {
     suspension?.end(proposingNewTime: avPlayer.currentTime())
     suspension = nil
+    if isInGroup { avPlayer.actionAtItemEnd = .none }
   }
 
   /// Waiting for the others is no stop of this video's own, so it starts no reconnect.
