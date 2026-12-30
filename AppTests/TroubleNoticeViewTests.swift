@@ -60,7 +60,7 @@ final class TroubleNoticeViewTests: XCTestCase {
     try setAutomation(true)
     defer { try? setAutomation(false) }
     let pages: [(name: String, view: (AppModel) -> AnyView)] = [
-      ("settings", { AnyView(SettingsNotice(model: $0, onReturn: {})) }),
+      ("settings", { AnyView(SettingsScreen(model: $0)) }),
       ("mission", { AnyView(MissionScreen(model: $0, opened: .recorded)) }),
     ]
     for page in pages {

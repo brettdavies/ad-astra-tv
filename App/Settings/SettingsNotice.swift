@@ -1,15 +1,17 @@
 import AdAstraCore
 import SwiftUI
 
-struct SettingsNotice: View {
+struct SettingsNotice<Place: Hashable>: View {
   let model: AppModel
-  let onReturn: () -> Void
+  let place: Place?
+  let focus: FocusState<Place?>.Binding
   @State private var words: NoticeWords
   @State private var clock = 0
 
-  init(model: AppModel, onReturn: @escaping () -> Void) {
+  init(model: AppModel, returnsTo place: Place?, in focus: FocusState<Place?>.Binding) {
     self.model = model
-    self.onReturn = onReturn
+    self.place = place
+    self.focus = focus
     _words = State(initialValue: NoticeWords(time: model.services.time))
   }
 
@@ -22,7 +24,7 @@ struct SettingsNotice: View {
     let live = model.services.offeredLive(at: now)
     Group {
       if !live.isEmpty {
-        WatchLiveNotice(live: live, showsWords: words.isShowing, model: model, onReturn: onReturn)
+        WatchLiveNotice(live: live, showsWords: words.isShowing, model: model, returnsTo: place, in: focus)
       }
     }
     .padding(.top, 60)

@@ -111,6 +111,7 @@ final class PrivacyPolicyTests: XCTestCase {
     }
 
     XCTAssertTrue(text.appears(within: 5), "Back did not return to the policy")
+    XCTAssertTrue(screens.eventually(upTo: 5) { text.hasFocus }, "Back left focus on \(app.focusedButtonLabels())")
     XCTAssertTrue(screens.eventually(upTo: 5) { offset() == place }, "at \(offset()), not at \(place)")
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(screens.eventually(upTo: 5) { row.hasFocus }, "Back did not return to the row")

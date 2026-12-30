@@ -258,12 +258,14 @@ struct TogetherScreen: View {
   /// As wide as the page, so that Up from any menu reaches it.
   @ViewBuilder private func liveNotice(_ live: OfferedLive, still: String?) -> some View {
     if showsNotice(live) {
-      WatchLiveNotice(live: live, showsWords: words.isShowing, model: model) { stills.wanted = lastPlace ?? still }
-        .focused($focused, equals: AllVideosScreen.noticeID)
-        .padding(.top, 60)
-        .padding(.trailing, StillRow.margin)
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .focusSection()
+      WatchLiveNotice(
+        live: live, showsWords: words.isShowing, model: model, returnsTo: lastMenu ?? lastPlace ?? still, in: $focused
+      )
+      .focused($focused, equals: AllVideosScreen.noticeID)
+      .padding(.top, 60)
+      .padding(.trailing, StillRow.margin)
+      .frame(maxWidth: .infinity, alignment: .trailing)
+      .focusSection()
     }
   }
 }

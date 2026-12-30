@@ -40,9 +40,9 @@ struct HelpPage: View {
   static let width: CGFloat = 1300
   static let largestTextWidth: CGFloat = 1760
 
+  let focus: FocusState<SettingsPage?>.Binding
   @ScaledMetric(relativeTo: .callout) private var symbolWidth: CGFloat = 56
   @Environment(\.dynamicTypeSize) private var textSize
-  @FocusState private var isFocused: Bool
 
   var body: some View {
     let isLarge = textSize.isAccessibilitySize
@@ -72,8 +72,8 @@ struct HelpPage: View {
     .ignoresSafeArea()
     .accessibilityElement(children: .combine)
     .focusable()
-    .focused($isFocused)
-    .onAppear { isFocused = true }
+    .focused(focus, equals: .help)
+    .onAppear { focus.wrappedValue = .help }
     .accessibilityIdentifier("helpPage")
   }
 }

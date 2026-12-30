@@ -80,20 +80,33 @@ struct WatchLiveNotice: View {
   let live: OfferedLive
   let showsWords: Bool
   let model: AppModel
-  /// Gives focus back to the place the viewer had before the notice. Without it, the stack would choose the notice.
-  let onReturn: () -> Void
-  @State private var wasPressed = false
+  private let returnFocus: () -> Void
+  @State private var isLeaving = false
+
+  /// `place` is where the viewer was on the page before the notice, and `focus` is what the page keeps that in.
+  init<Place: Hashable>(
+    live: OfferedLive, showsWords: Bool, model: AppModel, returnsTo place: Place?, in focus: FocusState<Place?>.Binding
+  ) {
+    self.live = live
+    self.showsWords = showsWords
+    self.model = model
+    returnFocus = { focus.wrappedValue = place }
+  }
 
   var body: some View {
     if let newest = live.videos.first {
       LiveNotice(name: newest.shortName, showsWords: showsWords) {
-        wasPressed = true
-        model.watchLive(live)
+        returnFocus()
+        isLeaving = true
       }
-      .onAppear {
-        guard wasPressed else { return }
-        wasPressed = false
-        onReturn()
+      // On Back, the stack gives focus to what had it when the livestream opened, after every `onAppear` of the page.
+      // So focus goes to the viewer's place first. The update that calls this moves it, and the main queue comes next.
+      .onChange(of: isLeaving) { _, leaves in
+        guard leaves else { return }
+        DispatchQueue.main.async {
+          isLeaving = false
+          model.watchLive(live)
+        }
       }
     }
   }

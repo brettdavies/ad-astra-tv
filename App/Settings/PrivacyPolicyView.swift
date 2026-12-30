@@ -10,20 +10,21 @@ struct ScrollingTextPage: View {
 
   let text: String
   let name: String
+  let page: SettingsPage
+  let focus: FocusState<SettingsPage?>.Binding
 
   @ScaledMetric(relativeTo: .body) private var size: CGFloat = 29
   @ScaledMetric(relativeTo: .largeTitle) private var titleSize: CGFloat = TypeScale.title1.size
   @Environment(\.dynamicTypeSize) private var textSize
   @State private var scroll = PolicyScroll()
-  @FocusState private var isFocused: Bool
 
   private var width: CGFloat { textSize > .large ? Self.narrowWidth : Self.width }
 
   var body: some View {
     PolicyTextRepresentable(text: text, size: size, titleSize: titleSize, scroll: $scroll)
       .frame(width: StillRow.margin + width)
-      .focused($isFocused)
-      .onAppear { isFocused = true }
+      .focused(focus, equals: page)
+      .onAppear { focus.wrappedValue = page }
       .accessibilityIdentifier("\(name)Text")
       .overlay(alignment: .top) { fade(from: .bottom, to: .top).opacity(min(1, scroll.offset / Self.fadeHeight)) }
       .overlay(alignment: .bottom) { fade(from: .top, to: .bottom).opacity(scroll.isAtEnd ? 0 : 1) }

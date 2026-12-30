@@ -91,6 +91,13 @@ final class CountdownTests: XCTestCase {
     XCTAssertTrue(focusHolds(on: screens.watchLive, for: 1), "Watch Live did not keep focus for a second")
     XCTAssertTrue(moveFocus(.down, to: screens.goToGallery), "Down did not return; focused \(app.focusedButtonLabels())")
     XCTAssertTrue(moveFocus(.up, to: screens.watchLive), "Up did not reach Watch Live again")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(screens.countdown.vanishes(within: 15), "the livestream did not open")
+    pressBackUntil(screens.countdown, in: app)
+    XCTAssertTrue(
+      screens.eventually(upTo: 5) { screens.goToGallery.hasFocus }, "Back left focus on \(app.focusedButtonLabels())"
+    )
+    XCTAssertTrue(moveFocus(.up, to: screens.watchLive), "Up did not reach Watch Live after the livestream")
 
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(screens.gallery.appears(within: 10), "Back from the notice did not return to the Gallery")

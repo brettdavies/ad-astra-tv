@@ -60,7 +60,9 @@ private struct CountdownContent: View {
   private var notice: some View {
     HStack {
       Spacer(minLength: 0)
-      WatchLiveNotice(live: countdown.liveElsewhere, showsWords: countdown.notice.isShowing, model: model) { focus = .gallery }
+      WatchLiveNotice(
+        live: countdown.liveElsewhere, showsWords: countdown.notice.isShowing, model: model, returnsTo: .gallery, in: $focus
+      )
     }
     .padding(.horizontal, StillRow.margin)
     .ignoresSafeArea(.container, edges: .horizontal)

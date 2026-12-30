@@ -334,6 +334,8 @@ extension FindLaunchTests {
       _ = eventually(1) { watchLive.hasFocus }
     }
     XCTAssertTrue(watchLive.hasFocus, "Right from the last still did not reach Watch Live")
+    // Below the top of the page, only focus keeps the notice up once its words are gone.
+    XCTAssertTrue(eventually(25) { !app.staticTexts["Live now"].exists }, "the words stayed")
     press(.select)
     XCTAssertTrue(app.otherElements["playerPosition"].appears(within: 15), "Watch Live did not open the broadcast")
     pressBackUntil(allVideos, in: app)

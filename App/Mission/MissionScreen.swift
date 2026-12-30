@@ -70,7 +70,7 @@ struct MissionScreen: View {
   private func notice(_ live: OfferedLive) -> some View {
     HStack {
       Spacer(minLength: 0)
-      WatchLiveNotice(live: live, showsWords: words.isShowing, model: model) { focus = lastButton.ifShown(in: row) }
+      WatchLiveNotice(live: live, showsWords: words.isShowing, model: model, returnsTo: lastButton.ifShown(in: row), in: $focus)
     }
     .padding(.horizontal, StillRow.margin)
     .ignoresSafeArea(.container, edges: .horizontal)

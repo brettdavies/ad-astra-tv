@@ -73,9 +73,10 @@ final class MissionTests: XCTestCase {
     XCTAssertTrue(eventually { watch.hasFocus }, "focus is on \(focusedButtonID(in: app)), not on Watch")
   }
 
-  func testALostConnectionWithFocusOnTheNoticeLeavesFocusOnTheFirstButton() async throws {
+  func testBackFromWatchLiveReturnsToTheButtonAndALostConnectionThereLeavesFocusOnTheFirstButton() async throws {
     continueAfterFailure = false
     let app = XCUIApplication()
+    let page = app.descendants(matching: .any)["mission"]
     let shortVersion = app.buttons["mission-shortVersion"], watchLive = app.buttons["watchLive"]
     try await openTheGallery(app, scenario: "past-launch", extra: ["-AATReset", "YES", "-AATLosesConnection", "YES"])
     XCUIRemote.shared.press(.select)
@@ -86,6 +87,14 @@ final class MissionTests: XCTestCase {
     XCTAssertTrue(watchLive.appears(within: 30), "the notice did not come")
     XCUIRemote.shared.press(.up)
     XCTAssertTrue(eventually { watchLive.hasFocus }, "Up did not reach Watch Live")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(page.vanishes(within: 15), "the livestream did not open")
+    pressBackUntil(page, in: app)
+    XCTAssertTrue(
+      eventually { shortVersion.hasFocus }, "Back left focus on \(focusedButtonID(in: app)), not on Short Version"
+    )
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(eventually { watchLive.hasFocus }, "Up did not reach Watch Live again")
     notify_post("AATLoseConnection")
     XCTAssertTrue(watchLive.vanishes(within: 5), "Watch Live stayed without a connection")
     XCTAssertTrue(

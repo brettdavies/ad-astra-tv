@@ -26,7 +26,7 @@ final class TogetherPageFocusTests: LaunchTogetherUITestCase {
     XCTAssertTrue(wait(until: { lastMenu.hasFocusInside }, upTo: 5), "Up from the first launch went to \(focusedIDs)")
   }
 
-  func testBackFromWatchLiveChosenAfterAFilterMenuChangedPutsFocusOnAStill() async throws {
+  func testBackFromWatchLiveChosenAfterAFilterMenuChangedReturnsToTheMenu() async throws {
     try await openTogetherPage(scenario: "years", card: "launchTogether")
     let watchLive = app.buttons["watchLive"], menu = element("menu-site")
     XCUIRemote.shared.press(.up)
@@ -47,7 +47,7 @@ final class TogetherPageFocusTests: LaunchTogetherUITestCase {
     XCUIRemote.shared.press(.select)
     XCTAssertTrue(page.vanishes(within: 15), "the livestream did not open")
     pressBackUntil(page, in: app)
-    XCTAssertTrue(wait(until: { self.stills.contains { $0.hasFocus } }, upTo: 5), "Back left focus on \(focusedIDs)")
+    XCTAssertTrue(wait(until: { menu.hasFocusInside }, upTo: 5), "Back left focus on \(focusedIDs)")
   }
 
   func testWhenTheLivestreamEndsFocusGoesFromTheNoticeBackToWhereItCameFrom() async throws {
