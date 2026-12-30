@@ -21,6 +21,7 @@ final class ShortVersion: PlayerFeature {
   /// While the video plays on without the reel and the viewer has not moved in it.
   private var keepsSavedPlace = false
   private var firstFrameAt: Date?
+  private var isReady = false
   private var nameTimer = LiveOfferTimer(lifetime: nameSeconds)
   private lazy var overlay = AnyView(ShortVersionOverlay(state: state))
 
@@ -47,8 +48,8 @@ final class ShortVersion: PlayerFeature {
 
   func handle(_ signal: PlayerSignal) {
     switch signal {
-    case .playback(.firstFrame) where firstFrameAt == nil:
-      firstFrameAt = context.services.time.now
+    case let .playback(event) where event == .ready || event == .firstFrame:
+      pictureArrived(event)
     case .tick:
       if reel == nil { refreshOffer() }
       if startsByItself { beginIfDue() }
@@ -90,11 +91,18 @@ final class ShortVersion: PlayerFeature {
     return "\(InfoActions.title(for: action, isLive: context.video.isLive)), \(index + 1) of \(reel.reel.parts.count)"
   }
 
+  private func pictureArrived(_ event: PlaybackEvent) {
+    if event == .ready { isReady = true } else { firstFrameAt = firstFrameAt ?? context.services.time.now }
+    // The first frame can come before the player is ready, so the reel waits for both.
+    guard startsByItself, isReady else { return }
+    refreshOffer()
+    beginIfDue()
+  }
+
   private func refreshOffer() {
     offer.refresh(player: context.player, catalog: context.services.catalog.state.catalog)
   }
 
-  /// The player can report its first frame before it is ready, so the reel begins at a tick after it.
   private func beginIfDue() {
     guard let firstFrameAt else { return }
     if context.services.time.now.timeIntervalSince(firstFrameAt) > StartOffer.window {
