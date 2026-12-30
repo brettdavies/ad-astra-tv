@@ -85,6 +85,19 @@ final class SteadyPlaylistTests: XCTestCase {
     XCTAssertTrue(lines.contains("#EXT-X-MAP:URI=\"https://video.example/a/b/init.mp4\",BYTERANGE=\"8@0\""), "\(lines)")
   }
 
+  func testAnEscapedFolderAndASegmentWithAQueryLeadToTheSamePlace() throws {
+    let folder = try XCTUnwrap(URL(string: "https://video.example/a%20b/c%7Bd/video.m3u8"))
+    let fixed = try FixedPoint(date: date("10:00:00.000"), clock: 0)
+    let original = list([("10:00:00.000", "0.ts?key=a%3Db&from=%2Fx"), (nil, "1.ts?key=a%2Fb")])
+
+    let steady = try XCTUnwrap(SteadyPlaylist(original, fixedPoint: fixed, base: folder))
+
+    XCTAssertEqual(read(steady.text).filter { !$0.hasPrefix("#") }, [
+      "https://video.example/a%20b/c%7Bd/0.ts?key=a%3Db&from=%2Fx",
+      "https://video.example/a%20b/c%7Bd/1.ts?key=a%2Fb",
+    ])
+  }
+
   func testALongListIsNoLargerThanTheOriginal() throws {
     let original = list((0 ..< 1000).map { ("10:00:00.000", "segment_\($0).ts") })
 

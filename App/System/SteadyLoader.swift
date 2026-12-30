@@ -22,8 +22,7 @@ final class SteadyLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked Se
     self.allows = allows
     let setup = URLSessionConfiguration.ephemeral
     setup.urlCache = nil
-    // Two qualities' lists are asked for together and each is slow to rewrite; a session's own queue is serial.
-    session = URLSession(configuration: setup, delegate: nil, delegateQueue: OperationQueue())
+    session = URLSession(configuration: setup)
   }
 
   /// Where the shared clock's 0 is in the video, once a media playlist has been read.
@@ -65,19 +64,22 @@ final class SteadyLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked Se
     guard !isCancelled, let url = request.request.url else { return false }
     let asked = Self.real(url)
     session.dataTask(with: asked) { [self] data, response, error in
-      if let answered = response?.url, !allows(asked, answered) {
-        lock.withLock { hasRefused = true }
-        return request.finishLoading(with: URLError(.badServerResponse))
+      // Two qualities' lists are asked for together, each is slow to rewrite, and the session answers one at a time.
+      DispatchQueue.global(qos: .userInitiated).async { [self] in
+        if let answered = response?.url, !allows(asked, answered) {
+          lock.withLock { hasRefused = true }
+          return request.finishLoading(with: URLError(.badServerResponse))
+        }
+        guard let data, let response = response as? HTTPURLResponse, response.statusCode == 200,
+              let answered = response.url,
+              let original = String(bytes: data, encoding: .utf8), let text = served(original, from: answered)
+        else { return request.finishLoading(with: error ?? URLError(.badServerResponse)) }
+        let body = Data(text.utf8)
+        request.contentInformationRequest?.contentType = "public.m3u-playlist"
+        request.contentInformationRequest?.contentLength = Int64(body.count)
+        request.dataRequest?.respond(with: body)
+        request.finishLoading()
       }
-      guard let data, let response = response as? HTTPURLResponse, response.statusCode == 200,
-            let answered = response.url,
-            let original = String(bytes: data, encoding: .utf8), let text = served(original, from: answered)
-      else { return request.finishLoading(with: error ?? URLError(.badServerResponse)) }
-      let body = Data(text.utf8)
-      request.contentInformationRequest?.contentType = "public.m3u-playlist"
-      request.contentInformationRequest?.contentLength = Int64(body.count)
-      request.dataRequest?.respond(with: body)
-      request.finishLoading()
     }.resume()
     return true
   }
