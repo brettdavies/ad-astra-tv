@@ -242,7 +242,8 @@ final class TileModel: Identifiable {
     case .stalled:
       if !playback.isLent { report(self, .stalled) }
     case .ended:
-      apply(playback.ended())
+      // A video being lined up can stand at its own end for a moment. Where it is placed says whether it is over.
+      if !awaitsPlace { apply(playback.ended()) }
     case .ready, .resumed, .state:
       break
     }

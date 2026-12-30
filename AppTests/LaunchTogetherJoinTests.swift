@@ -98,6 +98,14 @@ final class LaunchTogetherJoinTests: XCTestCase {
     XCTAssertFalse(rig.tile("e").isHoldingStill, "the still stayed")
   }
 
+  func testAVideoBeingLinedUpIsNotOverForStandingAtItsEnd() async throws {
+    let rig = try await started()
+    try await rig.add(Flights.e, ready: false)
+    rig.fake("e").send(.ended)
+    await settle()
+    XCTAssertNotEqual(rig.tile("e").phase, .ended)
+  }
+
   func testAVideoThatWouldStartAfterItsEndEndsInsteadOfStarting() async throws {
     let short = Flight(id: "s", leadIn: 40, hoursAgo: 4, duration: 60)
     let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], also: [short], test: self)
