@@ -40,6 +40,20 @@ final class LaunchTogetherJoinTests: XCTestCase {
     XCTAssertTrue(rig.fake("e").wantsToPlay)
   }
 
+  func testAVideoRevivedByAJumpIsJudgedByWhereTheJumpGoes() async throws {
+    let short = Flight(id: "s", leadIn: 40, hoursAgo: 4, duration: 100)
+    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b, short], test: self)
+    await rig.turnOn()
+    await rig.play(130)
+    XCTAssertEqual(rig.tile("s").phase, .ended)
+    rig.fake("a").holdsSeeks = true
+    await rig.perform(.liftoff)
+    let settled = await waitUntil { !rig.together.joining.contains("s") }
+    XCTAssertTrue(settled)
+    XCTAssertNotEqual(rig.tile("s").phase, .ended, "it was judged by the place the others are leaving")
+    rig.fake("a").releaseHeldSeeks()
+  }
+
   func testAVideoThatWouldStartAfterItsEndEndsInsteadOfStarting() async throws {
     let short = Flight(id: "s", leadIn: 40, hoursAgo: 4, duration: 60)
     let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], also: [short], test: self)

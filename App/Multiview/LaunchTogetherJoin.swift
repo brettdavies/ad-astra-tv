@@ -64,7 +64,8 @@ extension LaunchTogether {
     }
     tile.isHeldByTogether = false
     let isFirst = !tiles.contains { $0 !== tile && group.contains($0.player) && !joining.contains($0.id) }
-    let clock = isFirst ? knownClock : group.clock ?? knownClock
+    // Under a move the others still show the place they are leaving.
+    let clock = isFirst || run != nil ? knownClock : group.clock ?? knownClock
     if let clock, group.isPast(tile.player, at: clock) { return end(tile) }
     tile.markStarted()
     checkIsDue = true
