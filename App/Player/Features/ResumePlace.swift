@@ -4,6 +4,9 @@ import AdAstraCore
 final class ResumePlace: PlayerFeature {
   private let context: any PlayerContext
   private let place: Double?
+  /// The player that jumped, until its video's length is checked.
+  private var unchecked: (any PlayerControlling)?
+  private var wentAway = false
 
   var chrome: PlayerChrome {
     var chrome = PlayerChrome()
@@ -21,20 +24,40 @@ final class ResumePlace: PlayerFeature {
     return context.video.isLive || (context.fromMultiview && !context.options.isOverSplit) ? nil : wanted.flatMap { $0 > 0 ? $0 : nil }
   }
 
-  func handle(_: PlayerSignal) {}
+  /// True when an end reported now comes from a jump past it.
+  var ownsTheEnd: Bool {
+    unchecked === context.player && context.player.duration.map { $0 <= place ?? 0 } == true
+  }
 
-  func close() {}
+  func handle(_ signal: PlayerSignal) {
+    switch signal {
+    // The end of a jump past it can be reported before ready.
+    case .playback(.ready), .playback(.ended): checkPlace()
+    case .background: wentAway = true
+    default: break
+    }
+  }
+
+  func close() { unchecked = nil }
 
   /// For each load of the video's address.
   func jumpToPlace() {
     guard let place else { return }
-    if let length = context.video.durationSeconds, place >= Double(length) { return }
     let player = context.player
-    context.holdPlaceSaves(true)
-    Task { [weak self] in
+    unchecked = player
+    Task {
+      guard unchecked === player else { return }
       _ = await player.seek(to: place, tolerance: 0)
-      // A failed player's jump can end after its replacement has started one.
-      if let context = self?.context, context.player === player { context.holdPlaceSaves(false) }
+    }
+  }
+
+  private func checkPlace() {
+    guard ownsTheEnd else { return unchecked = nil }
+    let player = context.player
+    Task {
+      _ = await player.seek(to: 0, tolerance: 0)
+      unchecked = nil
+      if !wentAway { player.play() }
     }
   }
 

@@ -145,36 +145,58 @@ final class PlaybackStartTests: XCTestCase {
     XCTAssertEqual(fixture.player.seekTargets, [300])
   }
 
-  func testAPlaceAtOrPastTheEndIsLeftAlone() async throws {
-    let fixture = try started(options: WatchOptions(startAt: 600))
+  private static let resuming: [any PlayerFeature.Type] = [Reconnecting.self, ResumePlace.self]
+
+  func testAPlacePastTheVideosOwnEndStartsOver() async throws {
+    let fixture = try started(options: WatchOptions(startAt: 595), features: Self.resuming)
+    fixture.player.duration = 590
     fixture.player.send(.ready)
     await settle()
-    XCTAssertTrue(fixture.player.seekTargets.isEmpty)
+    XCTAssertEqual(fixture.player.seekTargets, [595, 0])
+    XCTAssertEqual(fixture.player.state, .playing)
   }
 
-  func testWithNoLengthInTheCatalogThePlaceIsJumpedTo() async throws {
+  func testAnEndReportedBeforeReadyStartsOverAndALaterOneLeaves() async throws {
     var video = Video.recorded
     video.durationSeconds = nil
-    let fixture = try started(video, place: 900)
+    let fixture = try started(video, place: 900, features: Self.resuming)
+    fixture.player.pause()
+    fixture.player.send(.ended)
+    fixture.player.send(.ready)
     await settle()
-    XCTAssertEqual(fixture.player.seekTargets, [900])
+    XCTAssertEqual(fixture.requests.leaves, 0, "the page closed")
+    XCTAssertEqual(fixture.player.seekTargets.prefix(2), [900, 0])
+    XCTAssertEqual(fixture.player.state, .playing)
+
+    fixture.player.send(.ended)
+    await settle()
+    XCTAssertEqual(fixture.requests.leaves, 1)
   }
 
-  func testNoPlaceIsSavedOverTheOldOneUntilTheJumpIsDone() async throws {
-    let player = FakePlayer()
-    player.holdsSeeks = true
-    let fixture = try started(place: 300, player: player)
-    await fixture.tick(20)
+  func testAnAppThatGoesAwayIsNotStartedByStartingOver() async throws {
+    let fixture = try started(place: 900)
     fixture.model.scenePhaseChanged(.background)
-    XCTAssertEqual(fixture.places.place(for: "recorded"), 300)
-
-    player.releaseHeldSeeks()
-    await settle()
     fixture.model.scenePhaseChanged(.active)
-    player.play()
-    player.position = 320
-    await fixture.tick(20)
-    XCTAssertEqual(fixture.places.place(for: "recorded"), 320, "saving never came back")
+    fixture.player.send(.ready)
+    await settle()
+    XCTAssertEqual(fixture.player.seekTargets, [900, 0])
+    XCTAssertFalse(fixture.player.wantsToPlay, "the video plays by itself")
+  }
+
+  func testACatalogLengthThatIsTooShortKeepsThePlace() async throws {
+    var video = Video.recorded
+    video.durationSeconds = 100
+    let fixture = try started(video, place: 300)
+    fixture.player.send(.ready)
+    await settle()
+    XCTAssertEqual(fixture.player.seekTargets, [300])
+  }
+
+  func testAVideoLeftBeforeTheJumpRunsIsNotMoved() async throws {
+    let fixture = try started(place: 300)
+    fixture.model.close()
+    await settle()
+    XCTAssertTrue(fixture.player.seekTargets.isEmpty)
   }
 
   func testOnlyTheFirstReadyMovesTheVideo() async throws {
@@ -203,20 +225,31 @@ final class PlaybackStartTests: XCTestCase {
     let plain = try XCTUnwrap(fixture.made.last)
     XCTAssertEqual(plain.seekTargets, [200])
   }
+}
 
-  func testAFailedPlayersJumpEndingDoesNotEndTheWaitForTheNewOnes() async throws {
+extension PlaybackStartTests {
+  func testAJumpThatNeverReportsLeavesPlacesBeingSaved() async throws {
     let player = FakePlayer()
     player.holdsSeeks = true
-    let fixture = try started(.captioned, place: 200, player: player, features: [PlaybackFailure.self, ResumePlace.self])
-    fixture.made.configure = {
-      $0.holdsSeeks = true
-      $0.duration = 600
-    }
-    player.send(.failed("bad"))
-    await settle()
+    let fixture = try started(place: 300, player: player)
+    player.position = 320
+    await fixture.tick(20)
+    XCTAssertEqual(fixture.places.place(for: "recorded"), 320)
+    player.releaseHeldSeeks()
+  }
+
+  func testAPlayerReplacedDuringTheJumpLeavesPlacesBeingSaved() async throws {
+    let player = FakePlayer()
+    player.holdsSeeks = true
+    let fixture = try started(place: 300, player: player)
+    let second = FakePlayer()
+    second.duration = 600
+    fixture.model.swapPlayer(to: second)
     player.releaseHeldSeeks()
     await settle()
+    second.play()
+    second.position = 320
     await fixture.tick(20)
-    XCTAssertEqual(fixture.places.place(for: "captioned"), 200)
+    XCTAssertEqual(fixture.places.place(for: "recorded"), 320)
   }
 }
