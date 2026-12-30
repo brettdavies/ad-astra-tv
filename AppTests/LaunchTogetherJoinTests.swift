@@ -54,6 +54,20 @@ final class LaunchTogetherJoinTests: XCTestCase {
     rig.fake("a").releaseHeldSeeks()
   }
 
+  func testAFirstFrameBeforeAVideoIsPlacedLeavesItsStill() async throws {
+    let rig = try await started()
+    try await rig.add(Flights.e, ready: false)
+    let fake = rig.fake("e")
+    fake.send(.firstFrame)
+    await settle()
+    XCTAssertTrue(rig.tile("e").isHoldingStill, "the still lifted before the video was placed")
+    fake.dateOrigin = Flights.e.origin
+    fake.duration = Double(Flights.e.duration)
+    fake.send(.ready)
+    let lifted = await waitUntil { !rig.tile("e").isHoldingStill }
+    XCTAssertTrue(lifted, "the still stayed")
+  }
+
   func testAVideoThatWouldStartAfterItsEndEndsInsteadOfStarting() async throws {
     let short = Flight(id: "s", leadIn: 40, hoursAgo: 4, duration: 60)
     let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], also: [short], test: self)

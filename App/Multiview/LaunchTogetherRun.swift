@@ -110,7 +110,7 @@ extension LaunchTogether {
       tile.isHeldByTogether = false
       guard tile.isLent || group.contains(tile.player) else { continue }
       if tile.phase == .reconnecting { tile.markStarted() }
-      if !viewerWantsPlay { tile.liftHeldStill() }
+      if !viewerWantsPlay || tile.player.state == .playing { tile.liftHeldStill() }
       if tile.isLent { bringAlong(tile.player, to: target) }
     }
     if viewerWantsPlay { group.play() } else { group.pause() }

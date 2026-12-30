@@ -77,7 +77,7 @@ extension LaunchTogether {
       group.seek(to: knownClock ?? TogetherRules.startClock(leadIns: zeros, mode: mode))
       if viewerWantsPlay { group.play() }
     }
-    if !viewerWantsPlay { tile.liftHeldStill() }
+    if !viewerWantsPlay || tile.player.state == .playing { tile.liftHeldStill() }
   }
 
   /// A video that is not ready in time is left to its reconnect, and the others do not wait.

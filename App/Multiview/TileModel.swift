@@ -231,7 +231,8 @@ final class TileModel: Identifiable {
     switch event {
     case .firstFrame, .state(.playing):
       apply(playback.started())
-      if phase == .playing { liftHeldStill() }
+      // A mode's load shows a first frame before it is ready, and so before it is placed.
+      if phase == .playing, player.fixedPoint == nil || player.isReady { liftHeldStill() }
     case let .failed(message):
       apply(playback.failed(on: opened, closedByRedirect: message == StreamPlayer.redirectFailure))
     case .stalled:
