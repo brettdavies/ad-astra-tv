@@ -6,6 +6,8 @@ import AVFoundation
 final class PlayGroup: SharedPlayback {
   static let stepSeconds: Double = 0.02
   static let arriveSeconds: Double = 8
+  /// The system leaves a paused member about this far from the place; a play lines it up.
+  private static let pausedStepSeconds: Double = 0.1
   private static let pollSeconds: Double = 0.01
   private static let sendAgainSeconds: Double = 1
 
@@ -114,7 +116,9 @@ final class PlayGroup: SharedPlayback {
 
   /// Together, and no further past `clock` than a group that plays can have got.
   private func allStand(at clock: Double, since start: Date, time: any TimeSource) -> Bool {
-    let clocks = able.compactMap { standing(of: $0, at: clock) }
+    let clocks = able.compactMap { player in
+      standing(of: player, at: clock).map { player.state != .playing && abs($0 - clock) <= Self.pausedStepSeconds ? clock : $0 }
+    }
     guard let low = clocks.min(), let high = clocks.max() else { return true }
     return high - low <= Self.stepSeconds && low >= clock - Self.stepSeconds
       && high <= clock + time.now.timeIntervalSince(start) + Self.stepSeconds
