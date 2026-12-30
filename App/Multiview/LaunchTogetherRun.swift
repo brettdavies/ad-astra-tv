@@ -128,7 +128,7 @@ extension LaunchTogether {
     }
   }
 
-  private func endThosePast(_ clock: Double) {
+  func endThosePast(_ clock: Double) {
     let past = group.leaving(beforeJumpTo: clock)
     for tile in tiles where past.contains(where: { $0 === tile.player }) { end(tile) }
   }

@@ -56,6 +56,21 @@ final class LaunchTogetherStepTests: XCTestCase {
     XCTAssertTrue(rig.fake("b").wantsToPlay)
   }
 
+  private func shortRunning() async throws -> TogetherRig {
+    try await running([Flights.a, Flights.b, Flight(id: "s", leadIn: 40, hoursAgo: 4, duration: 100)])
+  }
+
+  func testComingBackPastAVideosEndEndsItBeforeTheOthersAreBrought() async throws {
+    let rig = try await shortRunning()
+    _ = rig.model.enterFullScreen("a")
+    rig.set("a", clock: 200)
+    rig.model.exitFullScreen()
+    await settle()
+    XCTAssertEqual(rig.tile("s").phase, .ended)
+    XCTAssertNil(rig.fake("s").group)
+    XCTAssertEqual(rig.clock("b"), 200, accuracy: 0.001)
+  }
+
   func testAJumpThatTakesLongPutsTheCheckOffAndDoesNotSkipIt() async throws {
     let rig = try await running()
     await rig.perform(.liftoff)
