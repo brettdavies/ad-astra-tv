@@ -79,7 +79,7 @@ final class PlayGroup: SharedPlayback {
     lead(besides: skipped)?.pause()
   }
 
-  /// One member is moved, and its answer is not waited for: it may never come without data.
+  /// One member is moved. Its answer may never come without data, so no wait for it is open-ended.
   func seek(to clock: Double) {
     guard let lead, let zero = lead.clockZero else { return }
     movesSent += 1
