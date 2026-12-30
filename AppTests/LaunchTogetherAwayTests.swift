@@ -95,6 +95,17 @@ final class LaunchTogetherAwayTests: XCTestCase {
     XCTAssertEqual(rig.movesByTheApp, moves, "a later sound interruption went back")
   }
 
+  func testComingBackWithFullScreenOpenLeavesItsVideoWhereItIs() async throws {
+    let rig = try await started()
+    _ = try XCTUnwrap(rig.model.enterFullScreen("a"))
+    rig.set("a", clock: 200)
+    rig.model.scenePhaseChanged(.background)
+    rig.model.resume()
+    await settle()
+    await rig.rig.advance(8.1)
+    XCTAssertEqual(rig.clock("a"), 200, accuracy: 0.001)
+  }
+
   func testComingBackFromFullScreenWithAPlainVideoStartsAllAgainAtItsMoment() async throws {
     let rig = try await started()
     _ = try XCTUnwrap(rig.model.enterFullScreen("a"))

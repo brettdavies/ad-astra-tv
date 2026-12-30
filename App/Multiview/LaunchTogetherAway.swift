@@ -14,7 +14,8 @@ extension LaunchTogether {
     if !multiview.isInBackground {
       let place = leftAt
       leftAt = nil
-      if let place, run == nil { return move(to: place) }
+      // Under full screen the viewer's place stands, and leaving it brings the others.
+      if let place, run == nil, !multiview.isFullScreen { return move(to: place) }
     }
     guard viewerWantsPlay, run == nil else { return }
     group.play()
