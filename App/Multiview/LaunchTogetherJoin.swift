@@ -19,8 +19,6 @@ extension LaunchTogether {
     tile.holdStill()
     tile.player.pause()
     tile.loadFixed()
-    // Joined before it is ready, so that it follows the one move from the start.
-    if !tile.isLent { group.add(tile.player) }
     let mine = serial
     let player = tile.player
     joins[tile.id] = [

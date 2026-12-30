@@ -40,18 +40,16 @@ final class LaunchTogetherJoinTests: XCTestCase {
     XCTAssertTrue(rig.fake("e").wantsToPlay)
   }
 
-  func testAVideoRevivedByAJumpIsJudgedByWhereTheJumpGoes() async throws {
-    let short = Flight(id: "s", leadIn: 40, hoursAgo: 4, duration: 100)
-    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b, short], test: self)
-    await rig.turnOn()
-    await rig.play(130)
-    XCTAssertEqual(rig.tile("s").phase, .ended)
-    rig.fake("a").holdsSeeks = true
-    await rig.perform(.liftoff)
-    let settled = await waitUntil { !rig.together.joining.contains("s") }
-    XCTAssertTrue(settled)
-    XCTAssertNotEqual(rig.tile("s").phase, .ended, "it was judged by the place the others are leaving")
-    rig.fake("a").releaseHeldSeeks()
+  func testAVideoLoadingOutsideAStartJoinsOnlyOnceLoaded() async throws {
+    let rig = try await started()
+    try await rig.add(Flights.e, ready: false)
+    XCTAssertNil(rig.fake("e").group, "the others would wait for it")
+    let fake = rig.fake("e")
+    fake.dateOrigin = Flights.e.origin
+    fake.duration = Double(Flights.e.duration)
+    fake.send(.ready)
+    let joined = await waitUntil { fake.group != nil }
+    XCTAssertTrue(joined, "it never joined")
   }
 
   func testAFirstFrameBeforeAVideoIsPlacedLeavesItsStill() async throws {
@@ -66,6 +64,20 @@ final class LaunchTogetherJoinTests: XCTestCase {
     fake.send(.ready)
     let lifted = await waitUntil { !rig.tile("e").isHoldingStill }
     XCTAssertTrue(lifted, "the still stayed")
+  }
+
+  func testAVideoRevivedByAJumpIsJudgedByWhereTheJumpGoes() async throws {
+    let short = Flight(id: "s", leadIn: 40, hoursAgo: 4, duration: 100)
+    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b, short], test: self)
+    await rig.turnOn()
+    await rig.play(130)
+    XCTAssertEqual(rig.tile("s").phase, .ended)
+    rig.fake("a").holdsSeeks = true
+    await rig.perform(.liftoff)
+    let settled = await waitUntil { !rig.together.joining.contains("s") }
+    XCTAssertTrue(settled)
+    XCTAssertNotEqual(rig.tile("s").phase, .ended, "it was judged by the place the others are leaving")
+    rig.fake("a").releaseHeldSeeks()
   }
 
   func testAVideoThatWouldStartAfterItsEndEndsInsteadOfStarting() async throws {

@@ -41,6 +41,9 @@ extension LaunchTogether {
     }
     // Set once every join is registered, so that none of them starts the group on its own.
     if !joins.isEmpty { run = Run(target: requested) }
+    // At a start they join before they are ready, so that they follow the one move. At any other time the others
+    // would wait for a video that still loads.
+    for tile in taking where joins[tile.id] != nil && !tile.isLent { group.add(tile.player) }
   }
 
   /// Liftoff, Landing and Next Moment are one seek of the group.
