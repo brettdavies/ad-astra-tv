@@ -167,6 +167,8 @@ final class LaunchTogether {
   /// A press while the videos are being lined up is kept, and decides whether they play once they are.
   func togglePlayPause() {
     viewerWantsPlay.toggle()
+    // A pause does not wait for the videos to arrive.
+    if run?.isMoving == true, !viewerWantsPlay { group.pause() }
     guard !multiview.holdsStart, run == nil else { return }
     if viewerWantsPlay {
       group.play()

@@ -5,7 +5,7 @@ import AVFoundation
 @MainActor
 final class PlayGroup: SharedPlayback {
   static let stepSeconds: Double = 0.02
-  static let arriveSeconds: Double = 1
+  static let arriveSeconds: Double = 8
   private static let pollSeconds: Double = 0.01
 
   let medium = AVPlaybackCoordinationMedium()

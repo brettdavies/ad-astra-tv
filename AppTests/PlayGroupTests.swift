@@ -50,10 +50,10 @@ final class PlayGroupTests: XCTestCase {
       arrived = true
     }
     await settle()
-    await time.advance(by: 0.5)
-    XCTAssertFalse(arrived, "it did not wait for the answer")
-    for _ in 0 ..< 100 where !arrived {
-      await time.advance(by: 0.02)
+    await time.advance(by: 5)
+    XCTAssertFalse(arrived, "it did not wait long enough for the answer")
+    for _ in 0 ..< 40 where !arrived {
+      await time.advance(by: 0.1)
     }
     XCTAssertTrue(arrived, "a move that is never answered was waited for")
     two[0].releaseHeldSeeks()
