@@ -58,22 +58,29 @@ extension LaunchTogether {
     // A start that still loads goes to the new place.
     if let current = run, !current.isMoving {
       let reloads = active.filter { !joining.contains($0.id) && showsAnotherMoment($0) }
+      let awaited = withData(reloads)
       for tile in reloads { join(tile) }
-      return wait(for: current.waitsFor.union(reloads.map(\.id)), target: requested)
+      return wait(for: current.waitsFor.union(awaited), target: requested)
     }
     for job in jobs { job.cancel() }
     keepWhoCanFollow()
     let reloads = active.filter { group.contains($0.player) && showsAnotherMoment($0) }
+    let awaited = withData(reloads)
     for tile in reloads { join(tile) }
     let target = requested
       ?? TogetherRules.startClock(leadIns: active.compactMap(\.player.clockZero), mode: mode)
     // A group moved before they have loaded would play on without them, or with none would not move at all.
-    if reloads.isEmpty { move(to: target) } else { wait(for: Set(reloads.map(\.id)), target: requested) }
+    if awaited.isEmpty { move(to: target) } else { wait(for: awaited, target: requested) }
     let ended = tiles.filter { $0.playback.isOver && !$0.isLent && zero(of: $0) != nil }
     for tile in ended where !group.isPast(tile.player, at: target) {
       revive(tile)
       join(tile)
     }
+  }
+
+  /// The system suspends a video that is out of data, and no jump waits for one. Read before it leaves to load.
+  private func withData(_ videos: [TileModel]) -> Set<String> {
+    Set(videos.filter { !$0.player.isSuspended }.map(\.id))
   }
 
   private func wait(for ids: Set<String>, target: Double?) {

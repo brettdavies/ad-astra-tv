@@ -163,6 +163,18 @@ final class LaunchTogetherStartTests: XCTestCase {
     XCTAssertFalse(rig.fake("b").wantsToPlay)
   }
 
+  func testAVideoOutOfDataThatLoadsAgainDoesNotDelayTheJump() async throws {
+    let rig = try await started()
+    await rig.turnOn()
+    await rig.play(30)
+    let lead = rig.place("b", atClock: 0)
+    rig.fake("b").dateShift = { $0 >= lead + 34 ? 20 : 0 }
+    rig.fake("b").loadHangs = true
+    await rig.stall("b")
+    await rig.perform(.nextMoment)
+    XCTAssertEqual(rig.clock("a"), 48, accuracy: 0.001)
+  }
+
   func testARecordingHalfASecondOffIsNotLoadedAgain() async throws {
     let rig = try await started()
     await rig.turnOn()
