@@ -6,6 +6,17 @@ public enum PlaybackEvent: Sendable, Equatable {
   case ready, firstFrame, state(PlayState), stalled, resumed, failed(String), ended
 }
 
+/// A date in a recording and the place on the shared clock it gets.
+public struct FixedPoint: Sendable, Equatable {
+  public let date: Date
+  public let clock: Double
+
+  public init(date: Date, clock: Double) {
+    self.date = date
+    self.clock = clock
+  }
+}
+
 @MainActor public protocol PlayerControlling: AnyObject {
   var position: Double { get }
   var currentDate: Date? { get }
