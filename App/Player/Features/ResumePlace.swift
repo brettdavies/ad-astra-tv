@@ -4,6 +4,9 @@ import AdAstraCore
 final class ResumePlace: PlayerFeature {
   private let context: any PlayerContext
   private let place: Double?
+  private var wasReady = false
+  private var wentAway = false
+  private var jump: Task<Void, Never>?
 
   var chrome: PlayerChrome {
     var chrome = PlayerChrome()
@@ -21,25 +24,39 @@ final class ResumePlace: PlayerFeature {
     return context.video.isLive || (context.fromMultiview && !context.options.isOverSplit) ? nil : wanted.flatMap { $0 > 0 ? $0 : nil }
   }
 
-  func handle(_: PlayerSignal) {}
+  func handle(_ signal: PlayerSignal) {
+    switch signal {
+    case .playback(.ready):
+      // The player can report its first frame before it reports ready.
+      guard !wasReady else { return }
+      wasReady = true
+      if let place { resume(at: place) }
+    case .background:
+      wentAway = true
+    default:
+      break
+    }
+  }
 
-  func close() {}
+  func close() {
+    jump?.cancel()
+  }
 
-  /// For each load of the video's address.
-  func jumpToPlace() {
-    guard let place else { return }
-    if let length = context.video.durationSeconds, place >= Double(length) { return }
+  private func resume(at seconds: Double) {
     let player = context.player
-    context.holdPlaceSaves(true)
-    Task { [weak self] in
-      _ = await player.seek(to: place, tolerance: 0)
-      // A failed player's jump can end after its replacement has started one.
-      if let context = self?.context, context.player === player { context.holdPlaceSaves(false) }
+    if let duration = player.duration, seconds >= duration { return }
+    jump?.cancel()
+    jump = Task {
+      player.pause()
+      _ = await player.seek(to: seconds, tolerance: 0)
+      guard !Task.isCancelled else { return }
+      if !wentAway { player.play() }
     }
   }
 
   private func playFromStart() {
+    jump?.cancel()
     let player = context.player
-    Task { _ = await player.seek(to: 0, tolerance: 0) }
+    jump = Task { _ = await player.seek(to: 0, tolerance: 0) }
   }
 }
