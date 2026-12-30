@@ -4,6 +4,7 @@ extension LaunchTogether {
   func added(_ new: [TileModel]) {
     guard isOn else { return }
     for tile in new { join(tile) }
+    if run?.isMoving == false { run?.waitsFor.formUnion(new.map(\.id)) }
   }
 
   func joined(_ tile: TileModel) {
@@ -72,8 +73,9 @@ extension LaunchTogether {
     group.add(tile.player)
     if isFirst {
       let zeros = [tile.player.clockZero].compactMap(\.self)
-      group.seek(to: knownClock ?? TogetherRules.startClock(leadIns: zeros, mode: mode))
-      if viewerWantsPlay { group.play() }
+      for job in jobs { job.cancel() }
+      // A play sent with the seek would undo it.
+      return move(to: knownClock ?? TogetherRules.startClock(leadIns: zeros, mode: mode))
     }
     if !viewerWantsPlay || tile.player.state == .playing { tile.liftHeldStill() }
   }

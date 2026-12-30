@@ -12,6 +12,8 @@ final class LaunchTogether {
     /// Nil until the videos have loaded, when the mode's own start is wanted.
     var target: Double?
     var isMoving = false
+    /// The videos the move waits for. One that loads for another reason holds nothing up.
+    var waitsFor: Set<String> = []
   }
 
   private(set) var isOn = false
@@ -168,7 +170,7 @@ final class LaunchTogether {
   func togglePlayPause() {
     viewerWantsPlay.toggle()
     // A pause does not wait for the videos to arrive.
-    if run?.isMoving == true, !viewerWantsPlay { group.pause() }
+    if run != nil, !viewerWantsPlay { group.pause() }
     guard !multiview.holdsStart, run == nil else { return }
     if viewerWantsPlay {
       group.play()

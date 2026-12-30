@@ -40,7 +40,7 @@ extension LaunchTogether {
       join(tile)
     }
     // Set once every join is registered, so that none of them starts the group on its own.
-    if !joins.isEmpty { run = Run(target: requested) }
+    if !joins.isEmpty { run = Run(target: requested, waitsFor: joining) }
     // At a start they join before they are ready, so that they follow the one move. At any other time the others
     // would wait for a video that still loads.
     for tile in taking where joins[tile.id] != nil && !tile.isLent { group.add(tile.player) }
@@ -57,22 +57,28 @@ extension LaunchTogether {
     for tile in tiles where joining.contains(tile.id) && tile.player.fixedPoint != tile.fixedPoint { join(tile) }
     // A start that still loads goes to the new place.
     if let current = run, !current.isMoving {
-      run = Run(target: requested)
-      knownClock = requested ?? TogetherRules.startClock(leadIns: [], mode: mode)
-      for tile in active where !joining.contains(tile.id) && showsAnotherMoment(tile) { join(tile) }
-      return
+      let reloads = active.filter { !joining.contains($0.id) && showsAnotherMoment($0) }
+      for tile in reloads { join(tile) }
+      return wait(for: current.waitsFor.union(reloads.map(\.id)), target: requested)
     }
     for job in jobs { job.cancel() }
     keepWhoCanFollow()
-    for tile in active where group.contains(tile.player) && showsAnotherMoment(tile) { join(tile) }
+    let reloads = active.filter { group.contains($0.player) && showsAnotherMoment($0) }
+    for tile in reloads { join(tile) }
     let target = requested
       ?? TogetherRules.startClock(leadIns: active.compactMap(\.player.clockZero), mode: mode)
-    move(to: target)
+    // A group moved before they have loaded would play on without them, or with none would not move at all.
+    if reloads.isEmpty { move(to: target) } else { wait(for: Set(reloads.map(\.id)), target: requested) }
     let ended = tiles.filter { $0.playback.isOver && !$0.isLent && zero(of: $0) != nil }
     for tile in ended where !group.isPast(tile.player, at: target) {
       revive(tile)
       join(tile)
     }
+  }
+
+  private func wait(for ids: Set<String>, target: Double?) {
+    run = Run(target: target, waitsFor: ids)
+    knownClock = target ?? TogetherRules.startClock(leadIns: [], mode: mode)
   }
 
   /// A recording whose own clock jumps between its fixed point and the event shows another moment there.
@@ -84,9 +90,9 @@ extension LaunchTogether {
     return abs(shown.timeIntervalSince(zero) - event) > Self.jumpSeconds
   }
 
-  /// Once nothing is still loading: all join, one is moved, and one plays when all stand there.
+  /// Once nothing it waits for still loads: all join, one is moved, and one plays when all stand there.
   func go() {
-    guard let current = run, !current.isMoving, joins.isEmpty else { return }
+    guard let current = run, !current.isMoving, current.waitsFor.isDisjoint(with: joining) else { return }
     let ready = active.filter(\.player.isReady)
     for tile in ready { group.add(tile.player) }
     move(to: current.target ?? TogetherRules.startClock(leadIns: ready.compactMap(\.player.clockZero), mode: mode))
