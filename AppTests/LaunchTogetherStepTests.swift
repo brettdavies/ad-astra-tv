@@ -85,6 +85,24 @@ final class LaunchTogetherStepTests: XCTestCase {
     XCTAssertFalse(["a", "b"].contains { rig.fake($0).wantsToPlay })
   }
 
+  func testAVideoLeftOffByAPauseIsMovedOnce() async throws {
+    let rig = try await running()
+    rig.fake("a").holdsSeeks = true
+    await rig.perform(.liftoff)
+    rig.model.togglePlayPause()
+    rig.fake("a").holdsSeeks = false
+    rig.fake("a").releaseHeldSeeks()
+    await rig.rig.advance(0.05)
+    rig.fake("b").position += 0.069
+    await rig.rig.tick(2)
+    XCTAssertEqual(rig.clock("a"), rig.clock("b"), accuracy: 0.02)
+    XCTAssertFalse(["a", "b"].contains { rig.fake($0).wantsToPlay })
+    let moves = rig.movesByTheApp
+    rig.fake("b").position += 0.069
+    await rig.rig.tick(3)
+    XCTAssertEqual(rig.movesByTheApp, moves, "a second try was made")
+  }
+
   func testAJumpThatTakesLongPutsTheCheckOffAndDoesNotSkipIt() async throws {
     let rig = try await running()
     await rig.perform(.liftoff)

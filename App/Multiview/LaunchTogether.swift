@@ -208,12 +208,13 @@ final class LaunchTogether {
   }
 
   /// A group that is out of step, or in step in the wrong place, stays so: every change is looked at once the videos
-  /// have played for a second.
+  /// have played, or stood paused, for a second.
   private func check() {
     // The viewer may move the videos there.
     if multiview.isFullScreen { sentTo = nil }
-    let isReady = checkIsDue && viewerWantsPlay && run == nil && joins.isEmpty && !multiview.isFullScreen
-      && !multiview.isInBackground && group.members.count >= 2 && group.members.allSatisfy { $0.state == .playing }
+    let wanted: PlayState = viewerWantsPlay ? .playing : .paused
+    let isReady = checkIsDue && run == nil && joins.isEmpty && !multiview.isFullScreen && !multiview.isInBackground
+      && group.members.count >= 2 && group.members.allSatisfy { $0.state == wanted }
     guard isReady, hasPlayedForACheck else {
       hasPlayedForACheck = isReady
       return
@@ -228,6 +229,8 @@ final class LaunchTogether {
     }
     sentTo = nil
     guard missed != nil || spread > PlayGroup.stepSeconds else { return }
+    // Paused, one move brings them together and nothing starts again.
+    guard viewerWantsPlay else { return group.seek(to: missed ?? clock) }
     let words = missed.map { String(format: "sent to %.1f s, at %.1f s", $0, clock) }
       ?? String(format: "out of step by %.0f ms", spread * 1000)
     guard !hasStartedAgain else { return DebugLog.write("\(words) after a new start") }
