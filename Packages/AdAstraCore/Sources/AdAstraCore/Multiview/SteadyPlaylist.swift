@@ -11,7 +11,7 @@ public struct SteadyPlaylist: Sendable {
   private static let dateTag = "#EXT-X-PROGRAM-DATE-TIME:"
 
   /// The playlist to play; its addresses need no other base.
-  public private(set) var text = ""
+  public var text = ""
   /// The fixed point's place in the video.
   public let fixedPlace: Double
   private let segments: [Segment]
@@ -54,7 +54,7 @@ public struct SteadyPlaylist: Sendable {
       place += length
       date = nil
     }
-    return found
+    return found.map(\.self) // without the spare room that appending left
   }
 
   /// "2026-12-21T21:13:58.740Z" is read by its digits: Foundation's parser is too slow for the tens of thousands of

@@ -87,8 +87,10 @@ final class SteadyLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked Se
   /// A master playlist goes through unchanged; nil when a media playlist has no dates that lead to the fixed point.
   private func served(_ text: String, from base: URL) -> String? {
     guard text.contains("#EXTINF") else { return text }
-    guard let steady = SteadyPlaylist(text, fixedPoint: fixedPoint, base: base) else { return nil }
+    guard var steady = SteadyPlaylist(text, fixedPoint: fixedPoint, base: base) else { return nil }
+    let answer = steady.text
+    steady.text = "" // only places and dates are needed once it is answered
     lock.withLock { playlist = steady }
-    return steady.text
+    return answer
   }
 }
