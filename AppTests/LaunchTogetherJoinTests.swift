@@ -119,7 +119,8 @@ final class LaunchTogetherJoinTests: XCTestCase {
     XCTAssertTrue(joined)
     rig.fake("a").releaseHeldSeeks()
     await settle()
-    // It stays at its end, so the wait runs out without it.
+    // No move shifts it from its end, so the wait runs out without it.
+    fake.seeksSucceed = false
     fake.position = Double(Flights.e.duration)
     fake.send(.ended)
     await rig.rig.advance(8.1)

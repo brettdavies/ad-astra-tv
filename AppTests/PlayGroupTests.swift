@@ -107,6 +107,75 @@ final class PlayGroupTests: XCTestCase {
     XCTAssertTrue(done, "it was waited for at a place it does not have")
   }
 
+  /// Two members whose move reached only the first: it stands there, the second where `second` says.
+  private func half(sentTo clock: Double, second: Double) async throws -> [FakePlayer] {
+    let two = try players(["a", "b"])
+    for player in two { group.add(player) }
+    group.seek(to: clock)
+    await settle()
+    two[1].position = second
+    commands = []
+    return two
+  }
+
+  func testALostMoveIsSentAgainOnceThroughTheMemberThatIsNotThere() async throws {
+    let two = try await half(sentTo: -30, second: 200)
+    two[1].seeksSucceed = false
+    let time = ManualTime()
+    let arrived = arrival(at: -30, time: time)
+    await step(time, by: 1.1)
+    await settle()
+    for _ in 0 ..< 80 where !arrived.fired {
+      await step(time, by: 0.1)
+      await settle()
+    }
+    XCTAssertEqual(commands, ["seek b"])
+  }
+
+  func testAMoveThatLandsWithinASecondIsNotSentAgain() async throws {
+    let two = try await half(sentTo: -30, second: 200)
+    let time = ManualTime()
+    let arrived = arrival(at: -30, time: time)
+    await step(time, by: 0.5)
+    two[1].position = 70
+    await step(time, by: 0.1)
+    let done = await waitUntil { arrived.fired }
+    XCTAssertTrue(done)
+    XCTAssertEqual(commands, [])
+  }
+
+  func testACancelledWaitSendsNothing() async throws {
+    _ = try await half(sentTo: -30, second: 200)
+    let time = ManualTime()
+    let wait = Task { await group.arrive(at: -30, time: time) }
+    await step(time, by: 0.5)
+    wait.cancel()
+    await wait.value
+    await time.advance(by: 2)
+    await settle()
+    XCTAssertEqual(commands, [])
+  }
+
+  func testAMoveIsNeverSentAgainThroughAVideoThatStartsAfterThePlace() async throws {
+    let two = try players(["a", "b"])
+    let url = try XCTUnwrap(two[0].loaded?.url)
+    two[0].load(url, isLive: false, fixedPoint: FixedPoint(date: origin.addingTimeInterval(20), clock: 0))
+    for player in two { group.add(player) }
+    group.seek(to: -30)
+    await settle()
+    // Neither is where it was sent.
+    two[0].position = 50
+    two[1].position = 200
+    commands = []
+    let time = ManualTime()
+    let arrived = arrival(at: -30, time: time)
+    for _ in 0 ..< 90 where !arrived.fired {
+      await step(time, by: 0.1)
+      await settle()
+    }
+    XCTAssertEqual(commands, ["seek b"])
+  }
+
   func testAPressGoesThroughAnotherMemberWhenTheFirstHasNoData() throws {
     let two = try players(["a", "b"])
     for player in two { group.add(player) }

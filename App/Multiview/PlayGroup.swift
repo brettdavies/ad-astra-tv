@@ -7,6 +7,7 @@ final class PlayGroup: SharedPlayback {
   static let stepSeconds: Double = 0.02
   static let arriveSeconds: Double = 8
   private static let pollSeconds: Double = 0.01
+  private static let sendAgainSeconds: Double = 1
 
   let medium = AVPlaybackCoordinationMedium()
   private(set) var members: [any PlayerControlling] = []
@@ -81,21 +82,39 @@ final class PlayGroup: SharedPlayback {
 
   /// One member is moved. Its answer may never come without data, so no wait for it is open-ended.
   func seek(to clock: Double) {
-    guard let lead, let zero = lead.clockZero else { return }
+    if let lead { send(to: clock, through: lead) }
+  }
+
+  private func send(to clock: Double, through player: any PlayerControlling, again: Int? = nil) {
+    guard let zero = player.clockZero else { return }
     movesSent += 1
     let move = movesSent
     Task {
-      _ = await lead.seek(to: max(0, zero + clock), tolerance: 0)
+      let isMoved = await player.seek(to: max(0, zero + clock), tolerance: 0)
       movesAnswered = max(movesAnswered, move)
+      if let again { DebugLog.write("move sent again through member \(again), answered \(isMoved ? "yes" : "no")") }
     }
+  }
+
+  /// A video that starts after `clock` stands, and runs on, from its own first second, and counts from there.
+  private func standing(of player: any PlayerControlling, at clock: Double) -> Double? {
+    player.clockZero.map { player.position - $0 - max(0, -$0 - clock) }
+  }
+
+  /// A move can be lost for the whole group or for one that joined just after it, so it goes once more through a
+  /// member that is not there. Not through one that starts after `clock`: the others would follow to its first second.
+  private func sendAgain(to clock: Double, waited: Double) {
+    let there = clock - Self.stepSeconds ... clock + waited + Self.stepSeconds
+    guard let missing = able.first(where: { player in
+      guard let zero = player.clockZero, zero + clock >= 0, let at = standing(of: player, at: clock) else { return false }
+      return !there.contains(at)
+    }) else { return }
+    send(to: clock, through: missing, again: members.firstIndex { $0 === missing })
   }
 
   /// Together, and no further past `clock` than a group that plays can have got.
   private func allStand(at clock: Double, since start: Date, time: any TimeSource) -> Bool {
-    // A video that starts after `clock` stands, and runs on, from its own first second.
-    let clocks = able.compactMap { player in
-      player.clockZero.map { player.position - $0 - max(0, -$0 - clock) }
-    }
+    let clocks = able.compactMap { standing(of: $0, at: clock) }
     guard let low = clocks.min(), let high = clocks.max() else { return true }
     return high - low <= Self.stepSeconds && low >= clock - Self.stepSeconds
       && high <= clock + time.now.timeIntervalSince(start) + Self.stepSeconds
@@ -106,8 +125,14 @@ final class PlayGroup: SharedPlayback {
   func arrive(at clock: Double, time: any TimeSource) async {
     let start = time.now
     let end = start.addingTimeInterval(Self.arriveSeconds)
+    var maySendAgain = true
     while time.now < end, movesAnswered < movesSent || !allStand(at: clock, since: start, time: time) {
       do { try await time.sleep(for: Self.pollSeconds) } catch { return }
+      let waited = time.now.timeIntervalSince(start)
+      if maySendAgain, waited >= Self.sendAgainSeconds, !Task.isCancelled {
+        maySendAgain = false
+        sendAgain(to: clock, waited: waited)
+      }
     }
   }
 }
