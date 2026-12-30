@@ -46,7 +46,8 @@ public final class FakePlayer: PlayerControlling {
 
   public var clockZero: Double? {
     guard let fixedPoint, let dateOrigin else { return nil }
-    return fixedPoint.date.timeIntervalSince(dateOrigin) - fixedPoint.clock
+    let plain = fixedPoint.date.timeIntervalSince(dateOrigin)
+    return plain - (dateShift?(plain) ?? 0) - fixedPoint.clock
   }
 
   public var isReady: Bool { !loadHangs && (fixedPoint == nil ? dateOrigin != nil : clockZero != nil) }

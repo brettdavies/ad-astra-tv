@@ -56,6 +56,7 @@ extension LaunchTogether {
     }
     for job in jobs { job.cancel() }
     keepWhoCanFollow()
+    for tile in active where group.contains(tile.player) && showsAnotherMoment(tile) { join(tile) }
     let target = requested
       ?? TogetherRules.startClock(leadIns: active.compactMap(\.player.clockZero), mode: mode)
     move(to: target)
@@ -64,6 +65,15 @@ extension LaunchTogether {
       revive(tile)
       join(tile)
     }
+  }
+
+  /// A recording whose own clock jumps between its fixed point and the event shows another moment there.
+  private func showsAnotherMoment(_ tile: TileModel) -> Bool {
+    let player = tile.player
+    guard player.fixedPoint != tile.fixedPoint, let zero = zero(of: tile),
+          let place = player.clockZero.map({ $0 + event }), let shown = player.date(at: place)
+    else { return false }
+    return abs(shown.timeIntervalSince(zero) - event) > Self.jumpSeconds
   }
 
   /// Once nothing is still loading: all join, one is moved, and one plays when all stand there.

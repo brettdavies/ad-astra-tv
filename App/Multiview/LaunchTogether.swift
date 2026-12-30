@@ -6,6 +6,7 @@ import Observation
 @MainActor @Observable
 final class LaunchTogether {
   static let holdSeconds: Double = 10
+  static let jumpSeconds: Double = 1
 
   struct Run {
     /// Nil until the videos have loaded, when the mode's own start is wanted.

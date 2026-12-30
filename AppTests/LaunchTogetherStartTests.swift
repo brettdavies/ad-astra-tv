@@ -84,6 +84,35 @@ final class LaunchTogetherStartTests: XCTestCase {
     XCTAssertEqual(rig.clock("b"), 240, accuracy: 0.001)
   }
 
+  func testARecordingWhoseClockJumpsIsLoadedAgainAloneForEachPress() async throws {
+    let rig = try await started()
+    await rig.turnOn()
+    await rig.play(30)
+    rig.fake("a").dateShift = { $0 >= 2850 ? 20 : 0 }
+
+    await rig.perform(.nextMoment)
+    XCTAssertEqual(rig.fake("a").fixedPoint?.clock, 58)
+    XCTAssertEqual(rig.fake("b").fixedPoint?.clock, 0)
+    XCTAssertEqual(rig.fake("a").position, 2796 + 48, accuracy: 0.001)
+    XCTAssertEqual(rig.fake("b").position, 2972 + 48, accuracy: 0.001)
+    XCTAssertNotNil(rig.fake("a").group)
+    XCTAssertTrue(rig.fake("a").group === rig.fake("b").group)
+
+    await rig.perform(.liftoff)
+    XCTAssertEqual(rig.fake("a").fixedPoint?.clock, 0)
+    XCTAssertEqual(rig.fake("a").position, 2786, accuracy: 0.001)
+  }
+
+  func testARecordingHalfASecondOffIsNotLoadedAgain() async throws {
+    let rig = try await started()
+    await rig.turnOn()
+    await rig.play(30)
+    rig.fake("a").dateShift = { $0 >= 2850 ? 0.5 : 0 }
+    await rig.perform(.nextMoment)
+    XCTAssertEqual(rig.clock("b"), 48, accuracy: 0.001)
+    XCTAssertEqual(rig.fake("a").fixedPoint?.clock, 0)
+  }
+
   func testNextMomentIsNotOfferedOnceNoMomentIsMoreThanTenSecondsAhead() async throws {
     let rig = try await started()
     await rig.turnOn()
