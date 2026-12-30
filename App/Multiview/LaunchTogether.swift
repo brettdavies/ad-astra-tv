@@ -169,14 +169,14 @@ final class LaunchTogether {
   /// A press while the videos are being lined up is kept, and decides whether they play once they are.
   func togglePlayPause() {
     viewerWantsPlay.toggle()
-    // A pause does not wait for the videos to arrive.
-    if run != nil, !viewerWantsPlay { group.pause() }
-    guard !multiview.holdsStart, run == nil else { return }
-    if viewerWantsPlay {
+    guard !multiview.holdsStart else { return }
+    // A pause never waits. During a jump's wait some still show the old moment; at a start all wait to be placed.
+    let isShown = run.map { !$0.isMoving && tiles.contains { !$0.awaitsPlace && group.contains($0.player) } } ?? true
+    if !viewerWantsPlay {
+      group.pause()
+    } else if isShown {
       group.play()
       checkIsDue = true
-    } else {
-      group.pause()
     }
   }
 

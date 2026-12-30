@@ -104,77 +104,6 @@ final class LaunchTogetherStartTests: XCTestCase {
     XCTAssertEqual(rig.fake("a").position, 2786, accuracy: 0.001)
   }
 
-  private func jumping(_ ids: [String]) async throws -> TogetherRig {
-    let rig = try await started()
-    await rig.turnOn()
-    await rig.play(30)
-    for id in ids {
-      let lead = rig.place(id, atClock: 0)
-      rig.fake(id).dateShift = { $0 >= lead + 34 ? 20 : 0 }
-      rig.fake(id).loadHangs = true
-    }
-    await rig.perform(.nextMoment)
-    return rig
-  }
-
-  private func loaded(_ rig: TogetherRig, _ id: String) async {
-    rig.fake(id).loadHangs = false
-    rig.fake(id).send(.ready)
-    await settle()
-  }
-
-  func testAJumpThatLoadsVideosAgainMovesAllOnceEveryOneHasLoaded() async throws {
-    let rig = try await jumping(["a", "b"])
-    var told: [String] = []
-    for id in ["a", "b"] { rig.fake(id).log = { told.append("\($0) \(id)") } }
-    await loaded(rig, "a")
-    XCTAssertFalse(told.contains { $0.hasPrefix("seek") || $0.hasPrefix("play") }, "sent early: \(told)")
-    await loaded(rig, "b")
-    await rig.rig.advance(0.1)
-    // Their own clocks jump by 20 s, so the moment is 20 s earlier in each.
-    XCTAssertEqual(rig.clock("a"), 28, accuracy: 0.001)
-    XCTAssertEqual(rig.clock("b"), 28, accuracy: 0.001)
-  }
-
-  func testAJumpThatLoadsOneVideoAgainWaitsForItWithTheOthers() async throws {
-    let rig = try await jumping(["a"])
-    XCTAssertEqual(rig.clock("b"), 0, accuracy: 0.001, "the others went ahead")
-    await loaded(rig, "a")
-    await rig.rig.advance(0.1)
-    XCTAssertEqual(rig.clock("b"), 48, accuracy: 0.001)
-    XCTAssertEqual(rig.clock("a"), 28, accuracy: 0.001)
-  }
-
-  func testFullScreenOnAVideoAJumpWaitsForFreesTheOthers() async throws {
-    let rig = try await jumping(["a"])
-    _ = try XCTUnwrap(rig.model.enterFullScreen("a"))
-    await settle()
-    XCTAssertEqual(rig.clock("b"), 48, accuracy: 0.001)
-  }
-
-  func testFullScreenOpenedDuringAReloadWaitKeepsItsPlaceAndItsPause() async throws {
-    let rig = try await jumping(["a"])
-    _ = try XCTUnwrap(rig.model.enterFullScreen("b"))
-    rig.set("b", clock: 200)
-    rig.fake("b").pause()
-    await loaded(rig, "a")
-    await rig.rig.advance(0.1)
-    XCTAssertEqual(rig.clock("b"), 200, accuracy: 0.001)
-    XCTAssertFalse(rig.fake("b").wantsToPlay)
-  }
-
-  func testAVideoOutOfDataThatLoadsAgainDoesNotDelayTheJump() async throws {
-    let rig = try await started()
-    await rig.turnOn()
-    await rig.play(30)
-    let lead = rig.place("b", atClock: 0)
-    rig.fake("b").dateShift = { $0 >= lead + 34 ? 20 : 0 }
-    rig.fake("b").loadHangs = true
-    await rig.stall("b")
-    await rig.perform(.nextMoment)
-    XCTAssertEqual(rig.clock("a"), 48, accuracy: 0.001)
-  }
-
   func testARecordingHalfASecondOffIsNotLoadedAgain() async throws {
     let rig = try await started()
     await rig.turnOn()
@@ -278,4 +207,94 @@ final class LaunchTogetherStartTests: XCTestCase {
 
 extension TogetherRig {
   func tile(_ id: String) -> TileModel { rig.tile(id) }
+}
+
+/// A jump whose videos have to load again.
+extension LaunchTogetherStartTests {
+  private func jumping(_ ids: [String]) async throws -> TogetherRig {
+    let rig = try await started()
+    await rig.turnOn()
+    await rig.play(30)
+    for id in ids {
+      let lead = rig.place(id, atClock: 0)
+      rig.fake(id).dateShift = { $0 >= lead + 34 ? 20 : 0 }
+      rig.fake(id).loadHangs = true
+    }
+    await rig.perform(.nextMoment)
+    return rig
+  }
+
+  private func loaded(_ rig: TogetherRig, _ id: String) async {
+    rig.fake(id).loadHangs = false
+    rig.fake(id).send(.ready)
+    await settle()
+  }
+
+  func testAJumpThatLoadsVideosAgainMovesAllOnceEveryOneHasLoaded() async throws {
+    let rig = try await jumping(["a", "b"])
+    var told: [String] = []
+    for id in ["a", "b"] { rig.fake(id).log = { told.append("\($0) \(id)") } }
+    await loaded(rig, "a")
+    XCTAssertFalse(told.contains { $0.hasPrefix("seek") || $0.hasPrefix("play") }, "sent early: \(told)")
+    await loaded(rig, "b")
+    await rig.rig.advance(0.1)
+    // Their own clocks jump by 20 s, so the moment is 20 s earlier in each.
+    XCTAssertEqual(rig.clock("a"), 28, accuracy: 0.001)
+    XCTAssertEqual(rig.clock("b"), 28, accuracy: 0.001)
+  }
+
+  func testAJumpThatLoadsOneVideoAgainWaitsForItWithTheOthers() async throws {
+    let rig = try await jumping(["a"])
+    XCTAssertEqual(rig.clock("b"), 0, accuracy: 0.001, "the others went ahead")
+    await loaded(rig, "a")
+    await rig.rig.advance(0.1)
+    XCTAssertEqual(rig.clock("b"), 48, accuracy: 0.001)
+    XCTAssertEqual(rig.clock("a"), 28, accuracy: 0.001)
+  }
+
+  func testFullScreenOnAVideoAJumpWaitsForFreesTheOthers() async throws {
+    let rig = try await jumping(["a"])
+    _ = try XCTUnwrap(rig.model.enterFullScreen("a"))
+    await settle()
+    XCTAssertEqual(rig.clock("b"), 48, accuracy: 0.001)
+  }
+
+  func testFullScreenOpenedDuringAReloadWaitKeepsItsPlaceAndItsPause() async throws {
+    let rig = try await jumping(["a"])
+    _ = try XCTUnwrap(rig.model.enterFullScreen("b"))
+    rig.set("b", clock: 200)
+    rig.fake("b").pause()
+    await loaded(rig, "a")
+    await rig.rig.advance(0.1)
+    XCTAssertEqual(rig.clock("b"), 200, accuracy: 0.001)
+    XCTAssertFalse(rig.fake("b").wantsToPlay)
+  }
+
+  func testAVideoOutOfDataThatLoadsAgainDoesNotDelayTheJump() async throws {
+    let rig = try await started()
+    await rig.turnOn()
+    await rig.play(30)
+    let lead = rig.place("b", atClock: 0)
+    rig.fake("b").dateShift = { $0 >= lead + 34 ? 20 : 0 }
+    rig.fake("b").loadHangs = true
+    await rig.stall("b")
+    await rig.perform(.nextMoment)
+    XCTAssertEqual(rig.clock("a"), 48, accuracy: 0.001)
+  }
+
+  func testPlayDuringAReloadWaitResumesTheOnesStillShown() async throws {
+    let rig = try await jumping(["a"])
+    rig.model.togglePlayPause()
+    rig.model.togglePlayPause()
+    XCTAssertTrue(rig.fake("b").wantsToPlay)
+  }
+
+  func testPlayWhileAStartLoadsPlaysNothing() async throws {
+    let rig = try await started()
+    rig.fake("b").loadHangs = true
+    await rig.turnOn()
+    rig.model.togglePlayPause()
+    rig.model.togglePlayPause()
+    XCTAssertFalse(rig.fake("a").wantsToPlay)
+  }
 }
