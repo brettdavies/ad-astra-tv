@@ -183,7 +183,7 @@ final class LaunchTogether {
     guard isOn else { return }
     group.remove(tile.player)
     tile.player.pause()
-    if run == nil { resendPress() }
+    if run == nil, !multiview.isInBackground { resendPress() }
   }
 
   func tick() {
