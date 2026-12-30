@@ -156,7 +156,7 @@ public final class FakePlayer: PlayerControlling {
 
   private var peers: [FakePlayer] {
     guard let group, !isSuspended else { return [] }
-    return (Self.rooms[ObjectIdentifier(group)] ?? []).compactMap(\.player).filter { $0 !== self && !$0.isSteppedOut }
+    return (Self.rooms[ObjectIdentifier(group)] ?? []).compactMap(\.player).filter { $0 !== self && !$0.isSuspended }
   }
 
   private func set(playing: Bool) {

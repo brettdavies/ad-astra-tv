@@ -57,7 +57,11 @@ extension LaunchTogether {
     // A press while it loaded asks for another fixed point.
     guard tile.player.fixedPoint == tile.fixedPoint else { return join(tile) }
     endJoin(tile.id)
-    if let run, !run.isMoving { return go() }
+    if let run, !run.isMoving {
+      // `go` counts in one that took over a reconnect only once it has started.
+      if tile.phase == .reconnecting { tile.markStarted() }
+      return go()
+    }
     tile.isHeldByTogether = false
     let isFirst = !tiles.contains { $0 !== tile && group.contains($0.player) && !joining.contains($0.id) }
     let clock = isFirst ? knownClock : group.clock ?? knownClock

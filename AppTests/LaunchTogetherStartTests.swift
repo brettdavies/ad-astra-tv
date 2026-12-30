@@ -135,6 +135,7 @@ final class LaunchTogetherStartTests: XCTestCase {
     }
     await rig.perform(.nextMoment)
     XCTAssertNotNil(rig.together.sharedClock, "the clock went while all load again")
+    XCTAssertNil(rig.together.group.lead, "a press would go to a video that is not ready")
     await rig.perform(.liftoff)
     for id in ["a", "b"] {
       rig.fake(id).loadHangs = false

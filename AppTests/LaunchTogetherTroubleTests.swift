@@ -60,6 +60,22 @@ final class LaunchTogetherTroubleTests: XCTestCase {
     XCTAssertEqual(rig.moves("a"), moves)
   }
 
+  func testAVideoReplacedDuringTheStartStartsWithTheOthers() async throws {
+    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
+    rig.fake("b").loadHangs = true
+    await rig.turnOn()
+    rig.fake("a").fail("lost")
+    await rig.reach(.reconnecting, of: "a")
+    let second = try await rig.comeBack(Flights.a)
+    await rig.rig.tick(1)
+    rig.fake("b").loadHangs = false
+    rig.fake("b").send(.ready)
+    await rig.rig.advance(1.1)
+    XCTAssertEqual(rig.tile("a").phase, .playing)
+    XCTAssertNotNil(second.group)
+    XCTAssertEqual(rig.clock("a"), -30, accuracy: 0.001)
+  }
+
   func testLiftoffWhileAReconnectedVideoStillLoadsTakesItAlong() async throws {
     let rig = try await started()
     rig.fake("b").send(.failed("the video failed"))

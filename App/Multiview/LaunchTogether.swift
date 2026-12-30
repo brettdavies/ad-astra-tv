@@ -175,12 +175,17 @@ final class LaunchTogether {
   func tick() {
     guard isOn else { return }
     keepWhoCanFollow()
-    // A press that only a video without data took is sent again.
-    if run == nil, let lead = group.lead, lead.wantsToPlay != viewerWantsPlay {
-      if viewerWantsPlay { group.play() } else { group.pause() }
-    }
+    if run == nil { resendPress() }
     refreshReadout()
     check()
+  }
+
+  /// A video that was paused by itself or had no data when a press was made gets it on its own.
+  private func resendPress() {
+    for tile in tiles where !tile.isLent && group.contains(tile.player) && tile.player.isReady {
+      guard tile.player.wantsToPlay != viewerWantsPlay else { continue }
+      if viewerWantsPlay { tile.player.play() } else { tile.player.pause() }
+    }
   }
 
   /// Videos that cannot follow leave; one whose old player got going again comes back.

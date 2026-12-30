@@ -12,7 +12,10 @@ extension MultiviewModel {
         for tile in tiles where !tile.playback.isOver && tile.player.wantsToPlay { tile.player.play() }
       },
       pause: { [weak self] in
-        for tile in self?.tiles ?? [] where tile.player.state != .playing { tile.player.pause() }
+        guard let self else { return }
+        // Without this the mode's next tick would start the videos again.
+        if together.isOn { together.viewerWantsPlay = false }
+        for tile in tiles where tile.player.state != .playing { tile.player.pause() }
       }
     )
   }

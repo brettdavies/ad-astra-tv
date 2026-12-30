@@ -86,6 +86,29 @@ final class LaunchTogetherStepTests: XCTestCase {
     rig.model.resume()
     await settle()
     XCTAssertTrue(rig.fake("b").wantsToPlay)
+    await rig.rig.tick(1)
+    XCTAssertTrue(rig.fake("a").wantsToPlay, "the video without data stayed paused")
+  }
+
+  func testAnInterruptionThatEndsWithoutResumingStaysPaused() async throws {
+    let rig = try await running()
+    let name = AVAudioSession.interruptionNotification
+    NotificationCenter.default.post(
+      name: name, object: nil,
+      userInfo: [AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue]
+    )
+    await settle()
+    rig.fake("a").state = .paused
+    rig.fake("b").state = .paused
+    NotificationCenter.default.post(
+      name: name, object: nil,
+      userInfo: [AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.ended.rawValue]
+    )
+    await settle()
+    await rig.rig.tick(2)
+    XCTAssertFalse(["a", "b"].contains { rig.fake($0).wantsToPlay })
+    rig.model.togglePlayPause()
+    XCTAssertTrue(["a", "b"].allSatisfy { rig.fake($0).wantsToPlay })
   }
 
   func testAnInterruptionThatEndsPlaysEveryPictureAgain() async throws {

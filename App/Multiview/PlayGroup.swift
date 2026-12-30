@@ -18,7 +18,7 @@ final class PlayGroup: SharedPlayback {
   var lead: (any PlayerControlling)? { lead(besides: nil) }
 
   private func lead(besides skipped: (any PlayerControlling)?) -> (any PlayerControlling)? {
-    able.first { $0 !== skipped } ?? members.first { $0 !== skipped }
+    able.first { $0 !== skipped } ?? members.first { $0.isReady && $0 !== skipped }
   }
 
   var clock: Double? { lead.flatMap(clock(of:)) }
