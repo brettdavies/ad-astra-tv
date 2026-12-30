@@ -32,6 +32,8 @@ final class LaunchTogether {
   @ObservationIgnored var hasStartedAgain = false
   /// Where the last start or jump sent the group, and when it played, until it has been looked at.
   @ObservationIgnored var sentTo: (clock: Double, at: Date)?
+  /// Where the background found the videos: their pauses can leave one behind.
+  @ObservationIgnored var leftAt: Double?
   @ObservationIgnored var knownClock: Double?
   /// Where on the shared clock the last press on Next Moment went.
   @ObservationIgnored var jumpedTo: Double?

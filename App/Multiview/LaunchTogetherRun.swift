@@ -4,6 +4,7 @@ extension LaunchTogether {
   func cancelWork() {
     serial += 1
     sentTo = nil
+    leftAt = nil
     for job in jobs { job.cancel() }
     jobs = []
     // Only the stills this work put up come down; a video that cannot play keeps its own.

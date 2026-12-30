@@ -1,6 +1,7 @@
 import AdAstraCore
 
 extension LaunchTogether {
+  /// Also the way back from the background.
   func resumeAfterInterruption() {
     guard isOn else { return }
     if let dropped = droppedRun {
@@ -10,6 +11,7 @@ extension LaunchTogether {
     }
     for id in droppedJoins { tile(id).map(join) }
     droppedJoins = []
+    if let place = leftAt, run == nil, !multiview.isInBackground { return move(to: place) }
     guard viewerWantsPlay, run == nil else { return }
     group.play()
     checkIsDue = true
@@ -30,6 +32,7 @@ extension LaunchTogether {
       viewerWantsPlay = tile.wasPlayingBeforeBackground
       // A plain video starts all again at its moment on the way back.
       if player.fixedPoint == nil, !tile.playback.isOver { droppedRun = Run(target: clock(of: tile)) }
+      leftAt = clock(of: tile)
       return group.stepBack(player)
     }
     if tile.playback.isOver || run != nil || joining.contains(tile.id) {
@@ -60,8 +63,10 @@ extension LaunchTogether {
   /// The videos are paused by the background; work under way is dropped and done again on the way back.
   func backgrounded() {
     guard isOn else { return }
+    let place = run.map(\.target) ?? group.clock
     droppedRun = run?.isMoving == false ? run : nil
     droppedJoins.formUnion(joining)
     cancelWork()
+    if droppedRun == nil { leftAt = place }
   }
 }

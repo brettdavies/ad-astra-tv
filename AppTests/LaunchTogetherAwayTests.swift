@@ -67,6 +67,21 @@ final class LaunchTogetherAwayTests: XCTestCase {
     XCTAssertFalse(rig.together.viewerWantsPlay)
   }
 
+  func testAfterHomeAllGoToThePlaceTheyWereLeftAtBeforeTheyPlay() async throws {
+    let rig = try await started()
+    let left = rig.clock("a")
+    rig.model.scenePhaseChanged(.background)
+    rig.fake("b").position -= 0.8
+    var told: [String] = []
+    for id in ["a", "b"] { rig.fake(id).log = { told.append("\($0) \(id)") } }
+    rig.model.resume()
+    await settle()
+    await rig.rig.advance(0.05)
+    XCTAssertEqual(told, ["seek a", "play a"])
+    XCTAssertEqual(rig.clock("a"), left, accuracy: 0.001)
+    XCTAssertEqual(rig.clock("b"), left, accuracy: 0.001)
+  }
+
   func testComingBackFromFullScreenWithAPlainVideoStartsAllAgainAtItsMoment() async throws {
     let rig = try await started()
     _ = try XCTUnwrap(rig.model.enterFullScreen("a"))

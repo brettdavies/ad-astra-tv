@@ -44,8 +44,9 @@ extension MultiviewModel {
   func scenePhaseChanged(_ phase: ScenePhase) {
     guard phase == .background, !isInBackground, !isClosed else { return }
     isInBackground = true
-    for tile in tiles { tile.pauseForBackground() }
+    // Read before the pauses, while the videos are still together.
     together.backgrounded()
+    for tile in tiles { tile.pauseForBackground() }
   }
 
   func resume() {
