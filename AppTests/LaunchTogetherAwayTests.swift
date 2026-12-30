@@ -82,6 +82,19 @@ final class LaunchTogetherAwayTests: XCTestCase {
     XCTAssertEqual(rig.clock("b"), left, accuracy: 0.001)
   }
 
+  func testThePlaceAtLeavingIsUsedOnce() async throws {
+    let rig = try await started()
+    rig.model.scenePhaseChanged(.background)
+    rig.model.resume()
+    await settle()
+    await rig.rig.advance(0.05)
+    await rig.play(20)
+    let moves = rig.movesByTheApp
+    rig.together.resumeAfterInterruption()
+    await settle()
+    XCTAssertEqual(rig.movesByTheApp, moves, "a later sound interruption went back")
+  }
+
   func testComingBackFromFullScreenWithAPlainVideoStartsAllAgainAtItsMoment() async throws {
     let rig = try await started()
     _ = try XCTUnwrap(rig.model.enterFullScreen("a"))

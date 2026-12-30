@@ -11,7 +11,11 @@ extension LaunchTogether {
     }
     for id in droppedJoins { tile(id).map(join) }
     droppedJoins = []
-    if let place = leftAt, run == nil, !multiview.isInBackground { return move(to: place) }
+    if !multiview.isInBackground {
+      let place = leftAt
+      leftAt = nil
+      if let place, run == nil { return move(to: place) }
+    }
     guard viewerWantsPlay, run == nil else { return }
     group.play()
     checkIsDue = true
