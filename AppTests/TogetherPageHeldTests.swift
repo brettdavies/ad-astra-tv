@@ -45,10 +45,13 @@ final class TogetherPageHeldTests: XCTestCase {
     XCTAssertNotEqual(multiview.tile("c")?.phase, .cannotPlay)
   }
 
-  func testAPictureThatFailsWhileHeldDoesNotKeepTheOthersFromStartingTogether() async throws {
+  func testAPictureThatFailsWhileLinedUpDoesNotKeepTheOthersFromStartingTogether() async throws {
     let rig = try makeRig()
     let multiview = try await rig.opened(choosing: ["a", "b", "c"])
     rig.giveDates(to: ["a", "b"])
+    await settle()
+    XCTAssertTrue(multiview.together.isOn)
+    XCTAssertNotNil(rig.fake("c").fixedPoint)
     rig.fake("c").send(.failed("the picture failed"))
     await settle()
     XCTAssertEqual(multiview.tile("c")?.phase, .cannotPlay)
@@ -89,9 +92,12 @@ final class TogetherPageHeldTests: XCTestCase {
     XCTAssertFalse(rig.fake("a").wantsToPlay, "it played before it had its place")
 
     multiview.scenePhaseChanged(.background)
+    rig.fake("a").loadHangs = false
+    rig.fake("a").send(.ready)
     await rig.walk(3)
     XCTAssertFalse(rig.fake("a").wantsToPlay, "it started in the background")
 
+    rig.fake("a").loadHangs = true
     multiview.resume()
     await rig.walk(LaunchTogether.holdSeconds + 1)
     XCTAssertFalse(multiview.holdsStart, "the start is still held")
