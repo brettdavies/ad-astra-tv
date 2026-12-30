@@ -24,6 +24,10 @@ extension MultiviewModel {
         for poll in 0 ..< polls {
           guard let self, !self.togetherIsSettled(for: pictures, mode: mode, mayLeaveOut: poll >= leaveOutFrom, resumes: resumes)
           else { return }
+          // What can't line up plays at the release, so it buffers until then.
+          if poll >= leaveOutFrom, !isInBackground {
+            for tile in tiles { tile.loadIfAwaited() }
+          }
           do { try await services.time.sleep(for: Self.togetherPollSeconds) } catch { return }
         }
         self?.releaseHold()

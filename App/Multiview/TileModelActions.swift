@@ -23,6 +23,7 @@ extension TileModel {
   }
 
   func playFromStart() {
+    loadIfAwaited()
     jump(to: 0)
   }
 

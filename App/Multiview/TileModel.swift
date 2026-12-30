@@ -229,6 +229,7 @@ final class TileModel: Identifiable {
   func adopt(_ new: any PlayerControlling) {
     let old = player
     player = new
+    awaitsLoad = false
     swaps += 1
     playback.replaced()
     watchEvents()
