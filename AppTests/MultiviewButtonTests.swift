@@ -97,7 +97,7 @@ final class MultiviewButtonTests: XCTestCase {
     let rig = try WatchTogetherRig(test: self)
     rig.fixture.fetcher.reply(.hang)
     rig.model.start()
-    rig.model.open(video, options: WatchOptions(), origin: .gallery, showsStill: false)
+    rig.model.open(video, options: WatchOptions(), over: [], showsStill: false)
     try rig.attach()
     XCTAssertNil(rig.multiviewMenu, "the menu showed before the catalog was there")
     XCTAssertEqual(rig.barItems.count, 1, "the button was missing before the catalog was there")

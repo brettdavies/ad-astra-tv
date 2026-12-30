@@ -1,13 +1,14 @@
 import AdAstraCore
 import SwiftUI
 
+/// The Gallery and the stack of pages that open from it.
 struct GalleryScreen: View {
   let model: AppModel
 
   @Environment(\.dynamicTypeSize) private var textSize
   @FocusState private var focused: GalleryFocus?
   @State private var shownID: String?
-  @State private var visit = 0
+  @State private var lastFocus: GalleryFocus?
   @State private var rowResets = 0
   @State private var clock = 0
   @State private var textFrame = CGRect.zero
@@ -16,9 +17,7 @@ struct GalleryScreen: View {
   private var services: AppServices { model.services }
 
   /// What the way here named for focus.
-  private var wanted: GalleryFocus? {
-    if case let .gallery(focus) = model.base { focus } else { nil }
-  }
+  private var wanted: GalleryFocus? { model.path.isEmpty ? model.returnFocus : nil }
 
   private var now: Date {
     _ = clock
@@ -43,63 +42,67 @@ struct GalleryScreen: View {
     let notice = TroubleRules.notice(for: state, now: now)
     let isEmptyLibrary = notice?.offersTryAgain == true && !isDimmed
     let onCard = textSize.isAccessibilitySize && cards.contains { $0.focus == focused }
-    ZStack(alignment: .topLeading) {
-      GalleryBackdrop(video: hero, textFrame: textFrame)
-        .grayscale(isDimmed ? 1 : 0)
-        .colorMultiply(isDimmed ? Color(white: 0.45) : .white)
-      Palette.nearBlack
-        .opacity(onCard ? GalleryCardLayout.cardsShade : 0)
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-      GalleryCardPage(cards: cards, focus: $focused, start: start, onOpen: { model.handle($0.action) }, upper: {
-        VStack(alignment: .leading, spacing: 0) {
-          topLine(live: live, hero: hero, isDimmed: isDimmed)
-          heroSlot(hero, notice: isEmptyLibrary ? nil : notice, isDimmed: isDimmed, now: now, calendar: calendar)
-            .opacity(onCard ? 0 : 1)
-            .padding(.top, GalleryCardLayout.gapBelowBand(textSize))
-            .padding(.bottom, GalleryCardLayout.gapAboveRow(textSize))
-          StillRow(
-            items: row.map { video in
-              StillRowItem(
-                video: video, placeSeconds: services.savedPlaces.place(for: video.id), now: now, calendar: calendar
-              )
-            },
-            focus: $focused,
-            start: start,
-            isDimmed: isDimmed,
-            resets: rowResets,
-            onPlayPause: { model.handle(.watch($0, WatchOptions())) },
-            onSelect: { model.openPage(of: $0) }
-          )
-          .frame(minHeight: textSize.isAccessibilitySize ? nil : GalleryCardLayout.rowHeight, alignment: .top)
+    NavigationStack(path: Binding { model.path } set: { model.stackChanged(to: $0) }) {
+      ZStack(alignment: .topLeading) {
+        GalleryBackdrop(video: hero, textFrame: textFrame)
+          .grayscale(isDimmed ? 1 : 0)
+          .colorMultiply(isDimmed ? Color(white: 0.45) : .white)
+        Palette.nearBlack
+          .opacity(onCard ? GalleryCardLayout.cardsShade : 0)
+          .ignoresSafeArea()
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
+        GalleryCardPage(cards: cards, focus: $focused, start: start, onOpen: { model.handle($0.action) }, upper: {
+          VStack(alignment: .leading, spacing: 0) {
+            topLine(live: live, hero: hero, isDimmed: isDimmed)
+            heroSlot(hero, notice: isEmptyLibrary ? nil : notice, isDimmed: isDimmed, now: now, calendar: calendar)
+              .opacity(onCard ? 0 : 1)
+              .padding(.top, GalleryCardLayout.gapBelowBand(textSize))
+              .padding(.bottom, GalleryCardLayout.gapAboveRow(textSize))
+            StillRow(
+              items: row.map { video in
+                StillRowItem(
+                  video: video, placeSeconds: services.savedPlaces.place(for: video.id), now: now, calendar: calendar
+                )
+              },
+              focus: $focused,
+              start: start,
+              isDimmed: isDimmed,
+              resets: rowResets,
+              onPlayPause: { model.handle(.watch($0, WatchOptions())) },
+              onSelect: { model.openPage(of: $0) }
+            )
+            .frame(minHeight: textSize.isAccessibilitySize ? nil : GalleryCardLayout.rowHeight, alignment: .top)
+          }
+        })
+        if let notice, isEmptyLibrary {
+          TroubleNoticeView(notice: notice, wantsFocus: true, isCentered: true, onTryAgain: { await services.tryAgain() })
+            .padding(.horizontal, StillRow.margin)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-      })
-      if let notice, isEmptyLibrary {
-        TroubleNoticeView(notice: notice, wantsFocus: true, isCentered: true, onTryAgain: { await services.tryAgain() })
-          .padding(.horizontal, StillRow.margin)
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
+      .ignoresSafeArea()
+      .animation(assistive.reduceMotion ? nil : .easeInOut(duration: 0.3), value: onCard)
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier("gallery")
+      .onExitCommand(perform: backToFirst(in: row, isDimmed: isDimmed))
+      .onAppear { takeFocus(in: row, cards: cards) }
+      .onChange(of: wanted) { _, new in if new != nil { takeFocus(in: row, cards: cards) } }
+      .onChange(of: focused) { _, new in
+        guard model.path.isEmpty else { return }
+        if let id = Self.videoID(new) { shownID = id }
+        if let new { lastFocus = new }
+      }
+      .onChange(of: isDimmed) { _, dimmed in
+        if !dimmed, model.path.isEmpty { focused = Self.refocus(on: shownID, in: row, fallback: start) }
+      }
+      .announcesGoingLive(services: services)
+      .movesWithTime(services: services, clock: $clock)
+      .navigationDestination(for: Page.self) { PageScreen(model: model, screen: $0.screen).id($0) }
     }
-    .ignoresSafeArea()
-    .animation(assistive.reduceMotion ? nil : .easeInOut(duration: 0.3), value: onCard)
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier("gallery")
-    .onExitCommand(perform: backToFirst(in: row, isDimmed: isDimmed))
-    // A Back while nothing has focus leaves the app, so focus can't wait for the page to appear.
-    .defaultFocus($focused, target, priority: .userInitiated)
-    .onAppear { takeFocus(in: row, cards: cards) }
-    .onChange(of: model.galleryVisits) { takeFocus(in: row, cards: cards) }
-    .onChange(of: focused) { _, new in
-      guard model.path.isEmpty else { return }
-      if let id = Self.videoID(new) { shownID = id }
-      if let new { model.placeOnPage = .gallery(focus: new) }
-    }
-    .onChange(of: isDimmed) { _, dimmed in
-      if !dimmed, model.path.isEmpty { focused = Self.refocus(on: shownID, in: row, fallback: start) }
-    }
-    .announcesGoingLive(services: services)
-    .movesWithTime(services: services, clock: $clock)
+    // A Back while nothing has focus leaves the app, so focus can't wait for the page to appear. The stack hosts each page
+    // in a view of its own, and a focus update for the whole window doesn't look for a default in there.
+    .defaultFocus($focused, model.path.isEmpty ? target : nil, priority: .userInitiated)
   }
 
   private func topLine(live: [Video], hero: Video?, isDimmed: Bool) -> some View {
@@ -179,26 +182,23 @@ struct GalleryScreen: View {
     if case let .video(id)? = target { id } else { nil }
   }
 
-  /// The stack gives focus back only to what had it, and a link or a video can lead to something else.
+  /// The stack gives focus back to what had it. A link or a video can lead to something else.
   private func takeFocus(in row: [Video], cards: [GalleryCard]) {
-    guard model.path.isEmpty, visit != model.galleryVisits else { return }
-    visit = model.galleryVisits
-    let keeps = keepsStill(in: row)
-    if !keeps { shownID = nil }
-    let target = focusTarget(in: row, start: startTarget(in: row, cards: cards))
-    if let id = Self.videoID(target) { shownID = id } else if !keeps { rowResets += 1 }
-    focused = target
-  }
-
-  /// A page opened from the top line leads back to the still that showed, unless something is live.
-  private func keepsStill(in row: [Video]) -> Bool {
-    [.settings, .nextLaunch, .search].contains(wanted) && row.first?.isLive == false
+    guard model.path.isEmpty else { return }
+    let left = wanted ?? lastFocus
+    // A page opened from the top line leads back to the still that showed, unless something is live.
+    let keepsStill = [.settings, .nextLaunch, .search].contains(left) && row.first?.isLive == false
+    shownID = Self.videoID(left) ?? (keepsStill ? shownID : nil)
+    if wanted != nil {
+      let target = focusTarget(in: row, start: startTarget(in: row, cards: cards))
+      if let id = Self.videoID(target) { shownID = id }
+      model.returnFocus = nil
+      focused = target
+    }
+    if left != nil, shownID == nil { rowResets += 1 }
   }
 
   private func focusTarget(in row: [Video], start: GalleryFocus?) -> GalleryFocus? {
-    switch wanted {
-    case .nextLaunch where model.nextLaunchText != nil && !row.contains(where: \.isLive), .settings, .search: wanted
-    default: start
-    }
+    if wanted == .nextLaunch, model.nextLaunchText != nil, !row.contains(where: \.isLive) { wanted } else { start }
   }
 }

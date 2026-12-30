@@ -56,7 +56,7 @@ final class CountdownLiftoffTests: CountdownTestCase {
     bed.fixture.publish([Feed.broadcast("show", of: "a")], launches: [Feed.plannedLaunch("a", at: nil)])
     await bed.fixture.refreshCatalog()
 
-    guard case let .player(player, _) = bed.fixture.model.screen else { return XCTFail(bed.fixture.model.screen.name) }
+    guard case let .player(player) = bed.fixture.model.screen else { return XCTFail(bed.fixture.model.screen.name) }
     XCTAssertEqual(player.video.id, "show")
   }
 

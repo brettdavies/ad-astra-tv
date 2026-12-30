@@ -16,8 +16,8 @@ final class WatchTogetherReturnTests: XCTestCase {
     return rig
   }
 
-  private func openPage(_ rig: WatchTogetherRig, from origin: Origin = .gallery, play id: String = "a") async throws {
-    try await rig.watch(id, from: origin)
+  private func openPage(_ rig: WatchTogetherRig, play id: String = "a") async throws {
+    try await rig.watch(id)
     rig.fakePlayer?.duration = 3600
     rig.fakePlayer?.position = place
     let action = try XCTUnwrap(rig.action("Launch Together"))
@@ -27,14 +27,14 @@ final class WatchTogetherReturnTests: XCTestCase {
   }
 
   private func assertVideo(
-    _ rig: WatchTogetherRig, _ id: String, origin: Origin, startAt: Double?, file: StaticString = #filePath,
+    _ rig: WatchTogetherRig, _ id: String, over trail: [String] = [], startAt: Double?, file: StaticString = #filePath,
     line: UInt = #line
   ) {
-    guard case let .player(model, shownOrigin) = rig.model.screen else {
+    guard case let .player(model) = rig.model.screen else {
       return XCTFail("not on a player: \(rig.model.screen.name)", file: file, line: line)
     }
     XCTAssertEqual(model.video.id, id, file: file, line: line)
-    XCTAssertEqual(shownOrigin, origin, file: file, line: line)
+    XCTAssertEqual(rig.model.trail, trail + ["player"], file: file, line: line)
     XCTAssertEqual(model.options.startAt, startAt, file: file, line: line)
     XCTAssertNil(rig.model.together, "the page's model stayed", file: file, line: line)
   }
@@ -72,19 +72,9 @@ final class WatchTogetherReturnTests: XCTestCase {
     try await openPage(rig, play: "twin")
 
     XCTAssertEqual(rig.model.together?.choices.ids, ["a"])
-    guard case let .video(back) = rig.model.together?.wayBack else { return XCTFail("the page has no way back to the video") }
+    rig.model.goBack()
+    guard case let .player(back) = rig.model.screen else { return XCTFail("the page has no way back to the video") }
     XCTAssertEqual(back.video.id, "twin", "Back must return to the video watched")
-  }
-
-  func testASecondBackFromThePageAfterTheVideoReopenedLeavesTheVideoShowing() async throws {
-    let rig = try await rig()
-    try await openPage(rig)
-    rig.model.leaveTogetherPage()
-    assertVideo(rig, "a", origin: .gallery, startAt: place)
-
-    rig.model.leaveTogetherPage()
-
-    assertVideo(rig, "a", origin: .gallery, startAt: place)
   }
 
   func testBackFromThePageWhileTheReturnWaitsKeepsTheVideo() async throws {
@@ -94,7 +84,7 @@ final class WatchTogetherReturnTests: XCTestCase {
     rig.fixture.fetcher.reply(.hang)
     rig.model.scenePhaseChanged(.active)
 
-    rig.model.leaveTogetherPage()
+    rig.model.goBack()
     rig.fixture.answer(WatchTogetherRig.data)
     let finished = await waitUntil { rig.model.returning == nil }
 
@@ -124,11 +114,11 @@ final class WatchTogetherReturnTests: XCTestCase {
     let rig = try await rig()
     rig.model.handle(.allVideos)
     rig.model.launchChoice = LaunchChoice(rocket: .falcon9)
-    try await openPage(rig, from: .allVideos)
+    try await openPage(rig)
 
-    rig.model.leaveTogetherPage()
+    rig.model.goBack()
 
-    assertVideo(rig, "a", origin: .allVideos, startAt: place)
+    assertVideo(rig, "a", over: ["allVideos"], startAt: place)
     XCTAssertEqual(rig.model.launchChoice, LaunchChoice(rocket: .falcon9), "the menus were reset")
     rig.model.handle(.leavePlayer(alert: nil))
     XCTAssertEqual(rig.model.screen.name, "allVideos")
@@ -142,15 +132,15 @@ final class WatchTogetherReturnTests: XCTestCase {
     action.performWithSender(nil, target: nil)
     _ = await waitUntil { rig.model.screen.name == "launchTogether" }
 
-    rig.model.leaveTogetherPage()
+    rig.model.goBack()
 
-    assertVideo(rig, "a", origin: .gallery, startAt: nil)
+    assertVideo(rig, "a", startAt: nil)
   }
 
   func testThePlayersOwnBackStillLeadsToTheGalleryAfterTheRoundTrip() async throws {
     let rig = try await rig()
     try await openPage(rig)
-    rig.model.leaveTogetherPage()
+    rig.model.goBack()
 
     rig.model.handle(.leavePlayer(alert: nil))
 
@@ -167,8 +157,8 @@ final class WatchTogetherReturnTests: XCTestCase {
 
     rig.model.exitPressedOnSplit()
     XCTAssertEqual(rig.model.screen.name, "launchTogether")
-    rig.model.leaveTogetherPage()
+    rig.model.goBack()
 
-    assertVideo(rig, "a", origin: .gallery, startAt: place)
+    assertVideo(rig, "a", startAt: place)
   }
 }

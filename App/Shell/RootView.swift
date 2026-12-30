@@ -25,28 +25,47 @@ struct RootView: View {
     case .opening: OpeningView(time: model.services.time)
     case .trouble: TroubleView(model: model)
     default:
-      NavigationStack(path: Binding { model.path } set: { model.stackChanged(to: $0) }) {
-        GalleryScreen(model: model)
-          .navigationDestination(for: Page.self) { page($0.screen).id($0) }
-      }
+      GalleryScreen(model: model)
+        .background(WindowBack(action: model.path.isEmpty ? nil : { model.backPressed() }))
+        #if DEBUG
+        .background(EarlyFocus())
+        #endif
     }
   }
+}
 
-  @ViewBuilder private func page(_ screen: Screen) -> some View {
+struct PageScreen: View {
+  let model: AppModel
+  let screen: Screen
+
+  var body: some View {
+    page.modifier(PageBack(model: model))
+  }
+
+  @ViewBuilder private var page: some View {
     switch screen {
-    case .opening, .trouble, .gallery: EmptyView()
-    case let .player(player, _):
-      PlayerStage(
-        player: player, still: model.openingStill, pictureShown: { model.openingStill != nil }, time: model.services.time
-      )
+    case .opening, .trouble, .gallery, .coveredVideo, .coveredPictures: Palette.nearBlack.ignoresSafeArea()
+    case let .player(player):
+      PlayerStage(player: player, still: model.openingStill, time: model.services.time)
     case .multiview: MultiviewScreen(model: model)
     case let .countdown(launchID): CountdownScreen(model: model, launchID: launchID)
-    case let .settings(focus, readingAt): SettingsScreen(model: model, start: focus, readingAt: readingAt)
-    case let .allVideos(focus): AllVideosScreen(model: model, focus: focus)
-    case .launchTogether: TogetherScreen(model: model)
-    case let .search(focus): SearchScreen(model: model, focus: focus)
-    case let .mission(place): MissionScreen(model: model, place: place)
+    case .settings: SettingsScreen(model: model)
+    case let .settingsPage(page): SettingsPageScreen(model: model, page: page)
+    case .allVideos: AllVideosScreen(model: model)
+    case let .launchTogether(together): TogetherScreen(model: model, together: together)
+    case .search: SearchScreen(model: model)
+    case let .mission(video): MissionScreen(model: model, opened: video)
     }
+  }
+}
+
+/// Answers Back for every page. An `onExitCommand` inside a page, such as going to its top, comes first. On the stack this
+/// one would come before those and before the player's bar.
+private struct PageBack: ViewModifier {
+  let model: AppModel
+
+  func body(content: Content) -> some View {
+    content.onExitCommand(perform: model.leavesBackToTheSystem ? nil : { model.backPressed() })
   }
 }
 
@@ -55,7 +74,6 @@ private struct PlayerStage: View {
 
   let player: PlayerModel
   let still: Video?
-  let pictureShown: @MainActor () -> Bool
   let time: any TimeSource
 
   var body: some View {
@@ -71,7 +89,6 @@ private struct PlayerStage: View {
       }
     }
     .animation(.easeOut(duration: Self.fadeSeconds), value: still?.id)
-    .background(BackGuard(player: player, pictureShown: pictureShown))
   }
 }
 
@@ -101,5 +118,25 @@ private final class SlowFrames: NSObject {
   }
 
   @objc private func wait() { Thread.sleep(forTimeInterval: seconds) }
+}
+
+/// Asks for focus in the whole window while nothing has it, as the system can do when the app becomes active.
+private struct EarlyFocus: UIViewRepresentable {
+  func makeUIView(context: Context) -> Asking { Asking() }
+  func updateUIView(_ view: Asking, context: Context) {}
+
+  final class Asking: UIView {
+    override func didMoveToWindow() {
+      super.didMoveToWindow()
+      guard UserDefaults.standard.bool(forKey: "AATEarlyFocus"), let window else { return }
+      RunLoop.main.perform {
+        MainActor.assumeIsolated {
+          guard let system = UIFocusSystem.focusSystem(for: window), system.focusedItem == nil else { return }
+          system.requestFocusUpdate(to: window)
+          system.updateFocusIfNeeded()
+        }
+      }
+    }
+  }
 }
 #endif

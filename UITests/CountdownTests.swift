@@ -45,7 +45,8 @@ final class CountdownTests: XCTestCase {
     XCTAssertTrue(screens.detail.label.hasPrefix("Planned for "), "the line reads \(screens.detail.label)")
     XCTAssertEqual(screens.any("countdownName").frame.minX, 80, accuracy: 1, "the name is not at the left margin")
     XCTAssertEqual(screens.any("countdownPromise").label, "The livestream starts here automatically.")
-    XCTAssertTrue(screens.goToGallery.hasFocus, "Go to Gallery does not have focus")
+    // The button still grows into focus when it first reports it.
+    XCTAssertTrue(focusHolds(on: screens.goToGallery, for: 1), "Go to Gallery does not have focus")
     let button = screens.goToGallery.frame
     XCTAssertTrue(screens.any("countdownCredit").appears(within: 10), "no credit")
     XCTAssertEqual(screens.any("countdownCredit").frame.maxY, 1020, accuracy: 1, "the credit is not at the bottom")
@@ -90,6 +91,13 @@ final class CountdownTests: XCTestCase {
     XCTAssertTrue(focusHolds(on: screens.watchLive, for: 1), "Watch Live did not keep focus for a second")
     XCTAssertTrue(moveFocus(.down, to: screens.goToGallery), "Down did not return; focused \(app.focusedButtonLabels())")
     XCTAssertTrue(moveFocus(.up, to: screens.watchLive), "Up did not reach Watch Live again")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(screens.countdown.vanishes(within: 15), "the livestream did not open")
+    pressBackUntil(screens.countdown, in: app)
+    XCTAssertTrue(
+      screens.eventually(upTo: 5) { screens.goToGallery.hasFocus }, "Back left focus on \(app.focusedButtonLabels())"
+    )
+    XCTAssertTrue(moveFocus(.up, to: screens.watchLive), "Up did not reach Watch Live after the livestream")
 
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(screens.gallery.appears(within: 10), "Back from the notice did not return to the Gallery")

@@ -51,7 +51,7 @@ final class PhotoCreditsTests: XCTestCase {
   }
 
   func testAPageShowsWordsThatArriveWhileItIsOpen() {
-    let view = PolicyTextView(start: 0)
+    let view = PolicyTextView()
     view.show("# One", size: 29, titleSize: 76)
     view.show("# One\n\nTwo", size: 29, titleSize: 76)
     XCTAssertEqual(view.text, "One\nTwo")

@@ -24,6 +24,18 @@ final class StackBackTests: XCTestCase {
     XCTAssertEqual(fixture.model.searchText, "", "the typed text was kept")
   }
 
+  func testAPopOfMultiviewWithItsControlsOpenLeavesItAndABackPressOnlyClosesThem() async throws {
+    let fixture = try await AppFixture.inASplit(ofRecordings: 2, test: self)
+    fixture.model.multiview?.downPressed(on: "old1")
+    fixture.model.backPressed()
+    XCTAssertEqual(fixture.model.screen.name, "multiview")
+    XCTAssertEqual(fixture.model.multiview?.controls.isOpen, false)
+
+    fixture.model.multiview?.downPressed(on: "old1")
+    fixture.model.stackChanged(to: [])
+    XCTAssertEqual(fixture.model.screen.name, "gallery", "the stack and the app show different pages")
+  }
+
   func testALateFreshListDoesNotOpenTheLivestreamAgainOverAViewerWhoWentBack() async throws {
     let live = Feed.data([Feed.live("now")], generatedAt: "2026-12-23T19:59:00Z")
     let fixture = try AppFixture(saved: live, test: self)

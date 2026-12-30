@@ -158,9 +158,9 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.not_found()
 
-    def hold_connection(self):
+    def hold_connection(self, holds):
         deadline = time.monotonic() + HANG_SECONDS
-        while self.world.state.hang and time.monotonic() < deadline:
+        while holds() and time.monotonic() < deadline:
             readable = select.select([self.connection], [], [], 0.25)[0]
             if readable and not self.connection.recv(1, socket.MSG_PEEK):
                 break
@@ -168,7 +168,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def serve_data(self, state: State, rel: str, now: float):
         if state.hang:
-            return self.hold_connection()
+            return self.hold_connection(lambda: self.world.state.hang)
         if state.down:
             return self.fail(
                 503,
@@ -204,6 +204,8 @@ class Handler(BaseHTTPRequestHandler):
         if video is None or parts[1] != video.stream_folder():
             return self.not_found()
         name = parts[2]
+        if video.fault == "stall":
+            return self.hold_connection(lambda: video.fault == "stall")
         if video.fault == "break":
             return self.not_found()
         if video.fault == "drop":

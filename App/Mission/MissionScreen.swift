@@ -7,25 +7,24 @@ struct MissionScreen: View {
   private static let height: CGFloat = 960
 
   let model: AppModel
-  let place: MissionPlace
+  let opened: Video
   @State private var shownPicture: CountdownImage?
   @State private var failedPhoto: String?
   @State private var words: NoticeWords
   @State private var clock = 0
-  @State private var lastButton: MissionButton
+  @State private var lastButton = MissionButton.first
   @FocusState private var focus: MissionButton?
   @Environment(\.dynamicTypeSize) private var textSize
 
-  init(model: AppModel, place: MissionPlace) {
+  init(model: AppModel, opened: Video) {
     self.model = model
-    self.place = place
+    self.opened = opened
     _words = State(initialValue: NoticeWords(time: model.services.time))
-    _lastButton = State(initialValue: place.focus)
   }
 
   private var services: AppServices { model.services }
   private var isLargestText: Bool { textSize.isAccessibilitySize }
-  private var video: Video { services.listed(place.video) }
+  private var video: Video { services.listed(opened) }
   private var launch: LaunchEntry? { services.catalog.state.catalog?.launches.first { $0.id == video.launchID } }
   private var details: MissionDetails? { video.launchID.flatMap { services.launches.launchFile($0)?.mission } }
 
@@ -55,15 +54,12 @@ struct MissionScreen: View {
     .overlay(alignment: .top) {
       if !live.isEmpty { notice(live) }
     }
-    .defaultFocus($focus, place.focus.ifShown(in: row))
-    // Focus was in the Multiview menu when that opened a page, and default focus does not reach the button that opens it.
-    .onAppear { focus = place.focus.ifShown(in: row) }
+    .defaultFocus($focus, .first)
+    // Focus was in the Multiview menu when that opened a page, and the stack gives it back only to a button.
+    .onAppear { focus = lastButton.ifShown(in: row) }
     .onChange(of: focus) { _, new in
-      guard let new else { return }
-      lastButton = new
-      model.placeOnPage = .mission(MissionPlace(video: place.video, from: place.from, focus: new))
+      if let new { lastButton = new }
     }
-    .onBack { model.leaveMission() }
     .onPlayPauseCommand { model.press(.first) }
     .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty)
     .movesWithTime(services: services, clock: $clock)
@@ -74,7 +70,7 @@ struct MissionScreen: View {
   private func notice(_ live: OfferedLive) -> some View {
     HStack {
       Spacer(minLength: 0)
-      WatchLiveNotice(live: live, showsWords: words.isShowing, model: model)
+      WatchLiveNotice(live: live, showsWords: words.isShowing, model: model, returnsTo: lastButton.ifShown(in: row), in: $focus)
     }
     .padding(.horizontal, StillRow.margin)
     .ignoresSafeArea(.container, edges: .horizontal)

@@ -6,7 +6,7 @@ import XCTest
 @MainActor
 final class CountdownModelTests: CountdownTestCase {
   private func playing(_ fixture: AppFixture) -> PlayerModel? {
-    if case let .player(model, _) = fixture.model.screen { model } else { nil }
+    if case let .player(model) = fixture.model.screen { model } else { nil }
   }
 
   func testTheTVStaysAwakeWhileTheStartIsPromisedAndNotAnHourAfterIt() async throws {
@@ -59,6 +59,18 @@ final class CountdownModelTests: CountdownTestCase {
     XCTAssertEqual(playing(bed.fixture)?.video.id, "show")
   }
 
+  func testAPageShownAgainStartsItsOwnBroadcast() async throws {
+    let bed = try await open([("a", 600)])
+    let fixture = bed.fixture
+    bed.countdown.stop()
+    bed.countdown.start()
+    fixture.publish([Feed.broadcast("show", of: "a")], launches: [Feed.plannedLaunch("a", at: fixture.clock.addingTimeInterval(590))])
+
+    await fixture.refreshCatalog()
+
+    XCTAssertEqual(playing(fixture)?.video.id, "show")
+  }
+
   func testAnotherBroadcastGoingLiveShowsTheNoticeAndTheCountdownGoesOnAndStartsItsOwn() async throws {
     let bed = try await open([("a", 600)])
     let fixture = bed.fixture
@@ -81,7 +93,8 @@ final class CountdownModelTests: CountdownTestCase {
   func testALaunchThatIsNotTheChosenOneGoesToTheGalleryWithFocusOnTheButton() async throws {
     let bed = try await open([("a", 600), ("b", 7200)], on: "b")
 
-    guard case let .gallery(focus) = bed.fixture.model.screen else { return XCTFail(bed.fixture.model.screen.name) }
+    guard case .gallery = bed.fixture.model.screen else { return XCTFail(bed.fixture.model.screen.name) }
+    let focus = bed.fixture.model.returnFocus
     XCTAssertEqual(focus, .nextLaunch)
     XCTAssertFalse(bed.fixture.model.viewerActed, "the automatic exit counted as a press")
     XCTAssertFalse(bed.fixture.model.actedWhileReturning)

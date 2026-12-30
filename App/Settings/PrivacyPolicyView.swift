@@ -10,8 +10,8 @@ struct ScrollingTextPage: View {
 
   let text: String
   let name: String
-  let start: CGFloat
-  let onRead: (CGFloat) -> Void
+  let page: SettingsPage
+  let focus: FocusState<SettingsPage?>.Binding
 
   @ScaledMetric(relativeTo: .body) private var size: CGFloat = 29
   @ScaledMetric(relativeTo: .largeTitle) private var titleSize: CGFloat = TypeScale.title1.size
@@ -21,13 +21,14 @@ struct ScrollingTextPage: View {
   private var width: CGFloat { textSize > .large ? Self.narrowWidth : Self.width }
 
   var body: some View {
-    PolicyTextRepresentable(text: text, size: size, titleSize: titleSize, start: start, scroll: $scroll)
+    PolicyTextRepresentable(text: text, size: size, titleSize: titleSize, scroll: $scroll)
       .frame(width: StillRow.margin + width)
+      .focused(focus, equals: page)
+      .onAppear { focus.wrappedValue = page }
       .accessibilityIdentifier("\(name)Text")
       .overlay(alignment: .top) { fade(from: .bottom, to: .top).opacity(min(1, scroll.offset / Self.fadeHeight)) }
       .overlay(alignment: .bottom) { fade(from: .top, to: .bottom).opacity(scroll.isAtEnd ? 0 : 1) }
       .ignoresSafeArea()
-      .onChange(of: scroll.offset) { _, new in onRead(new) }
       #if DEBUG
       .overlay(alignment: .topLeading) {
         DebugReadout(identifier: "\(name)Scroll", value: scroll.probe)
@@ -47,11 +48,10 @@ private struct PolicyTextRepresentable: UIViewRepresentable {
   let text: String
   let size: CGFloat
   let titleSize: CGFloat
-  let start: CGFloat
   @Binding var scroll: PolicyScroll
 
   func makeUIView(context: Context) -> PolicyTextView {
-    let view = PolicyTextView(start: start)
+    let view = PolicyTextView()
     view.onScroll = { scroll in DispatchQueue.main.async { self.scroll = scroll } }
     return view
   }
@@ -65,7 +65,6 @@ private struct PolicyTextRepresentable: UIViewRepresentable {
 final class PolicyTextView: UITextView, UITextViewDelegate {
   var onScroll: ((PolicyScroll) -> Void)?
 
-  private var start: CGFloat?
   private var shown: (text: String, size: CGFloat)?
   private var pageTarget: CGFloat?
   private var held: Task<Void, Never>?
@@ -74,8 +73,7 @@ final class PolicyTextView: UITextView, UITextViewDelegate {
   override var contentOffset: CGPoint { didSet { report() } }
   override var contentSize: CGSize { didSet { report() } }
 
-  init(start: CGFloat) {
-    self.start = start
+  init() {
     // All the text is laid out at once, so `contentSize` is the real height from the start. With the default layout it
     // grows as the text scrolls into view, and a page step clamps to an end that is not there yet.
     let manager = NSLayoutManager()
@@ -110,13 +108,6 @@ final class PolicyTextView: UITextView, UITextViewDelegate {
     attributedText = PolicyText.attributed(
       text, size: size, titleSize: titleSize, color: UIColor(Palette.coolWhite)
     )
-  }
-
-  override func layoutSubviews() {
-    super.layoutSubviews()
-    guard let start, bounds.height > 0, contentSize.height > bounds.height else { return }
-    self.start = nil
-    contentOffset.y = min(start, contentSize.height - bounds.height)
   }
 
   override func didMoveToWindow() {

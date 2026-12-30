@@ -46,6 +46,14 @@ final class PlayerModelBackTests: XCTestCase {
     XCTAssertEqual(fixture.feature.count { if case .actionsDismissed = $0 { true } else { false } }, 0)
   }
 
+  func testABackThatMissesTheVisibleBarIsUsedUp() throws {
+    let fixture = try PlayerFixture.make(test: self)
+    fixture.startAndAttach()
+    fixture.model.transportBar(visible: true)
+    fixture.model.backPressed()
+    XCTAssertEqual(fixture.requests.leaves, 0)
+  }
+
   func testTheTransportBarSignalFiresOnlyOnChange() throws {
     let fixture = try PlayerFixture.make(test: self)
     fixture.startAndAttach()

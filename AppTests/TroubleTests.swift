@@ -134,7 +134,7 @@ final class TroubleTests: XCTestCase {
     try fixture.model.handle(url: XCTUnwrap(URL(string: "adastratv://play/old")))
     fixture.model.scenePhaseChanged(.active)
     let ok = await waitUntil {
-      if case let .player(player, _) = fixture.model.screen { player.video.id == "old" } else { false }
+      if case let .player(player) = fixture.model.screen { player.video.id == "old" } else { false }
     }
     XCTAssertTrue(ok, "the link was not carried out")
   }
@@ -156,7 +156,7 @@ final class TroubleTests: XCTestCase {
     await settle()
     fixture.answer(liveAndOld)
     ok = await waitUntil {
-      if case let .player(player, _) = fixture.model.screen { player.video.id == "old" } else { false }
+      if case let .player(player) = fixture.model.screen { player.video.id == "old" } else { false }
     }
     XCTAssertTrue(ok, "the link was not carried out")
   }
@@ -175,7 +175,7 @@ final class TroubleTests: XCTestCase {
     fixture.serve(liveAndOld)
     await fixture.catalog.refresh()
     ok = await waitUntil {
-      if case let .player(player, _) = fixture.model.screen { player.video.id == "old" } else { false }
+      if case let .player(player) = fixture.model.screen { player.video.id == "old" } else { false }
     }
     XCTAssertTrue(ok, "the link was not carried out")
   }
@@ -197,11 +197,10 @@ final class TroubleTests: XCTestCase {
   func testLeavingAVideoOpenedFromAllVideosReturnsToThatVideosStill() async throws {
     let fixture = try await AppFixture.inTheList(test: self)
     fixture.model.handle(.allVideos)
-    guard case let .allVideos(first) = fixture.model.screen else { return XCTFail("not in Browse Videos") }
-    XCTAssertNil(first)
+    XCTAssertNil(fixture.model.returnVideo)
     fixture.model.handle(.watch(.recorded, WatchOptions()))
     fixture.model.handle(.leavePlayer(alert: nil))
-    guard case let .allVideos(focus) = fixture.model.screen else { return XCTFail("not back in Browse Videos") }
-    XCTAssertEqual(focus, Video.recorded.id)
+    XCTAssertEqual(fixture.model.trail, ["allVideos"])
+    XCTAssertEqual(fixture.model.returnVideo, Video.recorded.id)
   }
 }

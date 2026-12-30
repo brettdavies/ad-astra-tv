@@ -29,20 +29,13 @@ struct SearchScreen: View {
   @FocusState private var focused: String?
   @State private var memo = SearchMemo()
   @State private var position = ScrollPosition()
-  @State private var pendingFocus: String?
-  @State private var returnTarget: String?
+  @State private var stills = StillInFocus()
+  @State private var lastStill: String?
   @State private var described: String?
   @State private var gridWidth: CGFloat = 0
   @State private var clock = 0
-  @State private var rebuilds = 0
-  @State private var isFirstRun = true
+  @State private var countedText = ""
   @Environment(\.dynamicTypeSize) private var textSize
-
-  init(model: AppModel, focus: String?) {
-    self.model = model
-    _pendingFocus = State(initialValue: focus)
-    _returnTarget = State(initialValue: focus)
-  }
 
   private var services: AppServices { model.services }
 
@@ -59,36 +52,26 @@ struct SearchScreen: View {
     let now = now
     let results = memo.results(for: model.searchText, in: Self.videos(in: services, now: now))
     let columns = SearchContent.columnCount(for: textSize, width: gridWidth)
-    let held = returnTarget.flatMap { id in results?.contains { $0.id == id } == true ? id : nil }
     SearchContent(
       results: results, described: results?.first { $0.id == described }, notice: TroubleRules.notice(for: services.catalog.state, now: now),
       columns: columns, now: now, calendar: .autoupdatingCurrent, places: services.savedPlaces,
-      returnTarget: held ?? results?.first?.id, focus: $focused, position: $position, gridWidth: $gridWidth,
-      onAppearing: focusIfReturning, onSelect: { model.openPage(of: $0) }, onTryAgain: { await services.tryAgain() }
+      returnTarget: results?.first?.id, focus: $focused, position: $position, gridWidth: $gridWidth,
+      onSelect: { model.openPage(of: $0) }, onTryAgain: { await services.tryAgain() }
     )
-    .id(rebuilds)
+    .givesFocus(to: $stills, position: $position, focus: $focused)
     .searchable(text: $model.searchText, prompt: "Titles and descriptions")
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("searchScreen")
-    .onExitCommand { back(results: results, columns: columns) }
+    .onExitCommand(perform: climb(results: results, columns: columns))
     .onPlayPauseCommand { if let id = focused, let video = results?.first(where: { $0.id == id }) { play(video) } }
-    .task(id: gridWidth > 0 ? held : nil) {
-      // The number of columns, and with it the still's place, is known once the page has its width.
-      guard gridWidth > 0, let id = held else { return }
-      position.scrollTo(id: id, anchor: .center)
-      returnTarget = nil
-    }
-    .onChange(of: model.searchText) {
-      pendingFocus = nil
-      returnTarget = nil
-    }
+    .onChange(of: model.searchText) { stills.wanted = nil }
     .onChange(of: results?.map(\.id)) { old, new in
       // A livestream that starts or ends moves the stills, and the page doesn't follow the one in focus.
-      if let focused, old?.firstIndex(of: focused) != new?.firstIndex(of: focused) { returnTarget = focused }
+      if let focused, old?.firstIndex(of: focused) != new?.firstIndex(of: focused) { stills.wanted = focused }
     }
+    .onAppear { takeReturnFocus(results: results) }
     .onChange(of: focused) { _, new in
-      if new == pendingFocus { pendingFocus = nil }
-      if let new { model.placeOnPage = .search(focus: new) }
+      if let new { lastStill = new }
     }
     .task(id: focused) {
       // Focus can be nowhere for a moment on its way from one still to the next.
@@ -101,39 +84,31 @@ struct SearchScreen: View {
   }
 
   private func announceCount(of results: [Video]?) async {
-    if isFirstRun {
-      isFirstRun = false
-      return
-    }
+    // The page starts its tasks again when Back leads to it.
+    guard model.searchText != countedText else { return }
+    countedText = model.searchText
     try? await services.time.sleep(for: 1)
     guard !Task.isCancelled, let results else { return }
     Announcer.post(results.isEmpty ? SearchContent.noMatch.title : SearchContent.countLine(results.count))
   }
 
-  private func back(results: [Video]?, columns: Int) {
+  /// The way to the first still, while the one in focus is below the first row.
+  private func climb(results: [Video]?, columns: Int) -> (() -> Void)? {
     let groups = results.map { [MonthGroups.single(title: "", videos: $0)] } ?? []
     guard AllVideosBack.destination(focused: focused, groups: groups, columns: columns, hasYearMenu: true) == .top else {
-      return model.leaveSearch()
+      return nil
     }
-    withTransaction(Transaction(animation: nil)) { position.scrollTo(edge: .top) }
-    let first = results?.first?.id
-    pendingFocus = first
-    focused = first
-    Task {
-      // After a return from the player, the focus engine can hold on to a card that the jump took off the screen, and
-      // then refuses every other. Only a new grid frees it.
-      try? await Task.sleep(for: .milliseconds(100))
-      guard focused == nil else { return }
-      pendingFocus = first
-      position = ScrollPosition()
-      rebuilds += 1
+    return {
+      withTransaction(Transaction(animation: nil)) { position.scrollTo(edge: .top) }
+      stills.wanted = results?.first?.id
     }
   }
 
-  private func focusIfReturning(_ id: String) {
-    guard pendingFocus == id else { return }
-    pendingFocus = nil
-    focused = id
+  /// The stack gives focus back to the still that had it. Another video can have played since.
+  private func takeReturnFocus(results: [Video]?) {
+    guard case let .video(id) = model.returnFocus else { return }
+    model.returnFocus = nil
+    if id != lastStill, results?.contains(where: { $0.id == id }) == true { stills.wanted = id }
   }
 
   private func play(_ video: Video) {

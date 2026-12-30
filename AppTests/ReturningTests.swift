@@ -26,7 +26,7 @@ final class ReturningTests: XCTestCase {
     fixture.model.start()
     var ok = await waitUntil { fixture.model.screen.name == "player" }
     XCTAssertTrue(ok)
-    guard case let .player(before, _) = fixture.model.screen else { return XCTFail("not playing") }
+    guard case let .player(before) = fixture.model.screen else { return XCTFail("not playing") }
     let player = fixture.bin.players[0]
     player.seekableRange = 100 ... 300
     player.state = .playing
@@ -36,7 +36,7 @@ final class ReturningTests: XCTestCase {
     ok = await waitUntil { player.seekTargets.last == 300 }
     XCTAssertTrue(ok)
     XCTAssertEqual(player.state, .playing)
-    guard case let .player(after, _) = fixture.model.screen else { return XCTFail("left the player") }
+    guard case let .player(after) = fixture.model.screen else { return XCTFail("left the player") }
     XCTAssertTrue(before === after)
     XCTAssertEqual(fixture.bin.players.count, 1)
   }
@@ -44,7 +44,7 @@ final class ReturningTests: XCTestCase {
   func testReturningWithNothingLiveKeepsARecordingOpenAndPausedAtItsPlace() async throws {
     let fixture = try await AppFixture.inTheList(test: self)
     fixture.model.handle(.watch(.recorded, WatchOptions()))
-    guard case let .player(before, _) = fixture.model.screen else { return XCTFail("not playing") }
+    guard case let .player(before) = fixture.model.screen else { return XCTFail("not playing") }
     let player = fixture.bin.players[0]
     player.position = 30
     before.scenePhaseChanged(.background)
@@ -53,7 +53,7 @@ final class ReturningTests: XCTestCase {
     await fixture.awayAndBack()
     before.scenePhaseChanged(.active)
 
-    guard case let .player(after, _) = fixture.model.screen else {
+    guard case let .player(after) = fixture.model.screen else {
       return XCTFail("the video was closed; the screen is \(fixture.model.screen.name)")
     }
     XCTAssertTrue(before === after)
@@ -73,7 +73,8 @@ final class ReturningTests: XCTestCase {
       let done = await waitUntil { !fixture.model.isReturning }
       XCTAssertTrue(done, "the return did not finish")
       await settle()
-      guard case let .gallery(focus) = fixture.model.screen else { return XCTFail("not in the list") }
+      guard case .gallery = fixture.model.screen else { return XCTFail("not in the list") }
+      let focus = fixture.model.returnFocus
       XCTAssertEqual(focus, .video(Video.live.id))
       XCTAssertEqual(fixture.model.alert?.title, title, "after \(away) s away")
     }
@@ -217,7 +218,7 @@ final class ReturningTests: XCTestCase {
 
   private func awayInFullScreen(_ id: String, paused: Bool, in fixture: AppFixture) async throws {
     fixture.model.openTile(id)
-    guard case let .player(model, _) = fixture.model.screen else { return XCTFail("not full screen") }
+    guard case let .player(model) = fixture.model.screen else { return XCTFail("not full screen") }
     if paused { model.player.pause() }
     model.scenePhaseChanged(.background)
     fixture.model.scenePhaseChanged(.background)

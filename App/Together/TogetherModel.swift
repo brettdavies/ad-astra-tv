@@ -20,12 +20,6 @@ struct TogetherPlan {
 
 @MainActor @Observable
 final class TogetherModel {
-  /// Where Back leads when the page was opened for one video.
-  enum WayBack {
-    case video(MultiviewModel.PlayerReturn)
-    case page(Origin)
-  }
-
   enum ListTarget: Equatable {
     case row(String), start, still
   }
@@ -36,17 +30,19 @@ final class TogetherModel {
   /// What the last change of kind took out of the list, until the list changes again.
   private(set) var removedLine: String?
   @ObservationIgnored var hasStarted = false
-  /// The still or the place in the list that last had focus, for Back from a live broadcast.
-  @ObservationIgnored var placeToReturnTo: String?
-  let wayBack: WayBack?
+  /// The page chooses where focus goes when it opens and after its pictures. Any other time Back leads to it, focus goes
+  /// where it was.
+  @ObservationIgnored var choosesFocus = true
+  /// Opened from a video or its page, with that video chosen. Its choices are not kept.
+  let isForOneVideo: Bool
   @ObservationIgnored private var files = LaunchFileRequests()
 
   init(
-    mode: TogetherMode = .launch, choosing ids: [String] = [], returningTo wayBack: WayBack? = nil
+    mode: TogetherMode = .launch, choosing ids: [String] = [], isForOneVideo: Bool = false
   ) {
     self.mode = mode
     choices = TogetherChoices(ids)
-    self.wayBack = wayBack
+    self.isForOneVideo = isForOneVideo
   }
 
   /// Where focus goes after a launch leaves the list: the next one, else Start, else the launch left, else a still.

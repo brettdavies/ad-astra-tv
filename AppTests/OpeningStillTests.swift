@@ -22,7 +22,7 @@ final class OpeningStillTests: XCTestCase {
     fixture.model.start()
     let ok = await waitUntil { fixture.model.openingStill != nil }
     XCTAssertTrue(ok, "the still did not show")
-    guard case let .player(model, _) = fixture.model.screen else {
+    guard case let .player(model) = fixture.model.screen else {
       struct NotPlaying: Error {}
       throw NotPlaying()
     }
@@ -41,7 +41,8 @@ final class OpeningStillTests: XCTestCase {
     opened.model.backPressed()
     let ok = await waitUntil { opened.fixture.model.screen.name == "gallery" }
     XCTAssertTrue(ok, "Back under the still did not reach the Gallery")
-    guard case let .gallery(focus) = opened.fixture.model.screen else { return XCTFail("not the Gallery") }
+    guard case .gallery = opened.fixture.model.screen else { return XCTFail("not the Gallery") }
+    let focus = opened.fixture.model.returnFocus
     XCTAssertEqual(focus, .video(opened.model.video.id))
     XCTAssertTrue(opened.first.isClosed, "the player stayed open")
     XCTAssertNil(opened.fixture.model.openingStill)

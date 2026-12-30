@@ -9,7 +9,7 @@ final class TogetherPageKeptTests: XCTestCase {
     let rig = try TogetherPageRig(landings: ["a": ["Ship Catch"], "b": ["Ship Catch"]], test: self)
     await rig.openPage()
     rig.choose(chosen)
-    rig.model.leaveTogetherPage()
+    rig.model.goBack()
     return rig
   }
 
@@ -19,11 +19,11 @@ final class TogetherPageKeptTests: XCTestCase {
     XCTAssertEqual(rig.together.choices.ids, [])
     rig.together.change(to: .ship, in: rig.fixture.catalog.state.catalog)
     rig.choose(["a", "b"])
-    rig.model.leaveTogetherPage()
+    rig.model.goBack()
 
     rig.model.handle(.launchTogether)
     XCTAssertEqual(rig.together.choices.ids, ["c", "b"], "the first page lost its choices")
-    rig.model.leaveTogetherPage()
+    rig.model.goBack()
     rig.model.handle(.landTogether)
     XCTAssertEqual(rig.together.choices.ids, ["a", "b"], "the second page lost its choices")
     XCTAssertEqual(rig.together.mode, .land(.ship))
@@ -48,7 +48,7 @@ final class TogetherPageKeptTests: XCTestCase {
     rig.model.handle(.watch(video, WatchOptions()))
     rig.model.handle(.launchTogetherWith(video))
     XCTAssertEqual(rig.together.choices.ids, ["d"])
-    rig.model.leaveTogetherPage()
+    rig.model.goBack()
     rig.model.handle(.leavePlayer(alert: nil))
 
     rig.model.handle(.launchTogether)

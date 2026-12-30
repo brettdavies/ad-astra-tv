@@ -31,15 +31,14 @@ final class MissionMultiviewTests: XCTestCase {
     XCTAssertEqual(with.model.multiview?.soundID, "c")
   }
 
-  func testBackFromMultiviewShowsThePageOnMultiview() async throws {
+  func testBackFromMultiviewShowsThePage() async throws {
     let rig = try await rigOnPage(of: "a")
     rig.model.press(.multiview)
     XCTAssertEqual(rig.model.screen.name, "multiview")
 
     rig.model.leaveSplit()
 
-    XCTAssertEqual(rig.model.missionPlace?.video.id, "a", "Back led to \(rig.model.screen.name)")
-    XCTAssertEqual(rig.model.missionPlace?.focus, .multiview)
+    XCTAssertEqual(rig.model.missionVideo?.id, "a", "Back led to \(rig.model.screen.name)")
   }
 
   func testLaunchTogetherHasThisLaunchChosenAndBackReturnsWithTheKeptChoicesUnchanged() async throws {
@@ -58,9 +57,8 @@ final class MissionMultiviewTests: XCTestCase {
     try rig.model.handle(.landTogetherWith(video("b", in: rig), .booster))
     XCTAssertEqual(rig.model.together?.mode, .land(.booster))
 
-    rig.model.leaveTogetherPage()
-    XCTAssertEqual(rig.model.missionPlace?.video.id, "a", "Back led to \(rig.model.screen.name)")
-    XCTAssertEqual(rig.model.missionPlace?.focus, .multiview)
+    rig.model.goBack()
+    XCTAssertEqual(rig.model.missionVideo?.id, "a", "Back led to \(rig.model.screen.name)")
     XCTAssertEqual(rig.model.keptChoices[false]?.ids, ["b", "c"])
     XCTAssertNil(rig.model.keptChoices[true])
   }
