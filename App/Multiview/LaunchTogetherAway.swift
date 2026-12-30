@@ -32,9 +32,18 @@ extension LaunchTogether {
       for job in jobs { job.cancel() }
       let target = run?.target
       finish()
-      bringAlong(tile.player, to: target)
+      bringAlong(tile, to: target)
     }
     group.stepOut(tile.player)
+    sendAhead(tile)
+  }
+
+  /// A video opened alone waits for no other: it goes to the place the start is heading for.
+  func sendAhead(_ tile: TileModel) {
+    guard let run, !run.isMoving, tile.isLent, tile.awaitsPlace, !joining.contains(tile.id),
+          let place = run.target ?? knownClock, !group.isPast(tile.player, at: place)
+    else { return }
+    bringAlong(tile, to: place)
   }
 
   func returned(_ tile: TileModel) {
@@ -51,6 +60,7 @@ extension LaunchTogether {
     }
     if tile.playback.isOver || run != nil || joining.contains(tile.id) {
       holdThroughWait(madeOn: tile, plays: wanted)
+      waitWhereItStands(tile)
       group.stepBack(player)
       checkIsDue = true
       return
@@ -58,6 +68,11 @@ extension LaunchTogether {
     // Full screen can leave a player that loaded the plain video, which the group would match by its own dates.
     // Or one that never joined, as a video lent since before the start.
     if player.fixedPoint == nil || !group.contains(player) { return begin(clock: clock(of: tile), plays: wanted) }
+    // Not there yet: all go to where the others are.
+    if tile.awaitsPlace, let shared = sharedClock {
+      group.stepBack(player)
+      return move(to: shared)
+    }
     viewerWantsPlay = wanted
     let place = clock(of: tile)
     // The others are stopped before they are brought, so that none plays on the way.
@@ -75,9 +90,19 @@ extension LaunchTogether {
     hasPlayedForACheck = false
   }
 
+  /// One sent ahead of a start still waiting: the others go to where it is, and it waits with them.
+  private func waitWhereItStands(_ tile: TileModel) {
+    guard run?.isMoving == false, tile.isHeldByTogether, !tile.awaitsPlace, !tile.playback.isOver else { return }
+    run?.target = clock(of: tile)
+    knownClock = run?.target
+    tile.player.pause()
+    tile.holdStill()
+    tile.awaitsPlace = true
+  }
+
   /// A pause made on the video opened alone holds through a jump's wait.
   private func holdThroughWait(madeOn tile: TileModel, plays wanted: Bool) {
-    guard run?.isMoving == false, !tile.playback.isOver, !joining.contains(tile.id) else { return }
+    guard run?.isMoving == false, !tile.awaitsPlace, !tile.playback.isOver, !joining.contains(tile.id) else { return }
     viewerWantsPlay = wanted
     if !wanted { group.pause(besides: tile.player) }
   }
