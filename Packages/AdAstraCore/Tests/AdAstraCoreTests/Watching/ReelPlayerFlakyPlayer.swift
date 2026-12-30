@@ -62,7 +62,12 @@ class FlakyPlayer: PlayerControlling {
   }
 
   func events() -> AsyncStream<PlaybackEvent> { inner.events() }
-  func load(_ url: URL, isLive: Bool) { inner.load(url, isLive: isLive) }
+  func load(_ url: URL, isLive: Bool, fixedPoint: FixedPoint?) {
+    inner.load(url, isLive: isLive, fixedPoint: fixedPoint)
+  }
+
+  var fixedPlace: Double? { inner.fixedPlace }
+  func date(at place: Double) -> Date? { inner.date(at: place) }
   func play() { inner.play() }
   func pause() { inner.pause() }
   func preroll() async -> Bool { await inner.preroll() }

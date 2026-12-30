@@ -2,6 +2,7 @@ import AdAstraCore
 import AdAstraTestSupport
 @testable import AdAstraTV
 import AVFoundation
+import Network
 import XCTest
 
 @MainActor
@@ -48,6 +49,81 @@ final class DevServerPlayerTests: XCTestCase {
     let player = StreamPlayer(hosts: hosts)
     addTeardownBlock { @MainActor in player.close() }
     return player
+  }
+
+  private func recording() async throws -> Video {
+    let all = try await videos()
+    return try XCTUnwrap(all.first { !$0.isLive && $0.streamURL != nil })
+  }
+
+  private func fails(_ log: EventLog) async -> Bool {
+    await eventually(rounds: rounds) { log.events.contains { if case .failed = $0 { true } else { false } } }
+  }
+
+  func testWithAFixedPointThePlayerStillGivesTheRecordingsOwnDate() async throws {
+    let video = try await recording()
+    let player = makePlayer()
+    let log = EventLog(player.events())
+    let fixed = FixedPoint(date: video.date.addingTimeInterval(30), clock: 0)
+    try player.load(XCTUnwrap(video.streamURL), isLive: false, fixedPoint: fixed)
+    let ready = await eventually(rounds: rounds) { log.events.contains(.ready) }
+    XCTAssertTrue(ready, "not ready: \(log.events)")
+    XCTAssertEqual(try XCTUnwrap(player.fixedPlace), 30, accuracy: 0.01)
+
+    let landed = await player.seek(to: 12, tolerance: 0)
+    XCTAssertTrue(landed)
+    let date = try XCTUnwrap(player.currentDate)
+    XCTAssertEqual(date.timeIntervalSince(video.date), 12, accuracy: 0.1)
+  }
+
+  /// The video's own playlist with its dates taken out, which the development server does not make.
+  private func undated(_ address: URL) async throws -> String {
+    let list = address.deletingLastPathComponent().appending(path: "video.m3u8")
+    let (data, _) = try await URLSession.shared.data(from: list)
+    return try XCTUnwrap(String(bytes: data, encoding: .utf8)).split(separator: "\n")
+      .filter { !$0.hasPrefix("#EXT-X-PROGRAM-DATE-TIME:") }
+      .map { $0.hasPrefix("#") ? String($0) : list.deletingLastPathComponent().appending(path: String($0)).absoluteString }
+      .joined(separator: "\n")
+  }
+
+  private func serve(_ playlist: String) async throws -> URL {
+    let listener = try NWListener(using: .tcp)
+    let head = "HTTP/1.1 200 OK\r\nContent-Length: \(playlist.utf8.count)\r\nConnection: close\r\n\r\n"
+    let answer = Data((head + playlist).utf8)
+    listener.newConnectionHandler = { connection in
+      connection.start(queue: .global())
+      connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { _, _, _, _ in
+        connection.send(content: answer, completion: .contentProcessed { _ in connection.cancel() })
+      }
+    }
+    listener.start(queue: .global())
+    addTeardownBlock { listener.cancel() }
+    let listening = await eventually { (listener.port?.rawValue ?? 0) > 0 }
+    XCTAssertTrue(listening)
+    return try XCTUnwrap(URL(string: "http://127.0.0.1:\(XCTUnwrap(listener.port).rawValue)/video.m3u8"))
+  }
+
+  func testAPlaylistWithoutDatesFailsALoadWithAFixedPoint() async throws {
+    let video = try await recording()
+    let list = try await serve(undated(XCTUnwrap(video.streamURL)))
+    let player = StreamPlayer(hosts: nil)
+    addTeardownBlock { @MainActor in player.close() }
+    let log = EventLog(player.events())
+    player.load(list, isLive: false, fixedPoint: FixedPoint(date: video.date, clock: 0))
+    let failed = await fails(log)
+    XCTAssertTrue(failed, "the load did not fail: \(log.events)")
+  }
+
+  func testAPlaylistSentToAForbiddenHostFailsALoadWithAFixedPoint() async throws {
+    let video = try await recording()
+    try await control(["redirect": video.id])
+    let player = makePlayer()
+    let log = EventLog(player.events())
+    try player.load(XCTUnwrap(video.streamURL), isLive: false, fixedPoint: FixedPoint(date: video.date, clock: 0))
+    let failed = await fails(log)
+    XCTAssertTrue(failed, "the load did not fail: \(log.events)")
+    XCTAssertFalse(log.events.contains(.ready))
+    XCTAssertTrue(log.events.contains(.failed(StreamPlayer.redirectFailure)), "not reported as a redirect: \(log.events)")
   }
 
   func testARecordingPlays() async throws {

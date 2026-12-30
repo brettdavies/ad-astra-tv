@@ -16,7 +16,8 @@ final class GapPlayer: PlayerControlling {
   private(set) var secondTargets: [Double] = []
   private(set) var tolerances: [Double] = []
 
-  var currentDate: Date? { hasDates ? origin.addingTimeInterval(position) : nil }
+  var currentDate: Date? { date(at: position) }
+  var fixedPlace: Double? { nil }
   var seekableRange: ClosedRange<Double>? { nil }
   var duration: Double? { 90000 }
   var state: PlayState = .playing
@@ -30,7 +31,8 @@ final class GapPlayer: PlayerControlling {
   var waitsToMinimizeStalling = true
 
   func events() -> AsyncStream<PlaybackEvent> { AsyncStream { $0.finish() } }
-  func load(_ url: URL, isLive: Bool) {}
+  func load(_ url: URL, isLive: Bool, fixedPoint: FixedPoint?) {}
+  func date(at place: Double) -> Date? { hasDates ? origin.addingTimeInterval(place) : nil }
   func play() {}
   func pause() {}
   func preroll() async -> Bool { true }

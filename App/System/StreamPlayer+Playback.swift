@@ -24,7 +24,15 @@ extension StreamPlayer {
     return seconds.isFinite ? seconds : 0
   }
 
-  var currentDate: Date? { avPlayer.currentItem?.currentDate() }
+  /// The recording's own date, also when the item plays with steady ones.
+  var currentDate: Date? {
+    if let loader { return loader.date(at: position) }
+    return avPlayer.currentItem?.currentDate()
+  }
+
+  var fixedPlace: Double? { loader?.fixedPlace }
+
+  func date(at place: Double) -> Date? { loader?.date(at: place) }
 
   var seekableRange: ClosedRange<Double>? {
     let ranges = (avPlayer.currentItem?.seekableTimeRanges ?? []).map(\.timeRangeValue).filter(\.isValid)
@@ -53,6 +61,8 @@ extension StreamPlayer {
 
   func seek(to date: Date) async -> Bool {
     // AVPlayer.seek(to: Date) never calls back on a growing event playlist; a seek by position does.
+    // A steady item's own dates are not the recording's, so a date seek on it would land elsewhere.
+    if loader != nil, currentDate == nil { return false }
     guard let now = currentDate else { return await avPlayer.seek(to: date) }
     return await seek(to: position + date.timeIntervalSince(now), tolerance: 1)
   }
@@ -60,6 +70,11 @@ extension StreamPlayer {
   func preroll() async -> Bool {
     guard avPlayer.currentItem?.status == .readyToPlay, avPlayer.rate == 0 else { return false }
     return await avPlayer.preroll(atRate: 1)
+  }
+
+  func closeAsRedirected() {
+    fail(Self.redirectFailure)
+    close()
   }
 
   func observe(_ item: AVPlayerItem) {
@@ -94,9 +109,14 @@ extension StreamPlayer {
 
   func itemStatusChanged() {
     guard let item = avPlayer.currentItem, !isClosed else { return }
+    if item.status != .unknown, loader?.isRefused == true { return closeAsRedirected() }
     switch item.status {
     case .readyToPlay:
-      if checkRedirect() { send(.ready) }
+      if let loader, loader.fixedPlace == nil {
+        fail("The video has no steady dates.")
+      } else if checkRedirect() {
+        send(.ready)
+      }
       let size = item.presentationSize
       DebugLog.write("ready after \(loadedAt.duration(to: .now)), \(Int(size.width))x\(Int(size.height))")
     case .failed:
