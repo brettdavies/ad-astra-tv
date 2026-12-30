@@ -297,4 +297,15 @@ extension LaunchTogetherStartTests {
     rig.model.togglePlayPause()
     XCTAssertFalse(rig.fake("a").wantsToPlay)
   }
+
+  func testAPauseMadeInFullScreenDuringAReloadWaitStays() async throws {
+    let rig = try await jumping(["a"])
+    _ = try XCTUnwrap(rig.model.enterFullScreen("b"))
+    rig.fake("b").pause()
+    rig.model.exitFullScreen()
+    await settle()
+    await loaded(rig, "a")
+    await rig.rig.advance(0.1)
+    XCTAssertFalse(["a", "b"].contains { rig.fake($0).wantsToPlay })
+  }
 }

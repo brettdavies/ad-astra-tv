@@ -50,6 +50,7 @@ extension LaunchTogether {
       return group.stepBack(player)
     }
     if tile.playback.isOver || run != nil || joining.contains(tile.id) {
+      holdThroughWait(madeOn: tile, plays: wanted)
       group.stepBack(player)
       checkIsDue = true
       return
@@ -72,6 +73,13 @@ extension LaunchTogether {
     }
     checkIsDue = true
     hasPlayedForACheck = false
+  }
+
+  /// A pause made on the video opened alone holds through a jump's wait.
+  private func holdThroughWait(madeOn tile: TileModel, plays wanted: Bool) {
+    guard run?.isMoving == false, !tile.playback.isOver, !joining.contains(tile.id) else { return }
+    viewerWantsPlay = wanted
+    if !wanted { group.pause(besides: tile.player) }
   }
 
   /// The videos are paused by the background; work under way is dropped and done again on the way back.
