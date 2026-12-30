@@ -78,7 +78,8 @@ public struct SteadyPlaylist: Sendable {
   }
 
   /// The last segment that holds the date: after a clock jump back, dates repeat and are too late at first. A date
-  /// between two segments counts as the end of the earlier one, and a date after the last segment has no place.
+  /// between two segments counts as the end of the earlier one. A date after the last segment is placed that far past
+  /// the end, so that a video too short for it shows as ended.
   private static func place(of date: Double, in segments: [Segment]) -> Double? {
     var hit: Double?
     var earlier: Double?
@@ -91,8 +92,8 @@ public struct SteadyPlaylist: Sendable {
       if date < begins + one.length { hit = one.place + date - begins }
     }
     if let hit { return hit }
-    guard let end, date <= end else { return nil }
-    return earlier
+    guard let end, let earlier else { return nil }
+    return earlier + max(0, date - end)
   }
 
   private static func rewrite(_ lines: [Substring], first: Double, base: URL) -> String {

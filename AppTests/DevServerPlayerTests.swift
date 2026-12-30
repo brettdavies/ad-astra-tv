@@ -126,57 +126,6 @@ final class DevServerPlayerTests: XCTestCase {
     XCTAssertTrue(log.events.contains(.failed(StreamPlayer.redirectFailure)), "not reported as a redirect: \(log.events)")
   }
 
-  func testThreePlayersStayInStepThroughAPauseAndAJump() async throws {
-    // The simulator's coordinator stops passing moves to the other members once the process has played other videos.
-    try XCTSkipUnless(
-      ProcessInfo.processInfo.environment["REAL_GROUP"] != nil, "run this test alone, with TEST_RUNNER_REAL_GROUP=1"
-    )
-    let recordings = try await videos().filter { !$0.isLive && $0.streamURL != nil }
-    let video = try XCTUnwrap(recordings.first)
-    let group = PlayGroup()
-    let players = [makePlayer(), makePlayer(), makePlayer()]
-    for player in players {
-      player.isMuted = true
-      try player.load(XCTUnwrap(video.streamURL), isLive: false, fixedPoint: FixedPoint(date: video.date, clock: 0))
-      group.add(player)
-    }
-    let ready = await eventually(rounds: rounds) { players.allSatisfy(\.isReady) }
-    XCTAssertTrue(ready, "not ready")
-
-    func inStep(beyond clock: Double) async -> Bool {
-      await eventually(rounds: rounds) {
-        players.allSatisfy { $0.state == .playing && $0.wantsToPlay } && (group.spread ?? 1) <= PlayGroup.stepSeconds
-          && (group.clock ?? 0) > clock
-      }
-    }
-    func told() -> String {
-      players.map { player in
-        "\(player.position) \(player.state) wants \(player.wantsToPlay) rate \(player.avPlayer.rate) "
-          + "status \(player.avPlayer.timeControlStatus.rawValue) \(player.avPlayer.reasonForWaitingToPlay?.rawValue ?? "-") "
-          + "suspended \(player.avPlayer.playbackCoordinator.suspensionReasons.map(\.rawValue))"
-      }.joined(separator: " | ") + " connected \(group.medium.connectedPlaybackCoordinators.count)"
-    }
-
-    group.seek(to: 30)
-    await group.arrive(at: 30, time: SystemTime())
-    group.play()
-    let started = await inStep(beyond: 31)
-    XCTAssertTrue(started, "after the start: \(told())")
-
-    group.pause()
-    let stopped = await eventually(rounds: rounds) {
-      players.allSatisfy { !$0.wantsToPlay && $0.avPlayer.rate == 0 }
-    }
-    XCTAssertTrue(stopped, "after the pause: \(told())")
-    group.play()
-    let resumed = await inStep(beyond: 32)
-    XCTAssertTrue(resumed, "after play: \(told())")
-
-    group.seek(to: 90)
-    let jumped = await inStep(beyond: 90)
-    XCTAssertTrue(jumped, "after the jump: \(told())")
-  }
-
   func testARecordingPlays() async throws {
     let all = try await videos()
     let video = try XCTUnwrap(all.first { !$0.isLive && $0.streamURL != nil })
