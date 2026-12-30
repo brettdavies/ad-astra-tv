@@ -134,15 +134,7 @@ extension LaunchTogether {
 
   func endThosePast(_ clock: Double) {
     let past = group.leaving(beforeJumpTo: clock)
-    for tile in tiles where past.contains(where: { $0 === tile.player }) { end(tile) }
-  }
-
-  func end(_ tile: TileModel) {
-    guard !tile.playback.isOver else { return }
-    // Out first, or its pause would be everyone's.
-    group.remove(tile.player)
-    tile.player.pause()
-    tile.endAtItsEnd()
+    for tile in tiles where past.contains(where: { $0 === tile.player }) { tile.endAtItsEnd() }
   }
 
   private func revive(_ tile: TileModel) {
