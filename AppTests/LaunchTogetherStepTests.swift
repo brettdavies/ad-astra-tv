@@ -109,6 +109,7 @@ final class LaunchTogetherStepTests: XCTestCase {
     await rig.perform(.liftoff)
     _ = try XCTUnwrap(rig.model.enterFullScreen("b"))
     await settle()
+    XCTAssertEqual(rig.clock("b"), -30, accuracy: 0.001, "it did not open where the jump goes")
     rig.set("b", clock: 200)
     rig.fake("a").releaseHeldSeeks()
     await rig.rig.advance(8.1)

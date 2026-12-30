@@ -152,6 +152,17 @@ final class LaunchTogetherStartTests: XCTestCase {
     XCTAssertEqual(rig.clock("b"), 48, accuracy: 0.001)
   }
 
+  func testFullScreenOpenedDuringAReloadWaitKeepsItsPlaceAndItsPause() async throws {
+    let rig = try await jumping(["a"])
+    _ = try XCTUnwrap(rig.model.enterFullScreen("b"))
+    rig.set("b", clock: 200)
+    rig.fake("b").pause()
+    await loaded(rig, "a")
+    await rig.rig.advance(0.1)
+    XCTAssertEqual(rig.clock("b"), 200, accuracy: 0.001)
+    XCTAssertFalse(rig.fake("b").wantsToPlay)
+  }
+
   func testARecordingHalfASecondOffIsNotLoadedAgain() async throws {
     let rig = try await started()
     await rig.turnOn()

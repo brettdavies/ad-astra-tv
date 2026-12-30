@@ -30,7 +30,9 @@ extension LaunchTogether {
     // A move still under way would otherwise bring this video back when it ends.
     if run?.isMoving == true {
       for job in jobs { job.cancel() }
+      let target = run?.target
       finish()
+      bringAlong(tile.player, to: target)
     }
     group.stepOut(tile.player)
   }

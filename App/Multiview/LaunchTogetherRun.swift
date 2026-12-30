@@ -116,11 +116,13 @@ extension LaunchTogether {
     run = nil
     jobs = []
     for tile in tiles where !tile.playback.isOver && !joining.contains(tile.id) {
+      let wasAwaited = tile.awaitsPlace
       tile.isHeldByTogether = false
       guard tile.isLent || group.contains(tile.player) else { continue }
       if tile.phase == .reconnecting { tile.markStarted() }
       if !viewerWantsPlay || tile.player.state == .playing { tile.liftHeldStill() }
-      if tile.isLent { bringAlong(tile.player, to: target) }
+      // One opened alone since it was placed keeps the viewer's place.
+      if tile.isLent, wasAwaited { bringAlong(tile.player, to: target) }
     }
     if viewerWantsPlay { group.play() } else { group.pause() }
     sentTo = target.map { ($0, services.time.now) }
