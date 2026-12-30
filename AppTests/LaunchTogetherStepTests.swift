@@ -32,6 +32,21 @@ final class LaunchTogetherStepTests: XCTestCase {
     XCTAssertEqual(loads(rig), second, "a second new start was made")
   }
 
+  func testAGroupInStepButNotWhereItWasSentIsStartedAgainThere() async throws {
+    let rig = try await running()
+    let group = loads(rig)
+    rig.fake("a").seeksSucceed = false
+    await rig.perform(.liftoff)
+    let target = try XCTUnwrap(rig.together.run?.target)
+    await rig.rig.advance(1.1)
+    rig.fake("a").seeksSucceed = true
+    XCTAssertEqual(rig.clock("a"), rig.clock("b"), accuracy: 0.02)
+    await rig.play(2)
+    XCTAssertNotEqual(loads(rig), group)
+    XCTAssertEqual(rig.clock("a"), target, accuracy: 2)
+    XCTAssertEqual(rig.clock("b"), target, accuracy: 2)
+  }
+
   func testAJumpThatTakesLongPutsTheCheckOffAndDoesNotSkipIt() async throws {
     let rig = try await running()
     await rig.perform(.liftoff)

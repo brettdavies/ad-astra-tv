@@ -33,6 +33,31 @@ final class PlayGroupTests: XCTestCase {
     XCTAssertTrue(four.allSatisfy(\.wantsToPlay))
   }
 
+  /// A player reports the place it was sent to before it has moved there.
+  func testAMoveIsWaitedForUntilAnsweredButNotForEver() async throws {
+    let two = try players(["a", "b"])
+    for player in two {
+      player.position = 70
+      group.add(player)
+    }
+    two[0].holdsSeeks = true
+    group.seek(to: -30)
+    let time = ManualTime()
+    var arrived = false
+    Task {
+      await group.arrive(at: -30, time: time)
+      arrived = true
+    }
+    await settle()
+    await time.advance(by: 0.5)
+    XCTAssertFalse(arrived, "it did not wait for the answer")
+    for _ in 0 ..< 100 where !arrived {
+      await time.advance(by: 0.02)
+    }
+    XCTAssertTrue(arrived, "a move that is never answered was waited for")
+    two[0].releaseHeldSeeks()
+  }
+
   func testAPressGoesThroughAnotherMemberWhenTheFirstHasNoData() throws {
     let two = try players(["a", "b"])
     for player in two { group.add(player) }

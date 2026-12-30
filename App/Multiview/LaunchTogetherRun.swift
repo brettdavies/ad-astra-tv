@@ -3,6 +3,7 @@ import AdAstraCore
 extension LaunchTogether {
   func cancelWork() {
     serial += 1
+    sentTo = nil
     for job in jobs { job.cancel() }
     jobs = []
     // Only the stills this work put up come down; a video that cannot play keeps its own.
@@ -112,6 +113,7 @@ extension LaunchTogether {
       if tile.isLent { bringAlong(tile.player, to: target) }
     }
     if viewerWantsPlay { group.play() } else { group.pause() }
+    sentTo = target.map { ($0, services.time.now) }
     checkIsDue = true
     hasPlayedForACheck = false
     refreshReadout()

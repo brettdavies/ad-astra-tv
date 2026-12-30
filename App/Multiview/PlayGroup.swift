@@ -10,6 +10,8 @@ final class PlayGroup: SharedPlayback {
 
   let medium = AVPlaybackCoordinationMedium()
   private(set) var members: [any PlayerControlling] = []
+  private var movesSent = 0
+  private var movesAnswered = 0
 
   /// The members that send to the others: the system suspends one that is stalled or away.
   private var able: [any PlayerControlling] { members.filter { $0.isReady && !$0.isSuspended } }
@@ -80,13 +82,23 @@ final class PlayGroup: SharedPlayback {
   /// One member is moved, and its answer is not waited for: it may never come without data.
   func seek(to clock: Double) {
     guard let lead, let zero = lead.clockZero else { return }
-    Task { _ = await lead.seek(to: max(0, zero + clock), tolerance: 0) }
+    movesSent += 1
+    let move = movesSent
+    Task {
+      _ = await lead.seek(to: max(0, zero + clock), tolerance: 0)
+      movesAnswered = max(movesAnswered, move)
+    }
   }
 
-  /// Returns once every member stands at `clock`, or after `arriveSeconds`.
+  private func allStand(at clock: Double) -> Bool {
+    able.allSatisfy { abs((self.clock(of: $0) ?? clock) - clock) <= Self.stepSeconds }
+  }
+
+  /// Returns once the move is answered and every member stands at `clock`, or after `arriveSeconds`.
+  /// A player reports the place it was sent to before it is there, and a play sent then can undo the move.
   func arrive(at clock: Double, time: any TimeSource) async {
     let end = time.now.addingTimeInterval(Self.arriveSeconds)
-    while time.now < end, !able.allSatisfy({ abs((self.clock(of: $0) ?? clock) - clock) <= Self.stepSeconds }) {
+    while time.now < end, movesAnswered < movesSent || !allStand(at: clock) {
       do { try await time.sleep(for: Self.pollSeconds) } catch { return }
     }
   }

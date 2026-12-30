@@ -30,6 +30,8 @@ final class LaunchTogether {
   @ObservationIgnored var checkIsDue = false
   @ObservationIgnored var hasPlayedForACheck = false
   @ObservationIgnored var hasStartedAgain = false
+  /// Where the last start or jump sent the group, and when it played, until it has been looked at.
+  @ObservationIgnored var sentTo: (clock: Double, at: Date)?
   @ObservationIgnored var knownClock: Double?
   /// Where on the shared clock the last press on Next Moment went.
   @ObservationIgnored var jumpedTo: Double?
@@ -197,8 +199,11 @@ final class LaunchTogether {
     for tile in active where !group.contains(tile.player) && !joining.contains(tile.id) { join(tile) }
   }
 
-  /// A group that is out of step stays so, so every change is looked at once the videos have played for a second.
+  /// A group that is out of step, or in step in the wrong place, stays so: every change is looked at once the videos
+  /// have played for a second.
   private func check() {
+    // The viewer may move the videos there.
+    if multiview.isFullScreen { sentTo = nil }
     let isReady = checkIsDue && viewerWantsPlay && run == nil && joins.isEmpty && !multiview.isFullScreen
       && !multiview.isInBackground && group.members.count >= 2 && group.members.allSatisfy { $0.state == .playing }
     guard isReady, hasPlayedForACheck else {
@@ -207,11 +212,19 @@ final class LaunchTogether {
     }
     checkIsDue = false
     hasPlayedForACheck = false
-    guard let spread = group.spread, spread > PlayGroup.stepSeconds else { return }
-    let words = String(format: "out of step by %.0f ms", spread * 1000)
+    guard let spread = group.spread, let clock = group.clock else { return }
+    // Play only moves a group forward, and no faster than time, from where it was sent.
+    let missed = sentTo.flatMap { sent in
+      let played = services.time.now.timeIntervalSince(sent.at)
+      return (-Self.jumpSeconds ... played + Self.jumpSeconds).contains(clock - sent.clock) ? nil : sent.clock
+    }
+    sentTo = nil
+    guard missed != nil || spread > PlayGroup.stepSeconds else { return }
+    let words = missed.map { String(format: "sent to %.1f s, at %.1f s", $0, clock) }
+      ?? String(format: "out of step by %.0f ms", spread * 1000)
     guard !hasStartedAgain else { return DebugLog.write("\(words) after a new start") }
     DebugLog.write("\(words), starting again")
     hasStartedAgain = true
-    begin(clock: group.clock)
+    begin(clock: missed ?? clock)
   }
 }

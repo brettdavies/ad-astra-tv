@@ -145,10 +145,13 @@ final class TogetherRig {
 
   /// Moves every playing picture on, then lets the model tick through the same time.
   func play(_ seconds: Double) async {
-    for tile in model.tiles {
-      fake(tile.id).advance(by: seconds)
+    var left = seconds
+    await rig.tick(Int(seconds.rounded(.up))) {
+      for tile in model.tiles {
+        fake(tile.id).advance(by: min(left, 1))
+      }
+      left -= min(left, 1)
     }
-    await rig.tick(Int(seconds.rounded(.up)))
   }
 
   func stall(_ id: String) async {
