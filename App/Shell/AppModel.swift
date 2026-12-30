@@ -137,7 +137,6 @@ final class AppModel {
     )
     setPath(pages + [page(.player(model), keepsPlace: keepsPlace)])
     if showsStill { showStill(over: model) }
-    model.start()
   }
 
   func makePlayerModel(
@@ -201,6 +200,7 @@ final class AppModel {
     }
     stillWatch = watch
     watch.start()
+    model.start()
   }
 
   private func clearStill(of model: PlayerModel?) {
