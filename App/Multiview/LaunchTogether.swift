@@ -174,6 +174,14 @@ final class LaunchTogether {
     }
   }
 
+  /// Leaves before it is paused, so that the pause is its own.
+  func ended(_ tile: TileModel) {
+    guard isOn else { return }
+    group.remove(tile.player)
+    tile.player.pause()
+    if run == nil { resendPress() }
+  }
+
   func tick() {
     guard isOn else { return }
     keepWhoCanFollow()

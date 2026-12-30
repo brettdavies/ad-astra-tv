@@ -1,6 +1,7 @@
 import AdAstraCore
 import AdAstraTestSupport
 @testable import AdAstraTV
+import AVFoundation
 import XCTest
 
 @MainActor
@@ -95,6 +96,16 @@ final class PlayGroupTests: XCTestCase {
     for player in two { group.add(player) }
     XCTAssertEqual(group.leaving(beforeJumpTo: 40).count, 0)
     XCTAssertEqual(group.leaving(beforeJumpTo: 50).map(ObjectIdentifier.init), [ObjectIdentifier(two[0])])
+  }
+
+  /// A player that pauses at its end would pause the whole group.
+  func testAMemberDoesNotPauseAtItsEndUntilItLeaves() {
+    let player = StreamPlayer(hosts: nil)
+    group.add(player)
+    XCTAssertEqual(player.avPlayer.actionAtItemEnd, AVPlayer.ActionAtItemEnd.none)
+    group.remove(player)
+    XCTAssertEqual(player.avPlayer.actionAtItemEnd, .pause)
+    player.close()
   }
 
   func testAClosedPlayerHasLeft() {

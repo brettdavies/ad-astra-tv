@@ -47,6 +47,15 @@ final class LaunchTogetherStepTests: XCTestCase {
     XCTAssertEqual(rig.clock("b"), target, accuracy: 2)
   }
 
+  func testAVideoThatEndsLeavesAtOnceAndTheOthersPlayOn() async throws {
+    let rig = try await running()
+    rig.fake("b").pause()
+    rig.fake("a").send(.ended)
+    await settle()
+    XCTAssertNil(rig.fake("a").group)
+    XCTAssertTrue(rig.fake("b").wantsToPlay)
+  }
+
   func testAJumpThatTakesLongPutsTheCheckOffAndDoesNotSkipIt() async throws {
     let rig = try await running()
     await rig.perform(.liftoff)

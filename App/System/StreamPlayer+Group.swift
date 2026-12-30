@@ -18,6 +18,8 @@ extension StreamPlayer {
     do {
       try coordinator.coordinate(using: medium)
       isInGroup = true
+      // The pause a player makes at its end would reach every member.
+      avPlayer.actionAtItemEnd = .none
     } catch {
       DebugLog.write("join failed: \(error.localizedDescription)")
     }
@@ -32,6 +34,7 @@ extension StreamPlayer {
     guard isInGroup else { return }
     isInGroup = false
     try? avPlayer.playbackCoordinator.coordinate(using: nil)
+    avPlayer.actionAtItemEnd = .pause
   }
 
   func stepOut() {
