@@ -74,6 +74,24 @@ final class PlayGroupTests: XCTestCase {
     return arrived
   }
 
+  /// Back from the Home screen the system moves only the member that was asked when the others stand close.
+  func testAPausedMemberAsCloseAsTheSystemLeavesItIsNotWaitedFor() async throws {
+    let two = try players(["a", "b"])
+    for player in two { group.add(player) }
+    group.seek(to: -30)
+    await settle()
+    two[1].position = 70.8
+    let time = ManualTime()
+    let arrived = arrival(at: -30, time: time)
+    await step(time, by: 0.5)
+    _ = await waitUntil { time.pendingSleepers > 0 }
+    XCTAssertFalse(arrived.fired, "one far off was not waited for")
+    two[1].position = 70.08
+    await step(time, by: 0.1)
+    let done = await waitUntil { arrived.fired }
+    XCTAssertTrue(done, "one that play lines up was waited for")
+  }
+
   func testAGroupThatPlaysHasArrivedOnceAllAreTogetherPastThePlace() async throws {
     let two = try players(["a", "b"])
     for player in two { group.add(player) }

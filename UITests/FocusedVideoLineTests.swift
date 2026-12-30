@@ -47,11 +47,13 @@ final class FocusedVideoLineTests: XCTestCase {
     _ = eventually(1) { false }
     XCTAssertFalse(app.buttons["sample-1"].exists && app.buttons["sample-1"].frame.maxY > 0, "\(place): the page did not scroll")
     assertTheLineIsAboutTheStillInFocusAndClearOfIt(at: "\(place), far down")
-    for row in 1 ..< rows {
+    // A press that comes while the page still scrolls can be lost, so the way up can be shorter than the way down.
+    for row in 1 ... rows where focusedButtonID(in: app) != "sample-1" {
       XCUIRemote.shared.press(.up)
       _ = eventually(1) { false }
       assertTheLineIsAboutTheStillInFocusAndClearOfIt(at: "\(place), \(row) up")
     }
+    XCTAssertEqual(focusedButtonID(in: app), "sample-1", "\(place): Up did not lead back to the first still")
   }
 
   func testTheLineFollowsFocusStaysInViewFarDownAndMovesNothingWhenItEmpties() async throws {
