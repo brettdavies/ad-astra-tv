@@ -49,7 +49,7 @@ final class TroubleTests: XCTestCase {
     let fixture = try await offlineOnTheMessage()
     var finished = false
     let press = Task {
-      await fixture.model.services.perform(.tryAgain)
+      await fixture.model.services.tryAgain()
       finished = true
     }
     await settle()
@@ -65,7 +65,7 @@ final class TroubleTests: XCTestCase {
     try await fixture.startHanging(sleepers: 2)
     let before = catalogRequests(fixture)
     for _ in 0 ..< 2 {
-      Task { await fixture.model.services.perform(.tryAgain) }
+      Task { await fixture.model.services.tryAgain() }
       await settle()
     }
     XCTAssertEqual(catalogRequests(fixture), before + 1, "the second press asked again")

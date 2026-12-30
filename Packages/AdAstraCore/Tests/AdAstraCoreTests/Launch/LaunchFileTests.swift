@@ -131,22 +131,6 @@ final class LaunchFileTests: XCTestCase {
     XCTAssertFalse(noClock.clockIsFresh(now: now))
   }
 
-  func testAMomentsFileDecodesSortedWithNoDefaultsNeeded() throws {
-    let data = Fixture.json([
-      "schemaVersion": 1, "videoId": "talk-1",
-      "moments": [
-        ["title": "The Return", "at": 65, "clipAfter": 20], ["title": "Opening", "at": 0], ["title": "", "at": 3],
-        ["title": "Late", "at": 2_592_001],
-      ],
-    ])
-    let file = try MomentsFile.decode(data)
-    XCTAssertEqual(file.videoID, "talk-1")
-    XCTAssertEqual(file.entries.map(\.title), ["Opening", "The Return"])
-    XCTAssertEqual(file.entries.map(\.at), [0, 65])
-    XCTAssertThrowsError(try MomentsFile.decode(Fixture.json(["schemaVersion": 1, "videoId": "bad id", "moments": []])))
-    XCTAssertThrowsError(try MomentsFile.decode(Fixture.json(["schemaVersion": 3, "videoId": "talk-1", "moments": []])))
-  }
-
   func testOnlyATrueSignOffCountsForTheLiftoffAndForAnEventAndAnythingElseCostsNeitherTheFileNorTheEvent() throws {
     let values: [(String, Any?)] = [
       ("yes", true), ("missing", nil), ("no", false), ("null", NSNull()), ("text", "yes"), ("number", 1),

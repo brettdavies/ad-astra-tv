@@ -108,7 +108,7 @@ struct StillRow: View {
 
   private func stillButton(_ item: StillRowItem) -> some View {
     StillRowButton(
-      item: item, width: stillWidth, showsKind: layout.showsKind,
+      item: item, width: stillWidth, showsCaption: layout.showsCaption,
       titleLines: layout.titleLines(largeText: largeText), isDimmed: isDimmed,
       fixesHeight: layout.fixesHeight
     ) {

@@ -2,13 +2,8 @@ import Foundation
 
 public extension Moment {
   var clockText: String {
-    switch (kind, launchSeconds, place) {
-    case (.start, _, _), (.liftoff, _, _): ""
-    case let (_, seconds?, _) where usesTerms: LaunchClock.text(Double(seconds))
-    case let (_, seconds?, _): LaunchClock.sinceLiftoff(seconds)
-    case let (_, _, .position(seconds)): LaunchClock.remaining(seconds)
-    default: ""
-    }
+    guard kind != .liftoff, let launchSeconds else { return "" }
+    return usesTerms ? LaunchClock.text(Double(launchSeconds)) : LaunchClock.sinceLiftoff(launchSeconds)
   }
 
   var plannedName: String { plannedTitle ?? title }

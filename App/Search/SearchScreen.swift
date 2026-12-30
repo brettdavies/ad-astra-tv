@@ -56,7 +56,7 @@ struct SearchScreen: View {
       results: results, described: results?.first { $0.id == described }, notice: TroubleRules.notice(for: services.catalog.state, now: now),
       columns: columns, now: now, calendar: .autoupdatingCurrent, places: services.savedPlaces,
       returnTarget: results?.first?.id, focus: $focused, position: $position, gridWidth: $gridWidth,
-      onSelect: { model.openPage(of: $0) }, onNoticeButton: { await services.perform($0) }
+      onSelect: { model.openPage(of: $0) }, onTryAgain: { await services.tryAgain() }
     )
     .givesFocus(to: $stills, position: $position, focus: $focused)
     .searchable(text: $model.searchText, prompt: "Titles and descriptions")

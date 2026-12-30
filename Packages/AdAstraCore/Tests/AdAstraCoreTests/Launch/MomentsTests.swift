@@ -64,19 +64,6 @@ final class MomentsTests: XCTestCase {
     XCTAssertEqual(titles(exactly).last, "Booster Catch")
   }
 
-  func testAMomentsFileListsItsOwnMomentsAsPlacesInTheVideo() throws {
-    let data = Fixture.json([
-      "schemaVersion": 1, "videoId": "talk-1",
-      "moments": [["title": "Opening", "at": 0], ["title": "The Return", "at": 65]],
-    ])
-    let list = try Moments.list(from: MomentsFile.decode(data))
-    XCTAssertEqual(titles(list), ["Opening", "The Return"])
-    XCTAssertEqual(list.map(\.place), [.position(0), .position(65)])
-    XCTAssertEqual(list.map(\.startPlace), [.position(0), .position(55)])
-    XCTAssertEqual(list.map(\.launchSeconds), [nil, nil])
-    XCTAssertEqual(list.map(\.kind), [.listed, .listed])
-  }
-
   func testWatchingShowsFromWhereAMomentStartsToThirtyFiveSecondsAfterIt() {
     let list = Moments.list(from: Fixture.lifted(writtenAfter: 400, events: events), liveEdge: nil)
     func watching(_ seconds: Double) -> String? {
@@ -109,16 +96,6 @@ final class MomentsTests: XCTestCase {
     XCTAssertEqual(Moments.watching(in: list, date: before, position: 35), "start")
     XCTAssertNil(Moments.watching(in: list, date: before, position: 36))
     XCTAssertEqual(Moments.watching(in: list, date: nil, position: 3), "start")
-  }
-
-  func testAMomentsFileIsWatchedByPosition() throws {
-    let data = Fixture.json([
-      "schemaVersion": 1, "videoId": "talk-1",
-      "moments": [["title": "Opening", "at": 0], ["title": "The Return", "at": 65]],
-    ])
-    let list = try Moments.list(from: MomentsFile.decode(data))
-    XCTAssertEqual(Moments.watching(in: list, date: nil, position: 90), "moment-1")
-    XCTAssertNil(Moments.watching(in: list, date: nil, position: 101))
   }
 
   func testFirstFocusGoesToTheLatestMomentPassedWhetherOrNotItIsBeingWatched() {

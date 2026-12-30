@@ -25,9 +25,9 @@ final class AllVideosTests: XCTestCase {
   func testThePanelRowTakesNoBackOrPlayPauseOfItsOwnAndShowsNoKind() {
     XCTAssertFalse(StillRowLayout.panel.handlesBack)
     XCTAssertFalse(StillRowLayout.panel.handlesPlayPause)
-    XCTAssertFalse(StillRowLayout.panel.showsKind)
+    XCTAssertFalse(StillRowLayout.panel.showsCaption)
     XCTAssertTrue(StillRowLayout.gallery.handlesBack)
-    XCTAssertTrue(StillRowLayout.gallery.showsKind)
+    XCTAssertTrue(StillRowLayout.gallery.showsCaption)
   }
 
   private func groups(_ count: Int, live: Int = 0) -> [MonthGroup] {

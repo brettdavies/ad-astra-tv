@@ -23,7 +23,7 @@ final class MadePlayers {
 
 enum PlaybackManifest {
   static func address(_ name: String) -> String {
-    "https://\(StreamHosts.broadcastHosts[1])/\(name).m3u8"
+    "https://\(StreamHosts.broadcastHosts[0])/\(name).m3u8"
   }
 
   struct Entry {

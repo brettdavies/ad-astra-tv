@@ -92,16 +92,6 @@ final class ClipReelTests: XCTestCase {
     XCTAssertEqual(parts[safe: 2]?.end, Fixture.date("2026-12-23T19:00:00Z").addingTimeInterval(2147))
   }
 
-  func testAMomentsFileNeverMakesAReel() throws {
-    let data = Fixture.json([
-      "schemaVersion": 1, "videoId": "talk-1",
-      "moments": [["title": "Opening", "at": 0], ["title": "The Return", "at": 65]],
-    ])
-    let reel = try ClipReel(moments: Moments.list(from: MomentsFile.decode(data)), liveEdge: nil)
-    XCTAssertTrue(reel.parts.isEmpty)
-    XCTAssertFalse(reel.isOffered)
-  }
-
   func testOnLiveVideoAPartCountsOnceItIsFullyPast() {
     let file = Fixture.lifted(writtenAfter: 400, events: [Fixture.event("Hot-staging", at: 140, kind: .stageSeparation)])
     let almost = reel(file, liveEdge: Fixture.liftoff.addingTimeInterval(174.9))

@@ -51,7 +51,6 @@ public struct LaunchPage: Sendable, Equatable {
 
   public var countLabel: String {
     if kind != nil { return "\(count) landing\(count == 1 ? "" : "s")" }
-    let unit = countsLaunches ? "launch" : "video"
-    return "\(count) \(unit)\(count == 1 ? "" : countsLaunches ? "es" : "s")"
+    return "\(count) launch\(count == 1 ? "" : "es")"
   }
 }

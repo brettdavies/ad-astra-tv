@@ -35,11 +35,9 @@ final class CatalogMergeTests: XCTestCase {
     recent.streamURL = nil
     var old = video("a", title: "Original")
     old.shortTitle = "Short"
-    old.momentsURL = URL(string: "https://data.example.org/v1/videos/a/moments.json")
     let merged = CatalogMerge.merged(catalog([recent]), catalog([old]))
     XCTAssertEqual(merged.videos, [recent])
     XCTAssertNil(merged.videos[0].shortTitle)
-    XCTAssertNil(merged.videos[0].momentsURL)
   }
 
   func testALaunchInBothListsKeepsTheFirstListsWholeEntry() {

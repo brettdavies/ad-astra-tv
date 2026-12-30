@@ -3,7 +3,7 @@ import SwiftUI
 struct StillRowButton: View {
   let item: StillRowItem
   let width: CGFloat
-  var showsKind = true
+  var showsCaption = true
   var titleLines = 2
   var isDimmed = false
   var looksDimmed = false
@@ -13,9 +13,9 @@ struct StillRowButton: View {
   var body: some View {
     Button(action: action) {
       StillCard(
-        title: item.video.title, kind: showsKind ? item.caption : "", pictureURL: item.pictureURL,
+        title: item.video.title, caption: showsCaption ? item.caption : "", pictureURL: item.pictureURL,
         isLive: item.isLive, progress: item.progress, width: width, titleLines: titleLines,
-        kindLines: item.captionLines, isDimmed: isDimmed || looksDimmed, isChosen: item.chosenPosition != nil
+        captionLines: item.captionLines, isDimmed: isDimmed || looksDimmed, isChosen: item.chosenPosition != nil
       )
       .fixedSize(horizontal: false, vertical: fixesHeight)
     }

@@ -50,7 +50,7 @@ struct AllVideosScreen: View {
           isUnderNotice: showsNotice(live) && (!atTop || textSize.isAccessibilitySize), isDimmed: isDimmed,
           notice: TroubleRules.notice(for: state, now: now),
           focus: $focused, choose: { choose($0, now: now, calendar: calendar) },
-          onNoticeButton: { await services.perform($0) }, onSearch: { model.handle(.search) },
+          onTryAgain: { await services.tryAgain() }, onSearch: { model.handle(.search) },
           onRightOfSearch: { if showsNotice(live) { focused = Self.noticeID } }
         )
         .id(Self.headerID)

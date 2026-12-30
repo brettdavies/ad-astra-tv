@@ -121,7 +121,7 @@ struct TogetherScreen: View {
           page: page, isDimmed: isDimmed,
           notice: TroubleRules.notice(for: services.catalog.state, now: now),
           focus: $focused, choose: { choose($0, now: now, calendar: calendar) },
-          chooseKind: { choose(kind: $0) }, onNoticeButton: { await services.perform($0) }
+          chooseKind: { choose(kind: $0) }, onTryAgain: { await services.tryAgain() }
         )
         .id(Self.headerID)
         AllVideosGrid(

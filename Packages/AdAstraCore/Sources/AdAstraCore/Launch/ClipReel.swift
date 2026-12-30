@@ -33,7 +33,7 @@ public struct ClipReel: Sendable, Equatable {
   private static func makesAPart(_ kind: MomentKind) -> Bool {
     switch kind {
     case .liftoff, .event(.stageSeparation), .event(.deploy), .event(.landCatch): true
-    case .start, .listed, .event(.other): false
+    case .start, .event(.other): false
     }
   }
 }

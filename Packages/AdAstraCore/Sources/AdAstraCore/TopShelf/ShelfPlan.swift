@@ -87,7 +87,7 @@ public enum ShelfPlan {
       label: video.isLive ? "\(context), \(title)" : "\(title), \(context)",
       fullImageURL: pictures.full ?? video.images.wide, cardImageURL: pictures.card ?? video.images.wide, expiration: expiration,
       playLink: play, moreInfoLink: more, summary: summary([firstLine, about(video)]), creationDate: video.date,
-      duration: VideoList.isRecording(video) ? length(of: video) : nil, opensPage: video.isFinishedBroadcast
+      duration: VideoList.isRecording(video) ? length(of: video) : nil, opensPage: video.isEnded
     )
   }
 

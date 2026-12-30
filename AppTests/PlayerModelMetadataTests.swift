@@ -34,7 +34,7 @@ final class PlayerModelMetadataTests: XCTestCase {
       id: "x", title: "Line\none\u{202E}evil" + String(repeating: "t", count: 500),
       description: "A\u{200B}B\tC" + String(repeating: "d", count: 5000),
       date: Date(timeIntervalSince1970: 1_800_000_000), state: .ended,
-      streamURL: URL(string: "https://video.twimg.com/x.m3u8")
+      streamURL: URL(string: "https://video.pscp.tv/x.m3u8")
     )
     let metadata = PlayerMetadata(video: video, subtitle: nil)
     XCTAssertTrue(metadata.title.hasPrefix("Line oneevil"))

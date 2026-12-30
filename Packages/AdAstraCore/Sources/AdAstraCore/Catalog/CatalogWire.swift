@@ -67,7 +67,6 @@ struct RawVideo: Decodable {
   let durationSeconds: Int?
   let launchId: String?
   let images: Images?
-  let momentsUrl: String?
   let captionedStreamUrl: String?
 }
 

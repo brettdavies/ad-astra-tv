@@ -21,11 +21,6 @@ final class MomentsCardTests: XCTestCase {
     XCTAssertEqual(list[2].spokenLabel(isWatching: false), "Booster Landing, T plus 6 minutes 29 seconds")
   }
 
-  func testAListedMomentShowsItsPlaceInTheVideo() {
-    let file = MomentsFile(videoID: "talk-1", entries: [.init(title: "Opening", at: 0), .init(title: "Demo", at: 3725)])
-    XCTAssertEqual(Moments.list(from: file).map(\.clockText), ["0:00", "1:02:05"])
-  }
-
   func testACardReadsItsNameThenItsTimeAfterLiftoffThenWatching() {
     XCTAssertEqual(list()[2].spokenLabel(isWatching: false), "Booster Landing, 6 minutes 29 seconds after liftoff")
     XCTAssertEqual(
@@ -57,10 +52,5 @@ final class MomentsCardTests: XCTestCase {
       XCTAssertEqual(liftoff.spokenLabel(isWatching: false), "Liftoff")
       XCTAssertEqual(liftoff.spokenLabel(isWatching: true), "Liftoff, watching")
     }
-  }
-
-  func testAListedMomentReadsItsNameOnly() {
-    let file = MomentsFile(videoID: "talk-1", entries: [.init(title: "Demo", at: 3725)])
-    XCTAssertEqual(Moments.list(from: file)[0].spokenLabel(isWatching: false), "Demo")
   }
 }

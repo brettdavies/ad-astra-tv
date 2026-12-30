@@ -97,19 +97,6 @@ final class MomentsTests: XCTestCase {
     XCTAssertNil(rig.tab)
   }
 
-  func testAMomentsFileListsItsEntriesAndNeverReadsALaunchFile() async throws {
-    let address = try XCTUnwrap(URL(string: "https://catalog.example/v1/videos/sample-3/moments.json"))
-    let rig = try MomentsRig.make(video: .listed(momentsURL: address), test: self)
-    rig.serve(MomentsData.moments([("Opening", 0), ("Demo", 3725)]), for: address)
-    rig.fixture.startAndAttach()
-    await rig.tick()
-    let loaded = await waitUntil { rig.fixture.services.launches.momentsFile("sample-3") != nil }
-    XCTAssertTrue(loaded)
-    await rig.tick()
-    XCTAssertEqual(rig.cards, ["moment-0", "moment-1"])
-    XCTAssertEqual(rig.tab?.rootView.state.moments.map(\.clockText), ["0:00", "1:02:05"])
-  }
-
   func testTheStateMarksTheMomentWatchedAndTheFirstFocus() async throws {
     let rig = try MomentsRig.make(test: self)
     rig.playPastLaunch()

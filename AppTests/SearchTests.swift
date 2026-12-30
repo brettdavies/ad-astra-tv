@@ -170,7 +170,7 @@ private struct ResultsBesideTheKeyboard: View {
     SearchContent(
       results: videos, described: nil, notice: nil, columns: SearchContent.columnCount(for: .large, width: width),
       now: Date(), calendar: .current, places: nil, returnTarget: nil, focus: $focused, position: $position,
-      gridWidth: $width, onSelect: { _ in }, onNoticeButton: { _ in }
+      gridWidth: $width, onSelect: { _ in }, onTryAgain: {}
     )
     .frame(width: Self.room)
     .onChange(of: width) { measured.width = width }

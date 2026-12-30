@@ -40,7 +40,7 @@ struct GalleryScreen: View {
     let startID = start.flatMap(Self.videoID)
     let hero = row.first { $0.id == (shownID ?? startID) } ?? row.first
     let notice = TroubleRules.notice(for: state, now: now)
-    let isEmptyLibrary = notice?.button != nil && !isDimmed
+    let isEmptyLibrary = notice?.offersTryAgain == true && !isDimmed
     let onCard = textSize.isAccessibilitySize && cards.contains { $0.focus == focused }
     NavigationStack(path: Binding { model.path } set: { model.stackChanged(to: $0) }) {
       ZStack(alignment: .topLeading) {
@@ -76,7 +76,7 @@ struct GalleryScreen: View {
           }
         })
         if let notice, isEmptyLibrary {
-          TroubleNoticeView(notice: notice, wantsFocus: true, isCentered: true, onButton: { await services.perform($0) })
+          TroubleNoticeView(notice: notice, wantsFocus: true, isCentered: true, onTryAgain: { await services.tryAgain() })
             .padding(.horizontal, StillRow.margin)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -138,8 +138,8 @@ struct GalleryScreen: View {
     Group {
       if let notice {
         TroubleNoticeView(
-          notice: notice, size: isDimmed ? .hero : .message, wantsFocus: notice.button != nil,
-          onButton: { await services.perform($0) }
+          notice: notice, size: isDimmed ? .hero : .message, wantsFocus: notice.offersTryAgain,
+          onTryAgain: { await services.tryAgain() }
         )
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(GalleryCardLayout.page)) } action: { textFrame = $0 }
       } else if let hero {
