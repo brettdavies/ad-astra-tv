@@ -57,7 +57,12 @@ final class TileModel: Identifiable {
   @ObservationIgnored var isTogether = false
   /// Where a mode wants this video dated from.
   @ObservationIgnored var fixedPoint: FixedPoint?
-  @ObservationIgnored var isHeldByTogether = false
+  @ObservationIgnored var isHeldByTogether = false {
+    didSet { if !isHeldByTogether { awaitsPlace = false } }
+  }
+
+  /// Held by a mode until it is placed: nothing it reports by itself lifts its still or ends it. A held opening is not.
+  @ObservationIgnored var awaitsPlace = false
   @ObservationIgnored var isHoldingStill = false
   @ObservationIgnored let report: @MainActor (TileModel, TileReport) -> Void
   @ObservationIgnored let keeper: PlaceKeeper?
@@ -231,8 +236,7 @@ final class TileModel: Identifiable {
     switch event {
     case .firstFrame, .state(.playing):
       apply(playback.started())
-      // A mode's load shows a first frame before it is ready, and so before it is placed.
-      if phase == .playing, player.fixedPoint == nil || player.isReady { liftHeldStill() }
+      if phase == .playing, !awaitsPlace { liftHeldStill() }
     case let .failed(message):
       apply(playback.failed(on: opened, closedByRedirect: message == StreamPlayer.redirectFailure))
     case .stalled:

@@ -18,6 +18,7 @@ extension LaunchTogether {
     group.remove(tile.player)
     tile.fixedPoint = fixedPoint(of: tile)
     tile.holdStill()
+    tile.awaitsPlace = true
     tile.player.pause()
     tile.loadFixed()
     let mine = serial
@@ -61,11 +62,13 @@ extension LaunchTogether {
       if tile.phase == .reconnecting { tile.markStarted() }
       return go()
     }
-    tile.isHeldByTogether = false
     let isFirst = !tiles.contains { $0 !== tile && group.contains($0.player) && !joining.contains($0.id) }
     // Under a move the others still show the place they are leaving.
     let clock = isFirst || run != nil ? knownClock : group.clock ?? knownClock
-    if let clock, group.isPast(tile.player, at: clock) { return tile.endAtItsEnd() }
+    let isPast = clock.map { group.isPast(tile.player, at: $0) } ?? false
+    // A move places it, and its end takes the still off.
+    if (run == nil && !isFirst) || isPast || tile.isLent { tile.isHeldByTogether = false }
+    if isPast { return tile.endAtItsEnd() }
     tile.markStarted()
     checkIsDue = true
     hasPlayedForACheck = false
@@ -77,7 +80,7 @@ extension LaunchTogether {
       // A play sent with the seek would undo it.
       return move(to: knownClock ?? TogetherRules.startClock(leadIns: zeros, mode: mode))
     }
-    if !viewerWantsPlay || tile.player.state == .playing { tile.liftHeldStill() }
+    if run == nil, !viewerWantsPlay || tile.player.state == .playing { tile.liftHeldStill() }
   }
 
   /// A video that is not ready in time is left to its reconnect, and the others do not wait.

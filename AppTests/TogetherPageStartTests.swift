@@ -178,7 +178,8 @@ final class TogetherPageStartTests: XCTestCase {
   func testAPictureThatPlaysLiftsItsStill() async throws {
     let rig = try makeRig()
     let multiview = try await rig.opened(choosing: [])
-    rig.giveDates(to: ["a", "b"])
+    // With a date for only one, the opening is still held and nothing is being lined up.
+    rig.giveDates(to: ["a"])
     rig.fake("b").loadHangs = true
     await rig.walk(1)
     XCTAssertTrue(multiview.tile("a")?.isCovered ?? false)
