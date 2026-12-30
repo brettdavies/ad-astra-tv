@@ -11,6 +11,7 @@ extension PlayerModel {
     if options.soundRise > 0 { player.volume = 0 }
     player.load(url, isLive: video.isLive)
     player.play()
+    feature(ResumePlace.self)?.jumpToPlace()
   }
 
   private func openSession() {

@@ -47,6 +47,7 @@ final class PlaybackFailure: PlayerFeature {
     context.swapPlayer(to: player)
     player.load(url, isLive: false)
     player.play()
+    context.feature(ResumePlace.self)?.jumpToPlace()
   }
 
   private func leave() {
