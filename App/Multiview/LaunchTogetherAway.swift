@@ -28,6 +28,8 @@ extension LaunchTogether {
     let wanted = player.wantsToPlay
     if multiview.isInBackground {
       viewerWantsPlay = tile.wasPlayingBeforeBackground
+      // A plain video starts all again at its moment on the way back.
+      if player.fixedPoint == nil, !tile.playback.isOver { droppedRun = Run(target: clock(of: tile)) }
       return group.stepBack(player)
     }
     if tile.playback.isOver || run != nil || joining.contains(tile.id) {
@@ -36,14 +38,11 @@ extension LaunchTogether {
       return
     }
     // Full screen can leave a player that loaded the plain video, which the group would match by its own dates.
-    if player.fixedPoint == nil { return begin(clock: clock(of: tile), plays: wanted) }
+    // Or one that never joined, as a video lent since before the start.
+    if player.fixedPoint == nil || !group.contains(player) { return begin(clock: clock(of: tile), plays: wanted) }
     viewerWantsPlay = wanted
-    guard group.contains(player) else {
-      if !wanted { group.pause() }
-      return join(tile)
-    }
     group.stepBack(player)
-    if wanted { player.play() } else { player.pause() }
+    if wanted { group.play(besides: player) } else { group.pause(besides: player) }
     checkIsDue = true
     hasPlayedForACheck = false
   }

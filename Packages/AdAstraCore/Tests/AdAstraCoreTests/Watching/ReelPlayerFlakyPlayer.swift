@@ -63,6 +63,7 @@ class FlakyPlayer: PlayerControlling {
   var fixedPoint: FixedPoint? { inner.fixedPoint }
   var clockZero: Double? { inner.clockZero }
   var isReady: Bool { inner.isReady }
+  var isSuspended: Bool { inner.isSuspended }
   func date(at place: Double) -> Date? { inner.date(at: place) }
   func play() { inner.play() }
   func pause() { inner.pause() }

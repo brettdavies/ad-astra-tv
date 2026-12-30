@@ -201,6 +201,7 @@ final class MultiviewModel {
       if !tile.playback.isRelapsing { say(TileWords.back(title)) }
     case .ended, .cannotPlay:
       lastOver = tile
+      if outcome == .cannotPlay { together.gaveUp(tile) }
       let moved = session.finish(tile.id)
       applyToAll()
       let other = moved.flatMap(self.tile)?.video.title

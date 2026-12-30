@@ -62,10 +62,6 @@ public enum TogetherRules {
     return max(-lead, -(leadIns.min() ?? .infinity))
   }
 
-  public static func startPlace(position: Double, date: Date, target: Date) -> Double {
-    position + target.timeIntervalSince(date)
-  }
-
   public static func isPast(place: Double, duration: Double?) -> Bool {
     duration.map { place >= $0 } ?? false
   }

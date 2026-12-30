@@ -13,7 +13,7 @@ final class LaunchTogetherStepTests: XCTestCase {
     return rig
   }
 
-  /// A new start loads every video again, so the count of loads says how often one was made.
+  /// A new start makes a new group, so which group there is says whether one was made.
   private func loads(_ rig: TogetherRig) -> ObjectIdentifier { ObjectIdentifier(rig.together.group) }
 
   func testAGroupOutOfStepAfterAStartIsStartedAgainOnce() async throws {
@@ -66,6 +66,26 @@ final class LaunchTogetherStepTests: XCTestCase {
     rig.model.togglePlayPause()
     XCTAssertTrue(["a", "b"].allSatisfy { rig.fake($0).wantsToPlay })
     XCTAssertEqual(rig.movesByTheApp, moves)
+  }
+
+  func testAPausePressedDuringAJumpIsSent() async throws {
+    let rig = try await running()
+    rig.fake("a").holdsSeeks = true
+    await rig.perform(.liftoff)
+    rig.model.togglePlayPause()
+    rig.fake("a").releaseHeldSeeks()
+    await rig.rig.advance(0.05)
+    XCTAssertNil(rig.together.run)
+    XCTAssertFalse(["a", "b"].contains { rig.fake($0).wantsToPlay })
+  }
+
+  func testAfterHomeWithAFirstVideoWithoutDataTheOthersPlayAgain() async throws {
+    let rig = try await running()
+    await rig.stall("a")
+    rig.model.scenePhaseChanged(.background)
+    rig.model.resume()
+    await settle()
+    XCTAssertTrue(rig.fake("b").wantsToPlay)
   }
 
   func testAnInterruptionThatEndsPlaysEveryPictureAgain() async throws {

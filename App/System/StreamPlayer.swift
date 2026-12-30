@@ -34,7 +34,7 @@ final class StreamPlayer: PlayerControlling {
   }
 
   private var listeners: [UUID: AsyncStream<PlaybackEvent>.Continuation] = [:]
-  private var playerObservation: NSKeyValueObservation?
+  private var playerObservations: [NSKeyValueObservation] = []
   private var rateToken: (any NSObjectProtocol)?
   var itemObservation: NSKeyValueObservation?
   var itemTokens: [any NSObjectProtocol] = []
@@ -50,9 +50,11 @@ final class StreamPlayer: PlayerControlling {
     self.hosts = hosts
     avPlayer.audiovisualBackgroundPlaybackPolicy = .pauses
     Self.openCount += 1
-    playerObservation = avPlayer.observe(\.timeControlStatus) { [weak self] _, _ in
-      Task { @MainActor in self?.timeControlChanged() }
-    }
+    // The reason can change while the status stays waiting.
+    playerObservations = [
+      avPlayer.observe(\.timeControlStatus) { [weak self] _, _ in Task { @MainActor in self?.timeControlChanged() } },
+      avPlayer.observe(\.reasonForWaitingToPlay) { [weak self] _, _ in Task { @MainActor in self?.timeControlChanged() } },
+    ]
     let reasonKey = AVPlayer.rateDidChangeReasonKey
     rateToken = NotificationCenter.default.addObserver(
       forName: AVPlayer.rateDidChangeNotification, object: avPlayer, queue: .main
@@ -121,7 +123,7 @@ final class StreamPlayer: PlayerControlling {
     wantsToPlay = false
     leaveGroup()
     avPlayer.pause()
-    playerObservation = nil
+    playerObservations = []
     if let rateToken { NotificationCenter.default.removeObserver(rateToken) }
     rateToken = nil
     removeItemObservers()

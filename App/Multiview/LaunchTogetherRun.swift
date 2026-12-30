@@ -48,10 +48,13 @@ extension LaunchTogether {
     hasStartedAgain = false
     viewerWantsPlay = true
     for tile in tiles { tile.fixedPoint = fixedPoint(of: tile) }
+    // One still loading for an earlier press loads for this one, before anything is read from it.
+    for tile in tiles where joining.contains(tile.id) && tile.player.fixedPoint != tile.fixedPoint { join(tile) }
     // A start that still loads goes to the new place.
     if let current = run, !current.isMoving {
       run = Run(target: requested)
       knownClock = requested ?? TogetherRules.startClock(leadIns: [], mode: mode)
+      for tile in active where !joining.contains(tile.id) && showsAnotherMoment(tile) { join(tile) }
       return
     }
     for job in jobs { job.cancel() }
@@ -98,34 +101,40 @@ extension LaunchTogether {
   }
 
   private func finish() {
+    let target = run?.target
     run = nil
     jobs = []
     for tile in tiles where !tile.playback.isOver && !joining.contains(tile.id) {
       tile.isHeldByTogether = false
       guard tile.isLent || group.contains(tile.player) else { continue }
       if tile.phase == .reconnecting { tile.markStarted() }
-      if !viewerWantsPlay {
-        tile.liftHeldStill()
-      } else if tile.isLent {
-        tile.player.play()
-      }
+      if !viewerWantsPlay { tile.liftHeldStill() }
+      if tile.isLent { bringAlong(tile.player, to: target) }
     }
-    if viewerWantsPlay { group.play() }
+    if viewerWantsPlay { group.play() } else { group.pause() }
     checkIsDue = true
     hasPlayedForACheck = false
     refreshReadout()
   }
 
+  /// A lent video follows nothing, so the app moves it, and plays it once it is there.
+  func bringAlong(_ player: any PlayerControlling, to clock: Double?) {
+    guard let clock, let zero = player.clockZero else { return }
+    Task { [weak self] in
+      _ = await player.seek(to: max(0, zero + clock), tolerance: 0)
+      if self?.viewerWantsPlay == true { player.play() }
+    }
+  }
+
   private func endThosePast(_ clock: Double) {
     let past = group.leaving(beforeJumpTo: clock)
-    for tile in tiles where past.contains(where: { $0 === tile.player }) {
-      group.remove(tile.player)
-      end(tile)
-    }
+    for tile in tiles where past.contains(where: { $0 === tile.player }) { end(tile) }
   }
 
   func end(_ tile: TileModel) {
     guard !tile.playback.isOver else { return }
+    // Out first, or its pause would be everyone's.
+    group.remove(tile.player)
     tile.player.pause()
     tile.endAtItsEnd()
   }

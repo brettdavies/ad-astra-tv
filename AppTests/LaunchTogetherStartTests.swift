@@ -36,6 +36,7 @@ final class LaunchTogetherStartTests: XCTestCase {
     rig.fake("b").loadHangs = true
     await rig.turnOn()
     XCTAssertTrue(["a", "b"].allSatisfy { !rig.tile($0).showsPicture && !rig.fake($0).wantsToPlay })
+    XCTAssertNotNil(rig.fake("b").group, "it waited to be ready before it joined")
     rig.fake("b").loadHangs = false
     rig.fake("b").send(.ready)
     await settle()
@@ -111,6 +112,37 @@ final class LaunchTogetherStartTests: XCTestCase {
     await rig.perform(.nextMoment)
     XCTAssertEqual(rig.clock("b"), 48, accuracy: 0.001)
     XCTAssertEqual(rig.fake("a").fixedPoint?.clock, 0)
+  }
+
+  func testAPressWhileAVideoLoadsChecksTheOnesAlreadyLoaded() async throws {
+    let rig = try await started()
+    rig.fake("a").dateShift = { $0 >= 2850 ? 20 : 0 }
+    rig.fake("b").loadHangs = true
+    await rig.turnOn()
+    await rig.perform(.nextMoment)
+    await rig.perform(.nextMoment)
+    XCTAssertEqual(rig.fake("a").fixedPoint?.clock, 58)
+  }
+
+  func testLiftoffAfterNextMomentWhileEveryVideoStillLoadsAgain() async throws {
+    let rig = try await started()
+    await rig.turnOn()
+    await rig.play(30)
+    for id in ["a", "b"] {
+      let lead = rig.place(id, atClock: 0)
+      rig.fake(id).dateShift = { $0 >= lead + 34 ? 20 : 0 }
+      rig.fake(id).loadHangs = true
+    }
+    await rig.perform(.nextMoment)
+    XCTAssertNotNil(rig.together.sharedClock, "the clock went while all load again")
+    await rig.perform(.liftoff)
+    for id in ["a", "b"] {
+      rig.fake(id).loadHangs = false
+      rig.fake(id).send(.ready)
+    }
+    await rig.rig.advance(1.1)
+    XCTAssertEqual(rig.clock("a"), -30, accuracy: 0.001)
+    XCTAssertEqual(rig.clock("b"), -30, accuracy: 0.001)
   }
 
   func testNextMomentIsNotOfferedOnceNoMomentIsMoreThanTenSecondsAhead() async throws {

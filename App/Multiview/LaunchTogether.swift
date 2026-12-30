@@ -57,7 +57,7 @@ final class LaunchTogether {
   var canLaunch: Bool { TogetherRules.isOffered(for: tiles.map(\.video), mode: .launch, file: file(of:)) }
 
   /// The target while a start is prepared, as the videos are not there yet; otherwise where the group is.
-  var sharedClock: Double? { run.map { $0.target ?? knownClock } ?? group.clock }
+  var sharedClock: Double? { run.map { $0.target ?? knownClock } ?? group.clock ?? knownClock }
 
   private var nextMomentSeconds: Double? {
     guard let now = sharedClock else { return nil }
@@ -175,6 +175,10 @@ final class LaunchTogether {
   func tick() {
     guard isOn else { return }
     keepWhoCanFollow()
+    // A press that only a video without data took is sent again.
+    if run == nil, let lead = group.lead, lead.wantsToPlay != viewerWantsPlay {
+      if viewerWantsPlay { group.play() } else { group.pause() }
+    }
     refreshReadout()
     check()
   }

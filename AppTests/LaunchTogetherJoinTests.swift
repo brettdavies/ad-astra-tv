@@ -79,7 +79,7 @@ final class LaunchTogetherJoinTests: XCTestCase {
     rig.model.resume()
     await settle()
     XCTAssertTrue(rig.together.joining.contains("e"))
-    XCTAssertFalse(rig.fake("e").wantsToPlay, "a picture that was not ready was started")
+    XCTAssertFalse(rig.tile("e").showsPicture, "a picture that was not ready was shown")
     let fake = rig.fake("e")
     fake.dateOrigin = Flights.e.origin
     fake.duration = Double(Flights.e.duration)
@@ -95,7 +95,7 @@ final class LaunchTogetherJoinTests: XCTestCase {
     rig.model.togglePlayPause()
     rig.model.togglePlayPause()
     await settle()
-    XCTAssertFalse(rig.fake("e").wantsToPlay)
+    XCTAssertFalse(rig.tile("e").showsPicture)
     XCTAssertTrue(rig.fake("a").wantsToPlay)
   }
 

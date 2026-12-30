@@ -153,6 +153,7 @@ final class TogetherRig {
 
   func stall(_ id: String) async {
     fake(id).state = .waiting
+    fake(id).isDry = true
     fake(id).send(.stalled)
     await settle()
   }

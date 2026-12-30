@@ -36,7 +36,17 @@ final class PlayGroupTests: XCTestCase {
   func testAPressGoesThroughAnotherMemberWhenTheFirstHasNoData() throws {
     let two = try players(["a", "b"])
     for player in two { group.add(player) }
-    two[0].state = .waiting
+    two[0].isDry = true
+    group.pause()
+    XCTAssertEqual(commands.last, "pause b")
+  }
+
+  func testAPressDoesNotGoThroughAMemberThatIsStillLoading() throws {
+    let two = try players(["a", "b"])
+    two[0].loadHangs = true
+    let url = try XCTUnwrap(two[0].loaded?.url)
+    two[0].load(url, isLive: false, fixedPoint: two[0].fixedPoint)
+    for player in two { group.add(player) }
     group.pause()
     XCTAssertEqual(commands.last, "pause b")
   }

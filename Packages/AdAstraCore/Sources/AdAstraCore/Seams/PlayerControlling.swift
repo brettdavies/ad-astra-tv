@@ -26,6 +26,7 @@ public struct FixedPoint: Sendable, Equatable {
   var fixedPoint: FixedPoint? { get } // the one the video was loaded with
   var clockZero: Double? { get } // where the shared clock's 0 is in the video; nil without a fixed point
   var isReady: Bool { get } // loaded, and with a fixed point also dated from it
+  var isSuspended: Bool { get } // by the group: it sends the others nothing
   var seekableRange: ClosedRange<Double>? { get }
   var duration: Double? { get } // nil while live
   var state: PlayState { get }

@@ -9,7 +9,12 @@ public final class FakePlayer: PlayerControlling {
   public private(set) var fixedPoint: FixedPoint?
   public var seekableRange: ClosedRange<Double>?
   public var duration: Double?
-  public var state: PlayState = .paused
+  public var state: PlayState = .paused {
+    didSet { if state == .playing { isDry = false } }
+  }
+
+  /// Out of data: the group suspends such a member until it plays again.
+  public var isDry = false
   public private(set) var wantsToPlay = false
   public var stallCount = 0
   public var isMuted = false
@@ -21,6 +26,8 @@ public final class FakePlayer: PlayerControlling {
   public var seekLandsOff: Double = 0
   public var seeksSucceed = true
   public var loadHangs = false
+  private var isLoadedHanging = false
+  private var isLoading: Bool { loadHangs && isLoadedHanging }
   public private(set) var group: (any SharedPlayback)?
   public private(set) var isSteppedOut = false
   public var log: (@MainActor (String) -> Void)?
@@ -45,12 +52,12 @@ public final class FakePlayer: PlayerControlling {
   public var currentDate: Date? { date(at: position) }
 
   public var clockZero: Double? {
-    guard let fixedPoint, let dateOrigin else { return nil }
+    guard !isLoading, let fixedPoint, let dateOrigin else { return nil }
     let plain = fixedPoint.date.timeIntervalSince(dateOrigin)
     return plain - (dateShift?(plain) ?? 0) - fixedPoint.clock
   }
 
-  public var isReady: Bool { !loadHangs && (fixedPoint == nil ? dateOrigin != nil : clockZero != nil) }
+  public var isReady: Bool { !isLoading && (fixedPoint == nil ? dateOrigin != nil : clockZero != nil) }
 
   public func date(at place: Double) -> Date? {
     dateOrigin.map { $0.addingTimeInterval(place + (dateShift?(place) ?? 0)) }
@@ -67,6 +74,7 @@ public final class FakePlayer: PlayerControlling {
   }
 
   public func send(_ event: PlaybackEvent) {
+    if event == .ready, let other = peers.first(where: \.isReady) { adopt(other) }
     for listener in listeners.values { listener.yield(event) }
   }
 
@@ -91,6 +99,7 @@ public final class FakePlayer: PlayerControlling {
 
   public func load(_ url: URL, isLive: Bool, fixedPoint: FixedPoint?) {
     loaded = (url, isLive)
+    isLoadedHanging = loadHangs
     self.fixedPoint = fixedPoint
     wantsToPlay = false
     state = fixedPoint == nil ? .waiting : .paused
@@ -100,21 +109,18 @@ public final class FakePlayer: PlayerControlling {
 
   public func play() {
     log?("play")
-    for player in [self] + peers { player.set(playing: true) }
+    command(playing: true)
   }
 
   public func pause() {
     log?("pause")
-    for player in [self] + peers { player.set(playing: false) }
+    command(playing: false)
   }
 
   public func join(_ group: any SharedPlayback) {
     log?("join")
     self.group = group
-    if let other = peers.first {
-      set(playing: other.wantsToPlay)
-      follow(other)
-    }
+    if let other = peers.first(where: \.isReady) { adopt(other) }
     Self.rooms[ObjectIdentifier(group), default: []].append(Member(player: self))
   }
 
@@ -134,15 +140,29 @@ public final class FakePlayer: PlayerControlling {
     for player in peers { player.follow(self) }
   }
 
+  public var isSuspended: Bool { isSteppedOut || isDry }
+
+  /// A press that changes nothing here, or from a suspended member, reaches no one else.
+  private func command(playing: Bool) {
+    let others = (state == .playing) == playing ? [] : peers
+    for player in [self] + others { player.set(playing: playing) }
+    if !playing, state == .waiting, group != nil { state = .paused }
+  }
+
+  private func adopt(_ other: FakePlayer) {
+    set(playing: other.wantsToPlay)
+    follow(other)
+  }
+
   private var peers: [FakePlayer] {
-    guard let group, !isSteppedOut else { return [] }
+    guard let group, !isSuspended else { return [] }
     return (Self.rooms[ObjectIdentifier(group)] ?? []).compactMap(\.player).filter { $0 !== self && !$0.isSteppedOut }
   }
 
   private func set(playing: Bool) {
     wantsToPlay = playing
     // A stalled player takes the press and stays without data.
-    guard state != .waiting || group == nil else { return }
+    guard !isDry else { return }
     state = playing ? .playing : .paused
     // A real player reports that it plays; in a group that is what lifts a still.
     if playing, group != nil { send(.state(.playing)) }

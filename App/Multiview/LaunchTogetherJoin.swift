@@ -19,6 +19,8 @@ extension LaunchTogether {
     tile.holdStill()
     tile.player.pause()
     tile.loadFixed()
+    // Joined before it is ready, so that it follows the one move from the start.
+    if !tile.isLent { group.add(tile.player) }
     let mine = serial
     let player = tile.player
     joins[tile.id] = [
@@ -57,15 +59,13 @@ extension LaunchTogether {
     endJoin(tile.id)
     if let run, !run.isMoving { return go() }
     tile.isHeldByTogether = false
-    if let clock = group.clock ?? knownClock, group.isPast(tile.player, at: clock) { return end(tile) }
+    let isFirst = !tiles.contains { $0 !== tile && group.contains($0.player) && !joining.contains($0.id) }
+    let clock = isFirst ? knownClock : group.clock ?? knownClock
+    if let clock, group.isPast(tile.player, at: clock) { return end(tile) }
     tile.markStarted()
     checkIsDue = true
     hasPlayedForACheck = false
-    if tile.isLent {
-      if viewerWantsPlay { tile.player.play() }
-      return
-    }
-    let isFirst = group.members.isEmpty
+    if tile.isLent { return bringAlong(tile.player, to: clock) }
     group.add(tile.player)
     if isFirst {
       let zeros = [tile.player.clockZero].compactMap(\.self)
@@ -77,10 +77,22 @@ extension LaunchTogether {
 
   /// A video that is not ready in time is left to its reconnect, and the others do not wait.
   private func expired(_ tile: TileModel) {
-    endJoin(tile.id)
-    tile.isHeldByTogether = false
+    leaveOut(tile)
     tile.handOver()
     go()
+  }
+
+  /// One that cannot play is not waited for.
+  func gaveUp(_ tile: TileModel) {
+    guard isOn else { return }
+    leaveOut(tile)
+    go()
+  }
+
+  private func leaveOut(_ tile: TileModel) {
+    endJoin(tile.id)
+    tile.isHeldByTogether = false
+    group.remove(tile.player)
   }
 
   func removed(_ id: String) {

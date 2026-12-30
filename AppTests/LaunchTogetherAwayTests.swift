@@ -111,6 +111,29 @@ final class LaunchTogetherAwayTests: XCTestCase {
     XCTAssertTrue(["a", "b"].allSatisfy { !rig.fake($0).wantsToPlay }, "a video played")
   }
 
+  func testAVideoInFullScreenDuringTheStartStandsWhereTheOthersStart() async throws {
+    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
+    rig.fake("b").loadHangs = true
+    await rig.turnOn()
+    _ = try XCTUnwrap(rig.model.enterFullScreen("a"))
+    rig.fake("b").loadHangs = false
+    rig.fake("b").send(.ready)
+    await rig.rig.advance(1.1)
+    XCTAssertEqual(rig.clock("b"), -30, accuracy: 0.001)
+    XCTAssertEqual(rig.clock("a"), -30, accuracy: 0.001)
+  }
+
+  func testPlayPressedInFullScreenOverAPausedGroupPlaysTheOthers() async throws {
+    let rig = try await started()
+    rig.model.togglePlayPause()
+    _ = try XCTUnwrap(rig.model.enterFullScreen("a"))
+    rig.fake("a").play()
+    XCTAssertFalse(rig.fake("b").wantsToPlay)
+    rig.model.exitFullScreen()
+    await settle()
+    XCTAssertTrue(rig.fake("b").wantsToPlay)
+  }
+
   func testAVideoOpenedInFullScreenDuringTheStartPlaysWhenTheStartIsDone() async throws {
     let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
     rig.fake("b").loadHangs = true

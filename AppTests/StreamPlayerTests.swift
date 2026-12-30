@@ -90,6 +90,9 @@ final class StreamPlayerTests: XCTestCase {
 
     player.rateChanged(reason: nil)
     XCTAssertFalse(player.wantsToPlay)
+    // A change the system made is no one's asking.
+    player.rateChanged(reason: AVPlayer.RateDidChangeReason.audioSessionInterrupted.rawValue)
+    XCTAssertFalse(player.wantsToPlay)
 
     PlayGroup().add(player)
     player.rateChanged(reason: nil)

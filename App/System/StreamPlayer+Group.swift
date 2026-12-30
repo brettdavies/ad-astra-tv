@@ -23,8 +23,12 @@ extension StreamPlayer {
     }
   }
 
+  var isSuspended: Bool { !avPlayer.playbackCoordinator.suspensionReasons.isEmpty }
+
   func leaveGroup() {
-    stepBack()
+    // With no new time: a player that closes or is replaced must not move the others.
+    suspension?.end()
+    suspension = nil
     guard isInGroup else { return }
     isInGroup = false
     try? avPlayer.playbackCoordinator.coordinate(using: nil)

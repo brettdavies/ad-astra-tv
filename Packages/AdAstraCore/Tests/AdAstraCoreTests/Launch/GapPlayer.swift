@@ -20,6 +20,7 @@ final class GapPlayer: PlayerControlling {
   var fixedPoint: FixedPoint? { nil }
   var clockZero: Double? { nil }
   var isReady: Bool { true }
+  var isSuspended: Bool { false }
   var seekableRange: ClosedRange<Double>? { nil }
   var duration: Double? { 90000 }
   var state: PlayState = .playing
