@@ -88,7 +88,7 @@ extension LaunchTogether {
     move(to: current.target ?? TogetherRules.startClock(leadIns: ready.compactMap(\.player.clockZero), mode: mode))
   }
 
-  private func move(to target: Double) {
+  func move(to target: Double) {
     run = Run(target: target, isMoving: true)
     knownClock = target
     endThosePast(target)

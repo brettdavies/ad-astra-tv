@@ -41,10 +41,18 @@ extension LaunchTogether {
     // Or one that never joined, as a video lent since before the start.
     if player.fixedPoint == nil || !group.contains(player) { return begin(clock: clock(of: tile), plays: wanted) }
     viewerWantsPlay = wanted
+    let place = clock(of: tile)
+    // The others are stopped before they are brought, so that none plays on the way.
+    if !wanted { group.pause(besides: player) }
     // One that the place is past would pull the others back to its end.
-    if let place = clock(of: tile) { endThosePast(place) }
+    if let place { endThosePast(place) }
     group.stepBack(player)
-    if wanted { group.play(besides: player) } else { group.pause(besides: player) }
+    if wanted {
+      group.play(besides: player)
+    } else if let place {
+      // Coming back with a pause can leave them at another member's place.
+      return move(to: place)
+    }
     checkIsDue = true
     hasPlayedForACheck = false
   }

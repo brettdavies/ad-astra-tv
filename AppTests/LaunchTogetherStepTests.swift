@@ -71,6 +71,20 @@ final class LaunchTogetherStepTests: XCTestCase {
     XCTAssertEqual(rig.clock("b"), 200, accuracy: 0.001)
   }
 
+  func testAPauseMadeInFullScreenIsSentAsOneMoveToThatPlace() async throws {
+    let rig = try await running()
+    _ = rig.model.enterFullScreen("a")
+    rig.set("a", clock: 200)
+    rig.fake("a").pause()
+    let moves = rig.movesByTheApp
+    rig.model.exitFullScreen()
+    await settle()
+    await rig.rig.advance(0.05)
+    XCTAssertEqual(rig.movesByTheApp, moves + 1)
+    XCTAssertEqual(rig.clock("b"), 200, accuracy: 0.001)
+    XCTAssertFalse(["a", "b"].contains { rig.fake($0).wantsToPlay })
+  }
+
   func testAJumpThatTakesLongPutsTheCheckOffAndDoesNotSkipIt() async throws {
     let rig = try await running()
     await rig.perform(.liftoff)
