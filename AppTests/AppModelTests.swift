@@ -212,4 +212,21 @@ final class AppModelTests: XCTestCase {
       XCTAssertEqual(fixture.model.screen.name, name)
     }
   }
+
+  func testAPlayerStartsAsItIsOpenedAndOneLeftAtOnceLeavesNothing() async throws {
+    let fixture = try await AppFixture.inTheList(test: self)
+    let video = try XCTUnwrap(fixture.catalog.state.catalog?.videos.first)
+    fixture.model.handle(.watch(video, WatchOptions()))
+    weak var opened: PlayerModel?
+    if case let .player(model) = fixture.model.screen { opened = model }
+    XCTAssertNotNil(opened)
+    let player = try XCTUnwrap(fixture.bin.players.last)
+    XCTAssertNotNil(player.loaded, "nothing was loaded before the page appeared")
+
+    fixture.model.show(.gallery)
+    await settle()
+    XCTAssertTrue(player.isClosed)
+    XCTAssertFalse(player.wantsToPlay)
+    XCTAssertNil(opened, "the player model stayed in memory")
+  }
 }
