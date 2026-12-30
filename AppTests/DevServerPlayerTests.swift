@@ -123,6 +123,7 @@ final class DevServerPlayerTests: XCTestCase {
     let failed = await fails(log)
     XCTAssertTrue(failed, "the load did not fail: \(log.events)")
     XCTAssertFalse(log.events.contains(.ready))
+    XCTAssertTrue(log.events.contains(.failed(StreamPlayer.redirectFailure)), "not reported as a redirect: \(log.events)")
   }
 
   func testARecordingPlays() async throws {

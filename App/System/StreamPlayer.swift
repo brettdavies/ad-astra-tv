@@ -254,8 +254,7 @@ final class StreamPlayer: PlayerControlling {
       let url = URL(string: address).map(SteadyLoader.real)
       if url.map(mayServe) != true {
         DebugLog.write("redirected to \(url?.host ?? "?"), closing")
-        fail(Self.redirectFailure)
-        close()
+        closeAsRedirected()
         return false
       }
     }

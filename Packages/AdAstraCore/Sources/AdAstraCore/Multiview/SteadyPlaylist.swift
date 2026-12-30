@@ -71,22 +71,28 @@ public struct SteadyPlaylist: Sendable {
     let inYear = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + number(8, 2) - 1
     let days = era * 146_097 + inEra * 365 + inEra / 4 - inEra / 100 + inYear - 719_468
     var part = 0.0
-    if bytes[19] == 0x2E, bytes.count > 21 { part = Double(number(20, bytes.count - 21)) / pow(10, Double(bytes.count - 21)) }
+    // An Int overflows past 18 digits; nine already give nanoseconds.
+    let digits = min(bytes.count - 21, 9)
+    if bytes[19] == 0x2E, digits > 0 { part = Double(number(20, digits)) / pow(10, Double(digits)) }
     return Double(days * 86400 + number(11, 2) * 3600 + number(14, 2) * 60 + number(17, 2)) + part
   }
 
   /// The last segment that holds the date: after a clock jump back, dates repeat and are too late at first. A date
-  /// between two segments counts as the end of the earlier one.
+  /// between two segments counts as the end of the earlier one, and a date after the last segment has no place.
   private static func place(of date: Double, in segments: [Segment]) -> Double? {
     var hit: Double?
-    var running: Double?
+    var earlier: Double?
+    var end: Double?
     for one in segments {
-      guard let begins = one.date ?? running else { continue }
-      if begins <= date, date < begins + one.length { hit = one.place + date - begins }
-      running = begins + one.length
+      guard let begins = one.date ?? end else { continue }
+      end = begins + one.length
+      guard begins <= date else { continue }
+      earlier = one.place + one.length
+      if date < begins + one.length { hit = one.place + date - begins }
     }
     if let hit { return hit }
-    return segments.last { ($0.date ?? .infinity) <= date }.map { $0.place + $0.length }
+    guard let end, date <= end else { return nil }
+    return earlier
   }
 
   private static func rewrite(_ lines: [Substring], first: Double, base: URL) -> String {

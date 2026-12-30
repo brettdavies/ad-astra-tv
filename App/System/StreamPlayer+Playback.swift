@@ -61,6 +61,8 @@ extension StreamPlayer {
 
   func seek(to date: Date) async -> Bool {
     // AVPlayer.seek(to: Date) never calls back on a growing event playlist; a seek by position does.
+    // A steady item's own dates are not the recording's, so a date seek on it would land elsewhere.
+    if loader != nil, currentDate == nil { return false }
     guard let now = currentDate else { return await avPlayer.seek(to: date) }
     return await seek(to: position + date.timeIntervalSince(now), tolerance: 1)
   }
@@ -68,6 +70,11 @@ extension StreamPlayer {
   func preroll() async -> Bool {
     guard avPlayer.currentItem?.status == .readyToPlay, avPlayer.rate == 0 else { return false }
     return await avPlayer.preroll(atRate: 1)
+  }
+
+  func closeAsRedirected() {
+    fail(Self.redirectFailure)
+    close()
   }
 
   func observe(_ item: AVPlayerItem) {
@@ -102,6 +109,7 @@ extension StreamPlayer {
 
   func itemStatusChanged() {
     guard let item = avPlayer.currentItem, !isClosed else { return }
+    if item.status != .unknown, loader?.isRefused == true { return closeAsRedirected() }
     switch item.status {
     case .readyToPlay:
       if let loader, loader.fixedPlace == nil {

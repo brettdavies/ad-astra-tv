@@ -15,6 +15,7 @@ final class SteadyLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked Se
   private let lock = NSLock()
   private var playlist: SteadyPlaylist?
   private var isCancelled = false
+  private var hasRefused = false
 
   init(fixedPoint: FixedPoint, allows: @escaping @Sendable (_ asked: URL, _ answered: URL) -> Bool) {
     self.fixedPoint = fixedPoint
@@ -26,6 +27,9 @@ final class SteadyLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked Se
 
   /// The fixed point's place in the video, once a media playlist has been read.
   var fixedPlace: Double? { lock.withLock { playlist?.fixedPlace } }
+
+  /// A playlist came from a host that is not allowed.
+  var isRefused: Bool { lock.withLock { hasRefused } }
 
   func date(at place: Double) -> Date? { lock.withLock { playlist }?.date(at: place) }
 
@@ -60,8 +64,12 @@ final class SteadyLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked Se
     guard !isCancelled, let url = request.request.url else { return false }
     let asked = Self.real(url)
     session.dataTask(with: asked) { [self] data, response, error in
+      if let answered = response?.url, !allows(asked, answered) {
+        lock.withLock { hasRefused = true }
+        return request.finishLoading(with: URLError(.badServerResponse))
+      }
       guard let data, let response = response as? HTTPURLResponse, response.statusCode == 200,
-            let answered = response.url, allows(asked, answered),
+            let answered = response.url,
             let original = String(bytes: data, encoding: .utf8), let text = served(original, from: answered)
       else { return request.finishLoading(with: error ?? URLError(.badServerResponse)) }
       let body = Data(text.utf8)
