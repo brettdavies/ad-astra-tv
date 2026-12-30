@@ -55,6 +55,7 @@ extension TileModel {
   }
 
   func lend() {
+    loadIfAwaited()
     playback.lend()
     cancelAttempt()
   }

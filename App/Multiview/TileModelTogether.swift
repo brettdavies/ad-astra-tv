@@ -10,6 +10,7 @@ extension TileModel {
   /// A mode plays the plain stream: a captioned one can't be dated from a fixed point.
   func loadFixed() {
     guard let fixedPoint, player.fixedPoint != fixedPoint, let url = video.streamURL else { return }
+    awaitsLoad = false
     player.load(url, isLive: video.isLive, fixedPoint: fixedPoint)
   }
 
@@ -30,6 +31,7 @@ extension TileModel {
   func releaseHold(startsOver: Bool) {
     isHeldByTogether = false
     guard !playback.isOver, !isLent else { return }
+    loadIfAwaited()
     play(startsOver: startsOver)
   }
 

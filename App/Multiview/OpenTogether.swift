@@ -73,7 +73,9 @@ extension MultiviewModel {
     }
     let waiting = holdsStart ? tiles.filter { !$0.playback.isOver } : tiles
     let ready = waiting.filter {
-      TogetherRules.takesPart($0.video, file: together.file(of: $0.video), mode: mode) && $0.player.currentDate != nil
+      // A start loads each video again, dated from the launch file, so it waits for no date of the video's own.
+      TogetherRules.takesPart($0.video, file: together.file(of: $0.video), mode: mode)
+        && (holdsStart || $0.player.currentDate != nil)
     }
     if holdsStart, waiting.count < TogetherChoices.minimum {
       guard !waiting.isEmpty, !mayLeaveOut || !ready.isEmpty else {
