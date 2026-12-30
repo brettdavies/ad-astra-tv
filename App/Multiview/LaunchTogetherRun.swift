@@ -105,7 +105,7 @@ extension LaunchTogether {
     }]
   }
 
-  private func finish() {
+  func finish() {
     let target = run?.target
     run = nil
     jobs = []

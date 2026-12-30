@@ -25,6 +25,11 @@ extension LaunchTogether {
   /// A video lent to full screen sends the group nothing and follows nothing.
   func entered(_ tile: TileModel) {
     guard isOn else { return }
+    // A move still under way would otherwise bring this video back when it ends.
+    if run?.isMoving == true {
+      for job in jobs { job.cancel() }
+      finish()
+    }
     group.stepOut(tile.player)
   }
 
