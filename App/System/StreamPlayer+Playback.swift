@@ -24,7 +24,15 @@ extension StreamPlayer {
     return seconds.isFinite ? seconds : 0
   }
 
-  var currentDate: Date? { avPlayer.currentItem?.currentDate() }
+  /// The recording's own date, also when the item plays with steady ones.
+  var currentDate: Date? {
+    if let loader { return loader.date(at: position) }
+    return avPlayer.currentItem?.currentDate()
+  }
+
+  var fixedPlace: Double? { loader?.fixedPlace }
+
+  func date(at place: Double) -> Date? { loader?.date(at: place) }
 
   var seekableRange: ClosedRange<Double>? {
     let ranges = (avPlayer.currentItem?.seekableTimeRanges ?? []).map(\.timeRangeValue).filter(\.isValid)
@@ -96,7 +104,11 @@ extension StreamPlayer {
     guard let item = avPlayer.currentItem, !isClosed else { return }
     switch item.status {
     case .readyToPlay:
-      if checkRedirect() { send(.ready) }
+      if let loader, loader.fixedPlace == nil {
+        fail("The video has no steady dates.")
+      } else if checkRedirect() {
+        send(.ready)
+      }
       let size = item.presentationSize
       DebugLog.write("ready after \(loadedAt.duration(to: .now)), \(Int(size.width))x\(Int(size.height))")
     case .failed:

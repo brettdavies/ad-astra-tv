@@ -6,6 +6,7 @@ public final class FakePlayer: PlayerControlling {
   public var position: Double = 0
   public var dateOrigin: Date?
   public var dateShift: (@MainActor (Double) -> Double)?
+  public var fixedPlace: Double?
   public var seekableRange: ClosedRange<Double>?
   public var duration: Double?
   public var state: PlayState = .paused
@@ -56,8 +57,10 @@ public final class FakePlayer: PlayerControlling {
 
   public init() {}
 
-  public var currentDate: Date? {
-    dateOrigin.map { $0.addingTimeInterval(position + (dateShift?(position) ?? 0)) }
+  public var currentDate: Date? { date(at: position) }
+
+  public func date(at place: Double) -> Date? {
+    dateOrigin.map { $0.addingTimeInterval(place + (dateShift?(place) ?? 0)) }
   }
 
   public func events() -> AsyncStream<PlaybackEvent> {
@@ -93,7 +96,7 @@ public final class FakePlayer: PlayerControlling {
     }
   }
 
-  public func load(_ url: URL, isLive: Bool) {
+  public func load(_ url: URL, isLive: Bool, fixedPoint _: FixedPoint?) {
     loaded = (url, isLive)
     wantsToPlay = false
     state = .waiting

@@ -19,7 +19,8 @@ public struct FixedPoint: Sendable, Equatable {
 
 @MainActor public protocol PlayerControlling: AnyObject {
   var position: Double { get }
-  var currentDate: Date? { get }
+  var currentDate: Date? { get } // the recording's own
+  var fixedPlace: Double? { get } // where the loaded fixed point is; nil without one
   var seekableRange: ClosedRange<Double>? { get }
   var duration: Double? { get } // nil while live
   var state: PlayState { get }
@@ -33,7 +34,8 @@ public struct FixedPoint: Sendable, Equatable {
   var hasHighNetworkPriority: Bool { get set }
   var waitsToMinimizeStalling: Bool { get set }
   func events() -> AsyncStream<PlaybackEvent> // a new stream per call
-  func load(_ url: URL, isLive: Bool)
+  func load(_ url: URL, isLive: Bool, fixedPoint: FixedPoint?)
+  func date(at place: Double) -> Date? // the recording's own date at a place in the video
   func play()
   func pause()
   func seek(to seconds: Double, tolerance: Double) async -> Bool
@@ -45,4 +47,6 @@ public struct FixedPoint: Sendable, Equatable {
 
 public extension PlayerControlling {
   var wantsToPlay: Bool { state != .paused }
+
+  func load(_ url: URL, isLive: Bool) { load(url, isLive: isLive, fixedPoint: nil) }
 }

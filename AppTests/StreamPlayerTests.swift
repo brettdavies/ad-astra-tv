@@ -255,6 +255,13 @@ final class StreamPlayerTests: XCTestCase {
     XCTAssertFalse(StreamPlayer.mayServe(elsewhere, hosts: hosts))
   }
 
+  func testWithoutAFixedPointTheItemHasThePlainAddress() throws {
+    let player = makePlayer()
+    let url = try XCTUnwrap(URL(string: "https://video.example/a/master.m3u8"))
+    player.load(url, isLive: false)
+    XCTAssertEqual((player.avPlayer.currentItem?.asset as? AVURLAsset)?.url, url)
+  }
+
   func testEveryPlayerPausesInTheBackground() {
     let player = makePlayer()
     XCTAssertEqual(player.avPlayer.audiovisualBackgroundPlaybackPolicy, .pauses)

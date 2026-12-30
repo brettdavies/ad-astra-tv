@@ -28,6 +28,11 @@ final class StreamPlayer: PlayerControlling {
   }
 
   private let hosts: StreamHosts?
+  /// Held here because an asset holds its loader weakly.
+  private(set) var loader: SteadyLoader? {
+    didSet { oldValue?.cancel() }
+  }
+
   private var listeners: [UUID: AsyncStream<PlaybackEvent>.Continuation] = [:]
   private var playerObservation: NSKeyValueObservation?
   private var rateToken: (any NSObjectProtocol)?
@@ -71,12 +76,13 @@ final class StreamPlayer: PlayerControlling {
     return stream
   }
 
-  func load(_ url: URL, isLive: Bool) {
+  func load(_ url: URL, isLive: Bool, fixedPoint: FixedPoint?) {
     guard !isClosed else { return }
     guard mayLoad(url) else {
       pause()
       removeItemObservers()
       avPlayer.replaceCurrentItem(with: nil)
+      loader = nil
       fail("The address is not on the list of video hosts.")
       return
     }
@@ -86,7 +92,8 @@ final class StreamPlayer: PlayerControlling {
     wantsToPlay = false
     loadedAt = .now
 
-    let item = AVPlayerItem(url: url)
+    loader = fixedPoint.map(makeLoader)
+    let item = loader.map { AVPlayerItem(asset: $0.asset(for: url)) } ?? AVPlayerItem(url: url)
     item.canUseNetworkResourcesForLiveStreamingWhilePaused = isLive
     item.externalMetadata = metadata?.externalMetadata ?? []
     applyLimits(to: item)
@@ -127,6 +134,7 @@ final class StreamPlayer: PlayerControlling {
     rateToken = nil
     removeItemObservers()
     avPlayer.replaceCurrentItem(with: nil)
+    loader = nil
     setState(.paused)
     for continuation in listeners.values { continuation.finish() }
     listeners = [:]
@@ -243,7 +251,7 @@ final class StreamPlayer: PlayerControlling {
   @discardableResult
   func check(addresses: [String]) -> Bool {
     for address in addresses {
-      let url = URL(string: address)
+      let url = URL(string: address).map(SteadyLoader.real)
       if url.map(mayServe) != true {
         DebugLog.write("redirected to \(url?.host ?? "?"), closing")
         fail(Self.redirectFailure)
@@ -252,6 +260,13 @@ final class StreamPlayer: PlayerControlling {
       }
     }
     return true
+  }
+
+  private func makeLoader(_ fixedPoint: FixedPoint) -> SteadyLoader {
+    SteadyLoader(fixedPoint: fixedPoint) { [hosts] asked, answered in
+      guard let hosts else { return true }
+      return answered == asked ? Self.mayLoad(asked, hosts: hosts) : Self.mayServe(answered, hosts: hosts)
+    }
   }
 
   private func mayLoad(_ url: URL) -> Bool {
@@ -266,11 +281,11 @@ final class StreamPlayer: PlayerControlling {
 
   /// The catalog's host is accepted for the address that is loaded. The redirect check runs after the system has
   /// fetched an address and closes the player once a logged address is on a host outside the video hosts.
-  static func mayLoad(_ url: URL, hosts: StreamHosts) -> Bool {
+  nonisolated static func mayLoad(_ url: URL, hosts: StreamHosts) -> Bool {
     hosts.allowsStream(url) || hosts.allowsCatalogFile(url)
   }
 
-  static func mayServe(_ url: URL, hosts: StreamHosts) -> Bool {
+  nonisolated static func mayServe(_ url: URL, hosts: StreamHosts) -> Bool {
     hosts.allowsStream(url)
   }
 }
