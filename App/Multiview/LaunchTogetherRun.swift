@@ -149,9 +149,12 @@ extension LaunchTogether {
     let player = tile.player
     guard let clock, let zero = player.clockZero else { return }
     tile.awaitsPlace = true
+    tile.lentMoves += 1
+    let move = tile.lentMoves
     Task { [weak self] in
       _ = await player.seek(to: max(0, zero + clock), tolerance: 0)
-      guard let self, tile.isLent, tile.player === player else { return }
+      // Dropped work leaves no place to await.
+      guard let self, move == tile.lentMoves, tile.awaitsPlace, tile.isLent, tile.player === player else { return }
       tile.awaitsPlace = false
       if viewerWantsPlay { player.play() }
     }

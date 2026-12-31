@@ -150,18 +150,6 @@ final class LaunchTogetherAwayTests: XCTestCase {
     XCTAssertTrue(["a", "b"].allSatisfy { !rig.fake($0).wantsToPlay }, "a video played")
   }
 
-  func testAVideoInFullScreenDuringTheStartStandsWhereTheOthersStart() async throws {
-    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
-    rig.fake("b").loadHangs = true
-    await rig.turnOn()
-    _ = try XCTUnwrap(rig.model.enterFullScreen("a"))
-    rig.fake("b").loadHangs = false
-    rig.fake("b").send(.ready)
-    await rig.rig.advance(1.1)
-    XCTAssertEqual(rig.clock("b"), -30, accuracy: 0.001)
-    XCTAssertEqual(rig.clock("a"), -30, accuracy: 0.001)
-  }
-
   func testPlayPressedInFullScreenOverAPausedGroupPlaysTheOthers() async throws {
     let rig = try await started()
     rig.model.togglePlayPause()
@@ -171,19 +159,6 @@ final class LaunchTogetherAwayTests: XCTestCase {
     rig.model.exitFullScreen()
     await settle()
     XCTAssertTrue(rig.fake("b").wantsToPlay)
-  }
-
-  func testAVideoOpenedInFullScreenDuringTheStartPlaysWhenTheStartIsDone() async throws {
-    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
-    rig.fake("b").loadHangs = true
-    await rig.turnOn()
-    _ = try XCTUnwrap(rig.model.enterFullScreen("a"))
-    await rig.rig.advance(10.2)
-    XCTAssertTrue(rig.fake("a").wantsToPlay, "the video in full screen stayed paused")
-    rig.model.exitFullScreen()
-    await settle()
-    XCTAssertTrue(rig.together.viewerWantsPlay)
-    XCTAssertTrue(rig.fake("a").wantsToPlay)
   }
 
   private func startingWithOneStillLoading() async throws -> TogetherRig {
@@ -251,6 +226,37 @@ final class LaunchTogetherAwayTests: XCTestCase {
     rig.model.exitFullScreen()
     await settle()
     rig.fake("a").releaseHeldSeeks()
+    await rig.rig.advance(1.1)
+    assertAllPlay(at: -30, in: rig)
+  }
+
+  func testAVideoThatLoadsFirstInFullScreenPlaysFromTheStart() async throws {
+    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
+    rig.fake("a").loadHangs = true
+    rig.fake("b").loadHangs = true
+    await rig.turnOn()
+    _ = try XCTUnwrap(rig.model.enterFullScreen("a"))
+    await load("a", in: rig)
+    XCTAssertEqual(rig.clock("a"), -30, accuracy: 0.001)
+    XCTAssertTrue(rig.fake("a").wantsToPlay, "it waited for the others")
+  }
+
+  func testBackBeforeAVideoOpenedDuringTheMoveLandsStartsAllAtTheStart() async throws {
+    let rig = try await startingWithOneStillLoading()
+    rig.fake("a").holdsSeeks = true
+    rig.fake("b").loadHangs = false
+    rig.fake("b").send(.ready)
+    await settle()
+    rig.fake("a").releaseHeldSeeks()
+    await settle()
+    XCTAssertEqual(rig.together.run?.isMoving, true)
+    // The move has reached the other video and not yet this one.
+    rig.fake("a").position = 0
+    _ = try XCTUnwrap(rig.model.enterFullScreen("a"))
+    await settle()
+    rig.fake("a").holdsSeeks = false
+    rig.model.exitFullScreen()
+    await settle()
     await rig.rig.advance(1.1)
     assertAllPlay(at: -30, in: rig)
   }

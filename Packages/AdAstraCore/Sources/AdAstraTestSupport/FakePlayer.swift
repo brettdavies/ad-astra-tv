@@ -41,7 +41,7 @@ public final class FakePlayer: PlayerControlling {
   public private(set) var loadCount = 0
 
   private var listeners: [UUID: AsyncStream<PlaybackEvent>.Continuation] = [:]
-  private var heldSeeks: [CheckedContinuation<Void, Never>] = []
+  private var heldSeeks: [CheckedContinuation<Bool, Never>] = []
 
   private struct Member { weak var player: FakePlayer? }
   private static var rooms: [ObjectIdentifier: [Member]] = [:]
@@ -179,14 +179,13 @@ public final class FakePlayer: PlayerControlling {
   public func releaseHeldSeeks(_ count: Int = .max) {
     let freed = heldSeeks.prefix(count)
     heldSeeks.removeFirst(freed.count)
-    for seek in freed { seek.resume() }
+    for seek in freed { seek.resume(returning: true) }
   }
 
   public func seek(to seconds: Double, tolerance: Double) async -> Bool {
     log?("seek")
     seekTargets.append(seconds)
-    await holdIfAsked()
-    guard seeksSucceed, !failsThisSeek() else { return false }
+    guard await holdIfAsked(), seeksSucceed, !failsThisSeek() else { return false }
     position = seconds + seekLandsOff
     for player in peers { player.follow(self) }
     return true
@@ -194,15 +193,17 @@ public final class FakePlayer: PlayerControlling {
 
   public func seek(to date: Date) async -> Bool {
     dateTargets.append(date)
-    await holdIfAsked()
-    guard seeksSucceed, !failsThisSeek(), let dateOrigin else { return false }
+    guard await holdIfAsked(), seeksSucceed, !failsThisSeek(), let dateOrigin else { return false }
     position = date.timeIntervalSince(dateOrigin) + seekLandsOff
     return true
   }
 
-  private func holdIfAsked() async {
-    guard holdsSeeks else { return }
-    await withCheckedContinuation { heldSeeks.append($0) }
+  /// False once a later seek overtakes this one, which a real player answers at once.
+  private func holdIfAsked() async -> Bool {
+    for seek in heldSeeks { seek.resume(returning: false) }
+    heldSeeks = []
+    guard holdsSeeks else { return true }
+    return await withCheckedContinuation { heldSeeks.append($0) }
   }
 
   private func failsThisSeek() -> Bool {
