@@ -27,7 +27,7 @@ final class LiveOffer: PlayerFeature {
 
   var chrome: PlayerChrome {
     var chrome = PlayerChrome()
-    chrome.contextualActions = presenter.contextualActions
+    chrome.show(presenter)
     if presenter.isOpen { chrome.overlay = titleView }
     guard context.video.isLive else { return chrome }
     chrome.infoActions[.fromStart] = { [weak self] in self?.watchFromStart() }

@@ -19,10 +19,11 @@ final class LiveOfferPresenter {
   private var actionsAreFixed = false
   private var leftAt: Date?
   private var selectedAt: Date?
+  fileprivate private(set) var backHold: PressHold?
   private(set) var isOpen = false
   private(set) var isShowing = false
 
-  var contextualActions: [UIAction] { isShowing ? actions : [] }
+  fileprivate var contextualActions: [UIAction] { isShowing ? actions : [] }
 
   init(lifetime: Double, actions: [UIAction]) {
     self.lifetime = lifetime
@@ -106,6 +107,7 @@ final class LiveOfferPresenter {
   private func leave(at now: Date) {
     close()
     leftAt = now
+    backHold = PressHold(since: now, seconds: ControlRules.lateSelectSeconds)
   }
 
   /// A Select just after the offer left by itself is meant for the offer's Keep Watching, so the pause it causes is undone.
@@ -119,5 +121,14 @@ final class LiveOfferPresenter {
     guard let selectedAt else { return }
     self.selectedAt = nil
     if now.timeIntervalSince(selectedAt) <= Self.lateSelectSeconds { player.play() }
+  }
+}
+
+@MainActor
+extension PlayerChrome {
+  /// The only way to an offer's buttons, so that each one holds Back off after it closes by itself.
+  mutating func show(_ offer: LiveOfferPresenter) {
+    contextualActions = offer.contextualActions
+    backHold = offer.backHold
   }
 }

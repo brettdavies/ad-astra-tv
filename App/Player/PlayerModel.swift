@@ -136,7 +136,12 @@ final class PlayerModel: PlayerContext {
   func backPressed() {
     // The system hides the bar. A press that misses it is used up.
     if playerHandlesBack { return }
-    if !closeOffer() { request(.leavePlayer(alert: nil)) }
+    if !closeOffer(), !isBackHeld { request(.leavePlayer(alert: nil)) }
+  }
+
+  private var isBackHeld: Bool {
+    let now = services.time.now
+    return features.contains { $0.chrome.backHold?.isHeld(at: now) == true }
   }
 
   @discardableResult

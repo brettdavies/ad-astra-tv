@@ -27,7 +27,7 @@ final class GoLiveOffer: PlayerFeature {
 
   var chrome: PlayerChrome {
     var chrome = PlayerChrome()
-    chrome.contextualActions = presenter.contextualActions
+    chrome.show(presenter)
     if presenter.isOpen { chrome.overlay = titleView }
     if newestLive != nil {
       chrome.infoActions[.watchLive] = { [weak self] in self?.openNewestLive() }
