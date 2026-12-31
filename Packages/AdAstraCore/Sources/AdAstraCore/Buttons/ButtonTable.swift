@@ -23,7 +23,7 @@ public enum PlainSituation: RemoteSituation, CaseIterable {
 }
 
 public enum GallerySituation: RemoteSituation, CaseIterable {
-  /// `nothingToPlay`: no stills, or saved stills without a connection.
+  /// `nothingToPlay`: a card or button with no stills, or while saved stills have no connection.
   case firstStill, still, control, nothingToPlay
   public enum Act: Sendable { case climbsToFirstStill, playsStill }
 
