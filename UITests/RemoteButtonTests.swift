@@ -57,4 +57,25 @@ final class RemoteButtonTests: XCTestCase, Polling {
     XCUIRemote.shared.press(.playPause)
     XCTAssertFalse(player.appears(within: 6), "Play/Pause on a Together page's Watch Live opened the broadcast")
   }
+
+  func testBackFarDownAListWithNoYearMenuGoesToTheFirstStillThenLeaves() async throws {
+    try await DevServer.control(["scenario": "nothing-live"])
+    // Every video lands in one earlier year, whatever the date of the run, so the page has no Year menu.
+    let daysThisYear = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 1
+    for _ in 0 ... daysThisYear { try await DevServer.control(["advance": 86400]) }
+    app.launch()
+    XCTAssertTrue(screen("gallery").appears(within: 20), "the Gallery did not appear")
+    openPage(card: "allVideos", screen: "allVideosScreen")
+    XCTAssertFalse(screen("menu-year").exists, "the page has a Year menu")
+    let focused = { self.focusedButtonID(in: self.app) }
+    XCTAssertTrue(wait(until: { focused() == "sample-1" }, upTo: 5), "the first still has no focus")
+    for _ in 0 ..< 3 { XCUIRemote.shared.press(.down) }
+    XCTAssertTrue(wait(until: { !["", "sample-1"].contains(focused()) }, upTo: 5), "Down did not move")
+    _ = wait(until: { false }, upTo: 1)
+
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(wait(until: { focused() == "sample-1" }, upTo: 10), "Back did not reach the first still; focus is on '\(focused())'")
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(screen("gallery").appears(within: 10), "the second Back did not leave the page")
+  }
 }

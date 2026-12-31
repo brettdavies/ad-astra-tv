@@ -55,9 +55,9 @@ final class AllVideosTests: XCTestCase {
     }
   }
 
-  @MainActor func testWithoutTheYearMenuBackFromAFarStillLeaves() {
+  @MainActor func testWithoutTheYearMenuBackFromAFarStillGoesToTheFirstStill() {
     let situation = BrowseSituation("v9", in: groups(12), columns: 4, hasYearMenu: false)
-    XCTAssertEqual(situation.buttons.back, .passedOn)
+    XCTAssertEqual(situation.buttons.back, .app(.climbsToFirstStill))
     XCTAssertNil(StillPlace("v9", in: [], columns: 4))
   }
 

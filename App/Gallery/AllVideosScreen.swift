@@ -88,7 +88,8 @@ struct AllVideosScreen: View {
     .onAppear(perform: takeReturnFocus)
     .remoteButtons(BrowseSituation(focused, in: groups, columns: columns, hasYearMenu: hasYearMenu)) { act in
       switch act {
-      case .climbsToYearMenu: climbToYearMenu()
+      case .climbsToYearMenu: climb { focused = LaunchMenus.yearID }
+      case .climbsToFirstStill: climb { stills.wanted = groups.first?.videos.first?.id }
       case .playsStill: if let video = list.first(where: { $0.id == focused }) { play(video) }
       }
     }
@@ -137,10 +138,10 @@ struct AllVideosScreen: View {
     Announcer.post(next.countLine)
   }
 
-  private func climbToYearMenu() {
+  private func climb(then arrive: () -> Void) {
     showHeader()
     lastStill = nil
-    focused = LaunchMenus.yearID
+    arrive()
   }
 
   /// The lazy grid only estimates the height of what it has not drawn, so a jump to the top edge can stop above it.

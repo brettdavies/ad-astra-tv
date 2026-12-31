@@ -23,13 +23,13 @@ public enum GallerySituation: RemoteSituation {
 public enum BrowseSituation: RemoteSituation {
   /// `control`: a menu, Search, Watch Live, Try Again, or Show All.
   case still, stillBelow, stillBelowWithoutYearMenu, control
-  public enum Act: Sendable { case climbsToYearMenu, playsStill }
+  public enum Act: Sendable { case climbsToYearMenu, climbsToFirstStill, playsStill }
 
   public var buttons: Buttons<Act> {
     switch self {
     case .still:                     Buttons(.passedOn,                        .app(.playsStill))
     case .stillBelow:                Buttons(.app(.climbsToYearMenu),          .app(.playsStill))
-    case .stillBelowWithoutYearMenu: Buttons(.passedOn,                        .app(.playsStill))
+    case .stillBelowWithoutYearMenu: Buttons(.app(.climbsToFirstStill),        .app(.playsStill))
     case .control:                   Buttons(.passedOn,                        .swallowed)
     }
   }
@@ -52,13 +52,13 @@ public enum SearchSituation: RemoteSituation {
 public enum TogetherSituation: RemoteSituation {
   /// `control`: a menu, Watch Live, Try Again, or a row or button of the list.
   case still, stillBelow, stillBelowWithoutYearMenu, control
-  public enum Act: Sendable { case climbsToYearMenu, starts }
+  public enum Act: Sendable { case climbsToYearMenu, climbsToFirstStill, starts }
 
   public var buttons: Buttons<Act> {
     switch self {
     case .still:                     Buttons(.passedOn,                        .app(.starts))
     case .stillBelow:                Buttons(.app(.climbsToYearMenu),          .app(.starts))
-    case .stillBelowWithoutYearMenu: Buttons(.passedOn,                        .app(.starts))
+    case .stillBelowWithoutYearMenu: Buttons(.app(.climbsToFirstStill),        .app(.starts))
     case .control:                   Buttons(.passedOn,                        .app(.starts))
     }
   }

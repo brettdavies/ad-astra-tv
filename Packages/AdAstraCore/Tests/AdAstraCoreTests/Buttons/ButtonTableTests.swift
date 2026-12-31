@@ -44,8 +44,10 @@ final class ButtonTableTests: XCTestCase {
       [
         "GallerySituation.still: climbsToFirstStill",
         "BrowseSituation.stillBelow: climbsToYearMenu",
+        "BrowseSituation.stillBelowWithoutYearMenu: climbsToFirstStill",
         "SearchSituation.stillBelow: climbsToFirstStill",
         "TogetherSituation.stillBelow: climbsToYearMenu",
+        "TogetherSituation.stillBelowWithoutYearMenu: climbsToFirstStill",
         // A card or button of the Gallery climbs too: it has no page to leave.
         "GallerySituation.control: climbsToFirstStill",
       ]

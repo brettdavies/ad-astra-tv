@@ -280,6 +280,7 @@ extension FindLaunchTests {
     XCTAssertTrue(still(held).exists && still(held).hasFocus, "no focus on \(held) after the list changed")
     XCTAssertTrue(isOnScreen(still(held)), "\(held) is off the screen: \(still(held).frame)")
     press(.menu)
+    if !gallery.appears(within: 3) { press(.menu) }
     XCTAssertTrue(gallery.appears(within: 5), "Back did not reach the Gallery")
   }
 

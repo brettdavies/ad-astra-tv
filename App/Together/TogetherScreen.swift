@@ -66,7 +66,8 @@ struct TogetherScreen: View {
     }
     .remoteButtons(situation(of: focused, on: page, isDimmed: isDimmed)) { act in
       switch act {
-      case .climbsToYearMenu: climbToYearMenu()
+      case .climbsToYearMenu: climb { focused = LaunchMenus.yearID }
+      case .climbsToFirstStill: climb { stills.wanted = groups(on: page).first?.videos.first?.id }
       case .starts: if plan.canStart || isDimmed { model.startTogether() } else { askForMore(plan: plan) }
       }
     }
@@ -279,9 +280,9 @@ private extension TogetherScreen {
     )
   }
 
-  func climbToYearMenu() {
+  func climb(then arrive: () -> Void) {
     showHeader()
     lastStill = nil
-    focused = LaunchMenus.yearID
+    arrive()
   }
 }
