@@ -64,19 +64,22 @@ final class SteadyLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked Se
     guard !isCancelled, let url = request.request.url else { return false }
     let asked = Self.real(url)
     session.dataTask(with: asked) { [self] data, response, error in
-      if let answered = response?.url, !allows(asked, answered) {
-        lock.withLock { hasRefused = true }
-        return request.finishLoading(with: URLError(.badServerResponse))
+      // Two qualities' lists are asked for together, each is slow to rewrite, and the session answers one at a time.
+      DispatchQueue.global(qos: .userInitiated).async { [self] in
+        if let answered = response?.url, !allows(asked, answered) {
+          lock.withLock { hasRefused = true }
+          return request.finishLoading(with: URLError(.badServerResponse))
+        }
+        guard let data, let response = response as? HTTPURLResponse, response.statusCode == 200,
+              let answered = response.url,
+              let original = String(bytes: data, encoding: .utf8), let text = served(original, from: answered)
+        else { return request.finishLoading(with: error ?? URLError(.badServerResponse)) }
+        let body = Data(text.utf8)
+        request.contentInformationRequest?.contentType = "public.m3u-playlist"
+        request.contentInformationRequest?.contentLength = Int64(body.count)
+        request.dataRequest?.respond(with: body)
+        request.finishLoading()
       }
-      guard let data, let response = response as? HTTPURLResponse, response.statusCode == 200,
-            let answered = response.url,
-            let original = String(bytes: data, encoding: .utf8), let text = served(original, from: answered)
-      else { return request.finishLoading(with: error ?? URLError(.badServerResponse)) }
-      let body = Data(text.utf8)
-      request.contentInformationRequest?.contentType = "public.m3u-playlist"
-      request.contentInformationRequest?.contentLength = Int64(body.count)
-      request.dataRequest?.respond(with: body)
-      request.finishLoading()
     }.resume()
     return true
   }
@@ -84,8 +87,10 @@ final class SteadyLoader: NSObject, AVAssetResourceLoaderDelegate, @unchecked Se
   /// A master playlist goes through unchanged; nil when a media playlist has no dates that lead to the fixed point.
   private func served(_ text: String, from base: URL) -> String? {
     guard text.contains("#EXTINF") else { return text }
-    guard let steady = SteadyPlaylist(text, fixedPoint: fixedPoint, base: base) else { return nil }
+    guard var steady = SteadyPlaylist(text, fixedPoint: fixedPoint, base: base) else { return nil }
+    let answer = steady.text
+    steady.text = "" // only places and dates are needed once it is answered
     lock.withLock { playlist = steady }
-    return steady.text
+    return answer
   }
 }

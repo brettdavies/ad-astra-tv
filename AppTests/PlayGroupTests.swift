@@ -200,6 +200,11 @@ final class PlayGroupTests: XCTestCase {
     two[0].isDry = true
     group.pause()
     XCTAssertEqual(commands.last, "pause b")
+
+    // With no data anywhere it still goes through one of them.
+    two[1].isDry = true
+    group.play()
+    XCTAssertEqual(commands.last, "play a")
   }
 
   func testAPressDoesNotGoThroughAMemberThatIsStillLoading() throws {

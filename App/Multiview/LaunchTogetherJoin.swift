@@ -60,7 +60,8 @@ extension LaunchTogether {
     if let run, !run.isMoving {
       // `go` counts in one that took over a reconnect only once it has started.
       if tile.phase == .reconnecting { tile.markStarted() }
-      return go()
+      go()
+      return sendAhead(tile)
     }
     let isFirst = !tiles.contains { $0 !== tile && group.contains($0.player) && !joining.contains($0.id) }
     // Under a move the others still show the place they are leaving.
@@ -72,7 +73,7 @@ extension LaunchTogether {
     tile.markStarted()
     checkIsDue = true
     hasPlayedForACheck = false
-    if tile.isLent { return bringAlong(tile.player, to: clock) }
+    if tile.isLent { return bringAlong(tile, to: clock) }
     group.add(tile.player)
     if isFirst {
       let zeros = [tile.player.clockZero].compactMap(\.self)

@@ -95,7 +95,8 @@ final class MultiviewModel {
     guard tiles.isEmpty, !isClosed else { return }
     tiles = session.videos.map(makeTile)
     applyToAll()
-    for tile in tiles { tile.start(plays: !holdsStart) }
+    // A held video is loaded once, by whatever starts it.
+    for tile in tiles { tile.start(plays: !holdsStart, loads: !holdsStart) }
     if holdsStart { for tile in tiles { tile.holdStill() } }
     openAudioSession()
     announceOpening()

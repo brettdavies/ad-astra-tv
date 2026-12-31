@@ -13,20 +13,21 @@ final class PlayGroup: SharedPlayback {
 
   let medium = AVPlaybackCoordinationMedium()
   private(set) var members: [any PlayerControlling] = []
+  private weak var steppedOut: (any PlayerControlling)?
   private var movesSent = 0
   private var movesAnswered = 0
 
   /// The members that send to the others: the system suspends one that is stalled or away.
   private var able: [any PlayerControlling] { members.filter { $0.isReady && !$0.isSuspended } }
 
-  /// The member a press or a reading goes through.
+  /// The member a press or a move goes through, never one that has stepped out: it would act on it alone.
   var lead: (any PlayerControlling)? { lead(besides: nil) }
 
   private func lead(besides skipped: (any PlayerControlling)?) -> (any PlayerControlling)? {
-    able.first { $0 !== skipped } ?? members.first { $0.isReady && $0 !== skipped }
+    able.first { $0 !== skipped } ?? members.first { $0.isReady && $0 !== skipped && $0 !== steppedOut }
   }
 
-  var clock: Double? { lead.flatMap(clock(of:)) }
+  var clock: Double? { (lead ?? members.first(where: \.isReady)).flatMap(clock(of:)) }
 
   /// Nil until two members have data.
   var spread: Double? {
@@ -48,6 +49,7 @@ final class PlayGroup: SharedPlayback {
   func remove(_ player: any PlayerControlling) {
     guard contains(player) else { return }
     members.removeAll { $0 === player }
+    if steppedOut === player { steppedOut = nil }
     player.leaveGroup()
   }
 
@@ -56,12 +58,16 @@ final class PlayGroup: SharedPlayback {
   }
 
   func stepOut(_ player: any PlayerControlling) {
-    if contains(player) { player.stepOut() }
+    guard contains(player) else { return }
+    steppedOut = player
+    player.stepOut()
   }
 
   /// Brings the others to where `player` is; whether they play is for the caller to send.
   func stepBack(_ player: any PlayerControlling) {
-    if contains(player) { player.stepBack() }
+    guard contains(player) else { return }
+    steppedOut = nil
+    player.stepBack()
   }
 
   func isPast(_ player: any PlayerControlling, at clock: Double) -> Bool {

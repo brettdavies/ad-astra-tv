@@ -63,7 +63,10 @@ final class TileModel: Identifiable {
 
   /// Held by a mode until it is placed: nothing it reports by itself lifts its still or ends it. A held opening is not.
   @ObservationIgnored var awaitsPlace = false
+  /// Counts the app's own moves of this video while it is lent: only the latest one's answer counts.
+  @ObservationIgnored var lentMoves = 0
   @ObservationIgnored var isHoldingStill = false
+  @ObservationIgnored var awaitsLoad = false
   @ObservationIgnored let report: @MainActor (TileModel, TileReport) -> Void
   @ObservationIgnored let keeper: PlaceKeeper?
   @ObservationIgnored private var events: Task<Void, Never>?
@@ -88,17 +91,24 @@ final class TileModel: Identifiable {
     keeper = video.isLive ? nil : PlaceKeeper(places: services.savedPlaces, videoID: video.id)
   }
 
-  func start(startsOver: Bool = false, plays: Bool = true) {
+  func start(startsOver: Bool = false, plays: Bool = true, loads: Bool = true) {
     guard let url = playback.address.url(for: video) else { return apply(playback.addressClosed()) }
     watchEvents()
     requestLaunchFile()
-    player.load(url, isLive: video.isLive)
+    awaitsLoad = !loads
+    if loads { player.load(url, isLive: video.isLive) }
     if plays { play(startsOver: startsOver) }
     spinner = Task { [weak self] in
       guard let time = self?.services.time else { return }
       do { try await time.sleep(for: Self.spinnerAfterSeconds) } catch { return }
       self?.spinnerDue()
     }
+  }
+
+  func loadIfAwaited() {
+    guard awaitsLoad, let url = playback.address.url(for: video) else { return }
+    awaitsLoad = false
+    player.load(url, isLive: video.isLive)
   }
 
   func play(startsOver: Bool = false) {
@@ -221,6 +231,7 @@ final class TileModel: Identifiable {
   func adopt(_ new: any PlayerControlling) {
     let old = player
     player = new
+    awaitsLoad = false
     swaps += 1
     playback.replaced()
     watchEvents()
