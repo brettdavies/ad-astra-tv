@@ -44,7 +44,6 @@ struct AllVideosScreen: View {
     let returnMenu = lastMenu == Self.noticeID && live.isEmpty ? menuBeforeNotice : lastMenu
     let menus = isDimmed ? [] : LaunchMenus.shownIDs(on: page) + [LaunchMenus.searchID]
     let columns = AllVideosGrid.columnCount(for: textSize)
-    let hasYearMenu = page.showsYearMenu && !isDimmed
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         AllVideosHeader(
@@ -86,7 +85,7 @@ struct AllVideosScreen: View {
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("allVideosScreen")
     .onAppear(perform: takeReturnFocus)
-    .remoteButtons(BrowseSituation(focused, in: groups, columns: columns, hasYearMenu: hasYearMenu)) { act in
+    .remoteButtons(BrowseSituation(focused, in: groups, columns: columns, hasYearMenu: page.showsYearMenu, isDimmed: isDimmed)) { act in
       switch act {
       case .climbsToYearMenu: climb { focused = LaunchMenus.yearID }
       case .climbsToFirstStill: climb { stills.wanted = groups.first?.videos.first?.id }

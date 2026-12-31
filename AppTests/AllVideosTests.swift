@@ -56,9 +56,15 @@ final class AllVideosTests: XCTestCase {
   }
 
   @MainActor func testWithoutTheYearMenuBackFromAFarStillGoesToTheFirstStill() {
-    let situation = BrowseSituation("v9", in: groups(12), columns: 4, hasYearMenu: false)
+    let situation = BrowseSituation("v9", in: groups(12), columns: 4, hasYearMenu: false, isDimmed: false)
     XCTAssertEqual(situation.buttons.back, .app(.climbsToFirstStill))
     XCTAssertNil(StillPlace("v9", in: [], columns: 4))
+  }
+
+  @MainActor func testADimmedStillFarDownIsNoStillSoBackLeavesAndATogetherPageKeepsStart() {
+    let list = groups(12)
+    XCTAssertEqual(BrowseSituation("v9", in: list, columns: 4, hasYearMenu: true, isDimmed: true), .control)
+    XCTAssertEqual(TogetherSituation("v9", in: list, columns: 3, hasYearMenu: true, isDimmed: true), .control)
   }
 
   func testTheFirstRowIsTheFirstGroupsOnlyLiveIncluded() {

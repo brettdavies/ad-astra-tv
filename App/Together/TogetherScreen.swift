@@ -276,7 +276,7 @@ private extension TogetherScreen {
   /// Where `focused` is, for the remote.
   func situation(of focused: String?, on page: LaunchPage, isDimmed: Bool) -> TogetherSituation {
     TogetherSituation(
-      focused, in: groups(on: page), columns: TogetherLayout.columns(for: textSize), hasYearMenu: page.showsYearMenu && !isDimmed
+      focused, in: groups(on: page), columns: TogetherLayout.columns(for: textSize), hasYearMenu: page.showsYearMenu, isDimmed: isDimmed
     )
   }
 
