@@ -75,6 +75,20 @@ public enum MissionSituation: RemoteSituation {
   }
 }
 
+/// Watch Live wherever a page shows it. Its line stands before the page's own.
+public enum WatchLiveSituation: RemoteSituation {
+  /// `onTogetherPage`: Play/Pause is Start there, which the page answers.
+  case onPage, onTogetherPage
+  public enum Act: Sendable { case selects }
+
+  public var buttons: Buttons<Act> {
+    switch self {
+    case .onPage:                    Buttons(.passedOn,                        .app(.selects))
+    case .onTogetherPage:            Buttons(.passedOn,                        .passedOn)
+    }
+  }
+}
+
 // swiftlint:enable comma
 // swiftformat:enable consecutiveSpaces consistentSwitchCaseSpacing
 

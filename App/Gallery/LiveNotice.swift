@@ -95,19 +95,22 @@ struct WatchLiveNotice: View {
 
   var body: some View {
     if let newest = live.videos.first {
-      LiveNotice(name: newest.shortName, showsWords: showsWords) {
-        returnFocus()
-        isLeaving = true
-      }
-      // On Back, the stack gives focus to what had it when the livestream opened, after every `onAppear` of the page.
-      // So focus goes to the viewer's place first. The update that calls this moves it, and the main queue comes next.
-      .onChange(of: isLeaving) { _, leaves in
-        guard leaves else { return }
-        DispatchQueue.main.async {
-          isLeaving = false
-          model.watchLive(live)
+      LiveNotice(name: newest.shortName, showsWords: showsWords, onWatchLive: watch)
+        .watchLivePlayPause(model.screen.isTogetherPage ? .onTogetherPage : .onPage, select: watch)
+        // On Back, the stack gives focus to what had it when the livestream opened, after every `onAppear` of the page.
+        // So focus goes to the viewer's place first. The update that calls this moves it, and the main queue comes next.
+        .onChange(of: isLeaving) { _, leaves in
+          guard leaves else { return }
+          DispatchQueue.main.async {
+            isLeaving = false
+            model.watchLive(live)
+          }
         }
-      }
     }
+  }
+
+  private func watch() {
+    returnFocus()
+    isLeaving = true
   }
 }
