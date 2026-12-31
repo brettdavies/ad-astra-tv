@@ -4,8 +4,9 @@
 # The pre-push gate: the quick checks run here, at the tool versions
 # scripts/tools.sh pins and the Xcode version .xcode-version names. The lint and
 # core stages of scripts/check.sh (what each holds is in its header) run
-# together, so the slower one sets the wall-clock. The app stage is not part of a
-# push: `scripts/check.sh app` runs it, once before a merge, and the hook says so.
+# together, and the build stage beside them when a pushed commit changes Swift
+# code of the app, so the slowest one sets the wall-clock. The app stage is not
+# part of a push: `scripts/check.sh app` runs it, once before a merge, and the hook says so.
 #
 # Its fast companion is scripts/hooks/pre-commit, which runs lint on the staged
 # content. Nothing here covers tvOS 26 or Xcode 26: only the pinned Xcode is
@@ -121,6 +122,7 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 
 stages=(lint core)
+! push_changes_app_swift "${1:-}" || stages+=(build)
 
 # set -m gives each stage its own process group, so one signal ends a stage and
 # the build under it: a background job of a script ignores Ctrl-C otherwise and

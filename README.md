@@ -23,7 +23,8 @@ scripts/tools.sh install
 git config core.hooksPath scripts/hooks
 ```
 
-The pre-commit hook runs the `lint` checks on what is staged. The pre-push hook runs the `lint` and `core` checks; the
+The pre-commit hook runs the `lint` checks on what is staged. The pre-push hook runs the `lint` and `core` checks, and
+builds the app (`build`) when a pushed commit changes its Swift code; the
 `app` tests are not part of a push, and `scripts/check.sh app` runs them once before a merge. A changed pin names a new
 tools folder, so run `scripts/tools.sh install` again after you pull one.
 
@@ -80,8 +81,8 @@ The repository sets no signing team. For a device build, pass your own team and 
 
 ## Checks
 
-`scripts/check.sh [lint|core|app]` runs one stage, or all three one after another with no argument. The hooks call it
-and name no tool themselves.
+`scripts/check.sh [lint|core|build|app]` runs one stage, or `lint`, `core` and `app` one after another with no
+argument. The hooks call it and name no tool themselves.
 
 | Stage  | Runs                                                                                                         |
 | ------ | ------------------------------------------------------------------------------------------------------------ |

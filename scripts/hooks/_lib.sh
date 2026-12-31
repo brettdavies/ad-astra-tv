@@ -241,6 +241,22 @@ brings_new_commits() {
   [ -n "$out" ]
 }
 
+# push_changes_app_swift REMOTE: true when a pushed commit that REMOTE does not
+# have changes a Swift file the app is built from, and when that cannot be told,
+# as in a hook run by hand.
+push_changes_app_swift() {
+  local remote="${1:-}" local_sha files
+  [ -n "$remote" ] && [ -n "${HOOK_PUSH_REFS:-}" ] || return 0
+  while read -r _ local_sha _; do
+    [ -n "${local_sha:-}" ] || continue
+    [[ "$local_sha" =~ ^0+$ ]] && continue
+    files=$(git log --format= --name-only --diff-merges=first-parent "$local_sha" --not --remotes="$remote" -- \
+      ':(glob)App/**/*.swift' ':(glob)TopShelf/**/*.swift' ':(glob)Packages/**/*.swift') || return 0
+    [ -z "$files" ] || return 0
+  done <<<"$HOOK_PUSH_REFS"
+  return 1
+}
+
 # needs_cargo: true when the paths in $1 (one per line) can change what cargo
 # builds, tests, documents or packages, by the repo's scripts/cargo-inputs.sh
 # (vendored from the rust-tool-release skill, the classifier CI's change-scope
@@ -589,6 +605,12 @@ check_xcode_pin() {
 
 check_package_tests() {
   run_captured swift test --package-path Packages/AdAstraCore
+}
+
+# Builds every target of the app for a simulator and starts none.
+check_app_build() {
+  run_captured xcodebuild build -quiet -project AdAstraTV.xcodeproj -scheme AdAstraTV \
+    -destination 'generic/platform=tvOS Simulator' -derivedDataPath .build/dd
 }
 
 check_devserver_tests() {
