@@ -122,7 +122,7 @@ struct TogetherList: View {
 
 private extension View {
   func leavesListTop(if isTop: Bool, to onUp: @escaping () -> Void) -> some View {
-    remoteArrows(isTop ? TogetherListTop.top : nil) { move, _ in
+    remoteArrows(isTop ? ArrowTable.togetherListTop : nil) { move, _ in
       switch move {
       case .lastMenu: onUp()
       }

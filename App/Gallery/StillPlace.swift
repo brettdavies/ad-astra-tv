@@ -11,3 +11,24 @@ enum StillPlace: Equatable {
     self = first.videos.prefix(columns).contains { $0.id == focused } ? .firstRow : .below
   }
 }
+
+/// The lines of a page whose grid has a Year menu over it.
+protocol YearGridSituation {
+  static var still: Self { get }
+  static var stillBelow: Self { get }
+  static var stillBelowWithoutYearMenu: Self { get }
+  static var control: Self { get }
+}
+
+extension BrowseSituation: YearGridSituation {}
+extension TogetherSituation: YearGridSituation {}
+
+extension YearGridSituation {
+  init(_ focused: String?, in groups: [MonthGroup], columns: Int, hasYearMenu: Bool) {
+    self = switch StillPlace(focused, in: groups, columns: columns) {
+    case nil: .control
+    case .firstRow: .still
+    case .below: hasYearMenu ? .stillBelow : .stillBelowWithoutYearMenu
+    }
+  }
+}

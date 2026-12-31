@@ -112,8 +112,7 @@ struct SearchScreen: View {
 
   private func arrows(results: [Video]?, columns: Int) -> StillArrows {
     let groups = groups(of: results)
-    let line = { situation(of: $0, in: groups, columns: columns) }
-    return StillArrows(line) { move, id, _ in
+    return StillArrows(ArrowTable.searchStill) { move, id, _ in
       switch move {
       case .stillBelow: if let below = MonthGroups.nearestBelow(id, in: groups, columns: columns) { focused = below }
       }

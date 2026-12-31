@@ -24,7 +24,7 @@ git config core.hooksPath scripts/hooks
 ```
 
 The pre-commit hook runs the `lint` checks on what is staged. The pre-push hook runs the `lint` and `core` checks, and
-builds the app (`build`) when a pushed commit changes its Swift code; the
+`build` when a pushed commit changes what the app or its tests are built from; the
 `app` tests are not part of a push, and `scripts/check.sh app` runs them once before a merge. A changed pin names a new
 tools folder, so run `scripts/tools.sh install` again after you pull one.
 
@@ -84,11 +84,12 @@ The repository sets no signing team. For a device build, pass your own team and 
 `scripts/check.sh [lint|core|build|app]` runs one stage, or `lint`, `core` and `app` one after another with no
 argument. The hooks call it and name no tool themselves.
 
-| Stage  | Runs                                                                                                         |
-| ------ | ------------------------------------------------------------------------------------------------------------ |
-| `lint` | SwiftFormat, SwiftLint, shellcheck, shfmt, actionlint, markdownlint, plist and JSON validity, core-env guard |
-| `core` | The Xcode version matches `.xcode-version`, then the package tests and the development server's own tests    |
-| `app`  | The development server, then `xcodebuild test` on the simulator named by `DESTINATION`, against that server  |
+| Stage   | Runs                                                                                                         |
+| ------- | ------------------------------------------------------------------------------------------------------------ |
+| `lint`  | SwiftFormat, SwiftLint, shellcheck, shfmt, actionlint, markdownlint, plist and JSON validity, core-env guard |
+| `core`  | The Xcode version matches `.xcode-version`, then the package tests and the development server's own tests    |
+| `build` | `xcodebuild build-for-testing` of the app and its tests for any tvOS simulator, which starts none            |
+| `app`   | The development server, then `xcodebuild test` on the simulator named by `DESTINATION`, against that server  |
 
 `DESTINATION` defaults to `platform=tvOS Simulator,name=Apple TV 4K (4th generation)`. Set it to the simulator you
 use, for example `DESTINATION='platform=tvOS Simulator,id=<simulator-id>' scripts/check.sh app`.
@@ -105,18 +106,20 @@ tests, then names the failed and skipped ones. A test that runs past 120 s fails
 allowance gets at most 180 s, so a test that never ends cannot hold the stage.
 
 - Commit: `lint` on the staged content.
-- Push: `lint` and `core` together, then a line saying the `app` tests are not part of a push. The hook stops first if
-  the working tree has changes or untracked files, or if the push sends a commit other than the checked-out one, because
-  the checks read the checked-out files.
+- Push: `lint` and `core` together, and `build` beside them when a pushed commit changes a Swift file under `App/`,
+  `TopShelf/` or `Packages/`, or anything under `AppTests/`, `UITests/`, `AdAstraTV.xcodeproj/` or `Config/`. A line
+  then says the `app` tests are not part of a push. The hook stops first if the working tree has changes or untracked
+  files, or if the push sends a commit other than the checked-out one, because the checks read the checked-out files.
 - Merge: `scripts/check.sh app`, run once before a merge.
 
 Only the Xcode in `.xcode-version` and the simulator `DESTINATION` names are tested. Xcode 26 and tvOS 26 are not.
 
 `scripts/tools.sh run swiftformat .` applies the Swift format; the hooks only check.
 
-Times on an Apple silicon Mac with warm build folders: a commit takes about 2 s, a push about 14 s, and
-`scripts/check.sh app` about 45 to 50 minutes on one simulator and about 29 with `DESTINATION_2` (the UI tests take almost
-all of it). A first push with empty build folders takes longer.
+Times on an Apple silicon Mac with warm build folders: a commit takes about 2 s, a push about 14 s (`build` runs
+beside the other checks and takes about 6 s, or 45 s with its build folder empty), and `scripts/check.sh app` about 45 to
+50 minutes on one simulator and about 29 with `DESTINATION_2` (the UI tests take almost all of it). A first push with
+empty build folders takes longer.
 
 ## Releases
 

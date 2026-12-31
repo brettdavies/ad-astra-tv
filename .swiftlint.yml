@@ -15,7 +15,7 @@ custom_rules:
     name: "Remote buttons are answered in App/Remote only"
     message: "Give the situation a line in ButtonTable.swift and use a modifier from App/Remote."
     # The two exceptions are a VoiceOver action, by its exact words, and the text page's swipes.
-    regex: '\b(onExitCommand|onPlayPauseCommand|onMoveCommand|onKeyPress|onLongPressGesture|LongPressGesture|\w*TapGesture|(?!pan)\w*GestureRecognizer|contextMenu|keyboardShortcut|accessibilityActions?(?!\s*\{\s*if !multiview\.controls\.isOpen \{ Button\("Show Controls"\))|pressesBegan|pressesEnded|allowedPressTypes|UIPress|MPRemoteCommandCenter|PressObserver|WindowBack)\b'
+    regex: '\b(onExitCommand|onPlayPauseCommand|onMoveCommand|onKeyPress|onLongPressGesture|LongPressGesture|\w*TapGesture|(?!pan)\w*GestureRecognizer|contextMenu|keyboardShortcut|accessibilityActions?(?!\s*\{\s*if !multiview\.controls\.isOpen \{ Button\("Show Controls"\))|pressesBegan|pressesChanged|pressesEnded|pressesCancelled|UIPressesEvent|UIKeyCommand|keyCommands|GCController|DragGesture|allowedPressTypes|UIPress|MPRemoteCommandCenter|PressObserver|WindowBack)\b'
     included: 'App/.*\.swift'
     excluded: 'App/Remote/.*\.swift'
     excluded_match_kinds: [comment, doccomment, string]

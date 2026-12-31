@@ -91,8 +91,7 @@ struct GalleryScreen: View {
       .remoteButtons(onStill ? nil : situation) { act in
         switch act {
         case .climbsToFirstStill: if let first = row.first { focused = .video(first.id) }
-        case .playsStill:
-          if let video = row.first(where: { .video($0.id) == focused }) { model.handle(.watch(video, WatchOptions())) }
+        case .playsStill: break // The row plays its stills; no line for a card or button asks for this.
         }
       }
       .onAppear { takeFocus(in: row, cards: cards) }

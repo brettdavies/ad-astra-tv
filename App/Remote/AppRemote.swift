@@ -26,9 +26,8 @@ extension View {
     background(PressObserver(pressTypes: [.select]) { model.selectPressed() })
       .background(PressObserver(pressTypes: [.downArrow, .upArrow]) { model.closeOffer() })
       .background(PressObserver(pressTypes: [.menu]) { model.backSeen() })
-      .remotePlayPause(model.playPauseSituation) { act in
+      .remotePlayPause(model.playPauseSituation.playPause) { act in
         switch act {
-        case .closesOffer: model.closeOffer()
         case .togglesIfSystemDoesNot: model.playPausePressed()
         }
       }

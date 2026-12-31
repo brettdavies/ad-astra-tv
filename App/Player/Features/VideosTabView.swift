@@ -27,7 +27,7 @@ struct VideosTabView: View {
       } else {
         StillRow(
           items: items(for: row),
-          focus: $focused, start: row.first.map { .video($0.id) }, layout: .panel, onSelect: state.onChoose
+          focus: $focused, start: row.first.map { .video($0.id) }, layout: .panel, situation: nil, onSelect: state.onChoose
         )
       }
     }

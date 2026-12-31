@@ -45,7 +45,6 @@ struct AllVideosScreen: View {
     let menus = isDimmed ? [] : LaunchMenus.shownIDs(on: page) + [LaunchMenus.searchID]
     let columns = AllVideosGrid.columnCount(for: textSize)
     let hasYearMenu = page.showsYearMenu && !isDimmed
-    let situation = { Self.situation(of: $0, in: groups, columns: columns, hasYearMenu: hasYearMenu) }
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         AllVideosHeader(
@@ -61,7 +60,7 @@ struct AllVideosScreen: View {
         AllVideosGrid(
           groups: groups, isDimmed: isDimmed, now: now, calendar: calendar, places: services.savedPlaces,
           returnTarget: target, focus: $focused, onSelect: { model.openPage(of: $0) },
-          arrows: StillArrows(situation) { move, id, direction in
+          arrows: StillArrows(ArrowTable.browseStill) { move, id, direction in
             switch move {
             case .liveNotice: moveToNotice(from: id, direction, groups: groups, live: live)
             case .stillBelow: if let below = MonthGroups.nearestBelow(id, in: groups, columns: columns) { focused = below }
@@ -87,7 +86,7 @@ struct AllVideosScreen: View {
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("allVideosScreen")
     .onAppear(perform: takeReturnFocus)
-    .remoteButtons(situation(focused)) { act in
+    .remoteButtons(BrowseSituation(focused, in: groups, columns: columns, hasYearMenu: hasYearMenu)) { act in
       switch act {
       case .climbsToYearMenu: climbToYearMenu()
       case .playsStill: if let video = list.first(where: { $0.id == focused }) { play(video) }
@@ -138,15 +137,6 @@ struct AllVideosScreen: View {
     Announcer.post(next.countLine)
   }
 
-  /// Where `focused` is, for the remote.
-  static func situation(of focused: String?, in groups: [MonthGroup], columns: Int, hasYearMenu: Bool) -> BrowseSituation {
-    switch StillPlace(focused, in: groups, columns: columns) {
-    case nil: .control
-    case .firstRow: .still
-    case .below: hasYearMenu ? .stillBelow : .stillBelowWithoutYearMenu
-    }
-  }
-
   private func climbToYearMenu() {
     showHeader()
     lastStill = nil
@@ -166,7 +156,7 @@ struct AllVideosScreen: View {
     func isInLastColumn(_ id: String) -> Bool { MonthGroups.place(of: id, in: groups, columns: columns)?.column == columns - 1 }
     guard showsNotice(live), let place = MonthGroups.place(of: id, in: groups, columns: columns) else { return }
     let isUnderIt = !atTop && id == groups.lazy.flatMap(\.videos).map(\.id).first { stills.whole.contains($0) && isInLastColumn($0) }
-    guard direction == .right ? place.isLast : direction == .up && isUnderIt else { return }
+    guard direction == .right ? place.isLast : isUnderIt else { return }
     stillBeforeNotice = id
     focused = Self.noticeID
   }

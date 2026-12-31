@@ -5,54 +5,69 @@ import XCTest
 final class ButtonTableTests: XCTestCase {
   private struct Line {
     let name: String
+    let back: String
     let playPause: String
-    let select: Select
   }
 
-  private func line(_ situation: some RemoteSituation) -> Line {
-    let buttons = situation.buttons
-    let playPause = switch buttons.playPause {
-    case let .app(act): "\(act)"
-    case let .system(answer): "\(answer)"
-    case .swallowed, .passedOn: "nothing"
+  private func line<S: RemoteSituation>(_ situation: S) -> Line {
+    func words(_ answer: Answer<S.Act>) -> String {
+      switch answer {
+      case let .app(act): "\(act)"
+      case .swallowed, .passedOn: "nothing"
+      }
     }
-    return Line(name: "\(type(of: situation)).\(situation)", playPause: playPause, select: buttons.select)
+    let buttons = situation.buttons
+    return Line(name: "\(S.self).\(situation)", back: words(buttons.back), playPause: words(buttons.playPause))
   }
 
-  func testEveryStillPlaysAndOpensTheSameButOnATogetherPage() {
-    let stills = [
+  private var stills: [Line] {
+    [
       line(GallerySituation.firstStill), line(GallerySituation.still), line(BrowseSituation.still),
       line(BrowseSituation.stillBelow), line(BrowseSituation.stillBelowWithoutYearMenu), line(SearchSituation.still),
       line(SearchSituation.stillBelow), line(TogetherSituation.still), line(TogetherSituation.stillBelow),
       line(TogetherSituation.stillBelowWithoutYearMenu),
     ]
-    let others = stills.filter { $0.playPause != "playsStill" || $0.select != .opensPageOrPlays }
+  }
 
+  private var controls: [Line] {
+    [
+      line(GallerySituation.control), line(GallerySituation.nothingToPlay), line(BrowseSituation.control),
+      line(SearchSituation.keyboard), line(TogetherSituation.control), line(MissionSituation.control),
+    ]
+  }
+
+  func testBackClimbsOnlyFromTheseAndTheSameOnBrowseVideosAsOnATogetherPage() {
     XCTAssertEqual(
-      others.map { "\($0.name): \($0.playPause), \($0.select)" },
+      (stills + controls).filter { $0.back != "nothing" }.map { "\($0.name): \($0.back)" },
       [
-        "TogetherSituation.still: starts, chooses",
-        "TogetherSituation.stillBelow: starts, chooses",
-        "TogetherSituation.stillBelowWithoutYearMenu: starts, chooses",
+        "GallerySituation.still: climbsToFirstStill",
+        "BrowseSituation.stillBelow: climbsToYearMenu",
+        "SearchSituation.stillBelow: climbsToFirstStill",
+        "TogetherSituation.stillBelow: climbsToYearMenu",
+        // A card or button of the Gallery climbs too: it has no page to leave.
+        "GallerySituation.control: climbsToFirstStill",
+      ]
+    )
+    let browse: [BrowseSituation] = [.still, .stillBelow, .stillBelowWithoutYearMenu, .control]
+    let together: [TogetherSituation] = [.still, .stillBelow, .stillBelowWithoutYearMenu, .control]
+    XCTAssertEqual(browse.map { line($0).back }, together.map { line($0).back })
+  }
+
+  func testEveryStillPlaysButOnATogetherPage() {
+    XCTAssertEqual(
+      stills.filter { $0.playPause != "playsStill" }.map { "\($0.name): \($0.playPause)" },
+      [
+        "TogetherSituation.still: starts",
+        "TogetherSituation.stillBelow: starts",
+        "TogetherSituation.stillBelowWithoutYearMenu: starts",
       ]
     )
   }
 
-  func testEveryControlIsPressedBySelectAndPlayPauseActsOnlyOnTogetherAndMissionPages() {
-    let controls = [
-      line(GallerySituation.control), line(GallerySituation.nothingToPlay), line(BrowseSituation.control),
-      line(SearchSituation.tryAgain), line(TogetherSituation.control), line(TogetherListTop.top),
-      line(MissionSituation.control), line(PlainSituation.countdown), line(PlainSituation.settings),
-    ]
-
-    XCTAssertEqual(controls.filter { $0.select != .pressesControl }.map(\.name), [])
+  func testPlayPauseOnAControlActsOnlyOnTogetherAndMissionPages() {
     XCTAssertEqual(
       controls.filter { $0.playPause != "nothing" }.map { "\($0.name): \($0.playPause)" },
-      [
-        "TogetherSituation.control: starts",
-        "TogetherListTop.top: starts",
-        "MissionSituation.control: pressesFirstButton",
-      ]
+      ["TogetherSituation.control: starts", "MissionSituation.control: pressesFirstButton"]
     )
   }
 }

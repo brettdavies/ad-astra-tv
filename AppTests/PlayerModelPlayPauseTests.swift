@@ -110,12 +110,12 @@ final class PlayerModelPlayPauseTests: XCTestCase {
   func testOnlyLiveVideoWithoutACoverHandlesThePress() async throws {
     let recording = try PlayerFixture.make(video: .recorded, test: self)
     recording.startAndAttach()
-    XCTAssertEqual(recording.model.playPauseSituation.buttons.playPause, .system(.toggles))
+    XCTAssertEqual(recording.model.playPauseSituation.playPause, .passedOn)
 
     let live = try await liveFixture()
-    XCTAssertEqual(live.model.playPauseSituation.buttons.playPause, .app(.togglesIfSystemDoesNot))
+    XCTAssertEqual(live.model.playPauseSituation.playPause, .app(.togglesIfSystemDoesNot))
     ProbeFeature.offer.cover = AnyView(Text("cover"))
     live.model.skip(forward: true)
-    XCTAssertEqual(live.model.playPauseSituation.buttons.playPause, .passedOn)
+    XCTAssertEqual(live.model.playPauseSituation.playPause, .passedOn)
   }
 }

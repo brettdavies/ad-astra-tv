@@ -121,8 +121,7 @@ struct TogetherScreen: View {
     let chosen = together.choices.ids
     let groups = groups(on: page)
     let columns = TogetherLayout.columns(for: textSize)
-    let line = { situation(of: $0, on: page, isDimmed: isDimmed) }
-    let arrows = StillArrows(line) { move, id, _ in
+    let arrows = StillArrows(ArrowTable.togetherStill) { move, id, _ in
       switch move {
       case .stillBelow: if let below = MonthGroups.nearestBelow(id, in: groups, columns: columns) { focused = below }
       }
@@ -275,11 +274,9 @@ private extension TogetherScreen {
 
   /// Where `focused` is, for the remote.
   func situation(of focused: String?, on page: LaunchPage, isDimmed: Bool) -> TogetherSituation {
-    switch StillPlace(focused, in: groups(on: page), columns: TogetherLayout.columns(for: textSize)) {
-    case nil: .control
-    case .firstRow: .still
-    case .below: page.showsYearMenu && !isDimmed ? .stillBelow : .stillBelowWithoutYearMenu
-    }
+    TogetherSituation(
+      focused, in: groups(on: page), columns: TogetherLayout.columns(for: textSize), hasYearMenu: page.showsYearMenu && !isDimmed
+    )
   }
 
   func climbToYearMenu() {

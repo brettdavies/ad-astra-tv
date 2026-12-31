@@ -23,7 +23,7 @@ struct StillRow: View {
 
   init(
     items: [StillRowItem], focus: FocusState<GalleryFocus?>.Binding, start: GalleryFocus?,
-    layout: StillRowLayout = .gallery, isDimmed: Bool = false, resets: Int = 0, situation: GallerySituation? = nil,
+    layout: StillRowLayout = .gallery, isDimmed: Bool = false, resets: Int = 0, situation: GallerySituation?,
     onPlayPause: ((Video) -> Void)? = nil, onSelect: @escaping (Video) -> Void
   ) {
     self.items = items

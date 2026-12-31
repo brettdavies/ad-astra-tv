@@ -60,10 +60,9 @@ private struct MultiviewStage: View {
       multiview.focusMoved(to: new)
     }
     // Play/Pause answers the same wherever the focus is among the pictures.
-    .remotePlayPause(PicturesSituation.picture) { act in
+    .remotePlayPause(PicturesSituation.picture.playPause) { act in
       switch act {
       case .toggles: multiview.togglePlayPause()
-      case .closesControls, .cancelsReplacing, .leavesMode: app.exitPressedOnSplit()
       }
     }
     .accessibilityElement(children: .contain)
@@ -134,7 +133,7 @@ private struct TileButton: View {
     }
     .buttonStyle(TileButtonStyle())
     .multiviewFocus(.tile(tile.id), focus, pending: $pending)
-    .remoteArrows(PicturesSituation.picture) { move, direction in
+    .remoteArrows(ArrowTable.picture) { move, direction in
       switch move {
       case .opensControls:
         if direction == .up { multiview.upPressed(on: tile.id) } else { multiview.downPressed(on: tile.id) }

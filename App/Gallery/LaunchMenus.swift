@@ -48,10 +48,9 @@ struct LaunchMenus: View {
     }
     .buttonStyle(.capsuleGlass)
     .focused(focus, equals: Self.searchID)
-    .remoteArrows(BrowseSituation.control) { move, _ in
+    .remoteArrows(ArrowTable.browseSearchButton) { move, _ in
       switch move {
       case .liveNotice: onRightOfSearch()
-      case .stillBelow: break
       }
     }
     .accessibilityLabel("Search")

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The checks behind the hooks and a merge: the hooks call this script and name no
 # tool themselves. The pre-commit hook runs lint, the pre-push hook runs lint,
-# core and, when Swift code changed, build, and app is run by hand, once before a
-# merge.
+# core and, when what the app is built from changed, build, and app is run by
+# hand, once before a merge.
 #
 #   scripts/check.sh [lint|core|build|app]    one stage, or lint, core and app
 #                                             with no argument
@@ -12,8 +12,9 @@
 #         (scripts/tools.sh install). Reads the files of the tree it runs in.
 #   core  the selected Xcode is the one in .xcode-version, then, together, `swift
 #         test` for the package and the development server's own tests.
-#   build `xcodebuild build` of AdAstraTV for any tvOS simulator, which starts
-#         none. app builds the same, so it is not part of a run of all.
+#   build `xcodebuild build-for-testing` of AdAstraTV, its tests included, for
+#         any tvOS simulator, which starts none. app builds the same, so it is not
+#         part of a run of all.
 #   app   starts Tools/devserver/devserver.py on port $DEVSERVER_PORT (8791 by
 #         default), then `xcodebuild test` of AdAstraTV against it: builds every
 #         target, runs the app and UI tests on the simulator named by
