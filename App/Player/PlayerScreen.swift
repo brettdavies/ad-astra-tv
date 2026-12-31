@@ -31,10 +31,7 @@ private struct PlayerContent: View {
       if let cover = model.cover { cover }
     }
     .ignoresSafeArea()
-    .background(PressObserver(pressTypes: [.select]) { model.selectPressed() })
-    .background(PressObserver(pressTypes: [.downArrow, .upArrow]) { model.closeOffer() })
-    .background(PressObserver(pressTypes: [.menu]) { model.backSeen() })
-    .onPlayPauseCommand(perform: model.handlesPlayPause ? { model.playPausePressed() } : nil)
+    .playerButtons(model)
     .onAppear {
       DebugLog.write("screen shown: player")
       model.start()

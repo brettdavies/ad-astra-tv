@@ -17,6 +17,7 @@ struct SearchContent: View {
   let focus: FocusState<String?>.Binding
   @Binding var position: ScrollPosition
   @Binding var gridWidth: CGFloat
+  let arrows: StillArrows
   let onSelect: (Video) -> Void
   let onTryAgain: () async -> Void
 
@@ -59,7 +60,7 @@ struct SearchContent: View {
       AllVideosGrid(
         groups: [MonthGroups.single(title: Self.countLine(results.count), videos: results)], isDimmed: false, now: now,
         calendar: calendar, places: places, returnTarget: returnTarget, focus: focus,
-        onSelect: onSelect, columnCount: columns
+        onSelect: onSelect, columnCount: columns, arrows: arrows
       )
     } else {
       Text("Search all videos by title and description.")

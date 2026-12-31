@@ -23,7 +23,7 @@ final class PlayerModel: PlayerContext {
   var isPanelOpen: Bool { surfaceWriter.isPanelOpen }
   var fromMultiview: Bool { isLent || options.isOverSplit }
   var playerHandlesBack: Bool { transportBarVisible && cover == nil }
-  var handlesPlayPause: Bool { video.isLive && cover == nil }
+  var playPauseSituation: VideoSituation { VideoSituation(isCovered: cover != nil, isLive: video.isLive) }
   #if DEBUG
   var contextualActionCount: Int { surfaceWriter.contextualActionCount }
   #endif

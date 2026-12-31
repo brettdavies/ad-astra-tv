@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 # The checks behind the hooks and a merge: the hooks call this script and name no
-# tool themselves. The pre-commit hook runs lint, the pre-push hook runs lint and
-# core, and app is run by hand, once before a merge.
+# tool themselves. The pre-commit hook runs lint, the pre-push hook runs lint,
+# core and, when what the app is built from changed, build, and app is run by
+# hand, once before a merge.
 #
-#   scripts/check.sh [lint|core|app]    one stage, or all three with no argument
+#   scripts/check.sh [lint|core|build|app]    one stage, or lint, core and app
+#                                             with no argument
 #
 #   lint  SwiftFormat, SwiftLint, shellcheck, shfmt, actionlint, markdownlint,
 #         plist and JSON validity, core-env guard. Needs the pinned tools
 #         (scripts/tools.sh install). Reads the files of the tree it runs in.
 #   core  the selected Xcode is the one in .xcode-version, then, together, `swift
 #         test` for the package and the development server's own tests.
+#   build `xcodebuild build-for-testing` of AdAstraTV, its tests included, for
+#         any tvOS simulator, which starts none. app builds the same, so it is not
+#         part of a run of all.
 #   app   starts Tools/devserver/devserver.py on port $DEVSERVER_PORT (8791 by
 #         default), then `xcodebuild test` of AdAstraTV against it: builds every
 #         target, runs the app and UI tests on the simulator named by
@@ -76,6 +81,11 @@ stage_core() {
   return "$fail"
 }
 
+stage_build() {
+  banner "build"
+  step "app build" "app build failed (rerun: scripts/check.sh build)" check_app_build
+}
+
 stage_app() {
   local fail=0 tests=check_app_tests
   banner "app"
@@ -96,19 +106,19 @@ stage_app() {
 }
 
 usage() {
-  echo "usage: scripts/check.sh [lint|core|app]" >&2
+  echo "usage: scripts/check.sh [lint|core|build|app]" >&2
   exit 2
 }
 
 [ "$#" -le 1 ] || usage
 case "${1:-}" in
   -h | --help)
-    echo "usage: scripts/check.sh [lint|core|app]   (no argument runs all three, one after another)"
+    echo "usage: scripts/check.sh [lint|core|build|app]   (no argument runs lint, core and app, one after another)"
     echo "environment: DESTINATION names the simulator, and DESTINATION_2 a second one to run half the tests on; DEVSERVER_PORT (8791 by default) is the port of the development server the app stage starts, and the next port serves the second simulator"
     exit 0
     ;;
   "") stages=(lint core app) ;;
-  lint | core | app) stages=("$1") ;;
+  lint | core | build | app) stages=("$1") ;;
   *) usage ;;
 esac
 

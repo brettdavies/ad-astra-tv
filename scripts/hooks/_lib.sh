@@ -241,6 +241,23 @@ brings_new_commits() {
   [ -n "$out" ]
 }
 
+# push_changes_the_build REMOTE: true when a pushed commit that REMOTE does not
+# have changes what the app and its tests are built from, and when that cannot be
+# told, as in a hook run by hand.
+push_changes_the_build() {
+  local remote="${1:-}" local_sha files
+  [ -n "$remote" ] && [ -n "${HOOK_PUSH_REFS:-}" ] || return 0
+  while read -r _ local_sha _; do
+    [ -n "${local_sha:-}" ] || continue
+    [[ "$local_sha" =~ ^0+$ ]] && continue
+    files=$(git log --format= --name-only --diff-merges=first-parent "$local_sha" --not --remotes="$remote" -- \
+      ':(glob)App/**/*.swift' ':(glob)TopShelf/**/*.swift' ':(glob)Packages/**/*.swift' \
+      AppTests UITests AdAstraTV.xcodeproj Config) || return 0
+    [ -z "$files" ] || return 0
+  done <<<"$HOOK_PUSH_REFS"
+  return 1
+}
+
 # needs_cargo: true when the paths in $1 (one per line) can change what cargo
 # builds, tests, documents or packages, by the repo's scripts/cargo-inputs.sh
 # (vendored from the rust-tool-release skill, the classifier CI's change-scope
@@ -503,7 +520,15 @@ check_swiftformat() {
 
 check_swiftlint() {
   [ "$#" -gt 0 ] || return "$HOOK_SKIPPED"
-  swiftlint lint --strict --no-cache --quiet --force-exclude --config .swiftlint.yml "$@" 2>&1
+  local rc=0
+  # A lint comment in a file could switch the button rule off, so none may name it or everything.
+  # Only the rule names that follow the command count; words after " - " are a reason.
+  if grep -HnE 'swiftlint:disable(:[a-z]+)?([[:space:]]+[A-Za-z0-9_]+)*[[:space:]]+(buttons_live_in_one_place|custom_rules|all)\b' "$@"; then
+    echo "swiftlint: the lines above switch off buttons_live_in_one_place; remove them"
+    rc=1
+  fi
+  swiftlint lint --strict --no-cache --quiet --force-exclude --config .swiftlint.yml "$@" 2>&1 || rc=$?
+  return "$rc"
 }
 
 check_swiftformat_all() {
@@ -582,6 +607,13 @@ check_xcode_pin() {
 
 check_package_tests() {
   run_captured swift test --package-path Packages/AdAstraCore
+}
+
+# Builds the app and its tests for a simulator and starts none. Its derived data
+# is its own, so it can run beside the app stage.
+check_app_build() {
+  run_captured xcodebuild build-for-testing -quiet -project AdAstraTV.xcodeproj -scheme AdAstraTV \
+    -destination 'generic/platform=tvOS Simulator' -derivedDataPath .build/dd-push ARCHS=arm64
 }
 
 check_devserver_tests() {

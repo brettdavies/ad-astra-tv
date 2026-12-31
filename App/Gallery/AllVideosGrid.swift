@@ -16,7 +16,7 @@ struct AllVideosGrid: View {
   var chosenPosition: (String) -> Int? = { _ in nil }
   var fadesUnchosen = false
   var landing: (Video) -> StillRowItem.Landing? = { _ in nil }
-  var onMove: (String, MoveCommandDirection) -> Void = { _, _ in }
+  let arrows: StillArrows
   /// Closer rows, so that a heading under two of them shows at the bottom of the screen.
   var isCompact = false
 
@@ -73,11 +73,7 @@ struct AllVideosGrid: View {
       onSelect(video)
     }
     .focused(focus, equals: video.id)
-    .onMoveCommand { direction in
-      onMove(video.id, direction)
-      guard direction == .down, let below = MonthGroups.nearestBelow(video.id, in: groups, columns: count) else { return }
-      focus.wrappedValue = below
-    }
+    .remoteArrows(arrows, on: video.id)
     .id(video.id)
   }
 }

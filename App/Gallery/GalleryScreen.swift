@@ -42,6 +42,8 @@ struct GalleryScreen: View {
     let notice = TroubleRules.notice(for: state, now: now)
     let isEmptyLibrary = notice?.offersTryAgain == true && !isDimmed
     let onCard = textSize.isAccessibilitySize && cards.contains { $0.focus == focused }
+    let situation = situation(in: row, isDimmed: isDimmed)
+    let onStill = Self.videoID(focused) != nil
     NavigationStack(path: Binding { model.path } set: { model.stackChanged(to: $0) }) {
       ZStack(alignment: .topLeading) {
         GalleryBackdrop(video: hero, textFrame: textFrame)
@@ -69,6 +71,7 @@ struct GalleryScreen: View {
               start: start,
               isDimmed: isDimmed,
               resets: rowResets,
+              situation: onStill ? situation : nil,
               onPlayPause: { model.handle(.watch($0, WatchOptions())) },
               onSelect: { model.openPage(of: $0) }
             )
@@ -85,7 +88,12 @@ struct GalleryScreen: View {
       .animation(assistive.reduceMotion ? nil : .easeInOut(duration: 0.3), value: onCard)
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("gallery")
-      .onExitCommand(perform: backToFirst(in: row, isDimmed: isDimmed))
+      .remoteButtons(onStill ? nil : situation) { act in
+        switch act {
+        case .climbsToFirstStill: if let first = row.first { focused = .video(first.id) }
+        case .playsStill: break // The row plays its stills; no line for a card or button asks for this.
+        }
+      }
       .onAppear { takeFocus(in: row, cards: cards) }
       .onChange(of: wanted) { _, new in if new != nil { takeFocus(in: row, cards: cards) } }
       .onChange(of: focused) { _, new in
@@ -171,11 +179,11 @@ struct GalleryScreen: View {
     return .video(last)
   }
 
-  /// Back from a card or a button goes to the first still. The row answers for its own stills, and the system takes a
-  /// Back that nothing answers.
-  private func backToFirst(in row: [Video], isDimmed: Bool) -> (() -> Void)? {
-    guard let focused, Self.videoID(focused) == nil, !isDimmed, let first = row.first else { return nil }
-    return { self.focused = .video(first.id) }
+  /// Where the focus is, for the remote. The row answers for its stills, and this page for its cards and buttons.
+  private func situation(in row: [Video], isDimmed: Bool) -> GallerySituation? {
+    guard let focused else { return nil }
+    if Self.videoID(focused) != nil { return focused == row.first.map { .video($0.id) } ? .firstStill : .still }
+    return isDimmed || row.isEmpty ? .nothingToPlay : .control
   }
 
   private static func videoID(_ target: GalleryFocus?) -> String? {

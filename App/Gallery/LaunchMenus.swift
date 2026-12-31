@@ -48,7 +48,11 @@ struct LaunchMenus: View {
     }
     .buttonStyle(.capsuleGlass)
     .focused(focus, equals: Self.searchID)
-    .onMoveCommand { if $0 == .right { onRightOfSearch() } }
+    .remoteArrows(ArrowTable.browseSearchButton) { move, _ in
+      switch move {
+      case .liveNotice: onRightOfSearch()
+      }
+    }
     .accessibilityLabel("Search")
     .accessibilityIdentifier("allVideosSearch")
   }

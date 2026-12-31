@@ -94,9 +94,7 @@ final class PolicyTextView: UITextView, UITextViewDelegate {
     )
     textContainer.lineFragmentPadding = 0
     panGestureRecognizer.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirect.rawValue)]
-    for forward in [true, false] {
-      addGestureRecognizer(ArrowRecognizer(forward: forward, target: self, action: #selector(arrowChanged(_:))))
-    }
+    addPagingArrows(target: self, action: #selector(arrowChanged(_:)))
   }
 
   @available(*, unavailable)
@@ -165,18 +163,5 @@ final class PolicyTextView: UITextView, UITextViewDelegate {
     guard now != reported else { return }
     reported = now
     onScroll?(now)
-  }
-}
-
-/// A press of Down or Up on the ring, seen from its start to its release.
-private final class ArrowRecognizer: UILongPressGestureRecognizer {
-  let forward: Bool
-
-  init(forward: Bool, target: Any?, action: Selector?) {
-    self.forward = forward
-    super.init(target: target, action: action)
-    minimumPressDuration = 0
-    allowedTouchTypes = []
-    allowedPressTypes = [NSNumber(value: (forward ? UIPress.PressType.downArrow : .upArrow).rawValue)]
   }
 }

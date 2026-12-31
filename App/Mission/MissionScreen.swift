@@ -60,7 +60,11 @@ struct MissionScreen: View {
     .onChange(of: focus) { _, new in
       if let new { lastButton = new }
     }
-    .onPlayPauseCommand { model.press(.first) }
+    .remoteButtons(MissionSituation.control) { act in
+      switch act {
+      case .pressesFirstButton: model.press(.first)
+      }
+    }
     .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty)
     .movesWithTime(services: services, clock: $clock)
     .accessibilityElement(children: .contain)

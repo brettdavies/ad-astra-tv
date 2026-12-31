@@ -52,14 +52,19 @@ private struct MultiviewStage: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .ignoresSafeArea()
-    .background(PressObserver { multiview.viewerActed() })
+    .notesPresses(in: multiview)
     .onAppear { applyRequest() }
     .onChange(of: multiview.focusRequest) { applyRequest() }
     .onChange(of: focus) { _, new in
       if pending == new { pending = nil }
       multiview.focusMoved(to: new)
     }
-    .onPlayPauseCommand { multiview.togglePlayPause() }
+    // Play/Pause answers the same wherever the focus is among the pictures.
+    .remotePlayPause(PicturesSituation.picture.playPause) { act in
+      switch act {
+      case .toggles: multiview.togglePlayPause()
+      }
+    }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("multiview")
     #if DEBUG
@@ -128,9 +133,11 @@ private struct TileButton: View {
     }
     .buttonStyle(TileButtonStyle())
     .multiviewFocus(.tile(tile.id), focus, pending: $pending)
-    .onMoveCommand { direction in
-      if direction == .down { multiview.downPressed(on: tile.id) }
-      if direction == .up { multiview.upPressed(on: tile.id) }
+    .remoteArrows(ArrowTable.picture) { move, direction in
+      switch move {
+      case .opensControls:
+        if direction == .up { multiview.upPressed(on: tile.id) } else { multiview.downPressed(on: tile.id) }
+      }
     }
     .accessibilityActions {
       if !multiview.controls.isOpen { Button("Show Controls") { multiview.showControls(for: tile.id) } }

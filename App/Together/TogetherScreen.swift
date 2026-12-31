@@ -64,8 +64,12 @@ struct TogetherScreen: View {
       if together.choosesFocus { startAtTheTop() }
       leaveEndedNotice(live: live, still: still)
     }
-    .onExitCommand(perform: climb(page: page, isDimmed: isDimmed))
-    .onPlayPauseCommand { if plan.canStart || isDimmed { model.startTogether() } else { askForMore(plan: plan) } }
+    .remoteButtons(situation(of: focused, on: page, isDimmed: isDimmed)) { act in
+      switch act {
+      case .climbsToYearMenu: climbToYearMenu()
+      case .starts: if plan.canStart || isDimmed { model.startTogether() } else { askForMore(plan: plan) }
+      }
+    }
     .onChange(of: isDimmed) { _, dimmed in
       if dimmed { position.scrollTo(edge: .top) }
     }
@@ -115,6 +119,13 @@ struct TogetherScreen: View {
     let calendar = Calendar.autoupdatingCurrent
     let menus = isDimmed ? [] : LaunchMenus.shownIDs(on: page)
     let chosen = together.choices.ids
+    let groups = groups(on: page)
+    let columns = TogetherLayout.columns(for: textSize)
+    let arrows = StillArrows(ArrowTable.togetherStill) { move, id, _ in
+      switch move {
+      case .stillBelow: if let below = MonthGroups.nearestBelow(id, in: groups, columns: columns) { focused = below }
+      }
+    }
     return ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         TogetherHeader(
@@ -125,13 +136,13 @@ struct TogetherScreen: View {
         )
         .id(Self.headerID)
         AllVideosGrid(
-          groups: MonthGroups.groups(from: page.videos, calendar: calendar, byYear: page.groupsByYear),
+          groups: groups,
           isDimmed: isDimmed, now: now, calendar: calendar, places: nil, returnTarget: still,
           focus: $focused, onSelect: { press($0) },
-          columnCount: TogetherLayout.columns(for: textSize),
+          columnCount: columns,
           chosenPosition: { id in chosen.firstIndex(of: id).map { $0 + 1 } },
           fadesUnchosen: chosen.count >= TogetherChoices.limit,
-          landing: landingNamer(kind: page.kind)
+          landing: landingNamer(kind: page.kind), arrows: arrows
         )
         .id(page.kind)
       }
@@ -216,20 +227,6 @@ struct TogetherScreen: View {
     Announcer.post(plan.line.isEmpty ? plan.heading : plan.line)
   }
 
-  /// The way to the top of the page, while the still in focus is below the first row.
-  private func climb(page: LaunchPage, isDimmed: Bool) -> (() -> Void)? {
-    let destination = AllVideosBack.destination(
-      focused: focused, groups: MonthGroups.groups(from: page.videos, calendar: .autoupdatingCurrent, byYear: page.groupsByYear),
-      columns: TogetherLayout.columns(for: textSize), hasYearMenu: page.showsYearMenu && !isDimmed
-    )
-    guard destination == .top else { return nil }
-    return {
-      showHeader()
-      lastStill = nil
-      focused = LaunchMenus.yearID
-    }
-  }
-
   private func moveToMenus(page: LaunchPage, live: OfferedLive) {
     guard !showsNotice(live), let last = LaunchMenus.shownIDs(on: page).last else { return }
     showHeader()
@@ -267,5 +264,24 @@ struct TogetherScreen: View {
       .frame(maxWidth: .infinity, alignment: .trailing)
       .focusSection()
     }
+  }
+}
+
+private extension TogetherScreen {
+  func groups(on page: LaunchPage) -> [MonthGroup] {
+    MonthGroups.groups(from: page.videos, calendar: .autoupdatingCurrent, byYear: page.groupsByYear)
+  }
+
+  /// Where `focused` is, for the remote.
+  func situation(of focused: String?, on page: LaunchPage, isDimmed: Bool) -> TogetherSituation {
+    TogetherSituation(
+      focused, in: groups(on: page), columns: TogetherLayout.columns(for: textSize), hasYearMenu: page.showsYearMenu && !isDimmed
+    )
+  }
+
+  func climbToYearMenu() {
+    showHeader()
+    lastStill = nil
+    focused = LaunchMenus.yearID
   }
 }
