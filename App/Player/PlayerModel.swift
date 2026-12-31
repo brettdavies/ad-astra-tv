@@ -23,7 +23,8 @@ final class PlayerModel: PlayerContext {
   var isPanelOpen: Bool { surfaceWriter.isPanelOpen }
   var fromMultiview: Bool { isLent || options.isOverSplit }
   var playerHandlesBack: Bool { transportBarVisible && cover == nil }
-  var handlesPlayPause: Bool { video.isLive && cover == nil }
+  /// Play/Pause answers the same with the bar, the panel or an offer up as on a bare video.
+  var playPauseSituation: VideoSituation { VideoSituation(showing: cover == nil ? .nothing : .cover, isLive: video.isLive) }
   #if DEBUG
   var contextualActionCount: Int { surfaceWriter.contextualActionCount }
   #endif

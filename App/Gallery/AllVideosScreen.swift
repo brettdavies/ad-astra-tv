@@ -43,6 +43,9 @@ struct AllVideosScreen: View {
     let target = isDimmed ? nil : stillToReturnTo(in: list)
     let returnMenu = lastMenu == Self.noticeID && live.isEmpty ? menuBeforeNotice : lastMenu
     let menus = isDimmed ? [] : LaunchMenus.shownIDs(on: page) + [LaunchMenus.searchID]
+    let columns = AllVideosGrid.columnCount(for: textSize)
+    let hasYearMenu = page.showsYearMenu && !isDimmed
+    let situation = { Self.situation(of: $0, in: groups, columns: columns, hasYearMenu: hasYearMenu) }
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         AllVideosHeader(
@@ -58,7 +61,13 @@ struct AllVideosScreen: View {
         AllVideosGrid(
           groups: groups, isDimmed: isDimmed, now: now, calendar: calendar, places: services.savedPlaces,
           returnTarget: target, focus: $focused, onSelect: { model.openPage(of: $0) },
-          onMove: { moveToNotice(from: $0, $1, groups: groups, live: live) }, isCompact: true
+          arrows: StillArrows(situation) { move, id, direction in
+            switch move {
+            case .liveNotice: moveToNotice(from: id, direction, groups: groups, live: live)
+            case .stillBelow: if let below = MonthGroups.nearestBelow(id, in: groups, columns: columns) { focused = below }
+            }
+          },
+          isCompact: true
         )
       }
       .padding(.horizontal, StillRow.margin)
@@ -78,8 +87,12 @@ struct AllVideosScreen: View {
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("allVideosScreen")
     .onAppear(perform: takeReturnFocus)
-    .onExitCommand(perform: climb(groups: groups, hasYearMenu: page.showsYearMenu && !isDimmed))
-    .onPlayPauseCommand { if let id = focused, let video = list.first(where: { $0.id == id }) { play(video) } }
+    .remoteButtons(situation(focused)) { act in
+      switch act {
+      case .climbsToYearMenu: climbToYearMenu()
+      case .playsStill: if let video = list.first(where: { $0.id == focused }) { play(video) }
+      }
+    }
     .onChange(of: groups.map { $0.videos.map(\.id) }) { old, new in
       keepStillInFocus(from: old.flatMap(\.self), to: new.flatMap(\.self))
     }
@@ -125,17 +138,19 @@ struct AllVideosScreen: View {
     Announcer.post(next.countLine)
   }
 
-  /// The way to the top of the page, while the still in focus is below the first row.
-  private func climb(groups: [MonthGroup], hasYearMenu: Bool) -> (() -> Void)? {
-    let destination = AllVideosBack.destination(
-      focused: focused, groups: groups, columns: AllVideosGrid.columnCount(for: textSize), hasYearMenu: hasYearMenu
-    )
-    guard destination == .top else { return nil }
-    return {
-      showHeader()
-      lastStill = nil
-      focused = LaunchMenus.yearID
+  /// Where `focused` is, for the remote.
+  static func situation(of focused: String?, in groups: [MonthGroup], columns: Int, hasYearMenu: Bool) -> BrowseSituation {
+    switch StillPlace(focused, in: groups, columns: columns) {
+    case nil: .control
+    case .firstRow: .still
+    case .below: hasYearMenu ? .stillBelow : .stillBelowWithoutYearMenu
     }
+  }
+
+  private func climbToYearMenu() {
+    showHeader()
+    lastStill = nil
+    focused = LaunchMenus.yearID
   }
 
   /// The lazy grid only estimates the height of what it has not drawn, so a jump to the top edge can stop above it.

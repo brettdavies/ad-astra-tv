@@ -11,6 +11,8 @@ struct StillRow: View {
   let onPlayPause: ((Video) -> Void)?
   let layout: StillRowLayout
   let isDimmed: Bool
+  /// Where the focus is in the row, for the remote. Nil where the row answers no press.
+  let situation: GallerySituation?
   /// Each change puts the row back at its first still.
   let resets: Int
 
@@ -21,7 +23,7 @@ struct StillRow: View {
 
   init(
     items: [StillRowItem], focus: FocusState<GalleryFocus?>.Binding, start: GalleryFocus?,
-    layout: StillRowLayout = .gallery, isDimmed: Bool = false, resets: Int = 0,
+    layout: StillRowLayout = .gallery, isDimmed: Bool = false, resets: Int = 0, situation: GallerySituation? = nil,
     onPlayPause: ((Video) -> Void)? = nil, onSelect: @escaping (Video) -> Void
   ) {
     self.items = items
@@ -29,6 +31,7 @@ struct StillRow: View {
     self.layout = layout
     self.isDimmed = isDimmed
     self.resets = resets
+    self.situation = situation
     self.onSelect = onSelect
     self.onPlayPause = onPlayPause
     _lastStill = State(initialValue: start)
@@ -61,12 +64,13 @@ struct StillRow: View {
     .onChange(of: focus.wrappedValue) { _, new in
       if let new, isInRow(new) { lastStill = new }
     }
-    .onExitCommand(perform: exitAction)
-    .onPlayPauseCommand(perform: playPauseAction)
+    .remoteButtons(situation) { act in
+      switch act {
+      case .climbsToFirstStill: backToFirst()
+      case .playsStill: playFocused()
+      }
+    }
   }
-
-  private var exitAction: (() -> Void)? { layout.handlesBack ? backToFirst : nil }
-  private var playPauseAction: (() -> Void)? { layout.handlesPlayPause ? { playFocused() } : nil }
 
   private var firstTarget: GalleryFocus? {
     items.first.map { .video($0.id) }
@@ -84,12 +88,10 @@ struct StillRow: View {
     }
   }
 
-  private var backToFirst: (() -> Void)? {
-    guard let firstTarget, let current = focus.wrappedValue, current != firstTarget else { return nil }
-    return {
-      withTransaction(Transaction(animation: nil)) { position.scrollTo(edge: .leading) }
-      focus.wrappedValue = firstTarget
-    }
+  private func backToFirst() {
+    guard let firstTarget else { return }
+    withTransaction(Transaction(animation: nil)) { position.scrollTo(edge: .leading) }
+    focus.wrappedValue = firstTarget
   }
 
   private func keepInPlace(old: [String], new: [String]) {

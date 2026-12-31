@@ -102,7 +102,7 @@ struct TogetherList: View {
         ) {
           onRemove(video)
         }
-        .onMoveCommand { if index == 0, $0 == .up { onUpFromTop() } }
+        .leavesListTop(if: index == 0, to: onUpFromTop)
       }
       ForEach(0 ..< empty, id: \.self) { _ in TogetherEmptyRow() }
     }
@@ -113,9 +113,19 @@ struct TogetherList: View {
       .buttonStyle(TogetherStartStyle())
       .disabled(!plan.canStart)
       .focused(focus, equals: TogetherLayout.startID)
-      .onMoveCommand { if plan.chosen.isEmpty, $0 == .up { onUpFromTop() } }
+      .leavesListTop(if: plan.chosen.isEmpty, to: onUpFromTop)
       .accessibilityLabel(TogetherWords.startLabel(for: plan.start))
       .accessibilityHint(plan.canStart ? "" : TogetherWords.startHint(chosen: plan.chosen.count) ?? "")
       .accessibilityIdentifier(TogetherLayout.startID)
+  }
+}
+
+private extension View {
+  func leavesListTop(if isTop: Bool, to onUp: @escaping () -> Void) -> some View {
+    remoteArrows(isTop ? TogetherListTop.top : nil) { move, _ in
+      switch move {
+      case .lastMenu: onUp()
+      }
+    }
   }
 }

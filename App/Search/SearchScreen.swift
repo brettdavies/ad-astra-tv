@@ -56,14 +56,19 @@ struct SearchScreen: View {
       results: results, described: results?.first { $0.id == described }, notice: TroubleRules.notice(for: services.catalog.state, now: now),
       columns: columns, now: now, calendar: .autoupdatingCurrent, places: services.savedPlaces,
       returnTarget: results?.first?.id, focus: $focused, position: $position, gridWidth: $gridWidth,
+      arrows: arrows(results: results, columns: columns),
       onSelect: { model.openPage(of: $0) }, onTryAgain: { await services.tryAgain() }
     )
     .givesFocus(to: $stills, position: $position, focus: $focused)
     .searchable(text: $model.searchText, prompt: "Titles and descriptions")
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("searchScreen")
-    .onExitCommand(perform: climb(results: results, columns: columns))
-    .onPlayPauseCommand { if let id = focused, let video = results?.first(where: { $0.id == id }) { play(video) } }
+    .remoteButtons(situation(of: focused, in: groups(of: results), columns: columns)) { act in
+      switch act {
+      case .climbsToFirstStill: climb(results: results)
+      case .playsStill: if let video = results?.first(where: { $0.id == focused }) { play(video) }
+      }
+    }
     .onChange(of: model.searchText) { stills.wanted = nil }
     .onChange(of: results?.map(\.id)) { old, new in
       // A livestream that starts or ends moves the stills, and the page doesn't follow the one in focus.
@@ -92,16 +97,32 @@ struct SearchScreen: View {
     Announcer.post(results.isEmpty ? SearchContent.noMatch.title : SearchContent.countLine(results.count))
   }
 
-  /// The way to the first still, while the one in focus is below the first row.
-  private func climb(results: [Video]?, columns: Int) -> (() -> Void)? {
-    let groups = results.map { [MonthGroups.single(title: "", videos: $0)] } ?? []
-    guard AllVideosBack.destination(focused: focused, groups: groups, columns: columns, hasYearMenu: true) == .top else {
-      return nil
+  private func groups(of results: [Video]?) -> [MonthGroup] {
+    results.map { [MonthGroups.single(title: "", videos: $0)] } ?? []
+  }
+
+  /// Where `focused` is, for the remote.
+  private func situation(of focused: String?, in groups: [MonthGroup], columns: Int) -> SearchSituation {
+    switch StillPlace(focused, in: groups, columns: columns) {
+    case nil: .keyboard
+    case .firstRow: .still
+    case .below: .stillBelow
     }
-    return {
-      withTransaction(Transaction(animation: nil)) { position.scrollTo(edge: .top) }
-      stills.wanted = results?.first?.id
+  }
+
+  private func arrows(results: [Video]?, columns: Int) -> StillArrows {
+    let groups = groups(of: results)
+    let line = { situation(of: $0, in: groups, columns: columns) }
+    return StillArrows(line) { move, id, _ in
+      switch move {
+      case .stillBelow: if let below = MonthGroups.nearestBelow(id, in: groups, columns: columns) { focused = below }
+      }
     }
+  }
+
+  private func climb(results: [Video]?) {
+    withTransaction(Transaction(animation: nil)) { position.scrollTo(edge: .top) }
+    stills.wanted = results?.first?.id
   }
 
   /// The stack gives focus back to the still that had it. Another video can have played since.

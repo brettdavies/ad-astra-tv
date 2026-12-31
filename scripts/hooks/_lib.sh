@@ -503,7 +503,14 @@ check_swiftformat() {
 
 check_swiftlint() {
   [ "$#" -gt 0 ] || return "$HOOK_SKIPPED"
-  swiftlint lint --strict --no-cache --quiet --force-exclude --config .swiftlint.yml "$@" 2>&1
+  local rc=0
+  # A lint comment in a file could switch the button rule off, so none may name it or everything.
+  if grep -HnE 'swiftlint:disable.*\b(buttons_live_in_one_place|custom_rules|all)\b' "$@"; then
+    echo "swiftlint: the lines above switch off buttons_live_in_one_place; remove them"
+    rc=1
+  fi
+  swiftlint lint --strict --no-cache --quiet --force-exclude --config .swiftlint.yml "$@" 2>&1 || rc=$?
+  return "$rc"
 }
 
 check_swiftformat_all() {

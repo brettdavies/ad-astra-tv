@@ -10,7 +10,7 @@ struct RootView: View {
       Palette.nearBlack.ignoresSafeArea()
       content
     }
-    .background(PressObserver(countsFocusMoves: true) { model.pressed() })
+    .notesPresses(in: model)
     .modifier(RootAlert(model: model))
     .onOpenURL { model.handle(url: $0) }
     .onChange(of: scenePhase) { _, phase in model.scenePhaseChanged(phase) }
@@ -26,7 +26,7 @@ struct RootView: View {
     case .trouble: TroubleView(model: model)
     default:
       GalleryScreen(model: model)
-        .background(WindowBack(action: model.path.isEmpty ? nil : { model.backPressed() }))
+        .unheardBack(model)
         #if DEBUG
         .background(EarlyFocus())
         #endif
@@ -39,7 +39,7 @@ struct PageScreen: View {
   let screen: Screen
 
   var body: some View {
-    page.modifier(PageBack(model: model))
+    page.pageBack(model)
   }
 
   @ViewBuilder private var page: some View {
@@ -56,16 +56,6 @@ struct PageScreen: View {
     case .search: SearchScreen(model: model)
     case let .mission(video): MissionScreen(model: model, opened: video)
     }
-  }
-}
-
-/// Answers Back for every page. An `onExitCommand` inside a page, such as going to its top, comes first. On the stack this
-/// one would come before those and before the player's bar.
-private struct PageBack: ViewModifier {
-  let model: AppModel
-
-  func body(content: Content) -> some View {
-    content.onExitCommand(perform: model.leavesBackToTheSystem ? nil : { model.backPressed() })
   }
 }
 

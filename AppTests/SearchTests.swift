@@ -167,10 +167,11 @@ private struct ResultsBesideTheKeyboard: View {
   @FocusState private var focused: String?
 
   var body: some View {
-    SearchContent(
+    let line = { (_: String) in SearchSituation.still }
+    return SearchContent(
       results: videos, described: nil, notice: nil, columns: SearchContent.columnCount(for: .large, width: width),
       now: Date(), calendar: .current, places: nil, returnTarget: nil, focus: $focused, position: $position,
-      gridWidth: $width, onSelect: { _ in }, onTryAgain: {}
+      gridWidth: $width, arrows: StillArrows(line) { _, _, _ in }, onSelect: { _ in }, onTryAgain: {}
     )
     .frame(width: Self.room)
     .onChange(of: width) { measured.width = width }

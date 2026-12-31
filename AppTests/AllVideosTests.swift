@@ -22,11 +22,8 @@ final class AllVideosTests: XCTestCase {
     XCTAssertEqual(StillRowLayout.panel.titleLines(largeText: true), 1)
   }
 
-  func testThePanelRowTakesNoBackOrPlayPauseOfItsOwnAndShowsNoKind() {
-    XCTAssertFalse(StillRowLayout.panel.handlesBack)
-    XCTAssertFalse(StillRowLayout.panel.handlesPlayPause)
+  func testThePanelRowShowsNoKindAndTheGalleryRowDoes() {
     XCTAssertFalse(StillRowLayout.panel.showsCaption)
-    XCTAssertTrue(StillRowLayout.gallery.handlesBack)
     XCTAssertTrue(StillRowLayout.gallery.showsCaption)
   }
 
@@ -41,33 +38,34 @@ final class AllVideosTests: XCTestCase {
     return MonthGroups.groups(from: videos, calendar: .current)
   }
 
-  func testBackFromAStillBelowTheFirstRowGoesToTheTop() {
+  func testAStillBelowTheFirstRowIsBelow() {
     let list = groups(12)
-    XCTAssertEqual(AllVideosBack.destination(focused: "v4", groups: list, columns: 4, hasYearMenu: true), .top)
-    XCTAssertEqual(AllVideosBack.destination(focused: "v11", groups: list, columns: 4, hasYearMenu: true), .top)
-    XCTAssertEqual(AllVideosBack.destination(focused: "v3", groups: list, columns: 3, hasYearMenu: true), .top)
+    XCTAssertEqual(StillPlace("v4", in: list, columns: 4), .below)
+    XCTAssertEqual(StillPlace("v11", in: list, columns: 4), .below)
+    XCTAssertEqual(StillPlace("v3", in: list, columns: 3), .below)
   }
 
-  func testBackFromAStillInTheFirstRowAnyButtonOrNoFocusLeaves() {
+  func testAStillInTheFirstRowIsSoAndAButtonOrNoFocusIsNoStill() {
     let list = groups(12)
-    for focused in ["v0", "v3", nil, "#year", "#rocket"] {
-      XCTAssertEqual(
-        AllVideosBack.destination(focused: focused, groups: list, columns: 4, hasYearMenu: true), .gallery, "\(focused ?? "none")"
-      )
+    XCTAssertEqual(StillPlace("v0", in: list, columns: 4), .firstRow)
+    XCTAssertEqual(StillPlace("v3", in: list, columns: 4), .firstRow)
+    XCTAssertEqual(StillPlace("v2", in: list, columns: 3), .firstRow)
+    for focused in [nil, "#year", "#rocket"] {
+      XCTAssertNil(StillPlace(focused, in: list, columns: 4), focused ?? "none")
     }
-    XCTAssertEqual(AllVideosBack.destination(focused: "v2", groups: list, columns: 3, hasYearMenu: true), .gallery)
   }
 
-  func testWithoutTheYearMenuBackFromAFarStillLeaves() {
-    XCTAssertEqual(AllVideosBack.destination(focused: "v9", groups: groups(12), columns: 4, hasYearMenu: false), .gallery)
-    XCTAssertEqual(AllVideosBack.destination(focused: "v9", groups: [], columns: 4, hasYearMenu: true), .gallery)
+  @MainActor func testWithoutTheYearMenuBackFromAFarStillLeaves() {
+    let situation = AllVideosScreen.situation(of: "v9", in: groups(12), columns: 4, hasYearMenu: false)
+    XCTAssertEqual(situation.buttons.back, .stack)
+    XCTAssertNil(StillPlace("v9", in: [], columns: 4))
   }
 
   func testTheFirstRowIsTheFirstGroupsOnlyLiveIncluded() {
     let list = groups(8, live: 2)
     XCTAssertEqual(list.first?.isLive, true)
-    XCTAssertEqual(AllVideosBack.destination(focused: "v1", groups: list, columns: 4, hasYearMenu: true), .gallery)
-    XCTAssertEqual(AllVideosBack.destination(focused: "v2", groups: list, columns: 4, hasYearMenu: true), .top)
+    XCTAssertEqual(StillPlace("v1", in: list, columns: 4), .firstRow)
+    XCTAssertEqual(StillPlace("v2", in: list, columns: 4), .below)
   }
 
   func testAStillShowsAndSpeaksItsDayAndALiveOneKeepsItsStartedLine() {
