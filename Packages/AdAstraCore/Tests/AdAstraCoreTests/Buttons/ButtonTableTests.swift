@@ -13,7 +13,8 @@ final class ButtonTableTests: XCTestCase {
     func words(_ answer: Answer<S.Act>) -> String {
       switch answer {
       case let .app(act): "\(act)"
-      case .swallowed, .passedOn: "nothing"
+      case .swallowed: "swallowed"
+      case .passedOn: "nothing"
       }
     }
     let buttons = situation.buttons
@@ -64,10 +65,15 @@ final class ButtonTableTests: XCTestCase {
     )
   }
 
-  func testPlayPauseOnAControlActsOnlyOnTogetherAndMissionPages() {
+  func testPlayPauseOnAControlGoesToTheSystemButOnThesePages() {
     XCTAssertEqual(
       controls.filter { $0.playPause != "nothing" }.map { "\($0.name): \($0.playPause)" },
-      ["TogetherSituation.control: starts", "MissionSituation.control: pressesFirstButton"]
+      [
+        "BrowseSituation.control: swallowed",
+        "SearchSituation.keyboard: swallowed",
+        "TogetherSituation.control: starts",
+        "MissionSituation.control: pressesFirstButton",
+      ]
     )
   }
 }

@@ -1,4 +1,5 @@
-// What the app does with each remote button. A line is here only when the app reads it.
+// What the app does with each remote button. A line is here only when the app reads it. Not here: Back in the player and
+// in Multiview, Up and Down on an offer, and paging through text.
 
 // swiftformat:disable consecutiveSpaces consistentSwitchCaseSpacing
 // swiftlint:disable comma
