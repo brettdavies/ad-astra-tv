@@ -45,10 +45,13 @@ final class TogetherPageHeldTests: XCTestCase {
     XCTAssertNotEqual(multiview.tile("c")?.phase, .cannotPlay)
   }
 
-  func testAPictureThatFailsWhileHeldDoesNotKeepTheOthersFromStartingTogether() async throws {
+  func testAPictureThatFailsWhileLinedUpDoesNotKeepTheOthersFromStartingTogether() async throws {
     let rig = try makeRig()
     let multiview = try await rig.opened(choosing: ["a", "b", "c"])
     rig.giveDates(to: ["a", "b"])
+    await settle()
+    XCTAssertTrue(multiview.together.isOn)
+    XCTAssertNotNil(rig.fake("c").fixedPoint)
     rig.fake("c").send(.failed("the picture failed"))
     await settle()
     XCTAssertEqual(multiview.tile("c")?.phase, .cannotPlay)
@@ -71,29 +74,35 @@ final class TogetherPageHeldTests: XCTestCase {
 
     await rig.walk(1)
 
-    XCTAssertFalse(multiview.together.isOn)
+    XCTAssertTrue(multiview.together.isOn)
     XCTAssertFalse(multiview.holdsStart)
     XCTAssertTrue(rig.fake("a").wantsToPlay, "the one picture left stayed still")
     XCTAssertEqual(rig.fake("a").position, TogetherPageRig.leadIn - 30, accuracy: 0.5)
   }
 
-  func testTheOnePictureLeftPlaysAfterTenSecondsWhenItCannotBePlacedButNotInTheBackground() async throws {
+  func testTheOnePictureLeftThatNeverLoadsIsTriedAgainAndDoesNotStartInTheBackground() async throws {
     let rig = try makeRig()
     let multiview = try await rig.opened(choosing: ["a", "b"])
     rig.giveDates(to: ["a"])
     rig.fake("a").loadHangs = true
     rig.fake("b").send(.failed("the picture failed"))
     await rig.walk(9)
-    XCTAssertTrue(multiview.holdsStart, "it did not wait for its place")
+    XCTAssertTrue(multiview.together.isOn)
+    XCTAssertEqual(multiview.tile("a")?.phase, .opening, "it did not wait for its place")
+    XCTAssertFalse(rig.fake("a").wantsToPlay, "it played before it had its place")
 
     multiview.scenePhaseChanged(.background)
+    rig.fake("a").loadHangs = false
+    rig.fake("a").send(.ready)
     await rig.walk(3)
     XCTAssertFalse(rig.fake("a").wantsToPlay, "it started in the background")
 
+    rig.fake("a").loadHangs = true
     multiview.resume()
-    await rig.walk(1)
+    await rig.walk(LaunchTogether.holdSeconds + 1)
     XCTAssertFalse(multiview.holdsStart, "the start is still held")
-    XCTAssertTrue(rig.fake("a").wantsToPlay, "the one picture left stayed still")
+    XCTAssertEqual(multiview.tile("a")?.phase, .reconnecting, "it was not tried again")
+    XCTAssertTrue(multiview.tile("a")?.isCovered ?? false, "it shows a picture that never loaded")
   }
 
   func testALateFirstFrameFromAHandedOverPictureDoesNotLiftItsStill() async throws {

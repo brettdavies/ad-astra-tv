@@ -38,6 +38,7 @@ public final class FakePlayer: PlayerControlling {
   public var seekFailures = 0
   public var holdsSeeks = false
   public private(set) var isClosed = false
+  public private(set) var loadCount = 0
 
   private var listeners: [UUID: AsyncStream<PlaybackEvent>.Continuation] = [:]
   private var heldSeeks: [CheckedContinuation<Void, Never>] = []
@@ -98,6 +99,7 @@ public final class FakePlayer: PlayerControlling {
   }
 
   public func load(_ url: URL, isLive: Bool, fixedPoint: FixedPoint?) {
+    loadCount += 1
     loaded = (url, isLive)
     isLoadedHanging = loadHangs
     self.fixedPoint = fixedPoint
