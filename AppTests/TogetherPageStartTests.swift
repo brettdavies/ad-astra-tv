@@ -175,12 +175,110 @@ final class TogetherPageStartTests: XCTestCase {
     XCTAssertNotEqual(multiview.tile("c")?.phase, .cannotPlay)
   }
 
-  func testAPictureThatPlaysLiftsItsStill() async throws {
+  func testAStartWaitsForNoVideosOwnDate() async throws {
     let rig = try makeRig()
     let multiview = try await rig.opened(choosing: [])
-    // With a date for only one, the opening is still held and nothing is being lined up.
     rig.giveDates(to: ["a"])
     rig.fake("b").loadHangs = true
+    await rig.walk(1)
+
+    XCTAssertTrue(multiview.together.isOn)
+  }
+
+  func testAStartLoadsEachVideoOnce() async throws {
+    let rig = try makeRig()
+    let multiview = try await rig.opened(choosing: ["a", "b"])
+    rig.giveDates(to: ["a", "b"])
+    await rig.walkUntilStarted(multiview)
+
+    for id in ["a", "b"] {
+      XCTAssertEqual(rig.fake(id).loadCount, 1, "\(id) was loaded more than once")
+      XCTAssertNotNil(rig.fake(id).fixedPoint, "\(id) was not loaded from its fixed point")
+    }
+  }
+
+  func testAVideoWithoutItsLaunchFileLoadsAndPlaysByItself() async throws {
+    let rig = try makeRig(missing: ["b"])
+    let multiview = try await rig.opened(choosing: [])
+
+    await rig.walk(MultiviewModel.togetherWaitSeconds + 1)
+
+    XCTAssertFalse(multiview.holdsStart)
+    for id in ["a", "b"] {
+      XCTAssertEqual(rig.fake(id).loadCount, 1, "\(id) was not loaded once")
+      XCTAssertTrue(rig.fake(id).wantsToPlay, "\(id) stayed still")
+    }
+  }
+
+  func testAHeldVideoGoingFullScreenIsLoaded() async throws {
+    let rig = try makeRig()
+    _ = try await rig.opened(choosing: [])
+
+    rig.model.openTile("a")
+
+    XCTAssertEqual(rig.fake("a").loadCount, 1, "the full screen has nothing to show")
+  }
+
+  func testAVideoTriedAgainIsNotLoadedOverWhenItGoesFullScreen() async throws {
+    let rig = try makeRig(["a", "b", "c"], missing: ["c"])
+    let multiview = try await rig.opened(choosing: ["a", "b", "c"])
+    rig.giveDates(to: ["a", "b"])
+    await rig.walk(MultiviewModel.togetherLeaveOutSeconds + 1)
+    let tile = try XCTUnwrap(multiview.tile("c"))
+    XCTAssertEqual(tile.phase, .cannotPlay, "it was not left out")
+    multiview.session.reopen("c")
+    tile.retry()
+    let tried = await waitUntil { tile.candidate != nil }
+    XCTAssertTrue(tried, "it was not tried again")
+    let second = try XCTUnwrap(tile.candidate as? FakePlayer)
+    second.dateOrigin = TogetherPageRig.liftoff
+    second.send(.ready)
+    let swapped = await waitUntil { tile.player === second }
+    XCTAssertTrue(swapped, "the new player was not taken")
+
+    rig.model.openTile("c")
+
+    XCTAssertEqual(second.loadCount, 1, "the playing video was loaded over")
+  }
+
+  func testPlayFromStartDuringTheHoldPlaysFromTheStart() async throws {
+    // Without its launch file one video can't line up, so the start stays held.
+    let rig = try makeRig(missing: ["b"])
+    let multiview = try await rig.opened(choosing: [])
+    await settle()
+    XCTAssertTrue(multiview.holdsStart)
+    XCTAssertEqual(rig.fake("a").loadCount, 0)
+
+    multiview.tile("a")?.playFromStart()
+
+    let played = await waitUntil { rig.fake("a").seekTargets == [0] && rig.fake("a").wantsToPlay }
+    XCTAssertTrue(played, "it did not start over")
+    XCTAssertEqual(rig.fake("a").loadCount, 1, "there was nothing to play")
+  }
+
+  func testAHeldVideoBuffersFromTenSecondsAndStillLinesUpWhenItsFileArrives() async throws {
+    let rig = try makeRig(missing: ["b"])
+    let multiview = try await rig.opened(choosing: [])
+    rig.giveDates(to: ["a", "b"])
+    await rig.walk(MultiviewModel.togetherLeaveOutSeconds - 1)
+    XCTAssertEqual(rig.fake("b").loadCount, 0)
+    await rig.walk(2)
+    for id in ["a", "b"] { XCTAssertEqual(rig.fake(id).loadCount, 1, "\(id) is not buffering") }
+    XCTAssertTrue(multiview.holdsStart)
+
+    try rig.serveFiles()
+    rig.services.launches.readAgain(launch: "launch-b", at: TogetherPageRig.address("b"))
+    await rig.walkUntilStarted(multiview)
+
+    rig.assertLinedUp(["a", "b"])
+    for id in ["a", "b"] { XCTAssertNotNil(rig.fake(id).fixedPoint, "\(id) kept its undated load") }
+  }
+
+  func testAPictureThatPlaysLiftsItsStill() async throws {
+    // Without its launch file one video can't line up, so the start is still held.
+    let rig = try makeRig(missing: ["b"])
+    let multiview = try await rig.opened(choosing: [])
+    rig.giveDates(to: ["a", "b"])
     await rig.walk(1)
     XCTAssertTrue(multiview.tile("a")?.isCovered ?? false)
 
