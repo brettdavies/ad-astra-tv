@@ -23,5 +23,12 @@ final class OfferBackHoldTests: XCTestCase {
     try await closed.press("Keep Watching")
     closed.model.backPressed()
     XCTAssertEqual(closed.fixture.requests.leaves, 1, "Back was held after the viewer closed the offer")
+
+    let backedOut = try await StartOfferRig.make(test: self)
+    await backedOut.playing()
+    await backedOut.tick()
+    backedOut.model.backPressed()
+    backedOut.model.backPressed()
+    XCTAssertEqual(backedOut.fixture.requests.leaves, 1, "Back was held after Back closed the offer")
   }
 }

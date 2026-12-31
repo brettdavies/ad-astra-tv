@@ -76,6 +76,7 @@ public enum MissionSituation: RemoteSituation {
 }
 
 /// Watch Live wherever a page shows it. Its line stands before the page's own.
+/// Multiview's own Watch Live control is not covered.
 public enum WatchLiveSituation: RemoteSituation {
   /// `onTogetherPage`: Play/Pause is Start there, which the page answers.
   case onPage, onTogetherPage

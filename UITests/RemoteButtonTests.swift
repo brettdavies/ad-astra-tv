@@ -53,9 +53,15 @@ final class RemoteButtonTests: XCTestCase, Polling {
     XCTAssertTrue(screen("gallery").appears(within: 10), "Back did not reach the Gallery")
 
     openPage(card: "launchTogether", screen: "togetherScreen")
+    // Two chosen, so that the page's Start has something to open.
+    for button in [XCUIRemote.Button.select, .right, .select] {
+      XCUIRemote.shared.press(button)
+      _ = wait(until: { false }, upTo: 1)
+    }
     upToWatchLive()
     XCUIRemote.shared.press(.playPause)
-    XCTAssertFalse(player.appears(within: 6), "Play/Pause on a Together page's Watch Live opened the broadcast")
+    XCTAssertTrue(app.otherElements["multiviewState"].appears(within: 20), "Play/Pause on a Together page's Watch Live did not Start")
+    XCTAssertFalse(player.exists, "Play/Pause on a Together page's Watch Live opened the broadcast")
   }
 
   func testBackFarDownAListWithNoYearMenuGoesToTheFirstStillThenLeaves() async throws {
