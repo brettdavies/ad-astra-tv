@@ -45,6 +45,9 @@ final class TogetherPageBackTests: XCTestCase {
 
   func testBackAfterEveryPictureEndedReturnsToThePage() async throws {
     let (rig, multiview) = try await opened(choosing: ["a", "b"])
+    // An end is heeded only once the videos are lined up.
+    rig.giveDates(to: ["a", "b"])
+    await rig.walkUntilStarted(multiview)
     for id in ["a", "b"] { rig.fake(id).send(.ended) }
 
     let back = await waitUntil { rig.model.screen.name == "launchTogether" }
