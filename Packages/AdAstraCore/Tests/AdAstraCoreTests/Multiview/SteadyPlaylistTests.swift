@@ -58,18 +58,75 @@ final class SteadyPlaylistTests: XCTestCase {
     XCTAssertEqual(steady.fixedPlace, 1, accuracy: 0.001)
   }
 
-  func testRelativeAddressesBecomeFullOnes() throws {
+  /// The playlist's lines as a player reads them, with the names it defines filled in.
+  private func read(_ text: String) -> [String] {
+    var names: [String: String] = [:]
+    return text.split(separator: "\n").map(String.init).map { line in
+      let parts = line.split(separator: "\"").map(String.init)
+      if line.hasPrefix("#EXT-X-DEFINE:NAME="), parts.count == 4 { names[parts[1]] = parts[3] }
+      return names.reduce(line) { $0.replacingOccurrences(of: "{$\($1.key)}", with: $1.value) }
+    }
+  }
+
+  private func steady(_ original: String) throws -> SteadyPlaylist {
+    let fixed = try FixedPoint(date: date("10:00:00.000"), clock: 0)
+    return try XCTUnwrap(SteadyPlaylist(original, fixedPoint: fixed, base: base))
+  }
+
+  func testEveryAddressStillLeadsToTheSamePlace() throws {
     let original = list([("10:00:00.000", "0.ts"), (nil, "/c/1.ts"), (nil, "https://other.example/2.ts")])
       .replacingOccurrences(of: "#EXTM3U", with: "#EXTM3U\n#EXT-X-MAP:URI=\"init.mp4\",BYTERANGE=\"8@0\"")
-    let fixed = try FixedPoint(date: date("10:00:00.000"), clock: 0)
 
-    let steady = try XCTUnwrap(SteadyPlaylist(original, fixedPoint: fixed, base: base))
+    let lines = try read(steady(original).text)
 
-    let lines = steady.text.split(separator: "\n").map(String.init)
     XCTAssertEqual(lines.filter { !$0.hasPrefix("#") }, [
       "https://video.example/a/b/0.ts", "https://video.example/c/1.ts", "https://other.example/2.ts",
     ])
-    XCTAssertTrue(lines.contains("#EXT-X-MAP:URI=\"https://video.example/a/b/init.mp4\",BYTERANGE=\"8@0\""), steady.text)
+    XCTAssertTrue(lines.contains("#EXT-X-MAP:URI=\"https://video.example/a/b/init.mp4\",BYTERANGE=\"8@0\""), "\(lines)")
+  }
+
+  func testAnEscapedFolderAndASegmentWithAQueryLeadToTheSamePlace() throws {
+    let folder = try XCTUnwrap(URL(string: "https://video.example/a%20b/c%7Bd/video.m3u8"))
+    let fixed = try FixedPoint(date: date("10:00:00.000"), clock: 0)
+    let original = list([("10:00:00.000", "0.ts?key=a%3Db&from=%2Fx"), (nil, "1.ts?key=a%2Fb")])
+
+    let steady = try XCTUnwrap(SteadyPlaylist(original, fixedPoint: fixed, base: folder))
+
+    XCTAssertEqual(read(steady.text).filter { !$0.hasPrefix("#") }, [
+      "https://video.example/a%20b/c%7Bd/0.ts?key=a%3Db&from=%2Fx",
+      "https://video.example/a%20b/c%7Bd/1.ts?key=a%2Fb",
+    ])
+  }
+
+  func testALongListIsNoLargerThanTheOriginal() throws {
+    let original = list((0 ..< 1000).map { ("10:00:00.000", "segment_\($0).ts") })
+
+    let folder = try XCTUnwrap(URL(string: "https://video.example/\(String(repeating: "a", count: 300))/video.m3u8"))
+    let fixed = try FixedPoint(date: date("10:00:00.000"), clock: 0)
+    let steady = try XCTUnwrap(SteadyPlaylist(original, fixedPoint: fixed, base: folder))
+
+    XCTAssertLessThanOrEqual(steady.text.utf8.count, original.utf8.count)
+  }
+
+  func testTheVersionIsAtLeastTheFirstWithNames() throws {
+    for (given, written) in [("#EXT-X-VERSION:6\n", 8), ("#EXT-X-VERSION:10\n", 10), ("", 8)] {
+      let original = list([("10:00:00.000", "0.ts")])
+        .replacingOccurrences(of: "#EXTM3U\n", with: "#EXTM3U\n" + given)
+
+      let versions = try steady(original).text.split(separator: "\n").filter { $0.hasPrefix("#EXT-X-VERSION:") }
+
+      XCTAssertEqual(versions, ["#EXT-X-VERSION:\(written)"], given)
+    }
+  }
+
+  func testAListWithNamesOfItsOwnGetsNoneAdded() throws {
+    let own = "#EXT-X-DEFINE:NAME=\"b\",VALUE=\"part\""
+    let original = list([("10:00:00.000", "{$b}.ts")]).replacingOccurrences(of: "#EXTM3U", with: "#EXTM3U\n" + own)
+
+    let text = try steady(original).text
+
+    XCTAssertEqual(text.split(separator: "\n").filter { $0.hasPrefix("#EXT-X-DEFINE:") }.map(String.init), [own])
+    XCTAssertTrue(read(text).contains("https://video.example/a/b/part.ts"), text)
   }
 
   func testAListWithoutDatesGivesNoResult() throws {
