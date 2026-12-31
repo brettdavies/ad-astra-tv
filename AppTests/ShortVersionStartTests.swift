@@ -1,4 +1,5 @@
 import AdAstraCore
+import AdAstraTestSupport
 @testable import AdAstraTV
 import XCTest
 
@@ -70,5 +71,16 @@ final class ShortVersionStartTests: XCTestCase {
 
     XCTAssertEqual(rig.model.feature(ShortVersion.self)?.isRunning, false, "it began after the viewer moved")
     XCTAssertNotEqual(place(rig), 2700, "the viewing saved no place")
+  }
+
+  func testItBeginsAtTheReadyAndFirstFrameEventsWithoutATick() async throws {
+    let rig = try await StartOfferRig.make(options: Self.options, firstFrame: false, test: self)
+    let reel = try XCTUnwrap(rig.model.feature(ShortVersion.self))
+    rig.player.send(.firstFrame)
+    await settle()
+    XCTAssertFalse(reel.isRunning, "it began before the player was ready")
+    rig.player.send(.ready)
+    await settle()
+    XCTAssertTrue(reel.isRunning)
   }
 }
