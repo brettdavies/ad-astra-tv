@@ -134,7 +134,7 @@ extension LaunchTogether {
       if tile.phase == .reconnecting { tile.markStarted() }
       if !viewerWantsPlay || tile.player.state == .playing { tile.liftHeldStill() }
       // One opened alone since it was placed keeps the viewer's place.
-      if tile.isLent, wasAwaited { bringAlong(tile.player, to: target) }
+      if tile.isLent, wasAwaited { bringAlong(tile, to: target) }
     }
     if viewerWantsPlay { group.play() } else { group.pause() }
     sentTo = target.map { ($0, services.time.now) }
@@ -144,11 +144,19 @@ extension LaunchTogether {
   }
 
   /// A lent video follows nothing, so the app moves it, and plays it once it is there.
-  func bringAlong(_ player: any PlayerControlling, to clock: Double?) {
+  /// Until then it awaits its place: its pause and its place are not the viewer's.
+  func bringAlong(_ tile: TileModel, to clock: Double?) {
+    let player = tile.player
     guard let clock, let zero = player.clockZero else { return }
+    tile.awaitsPlace = true
+    tile.lentMoves += 1
+    let move = tile.lentMoves
     Task { [weak self] in
       _ = await player.seek(to: max(0, zero + clock), tolerance: 0)
-      if self?.viewerWantsPlay == true { player.play() }
+      // Dropped work leaves no place to await.
+      guard let self, move == tile.lentMoves, tile.awaitsPlace, tile.isLent, tile.player === player else { return }
+      tile.awaitsPlace = false
+      if viewerWantsPlay { player.play() }
     }
   }
 

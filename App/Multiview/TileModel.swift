@@ -63,6 +63,8 @@ final class TileModel: Identifiable {
 
   /// Held by a mode until it is placed: nothing it reports by itself lifts its still or ends it. A held opening is not.
   @ObservationIgnored var awaitsPlace = false
+  /// Counts the app's own moves of this video while it is lent: only the latest one's answer counts.
+  @ObservationIgnored var lentMoves = 0
   @ObservationIgnored var isHoldingStill = false
   @ObservationIgnored var awaitsLoad = false
   @ObservationIgnored let report: @MainActor (TileModel, TileReport) -> Void
