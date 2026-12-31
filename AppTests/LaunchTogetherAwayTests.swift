@@ -161,26 +161,6 @@ final class LaunchTogetherAwayTests: XCTestCase {
     XCTAssertTrue(rig.fake("b").wantsToPlay)
   }
 
-  private func startingWithOneStillLoading() async throws -> TogetherRig {
-    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
-    rig.fake("b").loadHangs = true
-    await rig.turnOn()
-    return rig
-  }
-
-  private func load(_ id: String, in rig: TogetherRig) async {
-    rig.fake(id).loadHangs = false
-    rig.fake(id).send(.ready)
-    await rig.rig.advance(1.1)
-  }
-
-  private func assertAllPlay(at clock: Double, in rig: TogetherRig, line: UInt = #line) {
-    for id in ["a", "b"] {
-      XCTAssertEqual(rig.clock(id), clock, accuracy: 0.001, id, line: line)
-      XCTAssertTrue(rig.fake(id).wantsToPlay, "\(id) stands paused", line: line)
-    }
-  }
-
   func testAVideoOpenedWhileTheOthersLoadPlaysFromTheStartAndBackKeepsItsPlace() async throws {
     let rig = try await startingWithOneStillLoading()
     _ = try XCTUnwrap(rig.model.enterFullScreen("a"))
@@ -259,5 +239,48 @@ final class LaunchTogetherAwayTests: XCTestCase {
     await settle()
     await rig.rig.advance(1.1)
     assertAllPlay(at: -30, in: rig)
+  }
+
+  func testAVideoInFullScreenStaysWhereItIsWhenTheOtherOneGivesUp() async throws {
+    let rig = try await startingWithOneStillLoading()
+    _ = try XCTUnwrap(rig.model.enterFullScreen("a"))
+    await settle()
+    await rig.play(5)
+    await rig.rig.advance(5.2)
+    XCTAssertNil(rig.together.run, "it waited for a move nobody was sent")
+    XCTAssertEqual(rig.clock("a"), -25, accuracy: 0.001)
+    XCTAssertTrue(rig.fake("a").wantsToPlay)
+  }
+
+  func testAPauseInFullScreenHoldsWhenTheOtherVideoGivesUp() async throws {
+    let rig = try await startingWithOneStillLoading()
+    _ = try XCTUnwrap(rig.model.enterFullScreen("a"))
+    await settle()
+    rig.fake("a").pause()
+    await rig.rig.advance(10.2)
+    XCTAssertNil(rig.together.run)
+    XCTAssertFalse(rig.fake("a").wantsToPlay, "it was started again")
+  }
+}
+
+extension LaunchTogetherAwayTests {
+  private func startingWithOneStillLoading() async throws -> TogetherRig {
+    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b], test: self)
+    rig.fake("b").loadHangs = true
+    await rig.turnOn()
+    return rig
+  }
+
+  private func load(_ id: String, in rig: TogetherRig) async {
+    rig.fake(id).loadHangs = false
+    rig.fake(id).send(.ready)
+    await rig.rig.advance(1.1)
+  }
+
+  private func assertAllPlay(at clock: Double, in rig: TogetherRig, line: UInt = #line) {
+    for id in ["a", "b"] {
+      XCTAssertEqual(rig.clock(id), clock, accuracy: 0.001, id, line: line)
+      XCTAssertTrue(rig.fake(id).wantsToPlay, "\(id) stands paused", line: line)
+    }
   }
 }
