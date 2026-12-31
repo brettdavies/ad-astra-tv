@@ -46,13 +46,10 @@ extension MultiviewModel {
   }
 
   func holdSelect(for seconds: Double) {
-    selectHold = (services.time.now, seconds)
+    selectHold = PressHold(since: services.time.now, seconds: seconds)
   }
 
-  /// The app's clock can be set back, so a hold that starts in the future is over.
-  var selectIsHeld: Bool {
-    selectHold.map { (0 ..< $0.seconds).contains(services.time.now.timeIntervalSince($0.since)) } ?? false
-  }
+  var selectIsHeld: Bool { selectHold?.isHeld(at: services.time.now) ?? false }
 
   /// Answers a Back meant for the controls: one that arrives just after they closed by themselves does nothing.
   func closeControlsOnBack() -> Bool {

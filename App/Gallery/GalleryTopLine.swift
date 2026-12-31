@@ -56,12 +56,13 @@ struct GalleryTopLine: View {
     let widest = textSize.isAccessibilitySize ? Self.largestTextFirstWidth : Self.firstWidth
     let room = GlassMetrics.contentWidth(buttonWidth: widest)
     let held = focused == nil ? nil : firstWidth.map(GlassMetrics.contentWidth)
-    return Button {
+    let select = {
       switch first {
       case let .nextLaunch(launchID, _, _): onNextLaunch(launchID)
       case .watchLive: onWatchLive()
       }
-    } label: {
+    }
+    return Button(action: select) {
       WidthCap(limit: textSize.isAccessibilitySize ? room : .infinity) {
         HStack(spacing: 14) {
           switch first {
@@ -80,6 +81,7 @@ struct GalleryTopLine: View {
       if focused == nil || focused == .first { firstWidth = width }
     }
     .focused(focus, equals: .nextLaunch)
+    .watchLivePlayPause(Self.isWatchLive(first) ? .onPage : nil, select: select)
     .accessibilityLabel(first.label)
     .accessibilityIdentifier(Self.identifier(of: first))
   }
@@ -100,8 +102,12 @@ struct GalleryTopLine: View {
     }
   }
 
+  private static func isWatchLive(_ first: TopLineContent.First) -> Bool {
+    if case .watchLive = first { true } else { false }
+  }
+
   private static func identifier(of first: TopLineContent.First) -> String {
-    if case .watchLive = first { "watchLive" } else { "nextLaunchButton" }
+    isWatchLive(first) ? "watchLive" : "nextLaunchButton"
   }
 
   private var multiview: some View {

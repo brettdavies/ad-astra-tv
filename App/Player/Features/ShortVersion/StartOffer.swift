@@ -24,7 +24,7 @@ final class StartOffer: PlayerFeature {
 
   var chrome: PlayerChrome {
     var chrome = PlayerChrome()
-    chrome.contextualActions = presenter.contextualActions
+    chrome.show(presenter)
     if presenter.isOpen { chrome.overlay = titleView }
     return chrome
   }

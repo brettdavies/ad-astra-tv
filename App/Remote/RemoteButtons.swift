@@ -14,6 +14,15 @@ extension View {
     onPlayPauseCommand(perform: handler(for: answer, perform))
   }
 
+  /// For a Watch Live: the button that Play/Pause takes does what Select on it does. With no situation it is no Watch Live.
+  func watchLivePlayPause(_ situation: WatchLiveSituation?, select: @escaping () -> Void) -> some View {
+    remotePlayPause(situation?.buttons.playPause) { act in
+      switch act {
+      case .selects: select()
+      }
+    }
+  }
+
   /// Calls `perform` for the directions the line gives to the app. The focus engine still sees every press.
   func remoteArrows<Move>(_ arrows: Arrows<Move>?, perform: @escaping (Move, MoveCommandDirection) -> Void) -> some View {
     onMoveCommand { direction in

@@ -34,6 +34,7 @@ final class ButtonTableTests: XCTestCase {
     [
       line(GallerySituation.control), line(GallerySituation.nothingToPlay), line(BrowseSituation.control),
       line(SearchSituation.keyboard), line(TogetherSituation.control), line(MissionSituation.control),
+      line(WatchLiveSituation.onPage), line(WatchLiveSituation.onTogetherPage),
     ]
   }
 
@@ -43,8 +44,10 @@ final class ButtonTableTests: XCTestCase {
       [
         "GallerySituation.still: climbsToFirstStill",
         "BrowseSituation.stillBelow: climbsToYearMenu",
+        "BrowseSituation.stillBelowWithoutYearMenu: climbsToFirstStill",
         "SearchSituation.stillBelow: climbsToFirstStill",
         "TogetherSituation.stillBelow: climbsToYearMenu",
+        "TogetherSituation.stillBelowWithoutYearMenu: climbsToFirstStill",
         // A card or button of the Gallery climbs too: it has no page to leave.
         "GallerySituation.control: climbsToFirstStill",
       ]
@@ -73,6 +76,8 @@ final class ButtonTableTests: XCTestCase {
         "SearchSituation.keyboard: swallowed",
         "TogetherSituation.control: starts",
         "MissionSituation.control: pressesFirstButton",
+        // The livestream it names, but on a Together page Play/Pause stays the page's Start.
+        "WatchLiveSituation.onPage: selects",
       ]
     )
   }

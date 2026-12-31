@@ -3,7 +3,6 @@ import UIKit
 
 @MainActor
 final class LiveOfferPresenter {
-  static let lateSelectSeconds: Double = 1
   static var announce: @MainActor (String) -> Void = { Announcer.post($0) }
   static var holdsTimers: @MainActor () -> Bool = { AssistiveState.shared.holdsTimers }
 
@@ -22,7 +21,8 @@ final class LiveOfferPresenter {
   private(set) var isOpen = false
   private(set) var isShowing = false
 
-  var contextualActions: [UIAction] { isShowing ? actions : [] }
+  fileprivate var contextualActions: [UIAction] { isShowing ? actions : [] }
+  fileprivate var backHold: PressHold? { leftAt.map { PressHold(since: $0, seconds: ControlRules.lateSelectSeconds) } }
 
   init(lifetime: Double, actions: [UIAction]) {
     self.lifetime = lifetime
@@ -110,7 +110,7 @@ final class LiveOfferPresenter {
 
   /// A Select just after the offer left by itself is meant for the offer's Keep Watching, so the pause it causes is undone.
   private func noteSelect(isPlaying: Bool, now: Date) {
-    guard isPlaying, let leftAt, now.timeIntervalSince(leftAt) <= Self.lateSelectSeconds else { return }
+    guard isPlaying, let leftAt, now.timeIntervalSince(leftAt) <= ControlRules.lateSelectSeconds else { return }
     self.leftAt = nil
     selectedAt = now
   }
@@ -118,6 +118,15 @@ final class LiveOfferPresenter {
   private func resumeIfSelectedLate(_ player: any PlayerControlling, now: Date) {
     guard let selectedAt else { return }
     self.selectedAt = nil
-    if now.timeIntervalSince(selectedAt) <= Self.lateSelectSeconds { player.play() }
+    if now.timeIntervalSince(selectedAt) <= ControlRules.lateSelectSeconds { player.play() }
+  }
+}
+
+@MainActor
+extension PlayerChrome {
+  /// The only way to an offer's buttons, so that each one holds Back off after it closes by itself.
+  mutating func show(_ offer: LiveOfferPresenter) {
+    contextualActions = offer.contextualActions
+    backHold = offer.backHold
   }
 }

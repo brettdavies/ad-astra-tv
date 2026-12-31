@@ -279,6 +279,9 @@ extension FindLaunchTests {
     _ = eventually(2) { false }
     XCTAssertTrue(still(held).exists && still(held).hasFocus, "no focus on \(held) after the list changed")
     XCTAssertTrue(isOnScreen(still(held)), "\(held) is off the screen: \(still(held).frame)")
+    // From below the first row the first Back climbs, to the Year menu or the first still as the date of the run decides.
+    press(.menu)
+    XCTAssertFalse(gallery.appears(within: 3), "the first Back left the page")
     press(.menu)
     XCTAssertTrue(gallery.appears(within: 5), "Back did not reach the Gallery")
   }

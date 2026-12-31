@@ -24,8 +24,9 @@ extension BrowseSituation: YearGridSituation {}
 extension TogetherSituation: YearGridSituation {}
 
 extension YearGridSituation {
-  init(_ focused: String?, in groups: [MonthGroup], columns: Int, hasYearMenu: Bool) {
-    self = switch StillPlace(focused, in: groups, columns: columns) {
+  /// A dimmed still can't play and its menus are off, so it counts as a control and Back leaves.
+  init(_ focused: String?, in groups: [MonthGroup], columns: Int, hasYearMenu: Bool, isDimmed: Bool) {
+    self = switch StillPlace(isDimmed ? nil : focused, in: groups, columns: columns) {
     case nil: .control
     case .firstRow: .still
     case .below: hasYearMenu ? .stillBelow : .stillBelowWithoutYearMenu
