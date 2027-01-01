@@ -20,11 +20,11 @@ enum HelpText {
     Line(
       symbol: "forward.fill",
       words: "Catch Up plays the key moments so far, then joins the livestream. "
-        + "Short Version plays only the key moments of a past launch."
+        + "Recap plays only the key moments of a past launch."
     ),
     Line(
       symbol: "arrow.left.and.right",
-      words: "In Catch Up and the Short Version, press the left or right edge of the remote to change parts."
+      words: "In Catch Up and Recap, press the left or right edge of the remote to change parts."
     ),
     Line(symbol: "speaker.wave.2.fill", words: "In Multiview, move to a picture to hear it. Select it to fill the screen."),
     Line(

@@ -69,7 +69,7 @@ final class StartOffer: PlayerFeature {
     presenter.setActions([shortVersion(title), keepWatching])
     presenter.open(
       title: context.video.shortName, showsLiveBadge: false,
-      announcement: "Short Version is available."
+      announcement: "Recap is available."
     )
   }
 

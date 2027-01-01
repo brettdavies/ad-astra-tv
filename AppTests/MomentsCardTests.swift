@@ -41,9 +41,9 @@ final class MomentsCardTests: XCTestCase {
   func testAPastLaunchOffersTheShortVersionWithItsPartsAndMinutes() async throws {
     let rig = try await openPast(events: [ShortVersionRig.landing, ShortVersionRig.separation])
     let card = try XCTUnwrap(state(rig).card)
-    XCTAssertEqual(card.title, "Short Version")
+    XCTAssertEqual(card.title, "Recap")
     XCTAssertEqual(card.detail, "3 parts, 2 min")
-    XCTAssertEqual(card.spoken, "Short Version, 3 parts, 2 minutes")
+    XCTAssertEqual(card.spoken, "Recap, 3 parts, 2 minutes")
     XCTAssertEqual(rig.cards.first, "start")
     XCTAssertFalse(rig.cards.contains(MomentsView.shortVersionID), "the card is a Moment")
   }
@@ -72,7 +72,7 @@ final class MomentsCardTests: XCTestCase {
     let rig = try await openPast(events: [short])
     let card = try XCTUnwrap(state(rig).card)
     XCTAssertEqual(card.detail, "2 parts, 1 min")
-    XCTAssertEqual(card.spoken, "Short Version, 2 parts, 1 minute")
+    XCTAssertEqual(card.spoken, "Recap, 2 parts, 1 minute")
   }
 
   func testAReelOfOnePartMakesNoCard() async throws {
@@ -96,14 +96,14 @@ final class MomentsCardTests: XCTestCase {
     let tab = try XCTUnwrap(rig.tab)
     tab.selectShortVersion()
     XCTAssertEqual(rig.fixture.surface.panelCloses, [true])
-    XCTAssertEqual(try state(rig).card?.title, "Stop Short Version")
-    XCTAssertEqual(try state(rig).card?.spoken, "Stop Short Version, 3 parts, 2 minutes")
+    XCTAssertEqual(try state(rig).card?.title, "Stop Recap")
+    XCTAssertEqual(try state(rig).card?.spoken, "Stop Recap, 3 parts, 2 minutes")
     await rig.tick(3)
-    XCTAssertEqual(rig.fixture.model.metadata.subtitle, "Short Version, 1 of 3")
+    XCTAssertEqual(rig.fixture.model.metadata.subtitle, "Recap, 1 of 3")
 
     tab.selectShortVersion()
     XCTAssertEqual(rig.fixture.surface.panelCloses, [true, true])
-    XCTAssertEqual(try state(rig).card?.title, "Short Version")
+    XCTAssertEqual(try state(rig).card?.title, "Recap")
     await rig.tick(2)
     XCTAssertNil(rig.fixture.model.metadata.subtitle)
   }

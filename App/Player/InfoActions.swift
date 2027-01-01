@@ -16,8 +16,8 @@ enum InfoActions {
     switch action {
     case .watchLive: "Watch Live"
     case .catchUp: "Catch Up"
-    case .shortVersion: "Short Version"
-    case .stopShortVersion: isLive ? "Stop Catch Up" : "Stop Short Version"
+    case .shortVersion: "Recap"
+    case .stopShortVersion: isLive ? "Stop Catch Up" : "Stop Recap"
     case .fromStart: "Watch from Start"
     }
   }

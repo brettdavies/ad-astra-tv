@@ -3,7 +3,7 @@ import AdAstraTestSupport
 @testable import AdAstraTV
 import XCTest
 
-/// The Short Version chosen before the video opened.
+/// The Recap chosen before the video opened.
 @MainActor
 final class ShortVersionStartTests: XCTestCase {
   private static let options = WatchOptions(showsOffer: false, startAt: 0, startsShortVersion: true)
