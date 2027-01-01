@@ -108,7 +108,7 @@ final class ShortVersion: PlayerFeature {
     if context.services.time.now.timeIntervalSince(firstFrameAt) > StartOffer.window {
       playOnWithoutReel()
     } else {
-      begin()
+      begin(byItself: true)
     }
   }
 
@@ -123,7 +123,7 @@ final class ShortVersion: PlayerFeature {
     context.setPlacePolicy(policy)
   }
 
-  func begin() {
+  func begin(byItself: Bool = false) {
     guard reel == nil, let parts = offer.reel else { return }
     playOn(saving: .never)
     let started = ReelPlayer(
@@ -132,7 +132,7 @@ final class ShortVersion: PlayerFeature {
     )
     reel = started
     hasNamedAPart = false
-    started.start()
+    started.start(plays: !byItself)
   }
 
   private func callbacks() -> ReelPlayer.Callbacks {

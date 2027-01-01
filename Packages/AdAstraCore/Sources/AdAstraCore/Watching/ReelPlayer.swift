@@ -40,6 +40,7 @@ public final class ReelPlayer {
   let callbacks: Callbacks
   var task: Task<Void, Never>?
   var baseline: Double?
+  var playsOnLanding = false
   weak var watched: (any PlayerControlling)?
   private var isHolding = false
   private var isCovering = false
@@ -56,9 +57,10 @@ public final class ReelPlayer {
     self.callbacks = callbacks
   }
 
-  public func start() {
+  public func start(plays: Bool = true) {
     guard !isRunning, !reel.parts.isEmpty else { return }
     isRunning = true
+    playsOnLanding = plays && !player().wantsToPlay
     travel(from: nil, step: 1)
   }
 

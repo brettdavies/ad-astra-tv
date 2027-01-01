@@ -105,6 +105,7 @@ extension LaunchTogether {
   }
 
   func removed(_ id: String) {
+    guard isOn else { return }
     droppedJoins.remove(id)
     endJoin(id)
     keepWhoCanFollow()

@@ -61,6 +61,19 @@ final class ShortVersionStartTests: XCTestCase {
     XCTAssertNotEqual(place(rig), 2700, "the viewer's own place was not saved")
   }
 
+  func testAPauseMadeWhileItWaitsForItsLaunchFileStillHoldsOnceItBeginsByItself() async throws {
+    let rig = try await StartOfferRig.make(options: Self.options, fileArrives: false, test: self)
+    let reel = try XCTUnwrap(rig.model.feature(ShortVersion.self))
+    await rig.playing()
+    rig.player.pause()
+    await rig.deliverFile()
+    await rig.tick()
+    await rig.finishFades()
+
+    XCTAssertTrue(reel.isRunning, "it did not begin by itself")
+    XCTAssertFalse(rig.player.wantsToPlay)
+  }
+
   func testAMoveBeforeItBeginsLetsThisViewingSaveItsPlace() async throws {
     let rig = try await StartOfferRig.make(options: Self.options, place: 2700, firstFrame: false, test: self)
     rig.model.userMoved(to: 400)
