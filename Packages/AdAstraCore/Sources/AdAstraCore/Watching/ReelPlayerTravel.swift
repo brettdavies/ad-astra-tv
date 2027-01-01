@@ -26,6 +26,8 @@ extension ReelPlayer {
         return giveUp(stuck, returningTo: before)
       case let .landed(current):
         didLand(on: candidate, with: current)
+        if playsOnLanding { current.play() }
+        playsOnLanding = false
         setHold(false)
         setCover(false)
         return

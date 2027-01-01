@@ -14,6 +14,18 @@ final class ReelPlayerTests: XCTestCase {
     XCTAssertEqual(rig.player.position, ReelRig.liftoffPosition - 20, accuracy: 0.001)
   }
 
+  func testStartingAPausedVideoPlaysItForTheShortVersionAndCatchUp() async {
+    for live in [false, true] {
+      let rig = ReelRig(live: live)
+      rig.player.pause()
+      rig.reel.start()
+      _ = await waitUntil { rig.time.pendingSleepers == 1 }
+      XCTAssertFalse(rig.player.wantsToPlay, "it played before the jump, live: \(live)")
+      await rig.finish()
+      XCTAssertTrue(rig.player.wantsToPlay, "live: \(live)")
+    }
+  }
+
   func testTheFirstFrameStaysUntilThePictureIsBlackAndTheReelIsReadyOnceThePartStarts() async {
     let rig = ReelRig()
     rig.reel.start()
