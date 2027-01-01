@@ -65,7 +65,7 @@ final class SettingsTests: XCTestCase {
     XCTAssertGreaterThanOrEqual(
       terms.frame.minY - app.staticTexts["Settings"].frame.maxY, 32, "the first row almost touches the title"
     )
-    XCTAssertTrue(app.staticTexts["How the app looks at the top of the Home Screen."].exists, "Top Shelf has no help line")
+    XCTAssertTrue(app.staticTexts["A row of pictures at the top of the Home Screen."].exists, "Top Shelf has no help line")
     XCTAssertEqual(terms.value as? String, "off", "Spaceflight Terms does not start off")
     XCTAssertEqual(shelf.value as? String, "Cards", "the Top Shelf row does not start on Cards")
     for name in ["settingsStatement", "settingsMaker"] {
@@ -85,6 +85,9 @@ final class SettingsTests: XCTestCase {
     assertFocus(shelf, "Down did not reach the Top Shelf row")
     press(.select)
     XCTAssertEqual(shelf.value as? String, "Full Screen", "Select did not step the Top Shelf row")
+    XCTAssertTrue(
+      app.staticTexts["One large picture at a time, behind the Home Screen."].exists, "the help line did not follow the choice"
+    )
     XCTAssertEqual(terms.value as? String, "on", "the Top Shelf row changed Spaceflight Terms")
     press(.down)
     assertFocus(helpRow, "Down did not reach the Help row")

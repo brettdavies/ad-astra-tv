@@ -111,7 +111,7 @@ struct SettingsScreen: View {
         action: { model.setShelfStyle(isCards ? .fullScreen : .cards) }
       )
       .accessibilityValue(value)
-      helpLine(SettingsText.topShelfHelp)
+      helpLine(isCards ? SettingsText.cardsHelp : SettingsText.fullScreenHelp)
     }
     .padding(.top, Self.rowGap)
   }
