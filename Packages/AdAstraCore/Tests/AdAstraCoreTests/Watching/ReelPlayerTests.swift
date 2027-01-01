@@ -18,7 +18,10 @@ final class ReelPlayerTests: XCTestCase {
     for live in [false, true] {
       let rig = ReelRig(live: live)
       rig.player.pause()
-      await rig.begin()
+      rig.reel.start()
+      _ = await waitUntil { rig.time.pendingSleepers == 1 }
+      XCTAssertFalse(rig.player.wantsToPlay, "it played before the jump, live: \(live)")
+      await rig.finish()
       XCTAssertTrue(rig.player.wantsToPlay, "live: \(live)")
     }
   }
