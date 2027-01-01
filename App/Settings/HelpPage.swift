@@ -11,6 +11,7 @@ enum HelpText {
   static let title = "Help"
 
   static let lines = [
+    Line(symbol: "play.rectangle", words: "Select a video to see its page. Press Play/Pause to start it at once."),
     Line(
       symbol: "clock",
       words: "When a launch goes live, it starts automatically as you open the app. Leave Next Launch open to wait for one."
@@ -25,8 +26,7 @@ enum HelpText {
       symbol: "arrow.left.and.right",
       words: "In Catch Up and the Short Version, press the left or right edge of the remote to change parts."
     ),
-    Line(symbol: "speaker.wave.2.fill", words: "In Multiview, move to a picture to hear it."),
-    Line(symbol: RemoteLabel.fullScreen.symbol, words: "Select a picture in Multiview to fill the screen. Press Back to return."),
+    Line(symbol: "speaker.wave.2.fill", words: "In Multiview, move to a picture to hear it. Select it to fill the screen."),
     Line(
       symbol: RemoteLabel.controls.symbol,
       words: "Press Down from the bottom of Multiview to add or remove a picture, or to make one of three large."
