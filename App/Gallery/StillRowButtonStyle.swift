@@ -9,6 +9,14 @@ struct StillRowButtonStyle: ButtonStyle {
   }
 }
 
+extension StillRowButtonStyle {
+  /// Where a button in focus is drawn, from the place it has in the layout. The still grows about its own middle.
+  static func focusedFrame(of layout: CGRect) -> CGRect {
+    let grows = AssistiveState.shared.reduceMotion ? 0 : (StillRowButtonBody.lift - 1) / 2
+    return layout.insetBy(dx: -grows * layout.width, dy: -grows * layout.width * 9 / 16)
+  }
+}
+
 private struct StillRowButtonBody: View {
   static let lift: CGFloat = 1.1
   static let cornerRadius: CGFloat = 14

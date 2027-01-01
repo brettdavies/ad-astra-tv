@@ -10,6 +10,7 @@ struct AllVideosScreen: View {
   @FocusState private var focused: String?
   @State private var position = ScrollPosition()
   @State private var stills = StillInFocus()
+  @State private var cover = NoticeCover()
   @State private var lastStill: String?
   @State private var stillBeforeNotice: String?
   @State private var lastMenu: String?
@@ -72,6 +73,7 @@ struct AllVideosScreen: View {
       .padding(.bottom, 60)
     }
     .scrollPosition($position)
+    .standsClear(of: cover, position: $position)
     .givesFocus(to: $stills, position: $position, focus: $focused)
     .defaultFocus(
       $focused, LaunchMenus.defaultFocus(lastMenu: returnMenu, shown: menus, still: target), priority: .userInitiated
@@ -80,6 +82,7 @@ struct AllVideosScreen: View {
       atTop = new
     }
     .overlay(alignment: .topTrailing) { liveNotice(live, still: target) }
+    .environment(\.noticeCover, cover)
     .background(Palette.nearBlack.ignoresSafeArea())
     .ignoresSafeArea()
     .accessibilityElement(children: .contain)

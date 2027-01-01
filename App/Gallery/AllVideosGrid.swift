@@ -21,6 +21,7 @@ struct AllVideosGrid: View {
   var isCompact = false
 
   @Environment(\.dynamicTypeSize) private var textSize
+  @Environment(\.noticeCover) private var cover
 
   static func columnCount(for size: DynamicTypeSize) -> Int { size.isAccessibilitySize ? 3 : 4 }
 
@@ -73,6 +74,9 @@ struct AllVideosGrid: View {
       onSelect(video)
     }
     .focused(focus, equals: video.id)
+    .onGeometryChange(for: CGRect?.self) { [isFocused = focus.wrappedValue == video.id] proxy in
+      isFocused ? StillRowButtonStyle.focusedFrame(of: proxy.frame(in: .global)) : nil
+    } action: { cover?.note(video.id, frame: $0) }
     .remoteArrows(arrows, on: video.id)
     .id(video.id)
   }

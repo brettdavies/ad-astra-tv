@@ -9,6 +9,7 @@ private struct LiveNotice: View {
   let onWatchLive: () -> Void
 
   @Environment(\.dynamicTypeSize) private var textSize
+  @Environment(\.noticeCover) private var cover
   private let assistive = AssistiveState.shared
 
   var body: some View {
@@ -28,6 +29,8 @@ private struct LiveNotice: View {
     .background {
       if showsWords { Color.clear.glassSurface(in: Capsule()) }
     }
+    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { cover?.notice = $0 }
+    .onDisappear { cover?.notice = nil }
     .frame(maxWidth: textSize.isAccessibilitySize ? WatchLiveNotice.largestTextWidth : WatchLiveNotice.width, alignment: .trailing)
     .animation(.easeOut(duration: assistive.reduceMotion ? ReducedMotion.duration : 0.4), value: showsWords)
     .accessibilityElement(children: .contain)

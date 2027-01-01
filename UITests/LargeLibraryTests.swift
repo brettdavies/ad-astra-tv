@@ -33,4 +33,27 @@ final class LargeLibraryTests: XCTestCase {
     XCTAssertTrue(eventually(10) { self.still(deep).hasFocus }, "focus is not on \(deep)")
     XCTAssertFalse(still("sample-1").exists, "the grid is at the top, not at the still that was left")
   }
+
+  func testTheStillInFocusIsNeverUnderWatchLive() async throws {
+    app.launchArguments += ["-AATTextSize", "largest"]
+    app.launch()
+    XCTAssertTrue(still("sample-1").appears(within: 20), "no list")
+    XCTAssertTrue(app.focusAllVideosCard(), "the Browse Videos card did not get focus")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(eventually(10) { self.still("sample-1").hasFocus }, "the first still has no focus")
+    for _ in 0 ..< 3 { XCUIRemote.shared.press(.down) }
+    for _ in 0 ..< 2 { XCUIRemote.shared.press(.right) }
+    try await DevServer.control(["golive": "sample-2"])
+    let notice = app.descendants(matching: .any)["liveNotice"]
+    XCTAssertTrue(notice.appears(within: 30), "the notice did not come")
+    let below = focusedButtonID(in: app)
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(
+      eventually(5) {
+        let id = self.focusedButtonID(in: self.app)
+        return id.hasPrefix("sample-") && id != below && !self.still(id).frame.intersects(notice.frame)
+      },
+      "the still in focus is under the notice: \(still(focusedButtonID(in: app)).frame) and \(notice.frame)"
+    )
+  }
 }
