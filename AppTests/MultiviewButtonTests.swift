@@ -128,7 +128,7 @@ final class MultiviewButtonTests: XCTestCase {
     rig.fixture.serve(ManifestFeed.data(WatchTogetherRig.videos + [first, second], launches: WatchTogetherRig.launches))
     await rig.model.services.catalog.refresh()
     await rig.tick()
-    let button = try XCTUnwrap(rig.barItems.first as? UIAction)
+    let button = try XCTUnwrap(rig.barItems.first { $0.title == MultiviewButton.title } as? UIAction)
 
     button.performWithSender(nil, target: nil)
     await settle()
