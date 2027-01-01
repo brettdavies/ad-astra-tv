@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Effective December 29, 2026. This policy covers Ad Astra TV, an Apple TV app made by Brett Davies, and its website, adastratv.davies.fyi.
+Effective January 1, 2027. This policy covers Ad Astra, an Apple TV app made by Brett Davies, and its website, adastratv.davies.fyi.
 
 The app does not ask who you are. It has no account, sign-in, analytics, crash reporting, ads, purchases, or tracking.
 
@@ -35,7 +35,7 @@ Your email address and your message are received, along with anything you put in
 
 - On your Apple TV: the app clears your place in a video when you reach the end. Deleting the app removes everything it saved.
 - At X and Cloudflare: their own policies say how long they keep what they receive. Cloudflare deletes the records Brett Davies can see on its own schedule.
-- Email: messages about Ad Astra TV are business records. They are kept for 3 years after the last message in the conversation, then deleted, unless the law or a dispute requires keeping them longer.
+- Email: messages about Ad Astra are business records. They are kept for 3 years after the last message in the conversation, then deleted, unless the law or a dispute requires keeping them longer.
 - Asking for earlier deletion: you can ask for your message to be deleted sooner by writing to support@davies.fyi. The request will be answered, but your message may still be kept for that time where the law allows it.
 
 ## Stopping
