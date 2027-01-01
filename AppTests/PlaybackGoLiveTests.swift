@@ -125,6 +125,23 @@ final class PlaybackGoLiveTests: XCTestCase {
     XCTAssertEqual(fixture.watched.map(\.video.id), ["other"])
   }
 
+  func testInALivestreamTheBarKeepsWatchLiveForASecondOneAfterItsOfferHasGone() async throws {
+    let fixture = try PlaybackFixture.make(video: .live, featureTypes: [LiveOffer.self, GoLiveOffer.self], test: self)
+    let own = PlaybackManifest.Entry(id: "live", state: "live", stream: PlaybackManifest.address("live"))
+    func other(_ state: String) -> PlaybackManifest.Entry {
+      PlaybackManifest.Entry(id: "other", state: state, stream: Self.otherStream, age: 100)
+    }
+    await fixture.publish([own, other("ended")], started: false)
+    fixture.startAndAttach()
+    await fixture.publish([own, other("live")], started: true)
+    await fixture.tick(20)
+    XCTAssertEqual(fixture.contextual, [])
+    XCTAssertEqual(fixture.infoTitles.filter { $0 == "Watch Live" }, ["Watch Live"])
+    XCTAssertEqual(fixture.surface.transportBarCustomMenuItems.count, 1)
+    try trigger(XCTUnwrap(fixture.surface.transportBarCustomMenuItems.first as? UIAction))
+    XCTAssertEqual(fixture.watched.map(\.video.id), ["other"])
+  }
+
   func testAnOpeningOfferGivesWayWhenAnotherBroadcastGoesLive() async throws {
     let fixture = try PlaybackFixture.make(
       video: .live, featureTypes: [LiveOffer.self, GoLiveOffer.self], test: self

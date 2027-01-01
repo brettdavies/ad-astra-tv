@@ -64,8 +64,14 @@ final class GoLiveOffer: PlayerFeature {
     context.services.offeredLive(at: context.services.time.now) { $0.id != context.video.id }
   }
 
+  /// Behind the live edge, Watch Live on a livestream takes the viewer to that edge.
   private var newestLive: Video? {
-    context.video.isLive ? nil : live.videos.first
+    context.video.isLive && isBehind ? nil : live.videos.first
+  }
+
+  private var isBehind: Bool {
+    let seconds = LiveEdge.secondsBehind(position: context.player.position, seekable: context.player.seekableRange)
+    return LiveEdge.label(secondsBehind: seconds) != nil
   }
 
   private func offer(_ videos: [Video]) {
