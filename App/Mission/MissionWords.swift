@@ -128,6 +128,8 @@ struct MissionCredit: View {
     return photo
   }
 
+  var hasWords: Bool { borrowed != nil }
+
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       line(borrowed.flatMap { photo in photo.pictured == nil ? nil : photo.caption.map { "Pictured: \($0)" } })

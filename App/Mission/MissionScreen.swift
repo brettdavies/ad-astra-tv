@@ -5,12 +5,14 @@ struct MissionScreen: View {
   static let largestTextWidth: CGFloat = 1200
   /// The page's height inside the safe area.
   private static let height: CGFloat = 960
+  private static let margin: CGFloat = 60
 
   let model: AppModel
   let opened: Video
   @State private var shownPicture: CountdownImage?
   @State private var failedPhoto: String?
   @State private var words: NoticeWords
+  @State private var factsRunOffTheScreen = false
   @State private var clock = 0
   @State private var lastButton = MissionButton.first
   @FocusState private var focus: MissionButton?
@@ -105,15 +107,19 @@ struct MissionScreen: View {
         if !facts.isEmpty {
           VStack(alignment: .leading, spacing: 0) {
             MissionFactList(facts: facts)
-            MissionCredit(photo: photo, launch: launch, shownID: shownPicture?.id).padding(.top, 20)
+            // The blank lines that hold the other page's buttons still would count as words off the screen.
+            let credit = MissionCredit(photo: photo, launch: launch, shownID: shownPicture?.id)
+            if credit.hasWords { credit.padding(.top, 20) }
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.top, 48)
           .accessibilityElement(children: .contain)
-          .focusable()
+          .focusable(factsRunOffTheScreen)
           .accessibilityIdentifier("missionFacts")
         }
       }
+      // The words start one margin down, and may run into the other.
+      .onGeometryChange(for: Bool.self) { $0.size.height > Self.height + Self.margin } action: { factsRunOffTheScreen = $0 }
     }
     .scrollBounceBehavior(.basedOnSize)
   }

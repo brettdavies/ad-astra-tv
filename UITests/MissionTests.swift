@@ -151,4 +151,19 @@ final class MissionTests: XCTestCase {
     XCTAssertTrue(page.appears(within: 5), "Back did not return to the page")
     XCTAssertTrue(eventually { multiview.hasFocusInside }, "focus did not return to Multiview")
   }
+
+  func testDownAtTheLargestTextKeepsFocusWhenEveryFactIsOnTheScreen() async throws {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    let watch = app.buttons["mission-first"]
+    try await openTheGallery(app, scenario: "years", extra: ["-AATReset", "YES", "-AATTextSize", "largest"])
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(eventually(10) { watch.hasFocus }, "Watch has no focus")
+    let facts = app.descendants(matching: .any)["missionFacts"]
+    XCTAssertTrue(facts.appears(within: 10), "the page has no facts")
+    XCTAssertLessThanOrEqual(facts.frame.maxY, app.windows.firstMatch.frame.maxY - 60, "the facts do not fit")
+    XCUIRemote.shared.press(.down)
+    _ = eventually(2) { false }
+    XCTAssertTrue(watch.hasFocus, "Down took focus from the buttons")
+  }
 }
