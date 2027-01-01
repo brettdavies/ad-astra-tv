@@ -197,4 +197,39 @@ final class LaunchTogetherJoinTests: XCTestCase {
     await rig.rig.advance(5)
     XCTAssertEqual(rig.tile("e").phase, .reconnecting)
   }
+
+  /// Three recordings at their own places, one of them paused, with the mode off.
+  private func apart() async throws -> TogetherRig {
+    let rig = try await TogetherRig.make(showing: [Flights.a, Flights.b, Flights.c], also: [Flights.d], test: self)
+    for (id, clock) in [("a", 19.0), ("b", 12), ("c", 8)] { rig.set(id, clock: clock) }
+    rig.fake("b").pause()
+    return rig
+  }
+
+  private func assertLeftAlone(_ rig: TogetherRig, _ ids: [String], loads: [Int], file: StaticString = #filePath, line: UInt = #line) async {
+    await settle()
+    await rig.rig.tick(2)
+    XCTAssertEqual(ids.map(rig.clock), ids.map { ["a": 19.0, "b": 12, "c": 8][$0] ?? 0 }, "places", file: file, line: line)
+    XCTAssertEqual(ids.map { rig.fake($0).wantsToPlay }, ids.map { $0 != "b" }, "play state", file: file, line: line)
+    XCTAssertEqual(ids.map { rig.fake($0).loadCount }, loads, "loads", file: file, line: line)
+    XCTAssertFalse(rig.together.readout.isVisible, "a clock for a mode that is off", file: file, line: line)
+  }
+
+  func testWithTheModeOffRemovingAVideoLeavesTheOthersAlone() async throws {
+    let rig = try await apart()
+    let loads = ["a", "c"].map { rig.fake($0).loadCount }
+    rig.model.session.remove("b")
+    rig.model.changed()
+    XCTAssertEqual(rig.model.tiles.map(\.id), ["a", "c"])
+    await assertLeftAlone(rig, ["a", "c"], loads: loads)
+  }
+
+  func testWithTheModeOffReplacingAVideoLeavesTheOthersAlone() async throws {
+    let rig = try await apart()
+    let loads = ["a", "b"].map { rig.fake($0).loadCount }
+    rig.offer(Flights.d)
+    rig.model.replace("c", with: Flights.d.video)
+    XCTAssertEqual(rig.model.tiles.map(\.id), ["a", "d", "b"])
+    await assertLeftAlone(rig, ["a", "b"], loads: loads)
+  }
 }
