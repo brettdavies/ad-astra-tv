@@ -52,6 +52,8 @@ struct AllVideosGrid: View {
             .typeStyle(.headline)
             .foregroundStyle(Palette.coolWhite)
             .padding(.bottom, isCompact && textSize.isAccessibilitySize ? -12 : 0)
+            // Room under a caption of three lines. The first heading needs none.
+            .padding(.top, group.id == groups.first?.id ? 0 : 20)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("month-\(group.id)")
         }
