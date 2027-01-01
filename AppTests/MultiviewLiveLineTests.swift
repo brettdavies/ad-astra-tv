@@ -125,6 +125,16 @@ final class MultiviewLiveLineTests: XCTestCase {
     XCTAssertEqual(rig.model.moreLine, "1 more livestream is on. Press Up to see it.")
   }
 
+  func testWithoutAConnectionNoLineCountsTheOtherLivestreams() async throws {
+    let rig = try await started(4)
+    await goesLive(rig, [("new", 0.5)], showing: 4)
+    XCTAssertNotNil(rig.model.moreLine)
+    rig.reachability.set(isOnline: false)
+    let dimmed = await waitUntil { TroubleRules.dimsStills(in: rig.catalog.state) }
+    XCTAssertTrue(dimmed)
+    XCTAssertNil(rig.model.moreLine)
+  }
+
   func testUpFromAnUpperPictureOpensTheControlsOnTheBroadcastTheLineNamesAndLeavesTheSound() async throws {
     let rig = try await started(4)
     rig.model.upPressed(on: "v1")

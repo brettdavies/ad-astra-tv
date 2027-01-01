@@ -28,6 +28,7 @@ final class MultiviewRig {
   let catalog: CatalogStore
   let places: SavedPlaces
   let preferences: Preferences
+  let reachability = StubReachability()
   private(set) var allEnded = 0
   private(set) var spoken: [String] = []
   var holdsTimers = false
@@ -38,7 +39,6 @@ final class MultiviewRig {
     test.addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: suite) }
     let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
     let corrected = CorrectedTime(base: time)
-    let reachability = StubReachability()
     let location = try CatalogLocation(address: nil)
     let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     let catalog = CatalogStore(
