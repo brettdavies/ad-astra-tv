@@ -81,11 +81,20 @@ struct SearchScreen: View {
     .task(id: focused) {
       // Focus can be nowhere for a moment on its way from one still to the next.
       if focused == nil { try? await Task.sleep(for: .milliseconds(200)) }
-      if !Task.isCancelled { described = focused }
+      if Task.isCancelled { return }
+      described = focused
+      await showWhole(focused)
     }
     .task(id: model.searchText) { await announceCount(of: results) }
     .announcesGoingLive(services: services)
     .movesWithTime(services: services, clock: $clock)
+  }
+
+  /// With few results the focus engine can leave a still's name and date below the screen.
+  private func showWhole(_ id: String?) async {
+    try? await Task.sleep(for: .milliseconds(300))
+    guard !Task.isCancelled, let id, !stills.whole.contains(id) else { return }
+    withAnimation(NoticeCover.ease) { position.scrollTo(id: id, anchor: .bottom) }
   }
 
   private func announceCount(of results: [Video]?) async {
