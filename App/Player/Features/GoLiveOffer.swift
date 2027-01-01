@@ -30,7 +30,8 @@ final class GoLiveOffer: PlayerFeature {
     chrome.show(presenter)
     if presenter.isOpen { chrome.overlay = titleView }
     if newestLive != nil {
-      chrome.infoActions[.watchLive] = { [weak self] in self?.openNewestLive() }
+      // The Info panel of a livestream has its places taken, so a second one is offered in the bar alone.
+      if !context.video.isLive { chrome.infoActions[.watchLive] = { [weak self] in self?.openNewestLive() } }
       chrome.menuItems = [watchLiveItem]
     }
     return chrome

@@ -136,10 +136,27 @@ final class PlaybackGoLiveTests: XCTestCase {
     await fixture.publish([own, other("live")], started: true)
     await fixture.tick(20)
     XCTAssertEqual(fixture.contextual, [])
-    XCTAssertEqual(fixture.infoTitles.filter { $0 == "Watch Live" }, ["Watch Live"])
+    XCTAssertEqual(fixture.infoTitles, ["Watch from Start"], "the panel got a button of the second livestream")
     XCTAssertEqual(fixture.surface.transportBarCustomMenuItems.count, 1)
     try trigger(XCTUnwrap(fixture.surface.transportBarCustomMenuItems.first as? UIAction))
     XCTAssertEqual(fixture.watched.map(\.video.id), ["other"])
+  }
+
+  func testBehindTheEdgeOfALivestreamWatchLiveStaysTheWayToItsEdgeWithASecondOneOn() async throws {
+    let fixture = try PlaybackFixture.make(video: .live, featureTypes: [LiveOffer.self, GoLiveOffer.self], test: self)
+    let own = PlaybackManifest.Entry(id: "live", state: "live", stream: PlaybackManifest.address("live"))
+    let other = PlaybackManifest.Entry(id: "other", state: "live", stream: Self.otherStream, age: 100)
+    await fixture.publish([own, other], started: false)
+    fixture.player.seekableRange = 0 ... 720
+    fixture.player.position = 0
+    fixture.startAndAttach()
+    await fixture.tick(20)
+    XCTAssertEqual(fixture.infoTitles, ["Watch Live", "Watch from Start"])
+    XCTAssertEqual(fixture.surface.transportBarCustomMenuItems.count, 1)
+    try trigger(XCTUnwrap(fixture.surface.transportBarCustomMenuItems.first as? UIAction))
+    await settle()
+    XCTAssertEqual(fixture.player.seekTargets, [720])
+    XCTAssertTrue(fixture.watched.isEmpty)
   }
 
   func testAnOpeningOfferGivesWayWhenAnotherBroadcastGoesLive() async throws {
