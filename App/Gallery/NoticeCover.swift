@@ -4,11 +4,14 @@ import SwiftUI
 /// never under the notice, and nothing moves when it is not covered.
 @MainActor
 final class NoticeCover {
+  static let ease = Animation.easeOut(duration: ReducedMotion.duration)
   private static let gap: CGFloat = 16
 
   var offset: CGFloat = 0
   var scroll: (CGFloat) -> Void = { _ in }
+  /// The frame is kept while the page is covered: on return an unchanged frame is not reported again.
   var notice: CGRect? { didSet { if notice != oldValue { settle() } } }
+  var showsNotice = false { didSet { if showsNotice != oldValue { settle() } } }
   private var still: (id: String, frame: CGRect)?
   private var wait: Task<Void, Never>?
 
@@ -27,7 +30,8 @@ final class NoticeCover {
     wait?.cancel()
     wait = Task { [weak self] in
       try? await Task.sleep(for: .milliseconds(100))
-      guard !Task.isCancelled, let self, let notice, let frame = still?.frame, frame.intersects(notice) else { return }
+      guard !Task.isCancelled, let self, showsNotice, let notice, let frame = still?.frame, frame.intersects(notice)
+      else { return }
       scroll(max(0, offset - (notice.maxY + Self.gap - frame.minY)))
     }
   }
@@ -43,7 +47,7 @@ extension View {
     onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, new in cover.offset = new }
       .onAppear {
         cover.scroll = { y in
-          withAnimation(.easeOut(duration: ReducedMotion.duration)) { position.wrappedValue.scrollTo(y: y) }
+          withAnimation(NoticeCover.ease) { position.wrappedValue.scrollTo(y: y) }
         }
       }
   }

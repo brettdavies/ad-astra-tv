@@ -47,14 +47,19 @@ final class LargeLibraryTests: XCTestCase {
     let notice = app.descendants(matching: .any)["liveNotice"]
     XCTAssertTrue(notice.appears(within: 30), "the notice did not come")
     let below = focusedButtonID(in: app)
+    // A page opened from the list and left again must not switch the rule off.
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(app.descendants(matching: .any)["mission"].appears(within: 10), "the page did not open")
+    XCUIRemote.shared.press(.menu)
+    XCTAssertTrue(eventually(10) { self.still(below).hasFocus }, "Back did not return to the still")
     XCUIRemote.shared.press(.up)
-    XCTAssertTrue(
-      eventually(5) {
-        let id = self.focusedButtonID(in: self.app)
-        return id.hasPrefix("sample-") && id != below && !self.still(id).frame.intersects(notice.frame)
-      },
-      "the still in focus is under the notice: \(still(focusedButtonID(in: app)).frame) and \(notice.frame)"
-    )
+    func isClear() -> Bool {
+      let id = focusedButtonID(in: app)
+      return id.hasPrefix("sample-") && id != below && notice.exists && !still(id).frame.intersects(notice.frame)
+    }
+    XCTAssertTrue(eventually(5, isClear), "the still in focus is under the notice")
+    _ = eventually(2) { false }
+    XCTAssertTrue(isClear(), "the still in focus came to rest under the notice")
   }
 
   func testATallFirstStillLeavesThePageAtItsTop() async throws {
