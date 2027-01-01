@@ -59,6 +59,7 @@ public final class ReelPlayer {
   public func start() {
     guard !isRunning, !reel.parts.isEmpty else { return }
     isRunning = true
+    player().play()
     travel(from: nil, step: 1)
   }
 
