@@ -13,14 +13,17 @@ public struct ClipReel: Sendable, Equatable {
 
   public let parts: [ClipPart]
 
-  public init(moments: [Moment], liveEdge: Date?) {
+  public init(moments: [Moment], liveEdge: Date?, recordingEnd: Date? = nil) {
     parts = moments.compactMap { moment in
       guard Self.makesAPart(moment.kind), case let .date(date) = moment.place else { return nil }
       let part = ClipPart(
         title: moment.plannedName, start: date.addingTimeInterval(-Double(moment.clipBefore)),
         end: date.addingTimeInterval(Double(moment.clipAfter))
       )
-      return liveEdge.map { part.end <= $0 } ?? true ? part : nil
+      let isReached = liveEdge.map { part.end <= $0 } ?? true
+      // A part that only runs over a recording's end still plays.
+      let isHeld = recordingEnd.map { part.start < $0 } ?? true
+      return isReached && isHeld ? part : nil
     }
   }
 

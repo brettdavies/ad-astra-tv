@@ -123,4 +123,15 @@ final class ClipReelTests: XCTestCase {
     XCTAssertEqual(ClipReel(moments: [part("a", 60), part("b", 29)], liveEdge: nil).minutes, 1)
     XCTAssertEqual(ClipReel(moments: [part("a", 60), part("b", 30)], liveEdge: nil).minutes, 2)
   }
+
+  func testAPartThatStartsAfterTheRecordingsEndIsLeftOutAndOneThatRunsOverItStays() {
+    let events = [
+      Fixture.event("Hot-staging", at: 140, kind: .stageSeparation),
+      Fixture.event("Payload Deploy", at: 3600, kind: .deploy),
+    ]
+    let file = Fixture.lifted(writtenAfter: 9000, events: events)
+    let moments = Moments.list(from: file, liveEdge: nil, words: LaunchWords())
+    let reel = ClipReel(moments: moments, liveEdge: nil, recordingEnd: Fixture.liftoff.addingTimeInterval(150))
+    XCTAssertEqual(reel.parts.map(\.title), ["Liftoff", "Hot-staging"])
+  }
 }
