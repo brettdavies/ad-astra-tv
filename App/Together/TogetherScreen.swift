@@ -18,6 +18,7 @@ struct TogetherScreen: View {
   @State private var words: NoticeWords
   @State private var lastPlace: String?
   @State private var stills = StillInFocus()
+  @State private var cover = NoticeCover()
   @Environment(\.dynamicTypeSize) private var textSize
 
   init(model: AppModel, together: TogetherModel) {
@@ -55,6 +56,7 @@ struct TogetherScreen: View {
       )
     }
     .overlay(alignment: .topTrailing) { liveNotice(live, still: still) }
+    .environment(\.noticeCover, cover)
     .onChange(of: live.isEmpty) { leaveEndedNotice(live: live, still: still) }
     .background(Palette.nearBlack.ignoresSafeArea())
     .ignoresSafeArea()
@@ -152,6 +154,7 @@ struct TogetherScreen: View {
     }
     .frame(width: TogetherLayout.listX(for: textSize))
     .scrollPosition($position)
+    .standsClear(of: cover, position: $position)
     .givesFocus(to: $stills, position: $position, focus: $focused)
     .defaultFocus(
       $focused, LaunchMenus.defaultFocus(lastMenu: lastMenu, shown: menus, still: still), priority: .userInitiated

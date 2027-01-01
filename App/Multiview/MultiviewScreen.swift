@@ -105,14 +105,11 @@ private struct EmptySlot: View {
   let frame: TileFrame
 
   var body: some View {
-    ZStack {
-      Palette.stillGray
-      Image(systemName: "plus").typeStyle(.title2).foregroundStyle(Palette.coolWhite.opacity(0.6))
-    }
-    .frame(width: frame.picture.width, height: frame.picture.height)
-    .clipShape(RoundedRectangle(cornerRadius: 8))
-    .offset(x: frame.picture.x, y: frame.picture.y)
-    .accessibilityHidden(true)
+    Palette.stillGray
+      .frame(width: frame.picture.width, height: frame.picture.height)
+      .clipShape(RoundedRectangle(cornerRadius: 8))
+      .offset(x: frame.picture.x, y: frame.picture.y)
+      .accessibilityHidden(true)
   }
 }
 

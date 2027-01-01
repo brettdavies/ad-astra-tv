@@ -30,7 +30,8 @@ final class GoLiveOffer: PlayerFeature {
     chrome.show(presenter)
     if presenter.isOpen { chrome.overlay = titleView }
     if newestLive != nil {
-      chrome.infoActions[.watchLive] = { [weak self] in self?.openNewestLive() }
+      // The Info panel of a livestream has its places taken, so a second one is offered in the bar alone.
+      if !context.video.isLive { chrome.infoActions[.watchLive] = { [weak self] in self?.openNewestLive() } }
       chrome.menuItems = [watchLiveItem]
     }
     return chrome
@@ -64,8 +65,14 @@ final class GoLiveOffer: PlayerFeature {
     context.services.offeredLive(at: context.services.time.now) { $0.id != context.video.id }
   }
 
+  /// Behind the live edge, Watch Live on a livestream takes the viewer to that edge.
   private var newestLive: Video? {
-    context.video.isLive ? nil : live.videos.first
+    context.video.isLive && isBehind ? nil : live.videos.first
+  }
+
+  private var isBehind: Bool {
+    let seconds = LiveEdge.secondsBehind(position: context.player.position, seekable: context.player.seekableRange)
+    return LiveEdge.label(secondsBehind: seconds) != nil
   }
 
   private func offer(_ videos: [Video]) {

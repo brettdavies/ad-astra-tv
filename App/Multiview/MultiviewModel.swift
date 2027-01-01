@@ -62,7 +62,7 @@ final class MultiviewModel {
   var soundID: String? { session.soundID }
   var isFullScreen: Bool { fullScreenID != nil || isUnderPlayer }
   var moreLine: String? {
-    let more = session.hiddenLive.count
+    let more = services.offered(session.hiddenLive).videos.count
     return more > 0 && !together.isOn ? TileWords.moreLive(more, press: pressToControls) : nil
   }
 

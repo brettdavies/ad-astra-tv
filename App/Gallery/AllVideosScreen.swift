@@ -10,6 +10,10 @@ struct AllVideosScreen: View {
   @FocusState private var focused: String?
   @State private var position = ScrollPosition()
   @State private var stills = StillInFocus()
+  @State private var cover = NoticeCover()
+  /// Focus is on a still of the first row at the largest text, where the page comes to rest at its top.
+  @State private var restsAtTop = false
+  @State private var restedStill: String?
   @State private var lastStill: String?
   @State private var stillBeforeNotice: String?
   @State private var lastMenu: String?
@@ -72,6 +76,7 @@ struct AllVideosScreen: View {
       .padding(.bottom, 60)
     }
     .scrollPosition($position)
+    .standsClear(of: cover, position: $position)
     .givesFocus(to: $stills, position: $position, focus: $focused)
     .defaultFocus(
       $focused, LaunchMenus.defaultFocus(lastMenu: returnMenu, shown: menus, still: target), priority: .userInitiated
@@ -80,6 +85,7 @@ struct AllVideosScreen: View {
       atTop = new
     }
     .overlay(alignment: .topTrailing) { liveNotice(live, still: target) }
+    .environment(\.noticeCover, cover)
     .background(Palette.nearBlack.ignoresSafeArea())
     .ignoresSafeArea()
     .accessibilityElement(children: .contain)
@@ -101,8 +107,13 @@ struct AllVideosScreen: View {
     .onChange(of: page.choice) { _, effective in
       if model.launchChoice != effective { model.launchChoice = effective }
     }
+    .onScrollPhaseChange { _, phase, context in
+      if phase == .idle { restAtTheTop(from: context.geometry) }
+    }
     .onChange(of: focused) { _, new in
       guard let new else { return }
+      restedStill = nil
+      restsAtTop = textSize.isAccessibilitySize && StillPlace(new, in: groups, columns: columns) == .firstRow
       if new.hasPrefix(LaunchMenus.idPrefix) {
         lastMenu = new
         if new != Self.noticeID { menuBeforeNotice = new }
@@ -148,7 +159,18 @@ struct AllVideosScreen: View {
     withTransaction(Transaction(animation: nil)) { position.scrollTo(id: Self.headerID, anchor: .top) }
   }
 
-  private func showsNotice(_ live: OfferedLive) -> Bool { !live.isEmpty && (words.isShowing || atTop || focused == Self.noticeID) }
+  /// A tall still of the first row scrolls the title off the screen, and is whole without that. Once per still, so that
+  /// a return that falls short is not tried forever.
+  private func restAtTheTop(from geometry: ScrollGeometry) {
+    guard restsAtTop, restedStill != focused, geometry.contentOffset.y + geometry.contentInsets.top >= 1 else { return }
+    restedStill = focused
+    withAnimation(NoticeCover.ease) { position.scrollTo(id: Self.headerID, anchor: .top) }
+  }
+
+  /// A page about to come back to rest counts as at its top, so that the notice does not leave and return on the way.
+  private func showsNotice(_ live: OfferedLive) -> Bool {
+    !live.isEmpty && (words.isShowing || atTop || restsAtTop || focused == Self.noticeID)
+  }
 
   /// The notice lies over the grid, where the focus engine finds a still behind it, or nothing at all.
   private func moveToNotice(from id: String, _ direction: MoveCommandDirection, groups: [MonthGroup], live: OfferedLive) {
