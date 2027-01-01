@@ -19,6 +19,7 @@ struct TogetherScreen: View {
   @State private var lastPlace: String?
   @State private var stills = StillInFocus()
   @State private var cover = NoticeCover()
+  @State private var rest = TopRest()
   @Environment(\.dynamicTypeSize) private var textSize
 
   init(model: AppModel, together: TogetherModel) {
@@ -79,7 +80,12 @@ struct TogetherScreen: View {
     .onChange(of: page.choice) { _, effective in
       if together.choice != effective { together.choice = effective }
     }
-    .onChange(of: focused) { _, new in if let new { remember(new) } }
+    .onChange(of: focused) { _, new in
+      guard let new else { return }
+      remember(new)
+      let place = StillPlace(new, in: groups(on: page), columns: TogetherLayout.columns(for: textSize))
+      rest.focusMoved(toTallFirstRow: textSize.isAccessibilitySize && place == .firstRow)
+    }
     .onChange(of: syncKey, initial: true) { model.syncTogetherFiles() }
     .task { await takeFirstFocus(plan: plan, page: page, still: isDimmed ? nil : page.videos.first?.id, listTarget: listTarget) }
     .feedsLiveNotice(words, services: services, hasLive: !live.isEmpty)
@@ -155,6 +161,7 @@ struct TogetherScreen: View {
     .frame(width: TogetherLayout.listX(for: textSize))
     .scrollPosition($position)
     .standsClear(of: cover, position: $position)
+    .restsAtTheTop($rest, on: Self.headerID, position: $position)
     .givesFocus(to: $stills, position: $position, focus: $focused)
     .defaultFocus(
       $focused, LaunchMenus.defaultFocus(lastMenu: lastMenu, shown: menus, still: still), priority: .userInitiated
@@ -253,7 +260,7 @@ struct TogetherScreen: View {
   }
 
   private func showsNotice(_ live: OfferedLive) -> Bool {
-    !live.isEmpty && (words.isShowing || atTop || focused == AllVideosScreen.noticeID)
+    !live.isEmpty && (words.isShowing || atTop || rest.holds || focused == AllVideosScreen.noticeID)
   }
 
   /// As wide as the page, so that Up from any menu reaches it.

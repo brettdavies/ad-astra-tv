@@ -75,4 +75,23 @@ final class LargeLibraryTests: XCTestCase {
     _ = eventually(2) { false }
     XCTAssertEqual(title.frame.minY, 24, accuracy: 2, "the page scrolled its title up")
   }
+
+  func testAModePageAtTheLargestTextComesBackToItsTopFromTheSecondRow() {
+    app.launchArguments += ["-AATTextSize", "largest"]
+    app.launch()
+    XCTAssertTrue(still("sample-1").appears(within: 20), "no list")
+    let card = app.buttons["launchTogether"]
+    app.waitForFocus()
+    XCUIRemote.shared.press(.down)
+    for _ in 0 ..< 3 where !card.hasFocus { XCUIRemote.shared.press(.left) }
+    XCTAssertTrue(eventually(5) { card.hasFocus }, "the Launch Together card did not get focus")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(eventually(10) { self.still("sample-1").hasFocus }, "the first still has no focus")
+    let title = app.staticTexts["Launch Together"]
+    XCUIRemote.shared.press(.down)
+    XCTAssertTrue(eventually(5) { !self.still("sample-1").hasFocus }, "Down did not leave the first row")
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(eventually(5) { self.still("sample-1").hasFocus }, "Up did not return to the first still")
+    XCTAssertTrue(eventually(5) { title.frame.minY >= 0 }, "the page name stayed off the top, at \(title.frame.minY)")
+  }
 }
