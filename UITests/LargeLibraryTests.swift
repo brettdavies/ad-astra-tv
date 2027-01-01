@@ -56,4 +56,18 @@ final class LargeLibraryTests: XCTestCase {
       "the still in focus is under the notice: \(still(focusedButtonID(in: app)).frame) and \(notice.frame)"
     )
   }
+
+  func testATallFirstStillLeavesThePageAtItsTop() async throws {
+    try await DevServer.control(["scenario": "long-titles"])
+    app.launchArguments += ["-AATTextSize", "largest"]
+    app.launch()
+    XCTAssertTrue(position.appears(within: 20), "the livestream did not open")
+    pressBackUntilTheGallery(in: app)
+    XCTAssertTrue(app.focusAllVideosCard(), "the Browse Videos card did not get focus")
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(eventually(10) { self.still("sample-1").hasFocus }, "the first still has no focus")
+    let title = app.descendants(matching: .any)["allVideosTitle"]
+    _ = eventually(2) { false }
+    XCTAssertEqual(title.frame.minY, 24, accuracy: 2, "the page scrolled its title up")
+  }
 }

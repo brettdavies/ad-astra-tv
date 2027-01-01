@@ -104,6 +104,10 @@ struct AllVideosScreen: View {
     .onChange(of: page.choice) { _, effective in
       if model.launchChoice != effective { model.launchChoice = effective }
     }
+    // Reaching the top ends the task.
+    .task(id: atTop ? nil : focused) {
+      if !atTop { await restAtTheTop(from: StillPlace(focused, in: groups, columns: columns)) }
+    }
     .onChange(of: focused) { _, new in
       guard let new else { return }
       if new.hasPrefix(LaunchMenus.idPrefix) {
@@ -149,6 +153,17 @@ struct AllVideosScreen: View {
   /// The lazy grid only estimates the height of what it has not drawn, so a jump to the top edge can stop above it.
   private func showHeader() {
     withTransaction(Transaction(animation: nil)) { position.scrollTo(id: Self.headerID, anchor: .top) }
+  }
+
+  /// At the largest text a tall still of the first row scrolls the title off the screen, and is whole without that.
+  private func restAtTheTop(from place: StillPlace?) async {
+    guard place == .firstRow, textSize.isAccessibilitySize else { return }
+    // The scroll that follows focus can still be under way, and undo a return made too early.
+    for _ in 0 ..< 5 {
+      try? await Task.sleep(for: .milliseconds(150))
+      if Task.isCancelled { return }
+      showHeader()
+    }
   }
 
   private func showsNotice(_ live: OfferedLive) -> Bool { !live.isEmpty && (words.isShowing || atTop || focused == Self.noticeID) }
