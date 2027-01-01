@@ -85,4 +85,19 @@ final class MultiviewStoppedTests: XCTestCase {
     await rig.tick()
     XCTAssertEqual(rig.spoken.last, "Title v1 is back.")
   }
+
+  func testAnEndedPictureShowsNoSpeaker() async throws {
+    let rig = try MultiviewRig(live: MultiviewVideos.live(2), test: self)
+    rig.start()
+    rig.show()
+    await settle()
+    XCTAssertTrue(line(under: rig.tile("v1")).showsSpeaker)
+    rig.fake("v1").send(.ended)
+    await settle()
+    XCTAssertFalse(line(under: rig.tile("v1")).showsSpeaker)
+  }
+
+  private func line(under tile: TileModel) -> TileTitle {
+    TileTitle(tile: tile, hasSound: true, width: 720, height: 60)
+  }
 }
