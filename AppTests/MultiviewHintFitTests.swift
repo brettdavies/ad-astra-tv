@@ -55,4 +55,11 @@ final class MultiviewHintFitTests: XCTestCase {
     }
     XCTAssertGreaterThan(split, 0, "no size split")
   }
+
+  func testFullScreenAloneTakesNoRoomForAControlsLabelThatIsNotTrue() {
+    XCTAssertEqual(
+      measure(ControlsHintLabel(showsControls: false), at: .large).width,
+      measure(RemoteLabelView(label: .fullScreen), at: .large).width, accuracy: 1, "Full Screen is off centre"
+    )
+  }
 }
