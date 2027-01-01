@@ -85,15 +85,18 @@ final class LandTogetherPageTests: LaunchTogetherUITestCase {
       XCTAssertGreaterThanOrEqual(frame.minX, 0, "\(id) runs off the left edge: \(frame)")
       XCTAssertLessThanOrEqual(frame.maxX, 1450, "\(id) reaches the list: \(frame)")
     }
-    for move in [XCUIRemote.Button.down, .up] {
-      XCUIRemote.shared.press(move)
-      app.waitForFocus()
-    }
+    // The stills are measured from the second row: at its top the page draws no more than it shows.
+    XCUIRemote.shared.press(.down)
+    app.waitForFocus()
     let ids = stills.prefix(4).map(\.identifier)
     XCTAssertEqual(ids.count, 4, "the page lists fewer than four launches: \(ids)")
     let second = still(ids[1]), third = still(ids[2]), fourth = still(ids[3])
-    XCTAssertEqual(fourth.frame.minX - third.frame.minX, 450, accuracy: 2, "the stills are not two across")
+    XCTAssertEqual(fourth.frame.midX - third.frame.midX, 450, accuracy: 2, "the stills are not two across")
     XCTAssertGreaterThan(third.frame.minY, second.frame.minY + 100, "a third still is on the first row")
+    XCUIRemote.shared.press(.up)
+    XCTAssertTrue(wait(until: { self.stills.first?.hasFocus ?? false }, upTo: 10), "Up did not return to the first still")
+    // A press reads every still, so the page's way back to its top has to be over.
+    XCTAssertTrue(wait(until: { self.app.staticTexts["Land Together"].frame.minY >= 0 }, upTo: 5), "the page did not rest")
     XCTAssertGreaterThanOrEqual(start.frame.minY, 0, "Start is above the top of the screen")
     XCTAssertLessThanOrEqual(start.frame.maxY, 1080, "Start is off the screen")
 

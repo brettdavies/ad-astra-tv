@@ -19,7 +19,7 @@ final class MissionTests: XCTestCase {
     XCTAssertEqual(watch.label, "Watch")
     XCTAssertFalse(position.exists, "the page started the video")
     let shortVersion = app.buttons["mission-shortVersion"]
-    XCTAssertTrue(shortVersion.appears(within: 10), "the page has no Short Version")
+    XCTAssertTrue(shortVersion.appears(within: 10), "the page has no Recap")
     XCTAssertTrue(shortVersion.label.hasSuffix("minutes"), "VoiceOver says \(shortVersion.label)")
 
     XCUIRemote.shared.press(.select)
@@ -80,9 +80,9 @@ final class MissionTests: XCTestCase {
     let shortVersion = app.buttons["mission-shortVersion"], watchLive = app.buttons["watchLive"]
     try await openTheGallery(app, scenario: "past-launch", extra: ["-AATReset", "YES", "-AATLosesConnection", "YES"])
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(shortVersion.appears(within: 10), "the page has no Short Version")
+    XCTAssertTrue(shortVersion.appears(within: 10), "the page has no Recap")
     XCUIRemote.shared.press(.right)
-    XCTAssertTrue(eventually { shortVersion.hasFocus }, "Right did not reach Short Version")
+    XCTAssertTrue(eventually { shortVersion.hasFocus }, "Right did not reach Recap")
     try await DevServer.control(["golive": "sample-2"])
     XCTAssertTrue(watchLive.appears(within: 30), "the notice did not come")
     XCUIRemote.shared.press(.up)
@@ -91,7 +91,7 @@ final class MissionTests: XCTestCase {
     XCTAssertTrue(page.vanishes(within: 15), "the livestream did not open")
     pressBackUntil(page, in: app)
     XCTAssertTrue(
-      eventually { shortVersion.hasFocus }, "Back left focus on \(focusedButtonID(in: app)), not on Short Version"
+      eventually { shortVersion.hasFocus }, "Back left focus on \(focusedButtonID(in: app)), not on Recap"
     )
     XCUIRemote.shared.press(.up)
     XCTAssertTrue(eventually { watchLive.hasFocus }, "Up did not reach Watch Live again")
@@ -112,7 +112,7 @@ final class MissionTests: XCTestCase {
     try await openTheGallery(app, scenario: "past-launch", extra: ["-AATReset", "YES"])
     func openTheMenu() {
       XCUIRemote.shared.press(.select)
-      XCTAssertTrue(app.buttons["mission-shortVersion"].appears(within: 10), "the page has no Short Version")
+      XCTAssertTrue(app.buttons["mission-shortVersion"].appears(within: 10), "the page has no Recap")
       for _ in 0 ..< 3 where !multiview.hasFocusInside {
         XCUIRemote.shared.press(.right)
         _ = eventually(1) { multiview.hasFocusInside }
@@ -150,5 +150,20 @@ final class MissionTests: XCTestCase {
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(page.appears(within: 5), "Back did not return to the page")
     XCTAssertTrue(eventually { multiview.hasFocusInside }, "focus did not return to Multiview")
+  }
+
+  func testDownAtTheLargestTextKeepsFocusWhenEveryFactIsOnTheScreen() async throws {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    let watch = app.buttons["mission-first"]
+    try await openTheGallery(app, scenario: "years", extra: ["-AATReset", "YES", "-AATTextSize", "largest"])
+    XCUIRemote.shared.press(.select)
+    XCTAssertTrue(eventually(10) { watch.hasFocus }, "Watch has no focus")
+    let facts = app.descendants(matching: .any)["missionFacts"]
+    XCTAssertTrue(facts.appears(within: 10), "the page has no facts")
+    XCTAssertLessThanOrEqual(facts.frame.maxY, app.windows.firstMatch.frame.maxY - 60, "the facts do not fit")
+    XCUIRemote.shared.press(.down)
+    _ = eventually(2) { false }
+    XCTAssertTrue(watch.hasFocus, "Down took focus from the buttons")
   }
 }

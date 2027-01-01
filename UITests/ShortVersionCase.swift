@@ -168,7 +168,7 @@ extension XCUIApplication {
     return "the panel has no \(title) button"
   }
 
-  /// Where Info is first, the action is a button there. Where Moments are first, Short Version and Catch Up are the first card
+  /// Where Info is first, the action is a button there. Where Moments are first, Recap and Catch Up are the first card
   /// and Watch Live is an item of the transport bar. Waits for the panel to close. Returns what went wrong.
   func chooseInPanel(_ title: String) -> String? {
     if let problem = openThePanel() { return problem }

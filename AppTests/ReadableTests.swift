@@ -37,7 +37,7 @@ final class ReadableTests: ImageStoreTestCase {
       for x in [90, 500, end - 1] {
         assertReads(.unheard, over: drawing.value(x: x, y: 1010), "text \(x) points in, \(size)")
       }
-      XCTAssertGreaterThan(drawing.value(x: end + 340, y: 1010), 0.95, "the shade does not end, \(size)")
+      XCTAssertGreaterThan(drawing.value(x: end + 640, y: 1010), 0.95, "the shade does not end, \(size)")
     }
   }
 

@@ -92,21 +92,21 @@ final class MomentsTests: XCTestCase, Polling {
     openMomentsTab()
     XCTAssertTrue(wait(until: { card("start").hasFocus }, upTo: 5), "focus did not start on Start")
     settle(card("start"))
-    XCTAssertTrue(pressLeftUntilTheShortVersionHasFocus(), "Left from Start did not reach the Short Version")
-    XCTAssertTrue(shortVersionCard.label.hasPrefix("Short Version, "), shortVersionCard.label)
+    XCTAssertTrue(pressLeftUntilTheShortVersionHasFocus(), "Left from Start did not reach Recap")
+    XCTAssertTrue(shortVersionCard.label.hasPrefix("Recap, "), shortVersionCard.label)
     XCTAssertTrue(shortVersionCard.label.hasSuffix(" minutes"), shortVersionCard.label)
     XCUIRemote.shared.press(.right)
     XCTAssertTrue(wait(until: { card("start").hasFocus }, upTo: 5), "Right did not return to Start")
     settle(card("start"))
-    XCTAssertTrue(pressLeftUntilTheShortVersionHasFocus(), "Left did not reach the Short Version again; focus \(app.focusedLabels())")
+    XCTAssertTrue(pressLeftUntilTheShortVersionHasFocus(), "Left did not reach Recap again; focus \(app.focusedLabels())")
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait(until: { abs(seconds() - 2796) < 6 }, upTo: 20), "the Short Version did not start at liftoff")
+    XCTAssertTrue(wait(until: { abs(seconds() - 2796) < 6 }, upTo: 20), "Recap did not start at liftoff")
     XCTAssertTrue(wait(until: { !anyCard.exists && !shortVersionCard.exists }, upTo: 15), "the panel stayed open")
   }
 
   /// Measured before any card has focus, because a card in focus grows.
   private func assertTheCardsAreFortyApartAndThreeHundredTwentyByOneHundredSixtyEight() {
-    XCTAssertTrue(shortVersionCard.exists, "no Short Version card")
+    XCTAssertTrue(shortVersionCard.exists, "no Recap card")
     let frames = [shortVersionCard, card("start"), card("liftoff")].map(\.frame)
     XCTAssertEqual([frames[1].minX - frames[0].maxX, frames[2].minX - frames[1].maxX], [40, 40], "\(frames)")
     XCTAssertEqual(frames[0].size, CGSize(width: 320, height: 168), "the size of a card")

@@ -102,4 +102,15 @@ final class CountdownTests: XCTestCase {
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(screens.gallery.appears(within: 10), "Back from the notice did not return to the Gallery")
   }
+
+  func testBackFromALivestreamThatBeganOnTheCountdownShowsTheLiveStill() async throws {
+    try await screens.openCountdown()
+    try await DevServer.control(["golive": "sample-2"])
+    XCTAssertTrue(screens.countdown.vanishes(within: 30), "the livestream did not open")
+    XCTAssertTrue(app.otherElements["playerPosition"].appears(within: 20), "the livestream did not play")
+    pressBackUntilTheGallery(in: app)
+    XCTAssertTrue(screens.gallery.appears(within: 10), "Back did not reach the Gallery")
+    let live = app.buttons["sample-2"]
+    XCTAssertTrue(screens.eventually(upTo: 5) { live.exists && live.frame.minX >= 0 }, "the live still is at \(live.frame.minX)")
+  }
 }

@@ -20,7 +20,7 @@ final class PlayerModelTests: XCTestCase {
     let fixture = try PlayerFixture.make(test: self)
     offerAllInfoActions()
     fixture.startAndAttach()
-    XCTAssertEqual(fixture.surface.infoViewActions.map(\.title), ["Watch Live", "Short Version"])
+    XCTAssertEqual(fixture.surface.infoViewActions.map(\.title), ["Watch Live", "Recap"])
     let after = fixture.surface.assignments
     XCTAssertEqual(after.info, 1)
 
