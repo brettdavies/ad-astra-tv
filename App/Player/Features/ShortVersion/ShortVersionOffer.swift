@@ -27,19 +27,16 @@ struct ShortVersionOffer {
       reel = nil
       return
     }
-    let end = isLive ? nil : liveEdge(of: player)
-    reel = Self.reel(of: id, isLive: isLive, liveEdge: edge, recordingEnd: end, in: services)
+    reel = Self.reel(of: id, isLive: isLive, liveEdge: edge, in: services)
   }
 
   /// What there is to play of a launch whose file has been read.
-  static func reel(
-    of launchID: String, isLive: Bool = false, liveEdge edge: Date? = nil, recordingEnd: Date? = nil, in services: AppServices
-  ) -> ClipReel? {
+  static func reel(of launchID: String, isLive: Bool = false, liveEdge edge: Date? = nil, in services: AppServices) -> ClipReel? {
     let moments = Moments.list(
       from: services.launches.launchFile(launchID), isLive: isLive, liveEdge: edge, reached: edge,
       words: services.launchWords(for: launchID)
     )
-    let reel = ClipReel(moments: moments, liveEdge: edge, recordingEnd: recordingEnd)
+    let reel = ClipReel(moments: moments, liveEdge: edge)
     return reel.isOffered ? reel : nil
   }
 
