@@ -5,13 +5,13 @@ final class LaunchNarrowingLandingTests: XCTestCase {
   private typealias Build = TogetherBuilder
   private typealias Land = LandingBuilder
 
-  func testBoostersAreAtRestAndTheListIsCutToRecent() {
+  func testBoostersOfEveryYearAreAtRest() {
     let page = Land.page(.land(.booster))
     XCTAssertEqual(page.kind, .booster)
     XCTAssertEqual(page.kinds, [.booster, .ship])
     XCTAssertEqual(page.restKind, .booster)
-    XCTAssertEqual(Build.ids(page.videos), ["b1", "s1", "b2"])
-    XCTAssertEqual(page.window, .recent)
+    XCTAssertEqual(Build.ids(page.videos), ["b1", "s1", "b2", "old"])
+    XCTAssertEqual(page.window, .allYears)
     XCTAssertTrue(page.offersRecent)
   }
 
@@ -54,11 +54,10 @@ final class LaunchNarrowingLandingTests: XCTestCase {
   }
 
   func testCountsAreLandingsNotLaunches() {
-    XCTAssertEqual(Land.page(.land(.booster)).countLabel, "3 landings")
-    XCTAssertEqual(Land.page(.land(.booster), LaunchChoice(year: .allYears)).countLabel, "4 landings")
+    XCTAssertEqual(Land.page(.land(.booster)).countLabel, "4 landings")
     XCTAssertEqual(Land.page(.land(.ship)).countLabel, "2 landings")
     XCTAssertEqual(Land.page(.land(.booster), LaunchChoice(rocket: .falconHeavy)).countLabel, "1 landing")
-    XCTAssertEqual(Land.page(.launch).countLabel, "4 launches", "Launch Together keeps its words")
+    XCTAssertEqual(Land.page(.launch).countLabel, "5 launches", "Launch Together keeps its words")
   }
 
   func testARocketNarrowsTheBoosterPageOverAllYears() {
