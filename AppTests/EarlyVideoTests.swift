@@ -79,6 +79,17 @@ final class EarlyVideoTests: XCTestCase {
     }
   }
 
+  func testThePageLoadsItsVideoAgainWhenTheViewerReturns() async throws {
+    let (fixture, _) = try await onThePage()
+    let stayed = await stay(fixture)
+    let early = try XCTUnwrap(stayed)
+    fixture.model.scenePhaseChanged(.background)
+    fixture.model.scenePhaseChanged(.active)
+    let next = await stay(fixture)
+    XCTAssertFalse(next === early)
+    XCTAssertEqual(next?.isClosed, false)
+  }
+
   func testAFailedLoadIsDroppedAndPlayLoadsAnew() async throws {
     let (fixture, _) = try await onThePage()
     let stayed = await stay(fixture)
