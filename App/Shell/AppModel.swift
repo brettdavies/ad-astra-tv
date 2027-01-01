@@ -20,6 +20,7 @@ final class AppModel {
   var screen: Screen { path.last?.screen ?? base }
 
   let services: AppServices
+  @ObservationIgnored let early: EarlyVideo
 
   @ObservationIgnored private var pageCount = 0
   @ObservationIgnored var phase = OpeningPhase.starting
@@ -52,6 +53,7 @@ final class AppModel {
 
   init(services: AppServices, featureTypes: [any PlayerFeature.Type] = AppModel.defaultFeatureTypes) {
     self.services = services
+    early = EarlyVideo(services: services)
     self.featureTypes = featureTypes
     let (stream, continuation) = AsyncStream.makeStream(of: Queued.self)
     queue = continuation
@@ -82,6 +84,7 @@ final class AppModel {
     releaseTogether(leaving: [])
     stillWatch?.cancel()
     retirePlayer()
+    early.release()
     closeMultiview()
     services.catalog.stop()
   }
@@ -132,8 +135,9 @@ final class AppModel {
 
   func open(_ video: Video, options: WatchOptions, over pages: [Page], showsStill: Bool, keepsPlace: Bool? = nil) {
     retirePlayer()
+    let place = options.startAt ?? services.savedPlaces.place(for: video.id) ?? 0
     let model = makePlayerModel(
-      video, player: services.makePlayer(), options: options, lender: nil, session: PlaybackSession()
+      video, player: early.take(video, at: place) ?? services.makePlayer(), options: options, lender: nil, session: PlaybackSession()
     )
     setPath(pages + [page(.player(model), keepsPlace: keepsPlace)])
     if showsStill { showStill(over: model) }
@@ -166,6 +170,7 @@ final class AppModel {
       path = next
     }
     keepMissionFile()
+    early.show(missionVideo.map(services.listed))
     history.append(screen.name)
     DebugLog.write("screen shown: \(screen.name)")
   }

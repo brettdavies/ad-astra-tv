@@ -32,6 +32,12 @@ extension AppModel {
         }
       }
     )
+    let shortages = NotificationCenter.default.notifications(named: UIApplication.didReceiveMemoryWarningNotification)
+    watchers.append(
+      Task { [weak self] in
+        for await _ in shortages.map({ _ in () }) { self?.early.release() }
+      }
+    )
     let time = services.time
     watchers.append(
       Task { [weak self] in
@@ -62,12 +68,14 @@ extension AppModel {
     case .background:
       wasInBackground = true
       leftAt = services.time.now
+      early.release()
       returning?.cancel()
       returning = nil
       multiview?.scenePhaseChanged(scenePhase)
       forwardWhileUnmounted(scenePhase)
     case .active where wasInBackground:
       wasInBackground = false
+      early.show(missionVideo.map(services.listed))
       forwardWhileUnmounted(scenePhase)
       actedWhileReturning = false
       let catalog = services.catalog
