@@ -90,8 +90,9 @@ private struct GalleryVeil: View {
       )
       LinearGradient(
         stops: [
-          .init(color: color, location: GalleryBackdrop.lift / GalleryBackdrop.screen.height),
-          .init(color: color.opacity(0.88), location: 0.33),
+          // Solid high enough to hide the dials a broadcast draws at the bottom of its picture.
+          .init(color: color, location: 0.29),
+          .init(color: color.opacity(0.88), location: 0.38),
           .init(color: color.opacity(0.3), location: 0.54), .init(color: color.opacity(0), location: 0.72),
         ],
         startPoint: .bottom, endPoint: .top

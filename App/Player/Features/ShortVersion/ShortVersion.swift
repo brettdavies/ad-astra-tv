@@ -6,7 +6,7 @@ final class ShortVersion: PlayerFeature {
   static let nameSeconds: Double = 5
   static let hint = "Press left or right to change parts."
   static let hintLimit = 3
-  /// For a video opened for the Short Version that plays on without it. The viewer didn't choose to start over, so the
+  /// For a video opened for Recap that plays on without it. The viewer didn't choose to start over, so the
   /// saved place outlasts a short viewing.
   private static let policyWithoutReel = PlacePolicy.after(seconds: MomentsJump.keepSeconds)
   static var announce: @MainActor (String) -> Void = { Announcer.post($0) }

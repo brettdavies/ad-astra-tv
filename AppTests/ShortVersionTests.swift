@@ -41,7 +41,7 @@ final class ShortVersionTests: XCTestCase {
     XCTAssertEqual(rig.spy.policies, [.never])
     XCTAssertEqual(Set(rig.chrome.infoActions.keys), [.stopShortVersion])
     XCTAssertTrue(rig.chrome.ownsSkips)
-    XCTAssertEqual(rig.chrome.subtitle, "Short Version, 1 of 2")
+    XCTAssertEqual(rig.chrome.subtitle, "Recap, 1 of 2")
     XCTAssertEqual(rig.player.dateTargets.count, 1)
     XCTAssertEqual(rig.spy.holds, [true, false])
   }
@@ -123,11 +123,11 @@ final class ShortVersionTests: XCTestCase {
     ))
     await rig.moments.tick(12)
     rig.feature.handle(.tick)
-    XCTAssertEqual(rig.chrome.subtitle, "Short Version, 1 of 2")
+    XCTAssertEqual(rig.chrome.subtitle, "Recap, 1 of 2")
     await rig.press(.stopShortVersion)
     await rig.moments.tick(2)
     rig.feature.handle(.tick)
     await rig.press(.shortVersion)
-    XCTAssertEqual(rig.chrome.subtitle, "Short Version, 1 of 3")
+    XCTAssertEqual(rig.chrome.subtitle, "Recap, 1 of 3")
   }
 }

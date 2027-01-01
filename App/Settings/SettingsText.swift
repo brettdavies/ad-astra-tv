@@ -9,7 +9,7 @@ enum SettingsText {
   static let cards = "Cards"
   static let fullScreen = "Full Screen"
   static let statement =
-    "Ad Astra TV is unofficial. It isn’t made by or connected with SpaceX or X. It has no ads, purchases, or tracking."
+    "Ad Astra is unofficial. It isn’t made by or connected with SpaceX or X. It has no ads, purchases, or tracking."
   static let maker = "Made by Brett Davies. Privacy and support: adastratv.davies.fyi"
   static let help = HelpText.title
   static let glossary = GlossaryText.title

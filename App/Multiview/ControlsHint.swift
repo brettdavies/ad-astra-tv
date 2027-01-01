@@ -70,7 +70,7 @@ struct ControlsHintLabel: View {
   var body: some View {
     HStack(spacing: 27) {
       if includesFullScreen { RemoteLabelView(label: .fullScreen).opacity(showsFullScreen ? 1 : 0) }
-      RemoteLabelView(label: .controls).opacity(showsControls ? 1 : 0)
+      if showsControls { RemoteLabelView(label: .controls) }
     }
   }
 }

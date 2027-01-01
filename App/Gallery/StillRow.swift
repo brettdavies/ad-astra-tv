@@ -95,6 +95,8 @@ struct StillRow: View {
   }
 
   private func keepInPlace(old: [String], new: [String]) {
+    // A row at its start without focus stays there, so that a new first still is on the screen.
+    guard offset >= 1 || focus.wrappedValue.map(isInRow) == true else { return }
     let held = old.first { lastStill == .video($0) } ?? old.first
     guard let held, let before = old.firstIndex(of: held), let after = new.firstIndex(of: held), after != before
     else { return }

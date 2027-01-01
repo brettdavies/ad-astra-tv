@@ -16,6 +16,7 @@ struct TileTitle: View {
   private var isLiveNow: Bool { tile.video.isLive && tile.phase == .playing && !tile.isReconnecting }
   private var headsUp: String? { isLiveNow ? tile.headsUp : nil }
   private var usable: CGFloat { width - insets.leading - insets.trailing }
+  var showsSpeaker: Bool { hasSound && tile.phase != .ended }
 
   var body: some View {
     Group {
@@ -42,17 +43,17 @@ struct TileTitle: View {
   }
 
   @ViewBuilder private var speaker: some View {
-    if hasSound { Image(systemName: "speaker.wave.2.fill").imageScale(.small) }
+    if showsSpeaker { Image(systemName: "speaker.wave.2.fill").imageScale(.small) }
   }
 
   /// `MomentLine` reads its three subviews by position, so the speaker's place is held when there is no sound.
   @ViewBuilder private var momentSpeaker: some View {
-    if hasSound { speaker } else { Color.clear.frame(width: 0, height: 0) }
+    if showsSpeaker { speaker } else { Color.clear.frame(width: 0, height: 0) }
   }
 
   /// Nothing at all when there is nothing to say, so the name keeps no gap beside it.
   @ViewBuilder private func accessories(_ label: String?) -> some View {
-    if hasSound || isLiveNow || tile.isReconnecting {
+    if showsSpeaker || isLiveNow || tile.isReconnecting {
       HStack(spacing: 12) {
         speaker
         if tile.isReconnecting { Text(TileWords.reconnecting).typeStyle(.caption) }

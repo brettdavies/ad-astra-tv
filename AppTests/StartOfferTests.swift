@@ -5,7 +5,7 @@ import XCTest
 
 @MainActor
 final class StartOfferTests: XCTestCase {
-  private static let past = ["Short Version, 2 min", "Keep Watching"]
+  private static let past = ["Recap, 2 min", "Keep Watching"]
 
   func testAPastLaunchFromTheStartOffersShortVersionThenKeepWatchingAndLeavesAfterEightShownSeconds() async throws {
     let rig = try await StartOfferRig.make(test: self)
@@ -33,7 +33,7 @@ final class StartOfferTests: XCTestCase {
   func testVoiceOverIsToldWhenItShowsAndOnlyOnce() async throws {
     let rig = try await StartOfferRig.make(test: self)
     await rig.tick(3)
-    XCTAssertEqual(rig.heard.words, ["Short Version is available."])
+    XCTAssertEqual(rig.heard.words, ["Recap is available."])
   }
 
   func testNoOfferForAResumedVideoOrOneWithAPlaceToStartAt() async throws {
@@ -113,7 +113,7 @@ final class StartOfferTests: XCTestCase {
     try await rig.press(Self.past[0])
     await rig.tick()
     XCTAssertEqual(rig.contextual, [])
-    XCTAssertEqual(rig.model.metadata.subtitle, "Short Version, 1 of 2")
+    XCTAssertEqual(rig.model.metadata.subtitle, "Recap, 1 of 2")
     XCTAssertEqual(rig.player.dateTargets.count, 1)
   }
 
@@ -149,7 +149,7 @@ final class StartOfferTests: XCTestCase {
     let rig = try await StartOfferRig.make(test: self)
     await rig.tick()
     XCTAssertEqual(rig.contextual, Self.past)
-    try await rig.choose("Short Version")
+    try await rig.choose("Recap")
     await rig.tick()
     XCTAssertEqual(rig.contextual, [])
     rig.model.transportBar(visible: true)

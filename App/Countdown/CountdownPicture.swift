@@ -15,7 +15,9 @@ struct CountdownPicture: View {
   private static let textShade = 0.73
 
   /// How the shade ends, in points past the end of the text.
-  private static let edge: [(past: CGFloat, opacity: Double)] = [(0, textShade), (80, 0.52), (160, 0.3), (240, 0.13), (340, 0)]
+  private static let edge: [(past: CGFloat, opacity: Double)] = [
+    (0, textShade), (100, 0.62), (200, 0.46), (320, 0.28), (440, 0.14), (540, 0.05), (640, 0),
+  ]
 
   let picture: CountdownImage?
   /// A new number loads the picture again if it isn't on screen.

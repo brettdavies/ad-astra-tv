@@ -5,7 +5,7 @@ struct WatchOptions: Sendable {
   var soundRise: Double = 0
   var startAt: Double?
   var savesPlace = true
-  /// Plays the Short Version from the first frame. The saved place stays as it is until the viewer stops it.
+  /// Plays Recap from the first frame. The saved place stays as it is until the viewer stops it.
   var startsShortVersion = false
   var isOverSplit = false
   var isRetry = false

@@ -66,6 +66,10 @@ class Builder:
         return launch
 
     def flown(self, video: Video, liftoff: int, events: List[Event]) -> Launch:
+        # A finished recording lists only the events it shows.
+        if video.duration is not None:
+            end = video.date + video.duration
+            events = [event for event in events if liftoff + event.at <= end]
         return self.attach(video, status="lifted-off", liftoff=liftoff, events=events)
 
 

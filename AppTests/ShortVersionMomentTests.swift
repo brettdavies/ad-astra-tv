@@ -15,9 +15,9 @@ final class ShortVersionMomentTests: XCTestCase {
 
   func testAMomentChosenDuringTheReelEndsItAndKeepsTheOldPlaceForFiveMinutes() async throws {
     let rig = try await openReel()
-    try trigger(XCTUnwrap(rig.fixture.surface.infoViewActions.first { $0.title == "Short Version" }))
+    try trigger(XCTUnwrap(rig.fixture.surface.infoViewActions.first { $0.title == "Recap" }))
     await rig.tick(3)
-    XCTAssertEqual(rig.fixture.model.metadata.subtitle, "Short Version, 1 of 2")
+    XCTAssertEqual(rig.fixture.model.metadata.subtitle, "Recap, 1 of 2")
     try XCTUnwrap(rig.tab).select("start")
     await rig.tick(2)
     XCTAssertNil(rig.fixture.model.metadata.subtitle)
@@ -32,9 +32,9 @@ final class ShortVersionMomentTests: XCTestCase {
 
   func testStoppingTheReelHandsBackTheOrdinarySaveRuleAfterTenSeconds() async throws {
     let rig = try await openReel()
-    try trigger(XCTUnwrap(rig.fixture.surface.infoViewActions.first { $0.title == "Short Version" }))
+    try trigger(XCTUnwrap(rig.fixture.surface.infoViewActions.first { $0.title == "Recap" }))
     await rig.tick(3)
-    try trigger(XCTUnwrap(rig.fixture.surface.infoViewActions.first { $0.title == "Stop Short Version" }))
+    try trigger(XCTUnwrap(rig.fixture.surface.infoViewActions.first { $0.title == "Stop Recap" }))
     await rig.tick(12)
     rig.fixture.model.close()
     XCTAssertNotEqual(rig.places.place(for: "sample-1"), 100)

@@ -12,7 +12,7 @@ final class ShortVersionTests: ShortVersionCase {
     XCUIRemote.shared.press(.left)
     _ = wait(until: { app.focusedButtonLabels() != before }, upTo: 1.5)
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(wait(until: { abs(seconds() - 2796) < 4 }, upTo: 15), "Short Version did not start at liftoff")
+    XCTAssertTrue(wait(until: { abs(seconds() - 2796) < 4 }, upTo: 15), "Recap did not start at liftoff")
     XCTAssertTrue(partName.appears(within: 5), "no part name")
     XCTAssertEqual(partName.label, "Liftoff")
     waitForTheBarToHide()
@@ -24,7 +24,7 @@ final class ShortVersionTests: ShortVersionCase {
     waitForTheBarToHide()
     app.waitForFocus()
     showTheBar()
-    XCTAssertTrue(subtitle(containing: "Short Version, 2 of 2").appears(within: 5), "the subtitle did not change")
+    XCTAssertTrue(subtitle(containing: "Recap, 2 of 2").appears(within: 5), "the subtitle did not change")
   }
 
   func testDownClosesALongRecordingsOfferAndASecondDownOpensThePanelWithTheShortVersion() async throws {
@@ -35,7 +35,7 @@ final class ShortVersionTests: ShortVersionCase {
     XCTAssertTrue(wait(until: { !offerIsUp }, upTo: 3), "Down left the offer up")
     app.waitForFocus()
     XCUIRemote.shared.press(.down)
-    XCTAssertTrue(app.buttons["shortVersionCard"].appears(within: 5), "a second Down did not open the panel on the Short Version")
+    XCTAssertTrue(app.buttons["shortVersionCard"].appears(within: 5), "a second Down did not open the panel on Recap")
   }
 
   func testCatchUpWalksThePartsToTheLiveEdgeWherePlayPauseHoldsAndBackLeavesToTheList() async throws {

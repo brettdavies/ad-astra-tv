@@ -60,6 +60,7 @@ struct SearchScreen: View {
       onSelect: { model.openPage(of: $0) }, onTryAgain: { await services.tryAgain() }
     )
     .givesFocus(to: $stills, position: $position, focus: $focused)
+    .showsWhole(focused, among: $stills, position: $position)
     .searchable(text: $model.searchText, prompt: "Titles and descriptions")
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("searchScreen")

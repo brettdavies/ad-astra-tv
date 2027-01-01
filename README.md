@@ -1,4 +1,4 @@
-# Ad Astra TV
+# Ad Astra
 
 An Apple TV app for tvOS.
 
