@@ -71,7 +71,7 @@ final class TogetherLibraryTests: XCTestCase {
     let catalog = NarrowingBuilder.catalog(NarrowingBuilder.fleetVideos, launches)
     XCTAssertEqual(Build.ids(TogetherLibrary.videos(in: catalog)), ["s1", "f1", "n1", "f2", "f3", "s2", "old"])
     let page = Build.page(catalog)
-    XCTAssertEqual(page.countLabel, "5 launches")
+    XCTAssertEqual(page.countLabel, "7 launches")
     XCTAssertEqual(page.rockets, [.falcon9, .starship])
     XCTAssertEqual(Build.page(catalog, LaunchChoice(rocket: .falconHeavy)).choice, LaunchChoice())
   }

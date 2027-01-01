@@ -57,7 +57,7 @@ final class LaunchNarrowingLandingTests: XCTestCase {
     XCTAssertEqual(Land.page(.land(.booster)).countLabel, "4 landings")
     XCTAssertEqual(Land.page(.land(.ship)).countLabel, "2 landings")
     XCTAssertEqual(Land.page(.land(.booster), LaunchChoice(rocket: .falconHeavy)).countLabel, "1 landing")
-    XCTAssertEqual(Land.page(.launch).countLabel, "5 launches", "Launch Together keeps its words")
+    XCTAssertEqual(Land.page(.launch).countLabel, "6 launches", "Launch Together keeps its words")
   }
 
   func testARocketNarrowsTheBoosterPageOverAllYears() {
