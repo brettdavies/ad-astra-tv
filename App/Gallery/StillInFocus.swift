@@ -22,4 +22,32 @@ extension View {
         still.wrappedValue.wanted = nil
       }
   }
+
+  /// With few stills the focus engine can leave the focused one's name and date off the screen.
+  func showsWhole(_ focused: String?, among stills: Binding<StillInFocus>, position: Binding<ScrollPosition>) -> some View {
+    modifier(ShowsWholeStill(focused: focused, stills: stills, position: position))
+  }
+}
+
+private struct ShowsWholeStill: ViewModifier {
+  let focused: String?
+  @Binding var stills: StillInFocus
+  @Binding var position: ScrollPosition
+  @State private var offset: CGFloat = 0
+
+  private struct Rest: Equatable {
+    let still: String?
+    let offset: CGFloat
+  }
+
+  func body(content: Content) -> some View {
+    content
+      .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { offset = $1 }
+      // The scroll phase can stay decelerating after a move of focus, so rest is an offset that holds still.
+      .task(id: Rest(still: focused, offset: offset)) {
+        try? await Task.sleep(for: .milliseconds(100))
+        guard !Task.isCancelled, let focused, !stills.whole.contains(focused) else { return }
+        withAnimation(NoticeCover.ease) { position.scrollTo(id: focused) }
+      }
+  }
 }
