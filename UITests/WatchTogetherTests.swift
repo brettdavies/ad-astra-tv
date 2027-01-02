@@ -64,7 +64,7 @@ final class WatchTogetherTests: LaunchTogetherUITestCase {
     XCTAssertTrue(page.appears(within: 10), "Land Together did not open its page")
     XCTAssertTrue(wait { element("chosen-sample-1").exists }, "this launch is not in the list")
     XCTAssertEqual(element("menu-kind").value as? String, "Booster Landings", "the page is not set to landings")
-    XCTAssertEqual(element("launchCount").label, "4 landings", "the page counts another number of landings")
+    XCTAssertEqual(element("launchCount").label, "5 landings", "the page counts another number of landings")
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(position.waitForExistence(timeout: 15), "Back did not return to the video")
     pressBackUntilTheGallery(in: app)

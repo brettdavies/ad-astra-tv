@@ -4,18 +4,22 @@ import XCTest
 final class LaunchNarrowingTogetherTests: XCTestCase {
   private typealias Build = TogetherBuilder
 
-  private func ids(_ choice: LaunchChoice = LaunchChoice()) -> [String] {
-    Build.ids(Build.page(Build.fleet, choice).videos)
+  func testAtRestThePageIsEveryOfferedLaunchAlsoWhenAYearHasJustBegun() {
+    for time in [NarrowingBuilder.now, ManifestBuilder.date("2027-01-01T18:00:00Z")] {
+      let page = Build.page(Build.fleet, at: time)
+      XCTAssertEqual(page.countLabel, "8 launches")
+      XCTAssertEqual(page.window, .allYears)
+      XCTAssertEqual(page.restWindow, .allYears)
+    }
   }
 
-  func testAtRestThePageIsTheOfferedLaunchesCutToRecent() {
-    let page = Build.page(Build.fleet)
+  func testRecentIsStillAChoice() {
+    let page = Build.page(Build.fleet, LaunchChoice(year: .recent))
     XCTAssertEqual(Build.ids(page.videos), ["s1", "f1", "n1", "f2", "f3", "h1"])
     XCTAssertEqual(page.countLabel, "6 launches")
     XCTAssertEqual(page.window, .recent)
-    XCTAssertTrue(page.offersRecent)
     XCTAssertFalse(page.groupsByYear)
-    XCTAssertEqual(page.choice, LaunchChoice())
+    XCTAssertEqual(page.choice, LaunchChoice(year: .recent))
   }
 
   func testARocketListsItsLaunchesOverAllYears() {
@@ -33,10 +37,6 @@ final class LaunchNarrowingTogetherTests: XCTestCase {
     XCTAssertEqual(page.window, .year(2025))
     XCTAssertEqual(page.countLabel, "1 launch")
     XCTAssertFalse(page.groupsByYear)
-  }
-
-  func testAllYearsListsEveryOfferedLaunch() {
-    XCTAssertEqual(ids(LaunchChoice(year: .allYears)).count, 8)
   }
 
   func testARocketThatNeverUsedTheSiteDropsTheSite() {

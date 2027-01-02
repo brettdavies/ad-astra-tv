@@ -49,7 +49,7 @@ final class WatchTogetherReturnTests: XCTestCase {
     XCTAssertFalse(rig.model.together?.hasStarted ?? true, "focus would go to Start, not to the first still")
   }
 
-  func testTheListShowsTheLaunchEvenWhenRecentDoesNotHoldIt() async throws {
+  func testTheListShowsTheLaunchEvenWhenThePageDoesNotHoldIt() async throws {
     let old = ManifestFeed.video("old", minutesAgo: 60 * 24 * 400, launchID: "launch-old")
     let oldLaunch: [String: Any] = [
       "id": "launch-old", "title": "Launch old", "url": WatchTogetherRig.address("old").absoluteString,
@@ -60,6 +60,7 @@ final class WatchTogetherReturnTests: XCTestCase {
     try await openPage(rig, play: "old")
 
     let together = try XCTUnwrap(rig.model.together)
+    together.choice.year = .recent
     let page = rig.model.services.togetherPage(together.choice, at: rig.model.services.time.now, calendar: .current)
     XCTAssertFalse(page.videos.contains { $0.id == "old" }, "Recent holds it, so this checks nothing")
     XCTAssertEqual(rig.model.togetherPlan?.chosen.map(\.id), ["old"])

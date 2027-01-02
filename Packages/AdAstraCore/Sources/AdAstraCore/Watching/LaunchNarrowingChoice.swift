@@ -31,14 +31,14 @@ public struct LaunchPage: Sendable, Equatable {
   public let showsYearMenu: Bool
   public let choice: LaunchChoice
   public let window: YearOption
+  /// What the page shows until the viewer chooses: Recent in Browse Videos, every year where launches are compared.
+  public let restWindow: YearOption
   public let groupsByYear: Bool
   /// The kinds of landing the Land Together page can show; empty for every other page.
   public let kinds: [LandingKind]
   /// The kind in use, or nil when the page is not Land Together's.
   public let kind: LandingKind?
   let videoLine: String?
-
-  public var restWindow: YearOption { offersRecent ? .recent : .allYears }
 
   /// Boosters are at rest, so the menu shows a check only for another kind.
   public var restKind: LandingKind? { kinds.first }
