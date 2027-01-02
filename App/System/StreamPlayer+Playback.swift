@@ -31,7 +31,7 @@ extension StreamPlayer {
   var clockZero: Double? { loader?.clockZero }
 
   var isReady: Bool {
-    avPlayer.currentItem?.status == .readyToPlay && (loader == nil || loader?.clockZero != nil)
+    !isClosed && avPlayer.currentItem?.status == .readyToPlay && (loader == nil || loader?.clockZero != nil)
   }
 
   func date(at place: Double) -> Date? { loader?.date(at: place) }

@@ -155,7 +155,8 @@ final class StreamPlayer: PlayerControlling {
   }
 
   /// AVFoundation crashes when a player's item is removed while the player is still leaving its group. It leaves on a
-  /// queue of its own, after the call returns, and never says when it is done.
+  /// queue of its own, after the call returns, and never says when it is done: 50 ms can be too short, one second never
+  /// was.
   private func removeItem() {
     guard hasBeenInGroup else { return avPlayer.replaceCurrentItem(with: nil) }
     Task { [avPlayer] in
