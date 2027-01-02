@@ -20,9 +20,16 @@ class LaunchTogetherUITestCase: MultiviewUITestCase {
     return result
   }
 
-  var stills: [XCUIElement] {
-    app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'sample-'")).allElementsBoundByIndex
-      .filter { $0.frame.minX >= 0 && $0.frame.width > 100 }
+  /// The stills as one picture of the page shows them: a list that scrolls drops rows between two looks.
+  var stills: [any XCUIElementSnapshot] {
+    guard let page = try? app.snapshot() else { return [] }
+    return Self.stills(in: page)
+  }
+
+  private static func stills(in element: any XCUIElementSnapshot) -> [any XCUIElementSnapshot] {
+    let isStill = element.elementType == .button && element.identifier.hasPrefix("sample-")
+      && element.frame.minX >= 0 && element.frame.width > 100
+    return (isStill ? [element] : []) + element.children.flatMap { stills(in: $0) }
   }
 
   var chosenRows: [String] {

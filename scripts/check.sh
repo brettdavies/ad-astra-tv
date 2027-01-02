@@ -19,11 +19,12 @@
 #         default), then `xcodebuild test` of AdAstraTV against it: builds every
 #         target, runs the app and UI tests on the simulator named by
 #         $DESTINATION. A skipped test fails the stage. The server stops when
-#         the stage ends, however it ends. With $DESTINATION_2 set too, one
-#         build, a second server on the next port, and half the tests (a split by
-#         class, by the time each test took in the last run that passed) on each
-#         simulator at once; the stage fails when a test of the build did not run
-#         exactly once.
+#         the stage ends, however it ends. With $DESTINATION_2 set too, and
+#         $DESTINATION_3 and on, one build, a server on the next port for each
+#         further simulator, and a share of the tests (by class, by the time each
+#         test took in the last run that passed, or in
+#         scripts/app-test-times.txt) on each simulator at once; the
+#         stage fails when a test of the build did not run exactly once.
 #
 # Every failing check of a stage is reported, then the stage exits 1.
 #
@@ -94,10 +95,10 @@ stage_app() {
   trap 'trap "" INT TERM; app_stop_sides; devserver_stop' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
-  [ -z "${DESTINATION_2:-}" ] || tests=check_app_tests_split
-  if step "development server at $(devserver_catalog_url)" "development server did not start (rerun: scripts/check.sh app; DEVSERVER_PORT names a free port)" devserver_start \
-    && { [ -z "${DESTINATION_2:-}" ] || step "second development server at $(with_second_server devserver_catalog_url)" "second development server did not start (rerun: scripts/check.sh app; DEVSERVER_PORT and the next port must be free)" with_second_server devserver_start; }; then
-    step "app tests" "app tests failed (rerun: scripts/check.sh app; DESTINATION names the simulator, DESTINATION_2 a second one, DEVSERVER_PORT the server's port; the server's output is in $(devserver_log))" "$tests" || fail=1
+  app_read_sides
+  [ "${#APP_SIDES[@]}" -eq 1 ] || tests=check_app_tests_split
+  if step "development servers: ${#APP_SIDES[@]}, the first at $(devserver_catalog_url)" "a development server did not start (rerun: scripts/check.sh app; DEVSERVER_PORT names a free port, and each further simulator uses the next one)" app_start_servers; then
+    step "app tests" "app tests failed (rerun: scripts/check.sh app; DESTINATION names the simulator, DESTINATION_2 and on further ones, DEVSERVER_PORT the first server's port; the server's output is in $(devserver_log))" "$tests" || fail=1
   else
     fail=1
   fi
@@ -114,7 +115,7 @@ usage() {
 case "${1:-}" in
   -h | --help)
     echo "usage: scripts/check.sh [lint|core|build|app]   (no argument runs lint, core and app, one after another)"
-    echo "environment: DESTINATION names the simulator, and DESTINATION_2 a second one to run half the tests on; DEVSERVER_PORT (8791 by default) is the port of the development server the app stage starts, and the next port serves the second simulator"
+    echo "environment: DESTINATION names the simulator, and DESTINATION_2, DESTINATION_3 and on, with no gap, further ones to share the tests with; DEVSERVER_PORT (8791 by default) is the port of the development server the app stage starts, and each further simulator uses the next port"
     exit 0
     ;;
   "") stages=(lint core app) ;;
