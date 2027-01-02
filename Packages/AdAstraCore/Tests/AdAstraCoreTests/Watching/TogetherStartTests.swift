@@ -30,8 +30,8 @@ final class TogetherStartTests: XCTestCase {
   }
 
   func testThePairFollowsTheMenus() {
-    XCTAssertNil(pair(Build.fleet), "the newest is a Starship launch and the other one is not on the Recent page")
-    XCTAssertEqual(pair(Build.fleet, LaunchChoice(rocket: .starship)), ["s1", "s2"])
+    XCTAssertNil(pair(Build.fleet, LaunchChoice(year: .recent)), "the newest is a Starship launch and the other one is not on the Recent page")
+    XCTAssertEqual(pair(Build.fleet), ["s1", "s2"])
     XCTAssertEqual(pair(Build.fleet, LaunchChoice(rocket: .falcon9)), ["f1", "f2"])
     XCTAssertNil(pair(Build.fleet, LaunchChoice(site: .land)), "a Falcon 9 and a Falcon Heavy share the site, not the rocket")
   }

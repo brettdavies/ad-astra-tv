@@ -57,12 +57,12 @@ final class TogetherLandingLibraryTests: XCTestCase {
   }
 
   func testTheReadyMadePairFollowsTheKind() {
-    XCTAssertEqual(pair(.land(.booster), LaunchChoice(year: .allYears)), ["b1", "old"], "the next Falcon 9 on the page")
+    XCTAssertEqual(pair(.land(.booster)), ["b1", "old"], "the next Falcon 9 on the page")
     XCTAssertEqual(pair(.land(.ship)), ["s1", "s2"])
   }
 
-  func testAtRestTheBoosterPageHasNoPairWhenNoSecondLaunchSharesTheRocket() {
-    XCTAssertEqual(pair(.land(.booster)), [])
+  func testTheBoosterPageHasNoPairWhenNoSecondLaunchSharesTheRocket() {
+    XCTAssertEqual(pair(.land(.booster), LaunchChoice(year: .recent)), [])
   }
 
   func testTheReadyMadePairForLaunchesHasNoKind() {
