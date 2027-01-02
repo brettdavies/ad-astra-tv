@@ -103,6 +103,8 @@ extension XCUIApplication {
   /// Back removes an opening offer and changes nothing else, so a test that meets one by chance starts from the same place.
   func dismissTheOffer() {
     guard Poll.until(upTo: 4, { offerIsUp }) else { return }
+    // A press in the offer's first second can reach the player under it and leave.
+    Thread.sleep(forTimeInterval: 1)
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(Poll.until(upTo: 5) { !offerIsUp }, "Back left the offer up")
     waitForFocus()

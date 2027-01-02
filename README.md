@@ -97,9 +97,10 @@ use, for example `DESTINATION='platform=tvOS Simulator,id=<simulator-id>' script
 The `app` stage starts `Tools/devserver/devserver.py` on port `DEVSERVER_PORT` (8791 by default), passes the app its
 `CATALOG_URL` and the tests their `TEST_RUNNER_DEVSERVER`, and stops the server when the stage ends, whether it passes,
 fails, or is interrupted. It fails when the port is already in use, so a second run on the same Mac sets another one:
-`DEVSERVER_PORT=8792 scripts/check.sh app`. `DESTINATION_2` names a second simulator (not the first): the stage builds
-once and shares the test classes between the two by measured time, each side against its own server, the second on the
-port after `DEVSERVER_PORT` (first plus one, so 8792 by default), which must be free too. The stage fails when a test of
+`DEVSERVER_PORT=8792 scripts/check.sh app`. `DESTINATION_2`, `DESTINATION_3` and on name further simulators, each a
+different one: the stage builds once and shares the test classes among them by measured time, each side against its own
+server on the next port after `DEVSERVER_PORT` (8792, 8793 and on by default), which must be free too. The times come
+from the last run that passed in the same checkout, or from `scripts/app-test-times.txt`. The stage fails when a test of
 the build did not run exactly once. It also fails when any test is skipped, because tests that need the server skip
 without its address and `xcodebuild` still reports success. The output gives the counts of passed, failed, and skipped
 tests, then names the failed and skipped ones. A test that runs past 120 s fails, and one that asks for a longer

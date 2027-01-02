@@ -10,8 +10,23 @@ devserver_catalog_url() { printf '%s/v1/catalog.json' "$(devserver_url)"; }
 # The server's own output stays after the stage, so a failed run can be read.
 devserver_log() { printf '.build/devserver-%s.log' "$(devserver_port)"; }
 
-# The second simulator's server (DESTINATION_2) runs on the next port: `with_second_server <function>`.
-with_second_server() { DEVSERVER_PORT=$(($(devserver_port) + 1)) "$@"; }
+# The simulators of the run, in $APP_SIDES: DESTINATION, then DESTINATION_2 and on while each is set.
+app_read_sides() {
+  local n=2 name=DESTINATION_2
+  APP_SIDES=("${DESTINATION:-}")
+  while [ -n "${!name:-}" ]; do
+    APP_SIDES+=("${!name}")
+    n=$((n + 1)) name=DESTINATION_$((n))
+  done
+}
+
+# Each simulator has a server on a port of its own, one after another: `with_server <side> <function>`.
+with_server() { DEVSERVER_PORT=$(($(devserver_port) + $1 - 1)) "${@:2}"; }
+
+app_start_servers() {
+  local n
+  for ((n = 1; n <= ${#APP_SIDES[@]}; n++)); do with_server "$n" devserver_start || return 1; done
+}
 
 _DEVSERVER_PIDS=()
 
@@ -24,7 +39,7 @@ devserver_start() {
   port=$(devserver_port)
   if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
     printf 'Port %s is already in use. See what holds it: lsof -nP -iTCP:%s -sTCP:LISTEN\n' "$port" "$port" >&2
-    printf 'Stop it, or set DEVSERVER_PORT to another free port (DESTINATION_2 uses the next one too), for example: DEVSERVER_PORT=%s scripts/check.sh app.\n' "$((port + 1))" >&2
+    printf 'Stop it, or set DEVSERVER_PORT to another free port (each further simulator uses the next one), for example: DEVSERVER_PORT=%s scripts/check.sh app.\n' "$((port + 1))" >&2
     return 1
   fi
   mkdir -p .build || return 1
@@ -164,11 +179,11 @@ check_app_tests() {
   return "$rc"
 }
 
-# DESTINATION_2 runs half the tests on a second simulator, against a second server.
-# The server's address is a plist value of the build, so the second simulator gets
+# Each further simulator runs against a server of its own.
+# The server's address is a plist value of the build, so each of them gets
 # a copy of the built products with that value changed in each Info.plist that holds
 # it, signed ad hoc again from the inside out. A copy by APFS clone costs no disk.
-app_second_products() {
+app_side_products() {
   local from=$1 to=$2 url=$3 file patched=0
   rm -rf "$to"
   /bin/cp -cR "$from" "$to" || return 1
@@ -181,7 +196,7 @@ app_second_products() {
     run_captured codesign --force --sign - --preserve-metadata=identifier,entitlements,flags "$file" || return 1
   done < <(find "$to" \( -name '*.appex' -o -name '*.xctest' -o -name '*.app' \) | awk '{print length, $0}' | sort -rn | cut -d' ' -f2-)
   if grep -rlaF --include=Info.plist "$(devserver_url)" "$to"; then
-    printf 'app tests: the copy for the second simulator still names the first server, %s\n' "$(devserver_url)" >&2
+    printf 'app tests: the copy for a further simulator still names the first server, %s\n' "$(devserver_url)" >&2
     return 1
   fi
 }
@@ -200,39 +215,40 @@ for test in json.load(open(sys.argv[1]))["values"][0]["enabledTests"]:
 }
 
 # The seconds each test took in the last run that passed, `target/class/method() seconds` per line.
+# A checkout without a run of its own takes the UI tests' times in $APP_TEST_TIMES_KEPT.
 APP_TEST_TIMES=.build/app-test-times.txt
+APP_TEST_TIMES_KEPT=scripts/app-test-times.txt
 
-# Reads the test list on stdin and prints the classes the first simulator runs,
-# one `target/class` per line (a unit-test target whole, in one piece): the two
-# sides get the same load by the seconds in $APP_TEST_TIMES. A test missing there
-# counts as the average of its kind. With no times at all a UI test counts 1 and
-# a unit test 1/75, about the ratio of the time they take.
-app_first_side() {
-  python3 -B -I -c 'import collections, os, sys
+# app_share_tests <count>: reads the test list on stdin and writes the classes of
+# each simulator to .build/app-tests-side-N.txt, one `target/class` per line (a
+# unit-test target whole, in one piece), with the same load by the seconds of each
+# test. A UI test without a time counts as the average, a unit test as 1/110 of it.
+app_share_tests() {
+  local times=$APP_TEST_TIMES
+  [ -f "$times" ] || times=$APP_TEST_TIMES_KEPT
+  python3 -B -I -c 'import collections, sys
 def is_ui(test):
     return test.split("/")[0].endswith("UITests")
 seconds = {}
-if os.path.exists(sys.argv[1]):
-    for line in open(sys.argv[1]):
-        test, taken = line.rsplit(" ", 1)
-        seconds[test] = float(taken)
-average = {True: 1, False: 1 / 75}
-if seconds:
-    ui = [taken for test, taken in seconds.items() if is_ui(test)]
-    unit = [taken for test, taken in seconds.items() if not is_ui(test)]
-    average = {True: sum(ui) / max(len(ui), 1), False: sum(unit) / max(len(unit), 1)}
+for line in open(sys.argv[1]):
+    test, taken = line.rsplit(" ", 1)
+    seconds[test] = float(taken)
+ui = [taken for test, taken in seconds.items() if is_ui(test)]
+average = sum(ui) / len(ui)
 cost = collections.Counter()
 for test in sys.stdin.read().splitlines():
     target, name, _ = test.split("/")
-    cost[target + "/" + name if is_ui(test) else target] += seconds.get(test, average[is_ui(test)])
-load, first = [0, 0], []
+    default = average if is_ui(test) else average / 110
+    cost[target + "/" + name if is_ui(test) else target] += seconds.get(test, default)
+sides = [[0, []] for _ in range(int(sys.argv[2]))]
 for item, weight in sorted(cost.items(), key=lambda pair: (-pair[1], pair[0])):
-    side = 0 if load[0] <= load[1] else 1
-    load[side] += weight
-    if side == 0:
-        first.append(item)
-print("\n".join(sorted(first)))
-print("app tests: planned load %.0f and %.0f" % tuple(load), file=sys.stderr)' "$APP_TEST_TIMES"
+    side = min(sides, key=lambda side: side[0])
+    side[0] += weight
+    side[1].append(item)
+for n, (_, items) in enumerate(sides, 1):
+    with open(".build/app-tests-side-%d.txt" % n, "w") as out:
+        out.write("".join(item + "\n" for item in sorted(items)))
+print("app tests: planned seconds " + ", ".join("%.0f" % load for load, _ in sides), file=sys.stderr)' "$times" "$1"
 }
 
 # The tests a result bundle holds, one `target/class/method() seconds` per line.
@@ -253,18 +269,19 @@ app_ran_tests() {
   app_test_times "$1" | sed 's/ [^ ]*$//' | sort
 }
 
-# app_check_coverage <all> <ran 1> <ran 2>: files of test names. Every test of the
+# app_check_coverage <all> <ran>...: files of test names. Every test of the
 # build ran once, no other test ran, and each side ran some.
 app_check_coverage() {
-  local rc=0 side out
-  for side in "$2" "$3"; do
+  local all=$1 rc=0 side out
+  shift
+  for side in "$@"; do
     [ -s "$side" ] || { printf 'app tests: %s lists no test, so that side ran none\n' "$side" >&2 && rc=1; }
   done
-  out=$(sort "$2" "$3" | uniq -d)
+  out=$(sort "$@" | uniq -d)
   [ -z "$out" ] || { rc=1 && printf 'app tests: ran twice:\n%s\n' "$out" | head -12 >&2; }
-  out=$(comm -23 <(sort -u "$1") <(sort -u "$2" "$3"))
-  [ -z "$out" ] || { rc=1 && printf 'app tests: ran on neither side:\n%s\n' "$out" | head -12 >&2; }
-  out=$(comm -13 <(sort -u "$1") <(sort -u "$2" "$3"))
+  out=$(comm -23 <(sort -u "$all") <(sort -u "$@"))
+  [ -z "$out" ] || { rc=1 && printf 'app tests: ran on no side:\n%s\n' "$out" | head -12 >&2; }
+  out=$(comm -13 <(sort -u "$all") <(sort -u "$@"))
   [ -z "$out" ] || { rc=1 && printf 'app tests: ran, but not in the list of the build:\n%s\n' "$out" | head -12 >&2; }
   return "$rc"
 }
@@ -282,8 +299,7 @@ app_stop_sides() {
 app_start_side() {
   local n=$1 destination=$2 xctestrun=$3 server
   shift 3
-  server=$(devserver_url)
-  [ "$n" -eq 1 ] || server=$(with_second_server devserver_url)
+  server=$(with_server "$n" devserver_url)
   rm -rf ".build/app-tests-$n.xcresult"
   TEST_RUNNER_DEVSERVER=$server xcodebuild test-without-building -quiet -xctestrun "$xctestrun" \
     -destination "$destination" -derivedDataPath .build/dd -resultBundlePath ".build/app-tests-$n.xcresult" \
@@ -291,15 +307,16 @@ app_start_side() {
   _APP_SIDE_PIDS+=("$!")
 }
 
-# DESTINATION and DESTINATION_2 name two simulators; both servers are up. One
-# build, then the two halves of the tests side by side.
+# $APP_SIDES names different simulators and each one's server is up. One build,
+# then the shares of the tests side by side.
 check_app_tests_split() {
-  local products=.build/dd/Build/Products runs rc=0 rc1 rc2 n
+  local products=.build/dd/Build/Products runs rc=0 n pid codes=() bundles=() ran=()
   local -x TEST_RUNNER_DEVSERVER TEST_RUNNER_COMMIT_COUNT
   TEST_RUNNER_DEVSERVER=$(devserver_url)
   TEST_RUNNER_COMMIT_COUNT=$(git rev-list --count HEAD)
-  if [ -z "${DESTINATION:-}" ] || [ "$DESTINATION" = "${DESTINATION_2:-}" ]; then
-    printf 'app tests: DESTINATION_2 needs DESTINATION set to a different simulator (DESTINATION=%s, DESTINATION_2=%s)\n' "${DESTINATION:-}" "${DESTINATION_2:-}" >&2
+  if [ -z "${APP_SIDES[0]}" ] || [ -n "$(printf '%s\n' "${APP_SIDES[@]}" | sort | uniq -d)" ]; then
+    printf 'app tests: DESTINATION and each DESTINATION_N have to name different simulators. They name:\n' >&2
+    printf '  %s\n' "${APP_SIDES[@]:-(not set)}" >&2
     return 1
   fi
   rm -f "$products"/*.xctestrun
@@ -307,28 +324,33 @@ check_app_tests_split() {
     -destination "$DESTINATION" -derivedDataPath .build/dd "CATALOG_URL=$(devserver_catalog_url)" || return 1
   runs=("$products"/*.xctestrun)
   [ "${#runs[@]}" -eq 1 ] && [ -f "${runs[0]}" ] || { printf 'app tests: the build wrote %s test run files, not one\n' "${#runs[@]}" >&2 && return 1; }
-  app_second_products "$products" "$products-2" "$(with_second_server devserver_catalog_url)" || return 1
   app_all_tests "${runs[0]}" "$DESTINATION" >.build/app-tests-all.txt || return 1
-  app_first_side <.build/app-tests-all.txt >.build/app-tests-first.txt || return 1
-  app_start_side 1 "$DESTINATION" "${runs[0]}" -only-testing "@.build/app-tests-first.txt"
-  app_start_side 2 "${DESTINATION_2:-}" "$products-2/${runs[0]##*/}" -skip-testing "@.build/app-tests-first.txt"
-  wait "${_APP_SIDE_PIDS[0]}"
-  rc1=$?
-  wait "${_APP_SIDE_PIDS[1]}"
-  rc2=$?
+  app_share_tests "${#APP_SIDES[@]}" <.build/app-tests-all.txt || return 1
+  for ((n = 2; n <= ${#APP_SIDES[@]}; n++)); do
+    app_side_products "$products" "$products-$n" "$(with_server "$n" devserver_catalog_url)" || return 1
+  done
+  app_start_side 1 "$DESTINATION" "${runs[0]}" -only-testing "@.build/app-tests-side-1.txt"
+  for ((n = 2; n <= ${#APP_SIDES[@]}; n++)); do
+    app_start_side "$n" "${APP_SIDES[n - 1]}" "$products-$n/${runs[0]##*/}" -only-testing "@.build/app-tests-side-$n.txt"
+  done
+  for pid in "${_APP_SIDE_PIDS[@]}"; do
+    wait "$pid"
+    codes+=("$?")
+  done
   _APP_SIDE_PIDS=()
-  for n in 1 2; do
+  for ((n = 1; n <= ${#APP_SIDES[@]}; n++)); do
     [ -d ".build/app-tests-$n.xcresult" ] || {
       printf 'app tests: side %s left no result bundle. The end of its output, in .build/app-tests-%s.log:\n' "$n" "$n" >&2
       tail -n 20 ".build/app-tests-$n.log" >&2
       return 1
     }
+    bundles+=(".build/app-tests-$n.xcresult") ran+=(".build/app-tests-ran-$n.txt")
     app_ran_tests ".build/app-tests-$n.xcresult" >".build/app-tests-ran-$n.txt"
   done
   rm -rf .build/app-tests.xcresult
-  xcrun xcresulttool merge .build/app-tests-1.xcresult .build/app-tests-2.xcresult --output-path .build/app-tests.xcresult >/dev/null || return 1
+  xcrun xcresulttool merge "${bundles[@]}" --output-path .build/app-tests.xcresult >/dev/null || return 1
   app_test_results .build/app-tests.xcresult || rc=1
-  app_check_coverage .build/app-tests-all.txt .build/app-tests-ran-1.txt .build/app-tests-ran-2.txt || rc=1
-  [ "$rc1" -eq 0 ] && [ "$rc2" -eq 0 ] || { printf 'app tests: the sides exited with status %s and %s (output in .build/app-tests-N.log)\n' "$rc1" "$rc2" >&2 && rc=1; }
+  app_check_coverage .build/app-tests-all.txt "${ran[@]}" || rc=1
+  [ "${codes[*]//[0 ]/}" = "" ] || { printf 'app tests: the sides exited with status %s (output in .build/app-tests-N.log)\n' "${codes[*]}" >&2 && rc=1; }
   return "$rc"
 }
