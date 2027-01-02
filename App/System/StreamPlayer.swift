@@ -5,6 +5,7 @@ import CoreMedia
 @MainActor
 final class StreamPlayer: PlayerControlling {
   static let redirectFailure = "The video moved to a host that is not allowed."
+  private static let groupLeaveSeconds: Double = 1
   private(set) static var openCount = 0
 
   let avPlayer = AVPlayer()
@@ -38,7 +39,11 @@ final class StreamPlayer: PlayerControlling {
   private var rateToken: (any NSObjectProtocol)?
   var itemObservation: NSKeyValueObservation?
   var itemTokens: [any NSObjectProtocol] = []
-  var isInGroup = false
+  var isInGroup = false {
+    didSet { hasBeenInGroup = hasBeenInGroup || isInGroup }
+  }
+
+  private var hasBeenInGroup = false
   var suspension: AVCoordinatedPlaybackSuspension?
   private(set) var wantsToPlay = false
   private var isStalled = false
@@ -140,13 +145,24 @@ final class StreamPlayer: PlayerControlling {
     if let rateToken { NotificationCenter.default.removeObserver(rateToken) }
     rateToken = nil
     removeItemObservers()
-    avPlayer.replaceCurrentItem(with: nil)
+    removeItem()
     loader = nil
     setState(.paused)
     for continuation in listeners.values { continuation.finish() }
     listeners = [:]
     Self.openCount -= 1
     DebugLog.write("player closed, open=\(Self.openCount)")
+  }
+
+  /// AVFoundation crashes when a player's item is removed while the player is still leaving its group. It leaves on a
+  /// queue of its own, after the call returns, and never says when it is done: 50 ms can be too short, one second never
+  /// was.
+  private func removeItem() {
+    guard hasBeenInGroup else { return avPlayer.replaceCurrentItem(with: nil) }
+    Task { [avPlayer] in
+      try? await Task.sleep(for: .seconds(Self.groupLeaveSeconds))
+      avPlayer.replaceCurrentItem(with: nil)
+    }
   }
 
   private func applyLimits(to item: AVPlayerItem) {
