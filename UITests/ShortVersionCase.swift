@@ -105,6 +105,7 @@ extension XCUIApplication {
     guard Poll.until(upTo: 4, { offerIsUp }) else { return }
     // A press in the offer's first second can reach the player under it and leave.
     Thread.sleep(forTimeInterval: 1)
+    guard offerIsUp else { return }
     XCUIRemote.shared.press(.menu)
     XCTAssertTrue(Poll.until(upTo: 5) { !offerIsUp }, "Back left the offer up")
     waitForFocus()

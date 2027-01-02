@@ -98,13 +98,14 @@ The `app` stage starts `Tools/devserver/devserver.py` on port `DEVSERVER_PORT` (
 `CATALOG_URL` and the tests their `TEST_RUNNER_DEVSERVER`, and stops the server when the stage ends, whether it passes,
 fails, or is interrupted. It fails when the port is already in use, so a second run on the same Mac sets another one:
 `DEVSERVER_PORT=8792 scripts/check.sh app`. `DESTINATION_2`, `DESTINATION_3` and on name further simulators, each a
-different one: the stage builds once and shares the test classes among them by measured time, each side against its own
-server on the next port after `DEVSERVER_PORT` (8792, 8793 and on by default), which must be free too. The times come
-from the last run that passed in the same checkout, or from `scripts/app-test-times.txt`. The stage fails when a test of
-the build did not run exactly once. It also fails when any test is skipped, because tests that need the server skip
-without its address and `xcodebuild` still reports success. The output gives the counts of passed, failed, and skipped
-tests, then names the failed and skipped ones. A test that runs past 120 s fails, and one that asks for a longer
-allowance gets at most 180 s, so a test that never ends cannot hold the stage.
+different one and with no gap in the numbers: the stage builds once and shares the test classes among them by measured
+time, each side against its own server on the next port after `DEVSERVER_PORT` (8792, 8793 and on by default), which
+must be free too. The times come from the last run that passed in the same checkout, or from
+`scripts/app-test-times.txt`. The stage fails when a test of the build did not run exactly once. It also fails when any
+test is skipped, because tests that need the server skip without its address and `xcodebuild` still reports success. The
+output gives the counts of passed, failed, and skipped tests, then names the failed and skipped ones. A test that runs
+past 120 s fails, and one that asks for a longer allowance gets at most 180 s, so a test that never ends cannot hold the
+stage.
 
 - Commit: `lint` on the staged content.
 - Push: `lint` and `core` together, and `build` beside them when a pushed commit changes a Swift file under `App/`,
@@ -119,7 +120,7 @@ Only the Xcode in `.xcode-version` and the simulator `DESTINATION` names are tes
 
 Times on an Apple silicon Mac with warm build folders: a commit takes about 2 s, a push about 14 s (`build` runs
 beside the other checks and takes about 6 s, or 45 s with its build folder empty), and `scripts/check.sh app` about 45 to
-50 minutes on one simulator and about 29 with `DESTINATION_2` (the UI tests take almost all of it). A first push with
+50 minutes on one simulator and about 10 on four simulators (the UI tests take almost all of it). A first push with
 empty build folders takes longer.
 
 ## Releases

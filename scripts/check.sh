@@ -22,7 +22,8 @@
 #         the stage ends, however it ends. With $DESTINATION_2 set too, and
 #         $DESTINATION_3 and on, one build, a server on the next port for each
 #         further simulator, and a share of the tests (by class, by the time each
-#         test took in the last run that passed) on each simulator at once; the
+#         test took in the last run that passed, or in
+#         scripts/app-test-times.txt) on each simulator at once; the
 #         stage fails when a test of the build did not run exactly once.
 #
 # Every failing check of a stage is reported, then the stage exits 1.
@@ -114,7 +115,7 @@ usage() {
 case "${1:-}" in
   -h | --help)
     echo "usage: scripts/check.sh [lint|core|build|app]   (no argument runs lint, core and app, one after another)"
-    echo "environment: DESTINATION names the simulator, and DESTINATION_2, DESTINATION_3 and on further ones to share the tests with; DEVSERVER_PORT (8791 by default) is the port of the development server the app stage starts, and each further simulator uses the next port"
+    echo "environment: DESTINATION names the simulator, and DESTINATION_2, DESTINATION_3 and on, with no gap, further ones to share the tests with; DEVSERVER_PORT (8791 by default) is the port of the development server the app stage starts, and each further simulator uses the next port"
     exit 0
     ;;
   "") stages=(lint core app) ;;

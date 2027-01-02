@@ -225,7 +225,7 @@ APP_TEST_TIMES_KEPT=scripts/app-test-times.txt
 # test. A UI test without a time counts as the average, a unit test as 1/110 of it.
 app_share_tests() {
   local times=$APP_TEST_TIMES
-  [ -f "$times" ] || times=$APP_TEST_TIMES_KEPT
+  [ -s "$times" ] || times=$APP_TEST_TIMES_KEPT
   python3 -B -I -c 'import collections, sys
 def is_ui(test):
     return test.split("/")[0].endswith("UITests")
@@ -316,7 +316,7 @@ check_app_tests_split() {
   TEST_RUNNER_COMMIT_COUNT=$(git rev-list --count HEAD)
   if [ -z "${APP_SIDES[0]}" ] || [ -n "$(printf '%s\n' "${APP_SIDES[@]}" | sort | uniq -d)" ]; then
     printf 'app tests: DESTINATION and each DESTINATION_N have to name different simulators. They name:\n' >&2
-    printf '  %s\n' "${APP_SIDES[@]:-(not set)}" >&2
+    printf '  %s\n' "${APP_SIDES[0]:-(not set)}" "${APP_SIDES[@]:1}" >&2
     return 1
   fi
   rm -f "$products"/*.xctestrun
@@ -351,6 +351,6 @@ check_app_tests_split() {
   xcrun xcresulttool merge "${bundles[@]}" --output-path .build/app-tests.xcresult >/dev/null || return 1
   app_test_results .build/app-tests.xcresult || rc=1
   app_check_coverage .build/app-tests-all.txt "${ran[@]}" || rc=1
-  [ "${codes[*]//[0 ]/}" = "" ] || { printf 'app tests: the sides exited with status %s (output in .build/app-tests-N.log)\n' "${codes[*]}" >&2 && rc=1; }
+  [[ "${codes[*]}" != *[1-9]* ]] || { printf 'app tests: the sides exited with status %s (output in .build/app-tests-N.log)\n' "${codes[*]}" >&2 && rc=1; }
   return "$rc"
 }
