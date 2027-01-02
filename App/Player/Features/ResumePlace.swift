@@ -45,6 +45,8 @@ final class ResumePlace: PlayerFeature {
   private func resume(at seconds: Double) {
     let player = context.player
     if let duration = player.duration, seconds >= duration { return }
+    // A video loaded early stands there, rounded to the player's timescale, and may have begun to play.
+    if (seconds - 0.1 ... seconds + 1).contains(player.position) { return }
     jump?.cancel()
     jump = Task {
       player.pause()

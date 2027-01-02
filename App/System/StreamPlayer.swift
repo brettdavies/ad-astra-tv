@@ -89,6 +89,12 @@ final class StreamPlayer: PlayerControlling {
       fail("The address is not on the list of video hosts.")
       return
     }
+    if continues(url, isLive: isLive, fixedPoint: fixedPoint) {
+      loadedAt = .now
+      DebugLog.write("load continues, ready=\(isReady)")
+      if isReady { send(.ready) }
+      return
+    }
     removeItemObservers()
     hasShownFirstFrame = false
     isStalled = false
@@ -103,6 +109,13 @@ final class StreamPlayer: PlayerControlling {
     observe(item)
     avPlayer.replaceCurrentItem(with: item)
     DebugLog.write("load \(isLive ? "live" : "recorded") \(url.host ?? "")")
+  }
+
+  /// A recording that is loaded and was never played keeps its load and its place.
+  private func continues(_ url: URL, isLive: Bool, fixedPoint: FixedPoint?) -> Bool {
+    guard !isLive, fixedPoint == nil, loader == nil, !wantsToPlay, !hasShownFirstFrame, let item = avPlayer.currentItem,
+          item.status != .failed else { return false }
+    return (item.asset as? AVURLAsset)?.url == url
   }
 
   func play() {

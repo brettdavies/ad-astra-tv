@@ -180,6 +180,15 @@ final class PlaybackStartTests: XCTestCase {
     XCTAssertEqual(fixture.player.seekTargets, [0])
   }
 
+  func testAVideoThatStandsAtItsPlaceIsNotMovedAgain() async throws {
+    let fixture = try started(place: 300.123456789)
+    fixture.player.position = 300.123455
+    fixture.player.send(.ready)
+    await settle()
+    XCTAssertTrue(fixture.player.seekTargets.isEmpty)
+    XCTAssertTrue(fixture.player.wantsToPlay)
+  }
+
   func testTheFallbackPlayerStartsAtTheSavedPlaceToo() async throws {
     let fixture = try started(.captioned, place: 200, features: [PlaybackFailure.self, ResumePlace.self])
     fixture.player.send(.failed("bad"))

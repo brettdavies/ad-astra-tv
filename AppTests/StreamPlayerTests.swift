@@ -55,6 +55,30 @@ final class StreamPlayerTests: XCTestCase {
     XCTAssertEqual(try XCTUnwrap(player.duration), 60, accuracy: 0.1)
   }
 
+  func testLoadingAVideoThatWaitsContinuesItsLoad() async throws {
+    let player = makePlayer()
+    let sound = try silentSound()
+    player.load(sound, isLive: false)
+    let item = try XCTUnwrap(player.avPlayer.currentItem)
+    player.load(sound, isLive: false)
+    XCTAssertTrue(player.avPlayer.currentItem === item, "a video still loading was loaded again")
+
+    let ready = await eventually { player.isReady }
+    XCTAssertTrue(ready)
+    _ = await player.seek(to: 30, tolerance: 0)
+    await settle()
+    let log = EventLog(player.events())
+    player.load(sound, isLive: false)
+    await settle()
+    XCTAssertTrue(player.avPlayer.currentItem === item, "a loaded video was loaded again")
+    XCTAssertEqual(player.position, 30, accuracy: 0.01)
+    XCTAssertEqual(log.events, [.ready])
+
+    player.play()
+    player.load(sound, isLive: false)
+    XCTAssertFalse(player.avPlayer.currentItem === item, "a played video did not start over")
+  }
+
   func testAZeroToleranceSeekLandsOnTheTarget() async throws {
     let player = makePlayer()
     try await loadAndWaitUntilReady(player)
