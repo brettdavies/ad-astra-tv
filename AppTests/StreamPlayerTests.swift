@@ -253,6 +253,20 @@ final class StreamPlayerTests: XCTestCase {
     XCTAssertTrue(player is StreamPlayer)
     player.close()
   }
+
+  /// Removing it at once crashes the app inside AVFoundation.
+  func testAClosedPlayerKeepsItsItemUntilItHasLeftItsGroup() async throws {
+    let player = StreamPlayer(hosts: nil)
+    let group = PlayGroup()
+    try player.load(silentSound(), isLive: false)
+    group.add(player)
+    group.removeAll()
+    player.close()
+
+    XCTAssertNotNil(player.avPlayer.currentItem)
+    let isGone = await eventually { player.avPlayer.currentItem == nil }
+    XCTAssertTrue(isGone, "the closed player still holds its item")
+  }
 }
 
 @MainActor
